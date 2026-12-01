@@ -1,0 +1,22 @@
+# never commit user game files (ROMs / APKs / saves)
+*.nds
+*.NDS
+*.apk
+*.APK
+*.sav
+*.zip
+*.7z
+rom/
+roms/
+# never commit user videos (the bundled TV playlist clips are tracked explicitly)
+*.mp4
+*.MP4
+*.webm
+*.mkv
+*.mov
+!tv/clip*.mp4
+!tv-default.mp4
+
+# bundled in-game clips (already shipped; must stay in this copy)
+!assets/tv/*.mp4
+!assets/video/*.mp4
