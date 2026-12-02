@@ -1,12 +1,25 @@
 # Glencraft Clean Edition
 
-A source-only copy of [Whatever4567/glencraft](https://github.com/Whatever4567/glencraft) `main`, with no Git history. The original repository and the live site (https://whatever4567.github.io/glencraft/) were not modified.
+A source-only copy of [Whatever4567/glencraft](https://github.com/Whatever4567/glencraft) `main`, with no Git history of the original repo.
+
+**This clean repo is now the main target for future fixes.** Ship playable updates here (https://whatever4567.github.io/glencraft-clean/). The original [glencraft](https://github.com/Whatever4567/glencraft) site remains live as well, but new work should land here first.
 
 | | |
 | --- | --- |
-| Source commit | `52e0748e2ecac8d8eb02d55327a98125b49e1a50` (merge of PR #216) |
-| Game version | **1.2.218** |
+| Source commit | `5c616eeb4275e85acf8958ce4b606c35b6c66b54` (Whatever4567/glencraft `main`, merge of PR #221) |
+| Game version | **1.2.222** |
 | Built | 1 Dec 2026, Europe/London (UTC+0) |
+| Last synced | 2 Dec 2026, Europe/London (UTC+0) |
+
+## Synced to 1.2.222 (2 Dec 2026)
+
+Copied from glencraft `main` and re-applied the Clean Edition soundtrack wiring:
+
+- **1.2.220** lag fix (no item popups at spawn, chunked autosave, lighter snow-cap and lighting scans)
+- **1.2.221** GlenTheftAuto pause menu settings (controls, audio, graphics), in GTA's own look
+- **1.2.222** real OSM building footprints (`world/gta-buildings.bin.gz`, `world/ATTRIBUTION.md`)
+
+Still dropped in this copy only: `music/album/` and `music/main/` (old fallback). `music/main-warm/` is kept and is always the main soundtrack `BASE`. `tools/` and `tests/` stay out. `index.html` has the same four Clean Edition remaps as 1.2.218 (Album button hidden, `soundtrack('album')` / `setSoundtrack('album')` map to `'main'`, album IIFE returns at once, `BASE` is always `music/main-warm/`).
 
 ## Size
 

@@ -19,3 +19,13 @@ No Google data is used.
 - **Elevation**: AWS Open Data Terrain Tiles (Mapzen terrarium, z15), built from SRTM, EU-DEM (Copernicus), OS Terrain 50 and other open sources.
 
 The original `clydebank.bin.gz` file is unchanged (the block-game Clydebank preset still uses it). No Google data, Street View, or San Andreas / gta-reversed / SA-MP assets are used.
+
+# GlenTheftAuto building footprints
+
+`gta-buildings.bin.gz` (v1.2.222) holds the real building outlines, courtyards, heights (`height`, `building:levels`, `roof:levels`, `min_height`), `roof:shape` and `building:colour` for the same bbox and projection as `gta-clyde-glasgow.bin.gz`, baked by `tools/gta-bake/bake-buildings.py`:
+
+- **OpenStreetMap** data, © OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0 — https://www.openstreetmap.org/copyright.
+  Extract: Geofabrik `scotland-latest.osm.pbf` (30 November 2026), bbox 55.848..55.9355 N, -4.4575..-4.2196 E.
+  This derived database is likewise offered under the ODbL.
+
+No Google data, Street View, aerial or 3D-tile imagery is used.
