@@ -1,0 +1,40 @@
+{
+  "attribution": "Crossing positions (c) OpenStreetMap contributors (ODbL). Projected with the same bbox as tools/gta-bake/bake-roads.py. Traffic-signal pedestrian crossings on or next to Dumbarton Road at Dalmuir.",
+  "crossings": [
+    {
+      "x": 1672.1,
+      "z": 2639.8,
+      "kind": "traffic_signals",
+      "lat": 55.911756,
+      "lon": -4.430713
+    },
+    {
+      "x": 2010.2,
+      "z": 2686.2,
+      "kind": "traffic_signals",
+      "lat": 55.911339,
+      "lon": -4.425297
+    },
+    {
+      "x": 1775.4,
+      "z": 2734.9,
+      "kind": "traffic_signals",
+      "lat": 55.910901,
+      "lon": -4.429059
+    },
+    {
+      "x": 1930.8,
+      "z": 2841.2,
+      "kind": "traffic_signals",
+      "lat": 55.909945,
+      "lon": -4.426569
+    },
+    {
+      "x": 1909.3,
+      "z": 2844.3,
+      "kind": "traffic_signals",
+      "lat": 55.909917,
+      "lon": -4.426914
+    }
+  ]
+}
