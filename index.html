@@ -120995,8 +120995,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return G._bldP;
   }
   // Optional real-photo facades (world/facades/index.json + atlasN.webp from tools/gta-facades/bake-facades.py). A 404 simply means none are baked.
+  const GTA_FACADES_BAKED = false;
   function facLoad() {
     if (G._facP) return G._facP;
+    // Off until tools/gta-facades/bake-facades.py output is committed (set true then, or W.__gtaFacades = 1 to try it); avoids a pointless 404 in the console.
+    if (!GTA_FACADES_BAKED && !W.__gtaFacades) return (G._facP = Promise.resolve(null));
     const base = G.bldSource.replace(/[^/]*$/, 'facades/');
     G._facP = fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.map) { j.base = base; G._fac = j; G.nFacadePhotos = Object.keys(j.map).length; } return G._fac || null; }).catch(() => null);
     return G._facP;
