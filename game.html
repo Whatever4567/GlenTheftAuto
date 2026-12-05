@@ -13924,7 +13924,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.227';
+const GAME_VERSION = '1.2.228';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65260,6 +65260,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.228", "d": "2026-12-05", "notes": "GlenTheftAuto: every building now has its own look. Each of the 73,390 buildings carries 8 bytes of facade data (wall colour, windows per floor, window size, shopfront, door, storeys) and nearby buildings draw their windows, doors and shopfronts from it, so no two streets match. Values were measured from free Wikimedia Commons / Geograph photos where one lines up (246 buildings, 763 more copy a photo-measured neighbour) and otherwise inferred from OpenStreetMap tags, LiDAR height and shop listings. Tenements are 4 storeys, sandstone is large smooth ashlar blocks, shopfronts follow the real road network. The floating photo walls are gone. Add ?nogtafacades to turn it off."},
 {"v": "v1.2.227", "d": "2026-12-05", "notes": "GlenTheftAuto: real-photo facades on main streets (Kilbowie Rd, Dumbarton Rd, Glasgow Rd, Alexander St, Chalmers St) from freely licensed Wikimedia Commons / Geograph photos, credited per photo; roads rebuilt from the real OpenStreetMap road network (one smooth grey surface per drivable road, pavements and one dashed centre line only where they belong, tidy give-way lines, no streaks over car parks or open ground; service roads and car parks are no longer drawn as roads);  a much faster car with gears, a speedometer and speed FOV; a GTA-style rotating round minimap with an N marker, road names and landmark icons and a corrected arrow; Dalmuir station (platforms, canopy, footbridge, tracks, overhead line poles) and 14-storey flats with lift housing; the random trees are gone, only OpenStreetMap-mapped trees remain; building heights and roof shapes in Clydebank and Dalmuir come from Scottish public-sector LiDAR where it covers them. The optional Google 3D \"Real Clydebank\" mode, its key box and ?gkey are removed. New lobby: the game-select screen is now a tiny standalone page (no game code, no music, no loop) so it opens instantly instead of freezing for about a minute; Glencraft or GlenTheftAuto only start, with their own loading screen, when you pick one. The Glencraft menu tune is gone from the selector, GlenTheftAuto plays its own music (Glencraft's stops and vice versa), and the GTA loading screen now holds for at least 8 seconds with slow zooming artwork, crossfades and a smooth progress bar. Add ?nolobby for the old in-page selector."},
 {"v": "v1.2.224", "d": "2026-12-05", "notes": "GlenTheftAuto: Clydebank look pass. Fourteen building families (red and buff sandstone tenements with brown sashes and shopfronts, orange brick flats, harled houses, retail, sheds, civic, college, towers) with per-building colour, window phase and whole storeys; slate and tile roofs; hedges; Town Hall clock tower, Clyde Shopping Centre, college and Singer station details; a better Titan Crane at its real spot; fewer wall gaps and flickering roofs and pavements. Optional real-photo facades load from world/facades when present."},
 {"v": "v1.2.223", "d": "2026-12-05", "notes": "GlenTheftAuto: the car now sits on the ground under all four wheels, tilts up and down hills, and faces the way it drives (it was turned sideways); hills no longer poke through the car or roads because the ground under you is now drawn at full detail. New FSR upscaler (Graphics tab: FSR on/off and render scale, on by default for Phone) renders smaller and sharpens back up. New materials: cracked, patched tarmac with wheel wear and wet sheen, paving slabs, sandstone, brick, render and concrete walls with windows, sills and reflections, slate roof tiles, and soft shadowing at wall bases, corners and eaves. Phone quality uses lighter maps. Off: ?nofsr via the Graphics tab, window.__noGtaFullMats = 1, window.__noGtaAO = 1."},
@@ -117857,6 +117858,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (qs.get('nojetpack') === '1' || qs.get('nojetpack') === 'true') W.__noGtaJetpack = 1;
   if (qs.get('nogtadetail') === '1' || qs.get('nogtadetail') === 'true') W.__noGtaDetail = 1;
   if (qs.get('nogtasculpt') === '1' || qs.get('nogtasculpt') === 'true') W.__noGtaSculpt = 1;
+  if (qs.get('nogtafacades') === '1' || qs.get('nogtafacades') === 'true') W.__noGtaFacades = 1;
 
   function $(id) { return document.getElementById(id); }
   function readyTHREE() { return typeof THREE !== 'undefined' && typeof scene !== 'undefined' && scene; }
@@ -119540,16 +119542,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const n = MK.res, B = mkBuf(n), rnd = mkRng(spec.seed || 1), f1 = mkFbm(n, (spec.seed || 1) * 7, 4, 8), f2 = mkFbm(n, (spec.seed || 1) * 3, 3, 32), u = n / 12;
     const base = spec.base, wall = spec.wall;
     for (let i = 0; i < n * n; i++) {
-      const t = f1[i] * 0.55 + f2[i] * 0.45, c = mkTone(base, t, MK_TONES, wall === 'corrugated' ? 0.2 : 0.4);
+      const t = f1[i] * 0.55 + f2[i] * 0.45, c = mkTone(base, t, MK_TONES, wall === 'corrugated' ? 0.2 : (spec.soft ? 0.16 : 0.4));
       B.rgb[i * 3] = c[0]; B.rgb[i * 3 + 1] = c[1]; B.rgb[i * 3 + 2] = c[2]; B.h[i] = 1 + f2[i] * (wall === 'render' ? 0.5 : 0.3); B.r[i] = 0.92 * 255;
     }
     if (wall === 'ashlar' || wall === 'brick') {
-      const brick = wall === 'brick', chh = Math.max(4, Math.round(u * (brick ? 0.18 : spec.course || 0.3))), bwd = Math.round(u * (brick ? 0.42 : 0.95)), mt = brick ? 1 : 2;
+      const brick = wall === 'brick', soft = spec.soft || 0, chh = Math.max(4, Math.round(u * (brick ? 0.18 : spec.course || 0.3))), bwd = Math.round(u * (brick ? 0.42 : 0.95 * (spec.bw || 1))), mt = brick ? 1 : 2;
       for (let r = 0; r * chh < n; r++) {
         const off = (r % 2) ? bwd / 2 : (brick ? 0 : bwd * 0.3 * rnd()), y = r * chh;
         for (let c = -1; c * bwd < n + bwd; c++) {
           const x = Math.round(c * bwd + off), w = bwd + (brick ? 0 : ((rnd() * 8 - 4) | 0)), f = 0.9 + rnd() * 0.2;
-          mkShade(B, x, y, w, chh, f, 0); mkShade(B, x, y + chh - mt, w, mt, 0.7, -0.9); mkShade(B, x + w - mt, y, mt, chh, 0.72, -0.9); mkShade(B, x, y, w - mt, 1, 1.1, 0.25);
+          mkShade(B, x, y, w, chh, soft ? 0.96 + rnd() * 0.08 : f, 0); mkShade(B, x, y + chh - mt, w, mt, 0.7 + soft, -0.9 * (1 - soft)); mkShade(B, x + w - mt, y, mt, chh, 0.72 + soft, -0.9 * (1 - soft)); mkShade(B, x, y, w - mt, 1, 1.1, 0.25);
         }
       }
     } else if (wall === 'panel') {
@@ -119566,7 +119568,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     for (let k = 0; k < 20; k++) { const x = (rnd() * n) | 0, y = (rnd() * n) | 0, l = (n * (0.1 + rnd() * 0.25)) | 0; mkShade(B, x, y, 2, l, 0.9, -0.1); }
     const frame = spec.frame === 'brown' ? [66, 42, 34] : spec.frame === 'dark' ? [58, 62, 68] : spec.frame === 'blue' ? [70, 96, 128] : [236, 234, 226];
     const bays = spec.bays || 4, rows = spec.storeys || 4, bay = n / bays, st = n / rows;
-    for (let s = 0; s < rows; s++) {
+    for (let s = 0; s < rows && !spec.noWin; s++) {
       const gf = s === rows - 1;
       if (spec.balcony && !gf) { mkRect(B, 0, Math.round((s + 1) * st - u * 0.5), n, Math.round(u * 0.5), mkTone(base, 0.25, MK_TONES, 0.4).map(v => v * 0.8), 2.2, 0.9); mkShade(B, 0, Math.round((s + 1) * st), n, 3, 0.6, -1); }
       for (let b = 0; b < bays; b++) {
@@ -121011,15 +121013,135 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return { trunk: { x: px, y: y + 1.2 * sc, z: pz, sx: sc, sy: sc, sz: sc },
              canopy: con ? { x: px, y: y + 4.6 * sc, z: pz, sx: sc * 0.7, sy: sc * 1.5, sz: sc * 0.7 } : { x: px, y: y + 3.9 * sc, z: pz, sx: sc, sy: sc, sz: sc } };
   }
-  // Optional real-photo facades (world/facades/index.json + atlasN.webp from tools/gta-facades/bake-facades.py). A 404 simply means none are baked.
-  const GTA_FACADES_BAKED = true;
-  function facLoad() {
-    if (G._facP) return G._facP;
-    // Set false if world/facades is ever removed (avoids a pointless 404 in the console).
-    if (!GTA_FACADES_BAKED && !W.__gtaFacades) return (G._facP = Promise.resolve(null));
-    const base = G.bldSource.replace(/[^/]*$/, 'facades/');
-    G._facP = fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.map) { j.base = base; G._fac = j; G.nFacadePhotos = Object.keys(j.map).length; } return G._fac || null; }).catch(() => null);
-    return G._facP;
+  // ---- v1.2.228: per-building facade params (world/gta-facades-params.bin.gz, tools/gta-facades/bake_params.py) ----
+  // 8 bytes per building: style, wall material, wall colour, floors, bay width, window size, shopfront, door. Measured from free-licensed
+  // street photos where one matched (Commons / Geograph), otherwise inferred from OSM tags, LiDAR height, shop POIs and photo-measured
+  // neighbours. Near buildings draw windows, doors and shopfronts procedurally in one shader per wall material (no per-building
+  // textures); far tiles keep the baked kit textures tinted with the same colour. Off: ?nogtafacades
+  const FP_WALL = [[0.839,0.745,0.588],[0.784,0.675,0.51],[0.729,0.62,0.471],[0.886,0.808,0.659],[0.69,0.439,0.361],[0.62,0.376,0.306],[0.549,0.329,0.275],[0.745,0.518,0.424],[0.933,0.925,0.894],[0.886,0.863,0.8],[0.831,0.808,0.753],[0.769,0.753,0.722],[0.698,0.69,0.667],[0.588,0.588,0.573],[0.471,0.478,0.478],[0.376,0.384,0.392],[0.69,0.416,0.29],[0.612,0.361,0.259],[0.518,0.314,0.235],[0.769,0.588,0.431],[0.808,0.729,0.588],[0.667,0.573,0.439],[0.431,0.337,0.275],[0.314,0.259,0.227],[0.886,0.839,0.69],[0.824,0.769,0.471],[0.588,0.667,0.706],[0.471,0.549,0.588],[0.627,0.659,0.588],[0.549,0.471,0.51],[0.784,0.784,0.769],[0.235,0.243,0.259]], FP_FRAME = [[0.925,0.918,0.886],[0.259,0.165,0.133],[0.227,0.243,0.267],[0.275,0.376,0.502],[0.157,0.275,0.196],[0.471,0.118,0.118],[0.706,0.667,0.588],[0.078,0.078,0.086]], FP_SHOP = [[0.588,0.196,0.173],[0.157,0.275,0.51],[0.118,0.431,0.275],[0.118,0.118,0.133],[0.863,0.784,0.235],[0.784,0.431,0.157],[0.471,0.157,0.431],[0.902,0.902,0.902],[0.353,0.627,0.784],[0.706,0.118,0.157],[0.235,0.235,0.471],[0.431,0.275,0.157],[0.784,0.235,0.471],[0.078,0.353,0.353],[0.627,0.627,0.627],[0.941,0.549,0.549]];   // = tools/gta-facades/facade_common.py palettes
+  const FP_MATS = ['ashlar', 'render', 'brick', 'panel', 'corrugated', 'block'];
+  const FP_SPECS = {
+    ashlar: { key: 'fpAshlar', base: [200, 200, 200], wall: 'ashlar', seed: 3, course: 0.62, bw: 2.2, soft: 0.2, noWin: 1 },
+    render: { key: 'fpRender', base: [214, 214, 214], wall: 'render', seed: 7, noWin: 1, ns: 1.2 },
+    brick: { key: 'fpBrick', base: [190, 190, 190], wall: 'brick', seed: 9, noWin: 1 },
+    panel: { key: 'fpPanel', base: [200, 200, 200], wall: 'panel', seed: 25, panels: 2, noWin: 1, ns: 1.6 },
+    corrugated: { key: 'fpCorr', base: [190, 190, 190], wall: 'corrugated', seed: 21, noWin: 1, ns: 1.4 },
+    block: { key: 'fpBlock', base: [190, 190, 190], wall: 'block', seed: 27, noWin: 1, ns: 1.2 }
+  };
+  // true when a drivable OSM road (world/gta-roads.json.gz ways, kerb at half width + 2.5 m pavement) lies within ~16 m straight out from the wall
+  function roadFacing(mx, mz, nx, nz) {
+    const R = G._roads; if (!R) { for (let d = 3; d <= 15; d += 4) if (cellRoad(Math.floor((mx + nx * d) / CELL), Math.floor((mz + nz * d) / CELL))) return true; return false; }
+    if (!R.cg) {
+      R.cg = new Map();
+      R.ways.forEach((w, wi) => { for (let a = Math.floor(w.bb[0] / 64); a <= Math.floor(w.bb[2] / 64); a++) for (let c = Math.floor(w.bb[1] / 64); c <= Math.floor(w.bb[3] / 64); c++) { const k = a + ',' + c; let l = R.cg.get(k); if (!l) R.cg.set(k, l = []); l.push(wi); } });
+    }
+    for (let d = 1.5; d <= 16; d += 2.5) {
+      const px = mx + nx * d, pz = mz + nz * d, l = R.cg.get(Math.floor(px / 64) + ',' + Math.floor(pz / 64)); if (!l) continue;
+      for (const wi of l) {
+        const w = R.ways[wi], P = w.pts, lim = w.hw + 0.5;
+        if (px < w.bb[0] - lim || px > w.bb[2] + lim || pz < w.bb[1] - lim || pz > w.bb[3] + lim) continue;
+        for (let k = 0; k < w.n - 1; k++) {
+          const ax = P[k * 2], az = P[k * 2 + 1], ex = P[k * 2 + 2] - ax, ez = P[k * 2 + 3] - az, L2 = ex * ex + ez * ez || 1;
+          const t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / L2)), dx = px - ax - t * ex, dz = pz - az - t * ez;
+          if (dx * dx + dz * dz < lim * lim) return true;
+        }
+      }
+    }
+    return false;
+  }
+  function fpOn() { return !W.__noGtaFacades && !!G._fp; }
+  function fpLoad() {
+    if (G._fpP) return G._fpP;
+    if (W.__noGtaFacades) return (G._fpP = Promise.resolve(null));
+    G._fpP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-facades-params.bin.gz')).then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
+      if (!ab) return null;
+      let buf = new Uint8Array(ab);
+      if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      if (dv.getUint32(0, true) !== 0x31504647) return null;                  // 'GFP1'
+      const n = dv.getUint32(4, true), nt = dv.getUint32(8, true), ts = new Uint32Array(nt + 1);
+      for (let i = 0; i <= nt; i++) ts[i] = dv.getUint32(12 + i * 4, true);
+      const o = 12 + (nt + 1) * 4;
+      G._fp = { n, ts, rec: buf.subarray(o, o + n * 8) }; G.nFacadeParams = n;
+      let ph = 0; for (let i = 0; i < n; i++) ph += G._fp.rec[i * 8] >> 7; G.nFacadePhoto = ph;
+      return G._fp;
+    }).catch(() => null);
+    return G._fpP;
+  }
+  // decode one building's params; bay and window sizes get a small jitter seeded by the building so neighbours never match exactly
+  function fpGet(b) {
+    const F = G._fp; if (!F) return null;
+    const ti = (b.id / 4096) | 0, gi = F.ts[ti] + (b.id & 4095);
+    if (ti >= F.ts.length - 1 || gi >= F.ts[ti + 1]) return null;
+    const r = F.rec, o = gi * 8, j = k => 1 + (hash01(gi & 4095, gi >> 12, k) - 0.5);
+    return {
+      gi, style: r[o] & 7, mat: FP_MATS[(r[o] >> 3) & 7] || 'render', shop: (r[o] >> 6) & 1, photo: r[o] >> 7,
+      col: FP_WALL[r[o + 1] & 31], frame: FP_FRAME[r[o + 1] >> 5], floors: (r[o + 2] & 15) + 1, chim: (r[o + 2] >> 4) & 1,
+      gf: [2.7, 3.2, 3.8, 4.4][r[o + 2] >> 6], bay: (1.6 + 0.16 * (r[o + 3] & 31)) * (1 + (j(71) - 1) * 0.12),
+      ww: Math.min(0.85, (0.28 + 0.08 * (r[o + 3] >> 5)) * (1 + (j(73) - 1) * 0.1)), wh: (0.6 + 0.12 * (r[o + 4] & 15)) * (1 + (j(79) - 1) * 0.08),
+      sill: [0.5, 0.8, 1.0, 2.6][(r[o + 4] >> 4) & 3], door: r[o + 4] >> 6, doorF: (r[o + 5] & 15) / 15, shopC: FP_SHOP[r[o + 5] >> 4]
+    };
+  }
+  // Blank masonry kit + procedural windows / doors / shopfronts from per-vertex params:
+  //  fa = (bay coord, height above ground m, eave height m, door bay or -1)   fb = (storey h, ground floor h, window width frac, window h m)
+  //  fc = (sill m, bay width m, shopfront 0/1, close repeat in bays or 0)     fs = shop fascia / door rgb   ff = frame rgb
+  const FP_VS = 'attribute vec4 fa;\nattribute vec4 fb;\nattribute vec4 fc;\nattribute vec3 fs;\nattribute vec3 ff;\nvarying vec4 vFa;\nvarying vec4 vFb;\nvarying vec4 vFc;\nvarying vec3 vFs;\nvarying vec3 vFf;\n';
+  const FP_FS = `
+float fGlass = 0.0;
+{
+  float bu = vFa.x, y = vFa.y, eave = vFa.z, doorBay = vFa.w;
+  float stH = vFb.x, gf = vFb.y, ww = vFb.z, wh = vFb.w;
+  float sill = vFc.x, bw = vFc.y, shop = vFc.z, drep = vFc.w;
+  float bi = floor(bu), xm = (fract(bu) - 0.5) * bw;
+  vec3 c = diffuseColor.rgb;
+  float ao = mix(0.62, 1.0, smoothstep(-0.4, 1.1, y)) * mix(1.0, 0.82, smoothstep(eave - 0.9, eave, y));
+  if (y < eave - 0.25 && ww > 0.01) {
+    bool gfRow = y < gf;
+    float sti = gfRow ? -1.0 : floor((y - gf) / stH);
+    float ly = gfRow ? y : y - gf - sti * stH;
+    float sl = gfRow ? max(sill, 0.85) : min(sill, stH * 0.3);
+    float tp = gfRow ? min(sl + wh, gf - 0.45) : min(sl + wh, stH - 0.3);
+    bool isDoor = gfRow && doorBay >= 0.0 && abs(xm) < 0.6 && y < 2.3 && (abs(bi - doorBay) < 0.5 || (drep > 0.5 && abs(mod(bi - doorBay + 0.25, drep)) < 0.5));
+    if (gfRow && shop > 0.5) {
+      if (y > gf - 0.9 && y < gf - 0.15) {
+        vec2 q = floor(vec2(bu * bw * 3.0, (y - gf + 0.9) * 7.0));
+        float lt = step(0.5, fract(sin(q.x * 1.37 + q.y * 7.13 + eave) * 91.7)) * step(abs(xm), bw * 0.42) * step(gf - 0.72, y) * step(y, gf - 0.32);
+        c = mix(vFs, vec3(0.95, 0.93, 0.86), lt * 0.8); ao = 1.0;
+      } else if (y > 0.45 && y < gf - 0.9 && abs(xm) < bw * 0.5 - 0.16) {
+        float t = (y - 0.45) / max(0.5, gf - 1.35);
+        c = isDoor ? vec3(0.1, 0.1, 0.12) : mix(vec3(0.1, 0.12, 0.14), vec3(0.44, 0.5, 0.57), t * t); fGlass = isDoor ? 0.0 : 1.0;
+      } else c = vFf * (y <= 0.45 ? 0.5 : 0.8);
+    } else if (isDoor) {
+      bool edge = abs(xm) > 0.5 || y > 2.15;
+      c = edge ? vFf : (drep > 0.5 ? vec3(0.17, 0.19, 0.21) : vFs * 0.85 + 0.05);
+      if (!edge && y > 1.8) { c = vec3(0.2, 0.25, 0.3); fGlass = 1.0; }
+    } else {
+      float hw = ww * bw * 0.5;
+      if (abs(xm) < hw && ly > sl && ly < tp) {
+        float u = xm / hw, v = (ly - sl) / (tp - sl), fw = 0.07 / hw, fh = 0.07 / (tp - sl);
+        float h = fract(sin(bi * 1.731 + sti * 5.917 + eave * 0.37) * 91.3);
+        vec3 g = mix(vec3(0.09, 0.11, 0.13), vec3(0.46, 0.53, 0.6), smoothstep(0.1, 1.0, v)) * (0.85 + 0.3 * h);
+        if (h < 0.35 && abs(u) > 0.45) g = mix(vec3(0.6, 0.53, 0.44), vec3(0.76, 0.73, 0.66), h * 2.8);
+        if (h > 0.97) g = vec3(0.95, 0.82, 0.5);
+        c = g; fGlass = 1.0;
+        if (abs(u) > 1.0 - fw || v < fh || v > 1.0 - fh || abs(u) < fw * 0.6 || abs(v - 0.55) < fh * 0.6) { c = vFf; fGlass = 0.0; }
+        else if (v > 1.0 - fh * 3.0 || u < -1.0 + fw * 3.0) c *= 0.55;
+      } else if (abs(xm) < hw + 0.08 && ly > sl - 0.12 && ly <= sl) c = min(c * 1.25, vec3(1.0));
+    }
+  }
+  diffuseColor.rgb = c * ao;
+}
+`;
+  function fpMat(name) {
+    const m = mkStd(mkKit(FP_SPECS[name]), { vc: true, env: 0.15 });
+    m.onBeforeCompile = sh => {
+      sh.vertexShader = FP_VS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFa = fa; vFb = fb; vFc = fc; vFs = fs; vFf = ff;');
+      sh.fragmentShader = 'varying vec4 vFa;\nvarying vec4 vFb;\nvarying vec4 vFc;\nvarying vec3 vFs;\nvarying vec3 vFf;\n' +
+        sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FP_FS)
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, fGlass);');
+    };
+    m.customProgramCacheKey = () => 'gtaFacade' + (m.isMeshStandardMaterial ? 'S' : 'L');
+    return m;
   }
   function bldTile(ti, noCache) {
     const B = G._bld; if (!B || ti < 0 || ti >= B.offs.length - 1) return [];
@@ -121099,14 +121221,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       roofTile: mkStd(slate, { vc: true, color: 0xb4a49a, env: 0.15 }),
       roofFlat: mkStd(gravel, { vc: true, color: 0x9a9a9e, env: 0.1 }),
       hedge: new T3.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }),
-      photoMat: (i) => {
-        const F = G._fac; if (!F) return null;
-        if (!cache['photo' + i]) {
-          const t = new T3.TextureLoader().load(F.base + F.atlas[i]); t.encoding = T3.sRGBEncoding; t.anisotropy = 4; t.generateMipmaps = true;
-          cache['photo' + i] = new T3.MeshLambertMaterial({ map: t, vertexColors: true });
-        }
-        return cache['photo' + i];
-      }
+      facadeMat: (name) => cache['fp' + name] || (cache['fp' + name] = fpMat(name))
     };
     return G._kit;
   }
@@ -121136,8 +121251,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function meshPolyBuildings(x0, z0, x1, z1, dest) {
     const T3 = THREE, kit = kitMats(), dm = makeDetailMats();
-    const packs = {}, photoPk = {}, roofT = { p: [], c: [], uv: [], fr: null }, hedgeP = { p: [], c: [], n: 0 }, r0hedge = b => (b.cls === 2 || b.cls === 3) && b.rings.length === 1, roofP = { p: [], c: [], uv: [], fr: null }, roofF = { p: [], c: [], uv: [], fr: [0, 0, 1, 0, 0, 1] }, shopP = { p: [], uv: [] };
-    const nearAO = !W.__noGtaAO;
+    const packs = {}, fpk = {}, roofT = { p: [], c: [], uv: [], fr: null }, hedgeP = { p: [], c: [], n: 0 }, r0hedge = b => (b.cls === 2 || b.cls === 3) && b.rings.length === 1, roofP = { p: [], c: [], uv: [], fr: null }, roofF = { p: [], c: [], uv: [], fr: [0, 0, 1, 0, 0, 1] }, shopP = { p: [], uv: [] };
+    const nearAO = !W.__noGtaAO, fpUse = fpOn();
     const chims = [];
     G._polyChims = chims;
     const ptx = Math.floor(((typeof P !== 'undefined' && P) ? P.x : 0) / (CELL * TS));
@@ -121183,6 +121298,19 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       tri(dst, a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], w[0], w[1], w[2], col[0], col[1], col[2], uv && [uv[0], uv[1], uv[2], uv[3], uv[4], uv[5]]);
       tri(dst, a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2], w[0], w[1], w[2], col[0], col[1], col[2], uv && [uv[0], uv[1], uv[4], uv[5], uv[6], uv[7]]);
     }
+    // facade-param wall / gable: one quad (or triangle) per wall, params as vertex attributes for the facade shader
+    function fpPack(name) { return fpk[name] || (fpk[name] = { p: [], c: [], uv: [], fa: [], fb: [], fc: [], fs: [], ff: [], sc: name === 'ashlar' ? 10 : 7 }); }
+    function fpVerts(dst, P, w, col, g0, A, Bv, C, S, F) {
+      const ux = P[1][0] - P[0][0], uy = P[1][1] - P[0][1], uz = P[1][2] - P[0][2], vx = P[2][0] - P[0][0], vy = P[2][1] - P[0][1], vz = P[2][2] - P[0][2];
+      const flip = (uy * vz - uz * vy) * w[0] + (uz * vx - ux * vz) * w[1] + (ux * vy - uy * vx) * w[2] < 0;
+      const ord = P.length === 4 ? (flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) : (flip ? [0, 2, 1] : [0, 1, 2]);
+      for (let k = 0; k < ord.length; k++) {
+        const q = P[ord[k]];
+        dst.p.push(q[0], q[1], q[2]); dst.c.push(col[0], col[1], col[2]); dst.uv.push(q[4] / dst.sc, (q[1] - g0) / dst.sc);   // metres of kit texture per repeat (ashlar 10 m, others 7 m)
+        dst.fa.push(q[3], q[1] - g0, A[0], A[1]); dst.fb.push(Bv[0], Bv[1], Bv[2], Bv[3]); dst.fc.push(C[0], C[1], C[2], C[3]);
+        dst.fs.push(S[0], S[1], S[2]); dst.ff.push(F[0], F[1], F[2]);
+      }
+    }
     for (let tz = tz0; tz < tz1; tz++) for (let tx = tx0; tx < tx1; tx++) {
       if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
       const near = Math.max(Math.abs(tx - ptx), Math.abs(tz - ptz)) <= 1;
@@ -121196,9 +121324,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         else if (b.flags & 2) fam = 'harlA';
         else { const cn = KIT_CLS[b.cls] || 'sand'; fam = (cn === 'sand' || cn === 'red' || cn === 'harl' || cn === 'brick') ? cn + (hv < 0.5 ? 'A' : 'B') : cn; }
         const spec = KIT_SPECS[fam], base = spec.base, j = 0.88 + hash01(b.id & 4095, b.id >> 12, 43) * 0.16, wj = 1 + (hv2 - 0.5) * 0.07;
-        const col = [Math.min(1, b.col[0] / base[0] * j * wj), Math.min(1, b.col[1] / base[1] * j), Math.min(1, b.col[2] / base[2] * j / wj)];
+        const fp = (fpUse && !lm) ? fpGet(b) : null, wc = fp ? fp.col.map(v => v * 255) : b.col;
+        const col = [Math.min(1, wc[0] / base[0] * j * wj), Math.min(1, wc[1] / base[1] * j), Math.min(1, wc[2] / base[2] * j / wj)];
+        const fpNear = fp && near, fpb = fpNear ? FP_SPECS[fp.mat].base : null;
+        const fcol = fpNear ? [fp.col[0] * 255 / fpb[0] * j * wj, fp.col[1] * 255 / fpb[1] * j, fp.col[2] * 255 / fpb[2] * j / wj] : null;
+        let fpDoorDone = false;
         let pk = packs[fam]; if (!pk) pk = packs[fam] = { p: [], c: [], uv: [] };
-        const g0 = bldBase(b), y0 = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0), top = g0 + Math.max(2.5, b.h) + (b.id % 8) * 0.012;
+        const g0 = bldBase(b), y0 = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0); let top = g0 + Math.max(2.5, b.h) + (b.id % 8) * 0.012;
         const RP = ((b.cls === 2 || b.cls === 3) && hv2 < 0.5) ? roofT : roofP;
         const rows = spec.storeys || 4, bays = spec.bays || 4;
         const o = b.rings[0], n = o.length / 2;
@@ -121214,7 +121346,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             const pi = i => [o[((P0 + i) % 4) * 2], o[((P0 + i) % 4) * 2 + 1]];
             const A = pi(0), Bp = pi(1), Cp = pi(2), D = pi(3);
             const m1 = [(Bp[0] + Cp[0]) / 2, (Bp[1] + Cp[1]) / 2], m2 = [(D[0] + A[0]) / 2, (D[1] + A[1]) / 2];
-            const rh = Math.min(sh * 0.42, 4.5);
+            const rh = Math.min(sh * 0.42, (fp && fp.style <= 3 && fp.style !== 1) ? 3.0 : 4.5);
             let r1 = m1, r2 = m2;
             if (b.roof >= 2 && lg > sh) {
               const t = (sh / 2) / lg;
@@ -121224,7 +121356,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             ridge = { A, B: Bp, C: Cp, D, r1, r2, m1, m2, rh, hip: b.roof >= 2, sh };
           }
         }
-        const wallTop = ridge ? top - ridge.rh : top;
+        let wallTop = ridge ? top - ridge.rh : top;
+        if (fp && fp.floors > 1 && fp.style !== 5 && fp.style !== 6) {          // the baked storey count wins over a short LiDAR height: lift the eave (and ridge) to fit the floors
+          const need = Math.min(fp.gf, 2.9) + (fp.floors - 1) * 2.6;
+          if (wallTop - g0 < need) { const dl = need - (wallTop - g0); wallTop += dl; top += dl; }
+        }
         // walls (all rings); ground floor shop fronts on road-facing tenement / retail edges
         for (let r = 0; r < b.rings.length; r++) {
           const p = b.rings[r], m = p.length / 2; let u = 0;
@@ -121238,19 +121374,27 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             const nBay = Math.max(1, Math.round(L / (12 / bays)));
             u = Math.floor(hash01(b.id & 4095, i + r * 17, 61) * bays) / bays;
             const u1 = u + nBay / bays;
-            const ph = (near && r === 0 && G._fac && b.h >= 5.5 && L >= 6) ? G._fac.map[b.id + ':' + i] : null;   // only tall, long walls (verified by tools/gta-facades/verify-facades.py)
-            if (ph) {
-              // baked photo covers the ground-floor storeys; the procedural wall continues above it
-              const F = G._fac, cw = F.cell[0] / F.size[0], chh = F.cell[1] / F.size[1], yp = Math.min(wallTop, g0 + F.wallM[1]), cc1 = lmCen(p);
-              const outw2 = ((((ax + bx) / 2) - cc1[0]) * nx + (((az + bz) / 2) - cc1[1]) * nz) > 0;
-              const pu0 = ph[1] * cw, pu1 = pu0 + cw, vbot = 1 - (ph[2] + 1) * chh, vAtY = y => vbot + Math.max(0, Math.min(F.wallM[1], y - g0)) / F.wallM[1] * chh;
-              let pp = photoPk[ph[0]]; if (!pp) pp = photoPk[ph[0]] = { p: [], c: [], uv: [] };
-              const ua = outw2 ? pu1 : pu0, ub = outw2 ? pu0 : pu1, va = vAtY(y0), vb = vAtY(yp);
-              quad(pp, [ax, y0, az], [bx, y0, bz], [bx, yp, bz], [ax, yp, az], [nx, 0, nz], [0.95, 0.95, 0.95], [ua, va, ub, va, ub, vb, ua, vb]);
-              if (wallTop - yp > 0.3) quad(pk, [ax, yp, az], [bx, yp, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0 + (v1 - v0) * (yp - y0) / (wallTop - y0), u1, v0 + (v1 - v0) * (yp - y0) / (wallTop - y0), u1, v1, u, v1]);
-            } else if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
+            if (fpNear) {
+              const eave = wallTop - g0, nBay = L < 1.8 ? 1 : Math.max(1, Math.round(L / fp.bay)), bw = L / nBay;
+              let road = false;
+              if (r === 0 && L > 3) {
+                const mx = (ax + bx) / 2, mz = (az + bz) / 2, cc0 = lmCen(p), sg = ((mx - cc0[0]) * nx + (mz - cc0[1]) * nz) > 0 ? 1 : -1;
+                road = roadFacing(mx, mz, nx * sg, nz * sg);
+              }
+              const close = fp.door === 2, shopOn = road && fp.shop && eave > fp.gf + 0.5;
+              let doorBay = -1;
+              if (road && fp.door && (!fpDoorDone || close) && !(shopOn && nBay < 2)) { doorBay = Math.min(nBay - 1, Math.floor(fp.doorF * nBay)); fpDoorDone = true; }
+              const fl = fp.floors > 1 ? fp.floors : Math.max(1, Math.round((eave - fp.gf) / 3) + 1);
+              const gfE = shopOn ? fp.gf : Math.min(fp.gf, eave / fl * 1.1);
+              const stH = fl > 1 ? Math.max(2.3, Math.min(4.6, (eave - gfE) / (fl - 1))) : 99;
+              const S = shopOn ? fp.shopC : (doorBay >= 0 ? fp.frame.map((v, k) => [0.42, 0.12, 0.12][k] * (fp.gi & 1) + v * (1 - (fp.gi & 1)) * 0.6) : fp.frame);
+              fpVerts(fpPack(fp.mat), [[ax, y0, az, 0, 0], [bx, y0, bz, nBay, L], [bx, wallTop, bz, nBay, L], [ax, wallTop, az, 0, 0]], [nx, 0, nz], fcol, g0,
+                [eave, doorBay], [stH, gfE, L < 1.2 ? 0 : fp.ww, fp.wh], [fp.sill, bw, shopOn ? 1 : 0, close && nBay >= 6 ? 4 : 0], S, fp.frame);
+              u = u1; continue;
+            }
+            if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
             else quad(pk, [ax, y0, az], [bx, y0, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0, u1, v0, u1, v1, u, v1]);
-            if (near && r === 0 && L > 4 && (b.cls === 0 || b.cls === 1 || b.cls === 4) && b.h >= 5.5 && !(near && r === 0 && G._fac && G._fac.map[b.id + ':' + i])) {
+            if (near && r === 0 && L > 4 && (b.cls === 0 || b.cls === 1 || b.cls === 4) && b.h >= 5.5) {
               const mx = (ax + bx) / 2, mz = (az + bz) / 2, cc0 = lmCen(p), outw = ((mx - cc0[0]) * nx + (mz - cc0[1]) * nz) > 0;
               let road = false;
               for (let d = 3; d <= 11 && !road; d += 4) {
@@ -121286,10 +121430,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             const m1 = [R.m1[0], yR, R.m1[1]], m2 = [R.m2[0], yR, R.m2[1]];
             const g1 = up(Bq, Cq), g2 = up(D, A);
             const lB = Math.hypot(Cq[0] - Bq[0], Cq[2] - Bq[2]) / 12; const Hw0 = Math.max(1, wallTop - g0), vk0 = Math.max(1, Math.round(Hw0 / (12 / rows))) / rows;
-            tri(pk, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], m1[0], m1[1], m1[2], g1[0], 0, g1[2], col[0], col[1], col[2], [0, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays / 2, ((yR - g0) / Hw0) * vk0]);
-            tri(pk, D[0], D[1], D[2], A[0], A[1], A[2], m2[0], m2[1], m2[2], g2[0], 0, g2[2], col[0], col[1], col[2], [0, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays / 2, ((yR - g0) / Hw0) * vk0]);
+            if (fpNear) {
+              const pkF = fpPack(fp.mat), eave = yT - g0, A0 = [eave, -1], B0 = [99, 0, 0, 1], C0 = [0, 1, 0, 0];
+              fpVerts(pkF, [[Bq[0], Bq[1], Bq[2], 0, 0], [Cq[0], Cq[1], Cq[2], 0, Math.hypot(Cq[0] - Bq[0], Cq[2] - Bq[2])], [m1[0], m1[1], m1[2], 0, Math.hypot(Cq[0] - Bq[0], Cq[2] - Bq[2]) / 2]], [g1[0], 0, g1[2]], fcol, g0, A0, B0, C0, fp.frame, fp.frame);
+              fpVerts(pkF, [[D[0], D[1], D[2], 0, 0], [A[0], A[1], A[2], 0, Math.hypot(A[0] - D[0], A[2] - D[2])], [m2[0], m2[1], m2[2], 0, Math.hypot(A[0] - D[0], A[2] - D[2]) / 2]], [g2[0], 0, g2[2]], fcol, g0, A0, B0, C0, fp.frame, fp.frame);
+            } else {
+              tri(pk, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], m1[0], m1[1], m1[2], g1[0], 0, g1[2], col[0], col[1], col[2], [0, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays / 2, ((yR - g0) / Hw0) * vk0]);
+              tri(pk, D[0], D[1], D[2], A[0], A[1], A[2], m2[0], m2[1], m2[2], g2[0], 0, g2[2], col[0], col[1], col[2], [0, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays / 2, ((yR - g0) / Hw0) * vk0]);
+            }
             // chimney stacks on gable ends of tenements and houses
-            if (near && chims.length < 350 && (b.cls <= 3) && R.sh > 5) {
+            if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 5) {
               const t = 0.1;
               chims.push({ x: m1[0] + (m2[0] - m1[0]) * t, y: yR + 0.4, z: m1[2] + (m2[2] - m1[2]) * t });
               chims.push({ x: m2[0] + (m1[0] - m2[0]) * t, y: yR + 0.4, z: m2[2] + (m1[2] - m2[2]) * t });
@@ -121349,7 +121499,15 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     emit(roofP, kit.roofPitch, true);
     emit(roofT, kit.roofTile, true);
     hedgeP.uv = null; emit(hedgeP, kit.hedge, false);
-    Object.keys(photoPk).forEach(i => { const m = kit.photoMat(+i); if (m) emit(photoPk[i], m, true); });
+    Object.keys(fpk).forEach(f => {
+      const pk = fpk[f]; if (!pk.p.length) return;
+      const g = new T3.BufferGeometry();
+      g.setAttribute('position', new T3.Float32BufferAttribute(pk.p, 3)); g.setAttribute('color', new T3.Float32BufferAttribute(pk.c, 3));
+      g.setAttribute('uv', new T3.Float32BufferAttribute(pk.uv, 2)); g.setAttribute('fa', new T3.Float32BufferAttribute(pk.fa, 4));
+      g.setAttribute('fb', new T3.Float32BufferAttribute(pk.fb, 4)); g.setAttribute('fc', new T3.Float32BufferAttribute(pk.fc, 4));
+      g.setAttribute('fs', new T3.Float32BufferAttribute(pk.fs, 3)); g.setAttribute('ff', new T3.Float32BufferAttribute(pk.ff, 3));
+      g.computeVertexNormals(); addMesh(g, kit.facadeMat(f), dest);
+    });
     emit(roofF, kit.roofFlat, true);
     shopP.c = null; emit(shopP, dm.shop, true);
     G.nBuild = nB; G.nBuildRealH = nReal;
@@ -121829,7 +121987,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       await new Promise(r => setTimeout(r, 40));
       const C = await gtaLoad();
       try { await bldLoad(); } catch (_) {}
-      try { await facLoad(); } catch (_) {}
+      try { await fpLoad(); } catch (_) {}
       try { await treeLoad(); } catch (_) {}
       try { await roadsLoad(); } catch (_) {}
       try { await dalLoad(); } catch (_) {}
