@@ -29,3 +29,9 @@ The original `clydebank.bin.gz` file is unchanged (the block-game Clydebank pres
   This derived database is likewise offered under the ODbL.
 
 No Google data, Street View, aerial or 3D-tile imagery is used.
+
+# GlenTheftAuto Clydebank look (v1.2.224)
+
+- Building families, colours, window rhythms, shopfronts and landmark shapes are hand-built procedural art, tuned by eye against the owner's own reference views. No Google Street View or other Google pixels are in the textures or the repo.
+- Landmark positions (Town Hall, college, shopping centre, Titan Crane) come from geotags on Wikimedia Commons / Geograph photos (only coordinates were read; no photos are used).
+- **Optional photo facades** (`world/facades/`, not shipped until baked): `tools/gta-facades/bake-facades.py` rectifies street-level images from **Mapillary** (© Mapillary contributors, CC-BY-SA 4.0, https://www.mapillary.com) into texture atlases. The baker writes the contributor names into `index.json` (`credits`); show or keep that file with the atlases. Atlases built from Mapillary imagery are CC-BY-SA 4.0 derivatives.

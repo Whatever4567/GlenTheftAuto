@@ -13923,7 +13923,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.223';
+const GAME_VERSION = '1.2.224';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65258,6 +65258,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.224", "d": "2026-12-05", "notes": "GlenTheftAuto: Clydebank look pass. Fourteen building families (red and buff sandstone tenements with brown sashes and shopfronts, orange brick flats, harled houses, retail, sheds, civic, college, towers) with per-building colour, window phase and whole storeys; slate and tile roofs; hedges; Town Hall clock tower, Clyde Shopping Centre, college and Singer station details; a better Titan Crane at its real spot; fewer wall gaps and flickering roofs and pavements. Optional real-photo facades load from world/facades when present."},
 {"v": "v1.2.223", "d": "2026-12-05", "notes": "GlenTheftAuto: the car now sits on the ground under all four wheels, tilts up and down hills, and faces the way it drives (it was turned sideways); hills no longer poke through the car or roads because the ground under you is now drawn at full detail. New FSR upscaler (Graphics tab: FSR on/off and render scale, on by default for Phone) renders smaller and sharpens back up. New materials: cracked, patched tarmac with wheel wear and wet sheen, paving slabs, sandstone, brick, render and concrete walls with windows, sills and reflections, slate roof tiles, and soft shadowing at wall bases, corners and eaves. Phone quality uses lighter maps. Off: ?nofsr via the Graphics tab, window.__noGtaFullMats = 1, window.__noGtaAO = 1."},
 {"v": "v1.2.222", "d": "2026-12-01", "notes": "GlenTheftAuto buildings are now sculpted from the real OpenStreetMap footprints: every building has its true outline, courtyards and size instead of 4 m blocks, with real heights where OpenStreetMap has them (height or storey count) and sensible heights by building type elsewhere. Tenements, houses and churches get gabled or hipped slate roofs and chimney stacks, shops get ground-floor fronts on the street side, and each building is tinted from one shared facade kit so streets read less uniform. Walking and jetpack landings follow the same footprints. Off: window.__noGtaSculpt = 1 (or ?nogtasculpt)."},
 {"v":"v1.2.221","d":"2026-12-01","notes":"The GlenTheftAuto pause menu keeps its own look (the city map, Resume, Switch to Glencraft, Quit to menu) and now has the useful settings from Glencraft on it: look and controller sensitivity, touch look speed, head bobbing, sound and music volume, field of view, and Phone / 4K graphics. Soundtrack packs, world save, reset, teleport, and other Glencraft-only world options stay off this menu. A gamepad can move through the menu and close it. Off: window.__noGTA1524 = 1."},
@@ -119482,6 +119483,97 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     return (MK.cache[key] = mkFinish(B, spec.ns || 2));
   }
+  /* ---------- v1.2.224 kit: one facade generator, ten building families ----------
+     spec: wall ashlar|brick|render|panel|corrugated|block, bays, storeys, winW, winH (m), sill (m), frame light|dark|blue,
+     ribbon (continuous glazing), door, balcony, spandrel [rgb], shop (glazed ground floor + fascia). 12 m x 12 m tile. */
+  function mkKit(spec) {
+    const key = 'k' + spec.key;
+    if (MK.cache[key]) return MK.cache[key];
+    const n = MK.res, B = mkBuf(n), rnd = mkRng(spec.seed || 1), f1 = mkFbm(n, (spec.seed || 1) * 7, 4, 8), f2 = mkFbm(n, (spec.seed || 1) * 3, 3, 32), u = n / 12;
+    const base = spec.base, wall = spec.wall;
+    for (let i = 0; i < n * n; i++) {
+      const t = f1[i] * 0.55 + f2[i] * 0.45, c = mkTone(base, t, MK_TONES, wall === 'corrugated' ? 0.2 : 0.4);
+      B.rgb[i * 3] = c[0]; B.rgb[i * 3 + 1] = c[1]; B.rgb[i * 3 + 2] = c[2]; B.h[i] = 1 + f2[i] * (wall === 'render' ? 0.5 : 0.3); B.r[i] = 0.92 * 255;
+    }
+    if (wall === 'ashlar' || wall === 'brick') {
+      const brick = wall === 'brick', chh = Math.max(4, Math.round(u * (brick ? 0.18 : spec.course || 0.3))), bwd = Math.round(u * (brick ? 0.42 : 0.95)), mt = brick ? 1 : 2;
+      for (let r = 0; r * chh < n; r++) {
+        const off = (r % 2) ? bwd / 2 : (brick ? 0 : bwd * 0.3 * rnd()), y = r * chh;
+        for (let c = -1; c * bwd < n + bwd; c++) {
+          const x = Math.round(c * bwd + off), w = bwd + (brick ? 0 : ((rnd() * 8 - 4) | 0)), f = 0.9 + rnd() * 0.2;
+          mkShade(B, x, y, w, chh, f, 0); mkShade(B, x, y + chh - mt, w, mt, 0.7, -0.9); mkShade(B, x + w - mt, y, mt, chh, 0.72, -0.9); mkShade(B, x, y, w - mt, 1, 1.1, 0.25);
+        }
+      }
+    } else if (wall === 'panel') {
+      const k = spec.panels || 4;
+      for (let a = 0; a < k; a++) { mkShade(B, 0, Math.round(a * n / k) - 1, n, 3, 0.7, -0.8); mkShade(B, Math.round(a * n / k) - 1, 0, 3, n, 0.74, -0.8); }
+      for (let a = 0; a < k; a++) for (let b = 0; b < k; b++) for (let i = 1; i < 4; i++) for (let j = 1; j < 4; j++) mkShade(B, Math.round(a * n / k + i * n / (k * 4)), Math.round(b * n / k + j * n / (k * 4)), 2, 2, 0.65, -0.6);
+    } else if (wall === 'corrugated') {
+      const rib = Math.max(3, Math.round(u * 0.18));
+      for (let x = 0; x < n; x++) { const ph = (x % rib) / rib, s = Math.sin(ph * Math.PI * 2), f = 1 + s * 0.12; for (let y = 0; y < n; y++) { const o = y * n + x; B.rgb[o * 3] *= f; B.rgb[o * 3 + 1] *= f; B.rgb[o * 3 + 2] *= f; B.h[o] += s * 0.6; B.r[o] = 0.6 * 255; } }
+      for (let k = 0; k < 3; k++) mkShade(B, 0, Math.round(n * (k + 1) / 4) - 1, n, 2, 0.6, -0.5);   // sheet laps
+    } else if (wall === 'block') {
+      for (let r = 0; r < 24; r++) { mkShade(B, 0, Math.round(r * n / 24), n, 1, 0.72, -0.5); for (let c = 0; c < 12; c++) mkShade(B, Math.round((c + (r % 2) * 0.5) * n / 12), Math.round(r * n / 24), 1, Math.round(n / 24), 0.75, -0.5); }
+    }
+    for (let k = 0; k < 20; k++) { const x = (rnd() * n) | 0, y = (rnd() * n) | 0, l = (n * (0.1 + rnd() * 0.25)) | 0; mkShade(B, x, y, 2, l, 0.9, -0.1); }
+    const frame = spec.frame === 'brown' ? [66, 42, 34] : spec.frame === 'dark' ? [58, 62, 68] : spec.frame === 'blue' ? [70, 96, 128] : [236, 234, 226];
+    const bays = spec.bays || 4, rows = spec.storeys || 4, bay = n / bays, st = n / rows;
+    for (let s = 0; s < rows; s++) {
+      const gf = s === rows - 1;
+      if (spec.balcony && !gf) { mkRect(B, 0, Math.round((s + 1) * st - u * 0.5), n, Math.round(u * 0.5), mkTone(base, 0.25, MK_TONES, 0.4).map(v => v * 0.8), 2.2, 0.9); mkShade(B, 0, Math.round((s + 1) * st), n, 3, 0.6, -1); }
+      for (let b = 0; b < bays; b++) {
+        const cx = Math.round(b * bay + bay / 2);
+        if (spec.shop && gf) {                                    // glazed shopfront with fascia
+          const gw = Math.round(bay * 0.86), x = cx - (gw >> 1), gh = Math.round(u * 2.1), yb = Math.round((s + 1) * st - u * 0.25), y = yb - gh;
+          mkRect(B, x - 3, y - Math.round(u * 0.55), gw + 6, Math.round(u * 0.5), spec.fascia || [60, 80, 110], 1.5, 0.5);   // fascia
+          mkRect(B, x, y, gw, gh, frame, 1.2, 0.5);
+          for (let j = 2; j < gh - 2; j++) { const t = j / gh; for (let i = 2; i < gw - 2; i++) { const o = ((y + j) % n) * n + ((x + i) % n), sky = Math.max(0, 1 - t * 2); B.rgb[o * 3] = 40 + sky * 110 + (rnd() < 0.002 ? 80 : 0); B.rgb[o * 3 + 1] = 46 + sky * 118; B.rgb[o * 3 + 2] = 56 + sky * 122; B.h[o] = 0.2; B.r[o] = 0.1 * 255; } }
+          if (b % 2 === 1) mkRect(B, x + Math.round(gw * 0.62), y + 2, Math.round(gw * 0.3), gh - 2, [34, 36, 42], 0.6, 0.4);   // door
+          continue;
+        }
+        const door = !!spec.door && gf && b === 1;
+        const ww = Math.round(u * (spec.winW || 1.15) * (spec.ribbon ? bay / (u * 1.4) : 1)), wh = Math.round(u * (spec.winH || 1.7)), cw = Math.min(ww, Math.round(bay * 0.9));
+        const x = cx - (cw >> 1), yb = Math.round((s + 1) * st - u * (door ? 0 : spec.sill || 0.9)), hh = door ? Math.round(u * 2.3) : wh, y = yb - hh, rv = Math.max(2, Math.round(u * 0.1));
+        mkRect(B, x - rv, y - rv, cw + rv * 2, hh + rv * 2, mkTone(base, 0.2, MK_TONES, 0.4).map(v => v * 0.55), -2, 0.9);
+        if ((wall === 'ashlar' || wall === 'brick') && !door && !spec.ribbon) { mkShade(B, x - rv - 3, y - rv - Math.round(u * 0.28), cw + rv * 2 + 6, Math.round(u * 0.28), 1.1, 1.5); mkShade(B, x - rv - 3, yb + rv, cw + rv * 2 + 6, Math.round(u * 0.16), 1.14, 2); mkShade(B, x - rv - 3, yb + rv + Math.round(u * 0.16), cw + rv * 2 + 6, 3, 0.62, -0.6); }
+        mkRect(B, x, y, cw, hh, frame, 1.2, 0.55);
+        const fw = Math.max(2, Math.round(u * 0.09)), gx = x + fw, gy = y + fw, gw = cw - fw * 2, gh = hh - fw * 2;
+        const lit = rnd() < 0.07, curt = rnd() < 0.45, cc = [[150, 120, 110], [190, 186, 170], [110, 130, 140], [160, 150, 120]][(rnd() * 4) | 0];
+        for (let j = 0; j < gh; j++) {
+          const t = j / gh, sky = Math.max(0, 1 - t * 2.2), b0 = lit ? [196 - t * 36, 176 - t * 36, 128 - t * 30] : [30 + sky * 120, 36 + sky * 128, 44 + sky * 132];
+          for (let i = 0; i < gw; i++) {
+            const o = (((gy + j) % n) * n + ((gx + i) % n)), diag = ((i + j * 0.6) % 22) < 3 ? 1.18 : 1;
+            let c = b0; if (curt && (i < gw * 0.28 || i > gw * 0.72) && j < gh * 0.8) c = cc;
+            B.rgb[o * 3] = c[0] * diag; B.rgb[o * 3 + 1] = c[1] * diag; B.rgb[o * 3 + 2] = c[2] * diag; B.h[o] = 0.2; B.r[o] = (lit ? 0.5 : 0.1) * 255;
+          }
+        }
+        if (spec.spandrel && !door) mkRect(B, x, yb + 2, cw, Math.round(u * 0.35), spec.spandrel, 1.4, 0.5);
+        if (!door) { if (!spec.ribbon || b % 2 === 0) mkRect(B, x + (cw >> 1) - 1, y, fw, hh, frame, 1.4, 0.55); mkRect(B, x, y + Math.round(hh * 0.5) - 1, cw, fw, frame, 1.4, 0.55); }
+        else { mkRect(B, x, y + Math.round(hh * 0.45), cw, fw, frame, 1.4, 0.55); mkShade(B, x - 4, yb, cw + 8, 3, 1.15, 2.5); }
+      }
+    }
+    return (MK.cache[key] = mkFinish(B, spec.ns || 2));
+  }
+  // Ten building families (OSM class -> family). Variant B changes bay count, window size and frame colour.
+  const KIT_SPECS = {
+    sandA: { key: 'sandA', base: [206, 174, 140], wall: 'ashlar', seed: 3, bays: 4, winW: 1.0, winH: 1.95, frame: 'brown', course: 0.28 },
+    sandB: { key: 'sandB', base: [192, 154, 122], wall: 'ashlar', seed: 13, bays: 3, winW: 1.25, winH: 1.9, frame: 'brown', course: 0.26 },
+    redA: { key: 'redA', base: [178, 124, 102], wall: 'ashlar', seed: 5, bays: 4, winW: 1.0, winH: 1.95, frame: 'brown', course: 0.28 },
+    redB: { key: 'redB', base: [168, 108, 88], wall: 'ashlar', seed: 15, bays: 3, winW: 1.2, winH: 1.9, frame: 'brown', course: 0.26 },
+    harlA: { key: 'harlA', base: [238, 236, 230], wall: 'render', seed: 7, bays: 4, winW: 1.0, winH: 1.35, sill: 0.8, door: true, frame: 'dark', ns: 1.2 },
+    harlB: { key: 'harlB', base: [226, 214, 190], wall: 'render', seed: 17, bays: 3, winW: 1.2, winH: 1.4, sill: 0.8, door: true, frame: 'light', ns: 1.2 },
+    brickA: { key: 'brickA', base: [170, 104, 70], wall: 'brick', seed: 9, bays: 4, winW: 1.05, winH: 1.4, sill: 0.8, door: true, frame: 'light' },
+    brickB: { key: 'brickB', base: [160, 100, 74], wall: 'brick', seed: 19, bays: 3, winW: 1.25, winH: 1.4, sill: 0.8, door: true, frame: 'light' },
+    shop: { key: 'shop', base: [178, 180, 182], wall: 'panel', seed: 11, bays: 4, winW: 1.3, winH: 1.2, ribbon: true, shop: true, frame: 'dark', ns: 1.6, fascia: [150, 50, 44] },
+    shed: { key: 'shed', base: [150, 158, 150], wall: 'corrugated', seed: 21, bays: 3, winW: 1.0, winH: 0.7, sill: 7, frame: 'dark', ns: 1.4 },
+    civic: { key: 'civic', base: [152, 144, 126], wall: 'ashlar', seed: 23, bays: 3, winW: 1.2, winH: 2.4, sill: 0.6, storeys: 3, frame: 'dark', course: 0.5 },
+    tower: { key: 'tower', base: [216, 200, 182], wall: 'panel', seed: 25, bays: 4, storeys: 5, winW: 1.3, winH: 1.1, sill: 0.8, balcony: true, frame: 'dark', panels: 2, ns: 1.6 },
+    garage: { key: 'garage', base: [140, 138, 130], wall: 'block', seed: 27, bays: 2, winW: 0.8, winH: 0.5, sill: 7, frame: 'dark', ns: 1.2 },
+    college: { key: 'college', base: [198, 170, 130], wall: 'brick', seed: 29, bays: 4, winW: 1.6, winH: 1.5, sill: 0.9, ribbon: true, spandrel: [96, 70, 52], frame: 'brown' },
+    mall: { key: 'mall', base: [150, 160, 170], wall: 'panel', seed: 31, bays: 3, storeys: 3, winW: 1.8, winH: 1.2, sill: 1.3, ribbon: true, spandrel: [40, 80, 150], frame: 'blue', panels: 2, ns: 1.6 }
+  };
+  const KIT_CLS = { 0: 'sand', 1: 'red', 2: 'harl', 3: 'brick', 4: 'shop', 5: 'shed', 6: 'civic', 7: 'tower', 8: 'garage', 9: 'college' };
+
   function mkFacadeFor(rgb, seed) {
     const k = rgb.join(',');
     if (k === '214,198,170' || k === '212,196,168') return mkFacade(rgb, { wall: 'ashlar', seed: 3, frame: 'light' });
@@ -119695,46 +119787,137 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return G._geo.lamp;
   }
 
-  function buildTitanCrane(dest, C) {
-    if (!C || !C.bbox || typeof THREE === 'undefined') return;
-    const bb = C.bbox, lat = 55.8964, lon = -4.4093;
-    const fx = (lon - bb[1]) / (bb[3] - bb[1]), fz = (bb[2] - lat) / (bb[2] - bb[0]);
-    if (fx < 0 || fx > 1 || fz < 0 || fz > 1) return;
-    let x = fx * NX * CELL, z = fz * NZ * CELL, y = heightAt(x, z);
-    const ix0 = Math.max(0, Math.min(NX - 1, Math.round(x / CELL)));
-    const iz0 = Math.max(0, Math.min(NZ - 1, Math.round(z / CELL)));
-    if (!ground || cellWater(ix0, iz0) || y < 3) {
-      let best = null, bestD = 1e9;
-      for (let r = 1; r <= 70 && !best; r++) {
-        for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-          if (Math.max(Math.abs(dx), Math.abs(dz)) !== r) continue;
-          const ix = ix0 + dx, iz = iz0 + dz;
-          if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ) continue;
-          if (cellWater(ix, iz) || (surf && isRoad(surf[iz * NX + ix]))) continue;
-          const yy = ground ? ground[iz * NX + ix] : 0;
-          if (yy < 3) continue;
-          const d = dx * dx + dz * dz;
-          if (d < bestD) { bestD = d; best = { ix: ix, iz: iz, yy: yy }; }
+  // ---- Clydebank landmarks (positions from geotagged Wikimedia Commons / Geograph photos) ----
+  function llToXZ(lat, lon) {
+    const bb = G._map && G._map.bbox; if (!bb) return null;
+    return [(lon - bb[1]) / (bb[3] - bb[1]) * NX * CELL, (bb[2] - lat) / (bb[2] - bb[0]) * NZ * CELL];
+  }
+  const LMARKS = [
+    { key: 'townhall', lat: 55.9010, lon: -4.4077, fam: 'civic', r: 45 },
+    { key: 'library', lat: 55.90166, lon: -4.4074, fam: 'civic', r: 28 },
+    { key: 'college', lat: 55.8977, lon: -4.4046, fam: 'college', r: 60 },
+    { key: 'mall', lat: 55.9025, lon: -4.4040, fam: 'mall', r: 70 }
+  ];
+  function lmArea(o) { let a = 0; const n = o.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += o[i * 2] * o[j * 2 + 1] - o[j * 2] * o[i * 2 + 1]; } return Math.abs(a) / 2; }
+  function lmCen(o) { let cx = 0, cz = 0; const n = o.length / 2; for (let i = 0; i < n; i++) { cx += o[i * 2]; cz += o[i * 2 + 1]; } return [cx / n, cz / n]; }
+  // the geotags are camera spots good to ~30 m, so each landmark takes the biggest tall footprint within its radius (stable whatever tile loads first)
+  function lmInit() {
+    if (G._lmxz) return G._lmxz;
+    const B = G._bld; if (!G._map || !G._map.bbox || !B) return [];
+    G._lmxz = LMARKS.map(l => {
+      const p = llToXZ(l.lat, l.lon); if (!p) return null;
+      const e = { l, x: p[0], z: p[1], id: -1, area: 0, near: new Set() };
+      const tx0 = Math.floor(p[0] / CELL / TS), tz0 = Math.floor(p[1] / CELL / TS);
+      for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
+        const tx = tx0 + dx, tz = tz0 + dz; if (tx < 0 || tz < 0 || tx >= B.tilesX || tz >= B.tilesZ) continue;
+        for (const b of bldTile(tz * B.tilesX + tx)) {
+          if (b.h < 5 || b.rings[0].length < 8) continue;
+          const c = lmCen(b.rings[0]), d = Math.hypot(c[0] - p[0], c[1] - p[1]), ar = lmArea(b.rings[0]);
+          if (d > l.r || ar < 120) continue;
+          e.near.add(b.id);
+          if (ar > e.area) { e.area = ar; e.id = b.id; }
         }
       }
-      if (best) { x = best.ix * CELL + 2; z = best.iz * CELL + 2; y = best.yy; }
+      return e;
+    }).filter(Boolean);
+    return G._lmxz;
+  }
+  function lmAt(b) { for (const e of lmInit()) if (e.near.has(b.id)) return Object.assign({ pick: e.id === b.id }, e.l); return null; }
+  // footprint frame: longest edge direction, centroid, half-extents
+  function lmFrame(o) {
+    const n = o.length / 2; let cx = 0, cz = 0, best = 0, ux = 1, uz = 0;
+    for (let i = 0; i < n; i++) {
+      cx += o[i * 2]; cz += o[i * 2 + 1];
+      const dx = o[((i + 1) % n) * 2] - o[i * 2], dz = o[((i + 1) % n) * 2 + 1] - o[i * 2 + 1], L = Math.hypot(dx, dz);
+      if (L > best) { best = L; ux = dx / L; uz = dz / L; }
     }
-    const T3 = THREE, g = new T3.Group();
-    g.name = 'TitanCrane';
-    const steel = new T3.MeshLambertMaterial({ color: 0x9a6a28 });
-    const dark = new T3.MeshLambertMaterial({ color: 0x3a3a38 });
-    const leg = new T3.BoxGeometry(2.2, 46, 2.2);
-    const l1 = new T3.Mesh(leg, steel); l1.position.set(x - 4, y + 23, z - 4);
-    const l2 = new T3.Mesh(leg, steel); l2.position.set(x + 4, y + 23, z - 4);
-    const l3 = new T3.Mesh(leg, steel); l3.position.set(x - 4, y + 23, z + 4);
-    const l4 = new T3.Mesh(leg, steel); l4.position.set(x + 4, y + 23, z + 4);
-    const boom = new T3.Mesh(new T3.BoxGeometry(52, 2.4, 3.2), steel);
-    boom.position.set(x + 10, y + 47, z);
-    const house = new T3.Mesh(new T3.BoxGeometry(10, 6, 7), dark);
-    house.position.set(x, y + 50, z);
-    const jib = new T3.Mesh(new T3.BoxGeometry(2, 1.6, 28), steel);
-    jib.position.set(x + 32, y + 46, z);
-    g.add(l1, l2, l3, l4, boom, house, jib);
+    cx /= n; cz /= n;
+    let a = 0, c = 0;
+    for (let i = 0; i < n; i++) { const px = o[i * 2] - cx, pz = o[i * 2 + 1] - cz; a = Math.max(a, Math.abs(px * ux + pz * uz)); c = Math.max(c, Math.abs(-px * uz + pz * ux)); }
+    return { cx, cz, ux, uz, a, c, ry: Math.atan2(-uz, ux) };
+  }
+  const LMM = {};
+  function lmMat(hex, o) { const k = hex + (o ? 'e' : ''); return LMM[k] || (LMM[k] = new THREE.MeshLambertMaterial(Object.assign({ color: new THREE.Color(hex).multiplyScalar(o && o.map ? 1 : 0.6) }, o || {}))); }
+  function lmTex(kind) {
+    if (LMM['t' + kind]) return LMM['t' + kind];
+    const cv = document.createElement('canvas'); let g;
+    if (kind === 'clock') {
+      cv.width = cv.height = 128; g = cv.getContext('2d');
+      g.fillStyle = '#d8d2c0'; g.fillRect(0, 0, 128, 128);
+      g.beginPath(); g.arc(64, 64, 58, 0, 7); g.fillStyle = '#f2efe4'; g.fill(); g.lineWidth = 6; g.strokeStyle = '#1b1b1b'; g.stroke();
+      g.strokeStyle = '#1b1b1b'; g.lineWidth = 4;
+      for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.beginPath(); g.moveTo(64 + Math.sin(a) * 48, 64 - Math.cos(a) * 48); g.lineTo(64 + Math.sin(a) * 55, 64 - Math.cos(a) * 55); g.stroke(); }
+      g.lineWidth = 6; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + 28, 64 - 26); g.stroke();
+      g.lineWidth = 4; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 - 8, 64 + 40); g.stroke();
+    } else {
+      cv.width = 512; cv.height = 64; g = cv.getContext('2d');
+      g.fillStyle = '#1c4fa0'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#fff'; g.font = 'bold 38px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(kind === 'mall' ? 'CLYDE SHOPPING CENTRE' : 'SINGER', 256, 34);
+    }
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return LMM['t' + kind] = t;
+  }
+  function lmBox(dest, w, h, d, hex, x, y, z, ry, o) {
+    const m = addMesh(new THREE.BoxGeometry(w, h, d), lmMat(hex, o), dest); m.position.set(x, y, z); if (ry) m.rotation.y = ry; return m;
+  }
+  // extras bolted onto a landmark footprint: ox/oz are local-frame offsets (u along the long edge, v across)
+  function lmExtras(lm, b, dest, g0, top) {
+    const f = lmFrame(b.rings[0]), W = (u, v) => [f.cx + f.ux * u - f.uz * v, f.cz + f.uz * u + f.ux * v];
+    if (lm.key === 'townhall') {
+      const [tx, tz] = W(f.a - 4.5, 0), s = 6, base = top - 1;
+      { const sh = base - g0 + 12; lmBox(dest, s, sh, s, 0x8f8672, tx, g0 - 0.5 + sh / 2, tz, f.ry); }                              // tower shaft, grey-buff ashlar
+      lmBox(dest, s + 0.8, 0.8, s + 0.8, 0x7e7664, tx, base + 11.4, tz, f.ry);               // cornice
+      lmBox(dest, 5, 5.5, 5, 0x938a76, tx, base + 14.5, tz, f.ry);                           // clock stage
+      for (let k = 0; k < 4; k++) {
+        const a = f.ry + k * Math.PI / 2, dx = Math.sin(a) * 2.53, dz = Math.cos(a) * 2.53;
+        const c = addMesh(new THREE.PlaneGeometry(3.3, 3.3), lmMat(0xffffff, { map: lmTex('clock') }), dest);
+        c.position.set(tx + dx, base + 14.7, tz + dz); c.rotation.y = a;
+      }
+      lmBox(dest, 5.8, 0.7, 5.8, 0x7e7664, tx, base + 17.5, tz, f.ry);
+      lmBox(dest, 4, 3.4, 4, 0x8a816d, tx, base + 19.5, tz, f.ry);                          // belfry
+      const cap = addMesh(new THREE.ConeGeometry(3.4, 5, 4), lmMat(0x4a5558), dest); cap.position.set(tx, base + 23.7, tz); cap.rotation.y = f.ry + Math.PI / 4;
+    } else if (lm.key === 'mall') {
+      const [cx2, cz2] = W(0, f.c + 3.2);
+      lmBox(dest, 14, 0.5, 6.4, 0x2a2e36, cx2, g0 + 4.8, cz2, f.ry);
+      for (let k = -1; k <= 1; k += 2) { const [qx, qz] = W(k * 6, f.c + 5.8); lmBox(dest, 0.5, 4.6, 0.5, 0x9aa0a8, qx, g0 + 2.4, qz, f.ry); }
+      const [sx, sz] = W(0, f.c + 0.3);
+      const sg = addMesh(new THREE.PlaneGeometry(18, 2.25), lmMat(0xffffff, { map: lmTex('mall') }), dest);
+      sg.position.set(sx, top + 1.4, sz); sg.rotation.y = f.ry;
+    } else if (lm.key === 'college') {
+      const [px, pz] = W(f.a * 0.2, 0);
+      lmBox(dest, 9, 2.6, 6, 0x6a6e72, px, top + 1.3, pz, f.ry);                              // rooftop plant
+      const [ex, ez] = W(0, f.c + 0.9);
+      lmBox(dest, 8, 4.4, 2, 0x5d86b4, ex, g0 + 2.2, ez, f.ry, { transparent: true, opacity: 0.85 });   // glazed entrance
+    }
+  }
+
+  function buildTitanCrane(dest, C) {
+    if (!C || !C.bbox || typeof THREE === 'undefined') return;
+    const p = llToXZ(55.89741, -4.4086); if (!p) return;
+    let x = p[0], z = p[1], y = heightAt(x, z);
+    const T3 = THREE, g = new T3.Group(); g.name = 'TitanCrane';
+    const blue = lmMat(0x6f8aa0), grey = lmMat(0x4a5258), red = lmMat(0x9a3b2c);
+    const Y = y + (ground && y < 3 ? 3 : 0), H = 46;
+    // four tapered legs with cross bracing, 90 m-style titan: base 14 m square narrowing to 9 m
+    const leg = (sx, sz) => {
+      const l = new T3.Mesh(new T3.BoxGeometry(1.5, H, 1.5), blue); l.position.set(x + sx * 6, Y + H / 2, z + sz * 6);
+      l.rotation.z = -sx * 0.065; l.rotation.x = sz * 0.065; g.add(l);
+    };
+    leg(-1, -1); leg(1, -1); leg(-1, 1); leg(1, 1);
+    for (let k = 0; k < 5; k++) {
+      const yy = Y + 4 + k * 9, w = 12.4 - k * 0.8;
+      for (const [dx, dz, lx, lz] of [[0, -1, w, 0.5], [0, 1, w, 0.5], [-1, 0, 0.5, w], [1, 0, 0.5, w]]) {
+        const m = new T3.Mesh(new T3.BoxGeometry(lx, 0.6, lz), blue); m.position.set(x + dx * w / 2, yy, z + dz * w / 2); g.add(m);
+      }
+      const d = new T3.Mesh(new T3.BoxGeometry(0.4, 12.4, 0.4), blue); d.position.set(x, yy + 4.5, z - w / 2); d.rotation.z = (k % 2 ? 1 : -1) * 0.7; g.add(d);
+    }
+    const hy = Y + H + 3;
+    const house = new T3.Mesh(new T3.BoxGeometry(12, 5, 9), grey); house.position.set(x, hy, z); g.add(house);
+    const cab = new T3.Mesh(new T3.BoxGeometry(3, 3, 3), lmMat(0x9fb6c4)); cab.position.set(x - 3, hy - 4, z + 6); g.add(cab);
+    const jib = new T3.Mesh(new T3.BoxGeometry(62, 3, 2.6), red); jib.position.set(x + 20, hy + 0.5, z); g.add(jib);   // long cantilever
+    const jt = new T3.Mesh(new T3.BoxGeometry(62, 1.1, 1.1), blue); jt.position.set(x + 20, hy + 5, z); g.add(jt);
+    for (let k = 0; k < 8; k++) { const t = new T3.Mesh(new T3.BoxGeometry(0.4, 5.6, 0.4), blue); t.position.set(x - 6 + k * 7.6, hy + 2.6, z); t.rotation.z = (k % 2 ? 0.55 : -0.55) * 0.3; g.add(t); }
+    const cj = new T3.Mesh(new T3.BoxGeometry(22, 3, 2.6), blue); cj.position.set(x - 17, hy + 0.5, z); g.add(cj);        // counter-jib
+    const cw = new T3.Mesh(new T3.BoxGeometry(5, 4.5, 6), grey); cw.position.set(x - 26, hy - 0.5, z); g.add(cw);
     dest.add(g);
     G.titan = { x: x, y: y, z: z };
   }
@@ -120723,8 +120906,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             else if (pr.length) pr.push({ x: rx, z: rz });
             ph.push(0.85);
           }
-          if (okL > n * 0.4 && pl.length >= 2) { appendRibbon(pPos, pNor, pUv, pIdx, pl, ph, (opt.yLift || 0.07) - 0.01, 4, 1, 0); nPave++; }
-          if (okR > n * 0.4 && pr.length >= 2) { appendRibbon(pPos, pNor, pUv, pIdx, pr, ph, (opt.yLift || 0.07) - 0.01, 4, 1, 0); nPave++; }
+          if (okL > n * 0.4 && pl.length >= 2) { appendRibbon(pPos, pNor, pUv, pIdx, pl, ph, (opt.yLift || 0.07) + 0.02, 4, 1, 0); nPave++; }
+          if (okR > n * 0.4 && pr.length >= 2) { appendRibbon(pPos, pNor, pUv, pIdx, pr, ph, (opt.yLift || 0.07) + 0.02, 4, 1, 0); nPave++; }
         }
         if (opt.marks !== false && d.len >= 16) {
           // dashed centre line on roads wide enough for two lanes
@@ -120811,6 +120994,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }).catch(e => { console.warn('GTA buildings failed', e); G._bld = null; return null; });
     return G._bldP;
   }
+  // Optional real-photo facades (world/facades/index.json + atlasN.webp from tools/gta-facades/bake-facades.py). A 404 simply means none are baked.
+  function facLoad() {
+    if (G._facP) return G._facP;
+    const base = G.bldSource.replace(/[^/]*$/, 'facades/');
+    G._facP = fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.map) { j.base = base; G._fac = j; G.nFacadePhotos = Object.keys(j.map).length; } return G._fac || null; }).catch(() => null);
+    return G._facP;
+  }
   function bldTile(ti, noCache) {
     const B = G._bld; if (!B || ti < 0 || ti >= B.offs.length - 1) return [];
     let arr = B.cache.get(ti); if (arr) return arr;
@@ -120833,8 +121023,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return arr;
   }
   function bldBase(b) {
-    const p = b.rings[0]; let m = 1e9;
-    for (let i = 0; i < p.length; i += 2) m = Math.min(m, heightAt(p[i], p[i + 1]));
+    const p = b.rings[0], n = p.length / 2; let m = 1e9;
+    for (let i = 0; i < n; i++) {
+      const ax = p[i * 2], az = p[i * 2 + 1], bx = p[((i + 1) % n) * 2], bz = p[((i + 1) % n) * 2 + 1], st = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / 3));
+      for (let k = 0; k < st; k++) m = Math.min(m, heightAt(ax + (bx - ax) * k / st, az + (bz - az) * k / st));   // along the edge too, so a dip between corners can't leave a gap
+    }
     return m;
   }
   // Collision / minimap: rasterise the real footprints into bH (cell centres, even-odd, holes respected).
@@ -120873,21 +121066,27 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     G.nBldRaster = n;
   }
   // Shared kit: five facade families, tinted per building through vertex colours.
-  const KIT_FAM = { 0: 'sand', 1: 'red', 2: 'harl', 3: 'brick', 4: 'grey', 5: 'shed', 6: 'sand', 7: 'harl', 8: 'shed', 9: 'sand' };
-  const KIT_BASE = { sand: [214, 198, 170], red: [150, 104, 86], harl: [238, 236, 230], brick: [140, 96, 76], grey: [184, 186, 188], shed: [255, 255, 255] };
+  const KIT_BASE = {};
   function kitMats() {
     if (G._kit) return G._kit;
     const T3 = THREE;
     mkInit();
-    const mk = (rgb) => mkStd(mkFacadeFor(rgb), { vc: true, env: 0.15 });
     const slate = mkSlate(), gravel = mkGravel();
+    const cache = {};
     G._kit = {
-      wall: {
-        sand: mk(KIT_BASE.sand), red: mk(KIT_BASE.red), harl: mk(KIT_BASE.harl), brick: mk(KIT_BASE.brick), grey: mk(KIT_BASE.grey),
-        shed: new T3.MeshLambertMaterial({ color: 0xffffff, vertexColors: true })
-      },
+      wallMat: (name) => cache[name] || (cache[name] = mkStd(mkKit(KIT_SPECS[name]), { vc: true, env: 0.15 })),
       roofPitch: mkStd(slate, { vc: true, env: 0.2 }),
-      roofFlat: mkStd(gravel, { vc: true, color: 0x9a9a9e, env: 0.1 })
+      roofTile: mkStd(slate, { vc: true, color: 0xb4a49a, env: 0.15 }),
+      roofFlat: mkStd(gravel, { vc: true, color: 0x9a9a9e, env: 0.1 }),
+      hedge: new T3.MeshLambertMaterial({ color: 0xffffff, vertexColors: true }),
+      photoMat: (i) => {
+        const F = G._fac; if (!F) return null;
+        if (!cache['photo' + i]) {
+          const t = new T3.TextureLoader().load(F.base + F.atlas[i]); t.encoding = T3.sRGBEncoding; t.anisotropy = 4; t.generateMipmaps = true;
+          cache['photo' + i] = new T3.MeshLambertMaterial({ map: t, vertexColors: true });
+        }
+        return cache['photo' + i];
+      }
     };
     return G._kit;
   }
@@ -120917,7 +121116,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function meshPolyBuildings(x0, z0, x1, z1, dest) {
     const T3 = THREE, kit = kitMats(), dm = makeDetailMats();
-    const packs = {}, roofP = { p: [], c: [], uv: [], fr: null }, roofF = { p: [], c: [], uv: [], fr: [0, 0, 1, 0, 0, 1] }, shopP = { p: [], uv: [] };
+    const packs = {}, photoPk = {}, roofT = { p: [], c: [], uv: [], fr: null }, hedgeP = { p: [], c: [], n: 0 }, r0hedge = b => (b.cls === 2 || b.cls === 3) && b.rings.length === 1, roofP = { p: [], c: [], uv: [], fr: null }, roofF = { p: [], c: [], uv: [], fr: [0, 0, 1, 0, 0, 1] }, shopP = { p: [], uv: [] };
     const nearAO = !W.__noGtaAO;
     const chims = [];
     G._polyChims = chims;
@@ -120970,11 +121169,18 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const arr = bldTile(tz * tw + tx);
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
-        const fam = (b.flags & 2) ? 'harl' : (KIT_FAM[b.cls] || 'sand');
-        const base = KIT_BASE[fam], j = 0.92 + hash01(b.id & 4095, b.id >> 12, 41) * 0.1;
-        const col = [Math.min(1, b.col[0] / base[0] * j), Math.min(1, b.col[1] / base[1] * j), Math.min(1, b.col[2] / base[2] * j)];
+        const hv = hash01(b.id & 4095, b.id >> 12, 41), hv2 = hash01(b.id & 4095, b.id >> 12, 53);
+        const lm = lmAt(b);
+        let fam;
+        if (lm && lm.fam) fam = lm.fam;
+        else if (b.flags & 2) fam = 'harlA';
+        else { const cn = KIT_CLS[b.cls] || 'sand'; fam = (cn === 'sand' || cn === 'red' || cn === 'harl' || cn === 'brick') ? cn + (hv < 0.5 ? 'A' : 'B') : cn; }
+        const spec = KIT_SPECS[fam], base = spec.base, j = 0.88 + hash01(b.id & 4095, b.id >> 12, 43) * 0.16, wj = 1 + (hv2 - 0.5) * 0.07;
+        const col = [Math.min(1, b.col[0] / base[0] * j * wj), Math.min(1, b.col[1] / base[1] * j), Math.min(1, b.col[2] / base[2] * j / wj)];
         let pk = packs[fam]; if (!pk) pk = packs[fam] = { p: [], c: [], uv: [] };
-        const g0 = bldBase(b), y0 = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0), top = g0 + Math.max(2.5, b.h);
+        const g0 = bldBase(b), y0 = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0), top = g0 + Math.max(2.5, b.h) + (b.id % 8) * 0.012;
+        const RP = ((b.cls === 2 || b.cls === 3) && hv2 < 0.5) ? roofT : roofP;
+        const rows = spec.storeys || 4, bays = spec.bays || 4;
         const o = b.rings[0], n = o.length / 2;
         // roof form: gabled / hipped on near-rectangles, flat elsewhere
         let ridge = null;
@@ -121006,11 +121212,26 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             const ax = p[i * 2], az = p[i * 2 + 1], bx = p[((i + 1) % m) * 2], bz = p[((i + 1) % m) * 2 + 1];
             const L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
             const nx = (bz - az) / L, nz = -(bx - ax) / L;
-            const v1 = (wallTop - g0) / 12, v0 = (y0 - g0) / 12, u1 = u + L / 12;
-            if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
+            const Hw = Math.max(1, wallTop - g0), stH = 12 / rows;
+            let nSt = Math.max(1, Math.round(Hw / stH)); if (nSt > rows && Hw <= 14.5) nSt = rows;
+            const v1 = nSt / rows, v0 = ((y0 - g0) / Hw) * v1;
+            const nBay = Math.max(1, Math.round(L / (12 / bays)));
+            u = Math.floor(hash01(b.id & 4095, i + r * 17, 61) * bays) / bays;
+            const u1 = u + nBay / bays;
+            const ph = (near && r === 0 && G._fac) ? G._fac.map[b.id + ':' + i] : null;
+            if (ph) {
+              // baked photo covers the ground-floor storeys; the procedural wall continues above it
+              const F = G._fac, cw = F.cell[0] / F.size[0], chh = F.cell[1] / F.size[1], yp = Math.min(wallTop, g0 + F.wallM[1]), cc1 = lmCen(p);
+              const outw2 = ((((ax + bx) / 2) - cc1[0]) * nx + (((az + bz) / 2) - cc1[1]) * nz) > 0;
+              const pu0 = ph[1] * cw, pu1 = pu0 + cw, vbot = 1 - (ph[2] + 1) * chh, vAtY = y => vbot + Math.max(0, Math.min(F.wallM[1], y - g0)) / F.wallM[1] * chh;
+              let pp = photoPk[ph[0]]; if (!pp) pp = photoPk[ph[0]] = { p: [], c: [], uv: [] };
+              const ua = outw2 ? pu1 : pu0, ub = outw2 ? pu0 : pu1, va = vAtY(y0), vb = vAtY(yp);
+              quad(pp, [ax, y0, az], [bx, y0, bz], [bx, yp, bz], [ax, yp, az], [nx, 0, nz], [0.95, 0.95, 0.95], [ua, va, ub, va, ub, vb, ua, vb]);
+              if (wallTop - yp > 0.3) quad(pk, [ax, yp, az], [bx, yp, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0 + (v1 - v0) * (yp - y0) / (wallTop - y0), u1, v0 + (v1 - v0) * (yp - y0) / (wallTop - y0), u1, v1, u, v1]);
+            } else if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
             else quad(pk, [ax, y0, az], [bx, y0, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0, u1, v0, u1, v1, u, v1]);
             if (near && r === 0 && L > 4 && (b.cls === 0 || b.cls === 1 || b.cls === 4) && b.h >= 5.5) {
-              const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+              const mx = (ax + bx) / 2, mz = (az + bz) / 2, cc0 = lmCen(p), outw = ((mx - cc0[0]) * nx + (mz - cc0[1]) * nz) > 0;
               let road = false;
               for (let d = 3; d <= 11 && !road; d += 4) {
                 const ix = Math.floor((mx + nx * d) / CELL), iz = Math.floor((mz + nz * d) / CELL);
@@ -121018,7 +121239,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
               }
               if (road) {
                 const ox = nx * 0.07, oz = nz * 0.07, sy = g0 + 3.2;
-                quad(shopP, [ax + ox, g0 - 0.3, az + oz], [bx + ox, g0 - 0.3, bz + oz], [bx + ox, sy, bz + oz], [ax + ox, sy, az + oz], [nx, 0, nz], [1, 1, 1], [0, 0, L / 8, 0, L / 8, 1, 0, 1]);
+                quad(shopP, [ax + ox, g0 - 0.3, az + oz], [bx + ox, g0 - 0.3, bz + oz], [bx + ox, sy, bz + oz], [ax + ox, sy, az + oz], [nx, 0, nz], [1, 1, 1], outw ? [L / 8, 0, 0, 0, 0, 1, L / 8, 1] : [0, 0, L / 8, 0, L / 8, 1, 0, 1]);   // fascia text must read left-to-right seen from the street
               }
             }
             u = u1;
@@ -121033,20 +121254,20 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
           const up = (P1, P2) => { const mx = (P1[0] + P2[0]) / 2 - cx, mz = (P1[2] + P2[2]) / 2 - cz; return [mx, Math.hypot(mx, mz) * 1.2 + 0.1, mz]; };
           // long slopes A-B side and C-D side
           { const ex = R.B[0] - R.A[0], ez = R.B[1] - R.A[1], el = Math.hypot(ex, ez) || 1, px = -ez / el, pz = ex / el, sg = ((R.m1[0] - R.A[0]) * px + (R.m1[1] - R.A[1]) * pz) < 0 ? -1 : 1;
-            roofP.fr = [R.A[0], R.A[1], ex / el, ez / el, px * sg * 1.3, pz * sg * 1.3]; }
-          quad(roofP, A, Bq, r1, r2, up(A, Bq), rc);
+            RP.fr = [R.A[0], R.A[1], ex / el, ez / el, px * sg * 1.3, pz * sg * 1.3]; }
+          quad(RP, A, Bq, r1, r2, up(A, Bq), rc);
           { const ex = R.D[0] - R.C[0], ez = R.D[1] - R.C[1], el = Math.hypot(ex, ez) || 1, px = -ez / el, pz = ex / el, sg = ((R.m2[0] - R.C[0]) * px + (R.m2[1] - R.C[1]) * pz) < 0 ? -1 : 1;
-            roofP.fr = [R.C[0], R.C[1], ex / el, ez / el, px * sg * 1.3, pz * sg * 1.3]; }
-          quad(roofP, Cq, D, r2, r1, up(Cq, D), rc);
+            RP.fr = [R.C[0], R.C[1], ex / el, ez / el, px * sg * 1.3, pz * sg * 1.3]; }
+          quad(RP, Cq, D, r2, r1, up(Cq, D), rc);
           if (R.hip) {
-            tri(roofP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rc[0], rc[1], rc[2]);
-            tri(roofP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rc[0], rc[1], rc[2]);
+            tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rc[0], rc[1], rc[2]);
+            tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rc[0], rc[1], rc[2]);
           } else {
             const m1 = [R.m1[0], yR, R.m1[1]], m2 = [R.m2[0], yR, R.m2[1]];
             const g1 = up(Bq, Cq), g2 = up(D, A);
-            const lB = Math.hypot(Cq[0] - Bq[0], Cq[2] - Bq[2]) / 12;
-            tri(pk, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], m1[0], m1[1], m1[2], g1[0], 0, g1[2], col[0], col[1], col[2], [0, (yT - g0) / 12, lB, (yT - g0) / 12, lB / 2, (yR - g0) / 12]);
-            tri(pk, D[0], D[1], D[2], A[0], A[1], A[2], m2[0], m2[1], m2[2], g2[0], 0, g2[2], col[0], col[1], col[2], [0, (yT - g0) / 12, lB, (yT - g0) / 12, lB / 2, (yR - g0) / 12]);
+            const lB = Math.hypot(Cq[0] - Bq[0], Cq[2] - Bq[2]) / 12; const Hw0 = Math.max(1, wallTop - g0), vk0 = Math.max(1, Math.round(Hw0 / (12 / rows))) / rows;
+            tri(pk, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], m1[0], m1[1], m1[2], g1[0], 0, g1[2], col[0], col[1], col[2], [0, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays / 2, ((yR - g0) / Hw0) * vk0]);
+            tri(pk, D[0], D[1], D[2], A[0], A[1], A[2], m2[0], m2[1], m2[2], g2[0], 0, g2[2], col[0], col[1], col[2], [0, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays, ((yT - g0) / Hw0) * vk0, lB * 12 / (12 / bays) / bays / 2, ((yR - g0) / Hw0) * vk0]);
             // chimney stacks on gable ends of tenements and houses
             if (near && chims.length < 350 && (b.cls <= 3) && R.sh > 5) {
               const t = 0.1;
@@ -121069,6 +121290,24 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             }
           }
         }
+        if (near && lm && lm.pick && lm.key !== 'library') { try { lmExtras(lm, b, dest, g0, top) } catch (_) {} }
+        if (near && r0hedge(b) && hedgeP.n < 1600) {
+          const n2 = o.length / 2; let cxh = 0, czh = 0; for (let i = 0; i < n2; i++) { cxh += o[i * 2]; czh += o[i * 2 + 1]; } cxh /= n2; czh /= n2;
+          for (let i = 0; i < n2; i++) {
+            const ax = o[i * 2], az = o[i * 2 + 1], bx = o[((i + 1) % n2) * 2], bz = o[((i + 1) % n2) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L < 6) continue;
+            let nx = (bz - az) / L, nz = -(bx - ax) / L; const mx = (ax + bx) / 2, mz = (az + bz) / 2; if ((mx - cxh) * nx + (mz - czh) * nz < 0) { nx = -nx; nz = -nz; }
+            let road = false; for (let d = 5; d <= 12 && !road; d += 3) if (cellRoad(Math.floor((mx + nx * d) / CELL), Math.floor((mz + nz * d) / CELL))) road = true;
+            if (!road) continue;
+            const hx = mx + nx * 3.2, hz = mz + nz * 3.2; if (cellRoad(Math.floor(hx / CELL), Math.floor(hz / CELL))) continue;
+            const hl = L * 0.7, tx = -nz, tz = nx, hy = heightAt(hx, hz), hc = [0.2 + hv * 0.1, 0.36 + hv2 * 0.1, 0.16];
+            const c0 = [hx - tx * hl / 2, hz - tz * hl / 2], c1 = [hx + tx * hl / 2, hz + tz * hl / 2], w = 0.4, hh = 1.0;
+            const A = [c0[0] + nx * w, hy - 0.2, c0[1] + nz * w], B2 = [c1[0] + nx * w, hy - 0.2, c1[1] + nz * w], A2 = [A[0], hy + hh, A[2]], B3 = [B2[0], hy + hh, B2[2]];
+            quad(hedgeP, A, B2, B3, A2, [nx, 0, nz], hc);
+            const C0 = [c0[0] - nx * w, hy + hh, c0[1] - nz * w], C1 = [c1[0] - nx * w, hy + hh, c1[1] - nz * w];
+            quad(hedgeP, A2, B3, C1, C0, [0, 1, 0], hc);
+            hedgeP.n++;
+          }
+        }
         nB++; if (b.flags & 1) nReal++;
       }
     }
@@ -121081,8 +121320,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       g.computeVertexNormals();
       addMesh(g, mat, dest);
     }
-    Object.keys(packs).forEach(f => emit(packs[f], kit.wall[f], f !== 'shed'));
+    Object.keys(packs).forEach(f => emit(packs[f], kit.wallMat(f), true));
     emit(roofP, kit.roofPitch, true);
+    emit(roofT, kit.roofTile, true);
+    hedgeP.uv = null; emit(hedgeP, kit.hedge, false);
+    Object.keys(photoPk).forEach(i => { const m = kit.photoMat(+i); if (m) emit(photoPk[i], m, true); });
     emit(roofF, kit.roofFlat, true);
     shopP.c = null; emit(shopP, dm.shop, true);
     G.nBuild = nB; G.nBuildRealH = nReal;
@@ -121597,6 +121839,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       await new Promise(r => setTimeout(r, 40));
       const C = await gtaLoad();
       try { await bldLoad(); } catch (_) {}
+      try { await facLoad(); } catch (_) {}
       setLoad(35, 'Raising the streets');
       await new Promise(r => setTimeout(r, 20));
       if (!readyTHREE()) throw new Error('THREE not ready');
