@@ -13923,7 +13923,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.222';
+const GAME_VERSION = '1.2.223';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65258,6 +65258,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.223", "d": "2026-12-05", "notes": "GlenTheftAuto: the car now sits on the ground under all four wheels, tilts up and down hills, and faces the way it drives (it was turned sideways); hills no longer poke through the car or roads because the ground under you is now drawn at full detail. New FSR upscaler (Graphics tab: FSR on/off and render scale, on by default for Phone) renders smaller and sharpens back up. New materials: cracked, patched tarmac with wheel wear and wet sheen, paving slabs, sandstone, brick, render and concrete walls with windows, sills and reflections, slate roof tiles, and soft shadowing at wall bases, corners and eaves. Phone quality uses lighter maps. Off: ?nofsr via the Graphics tab, window.__noGtaFullMats = 1, window.__noGtaAO = 1."},
 {"v": "v1.2.222", "d": "2026-12-01", "notes": "GlenTheftAuto buildings are now sculpted from the real OpenStreetMap footprints: every building has its true outline, courtyards and size instead of 4 m blocks, with real heights where OpenStreetMap has them (height or storey count) and sensible heights by building type elsewhere. Tenements, houses and churches get gabled or hipped slate roofs and chimney stacks, shops get ground-floor fronts on the street side, and each building is tinted from one shared facade kit so streets read less uniform. Walking and jetpack landings follow the same footprints. Off: window.__noGtaSculpt = 1 (or ?nogtasculpt)."},
 {"v":"v1.2.221","d":"2026-12-01","notes":"The GlenTheftAuto pause menu keeps its own look (the city map, Resume, Switch to Glencraft, Quit to menu) and now has the useful settings from Glencraft on it: look and controller sensitivity, touch look speed, head bobbing, sound and music volume, field of view, and Phone / 4K graphics. Soundtrack packs, world save, reset, teleport, and other Glencraft-only world options stay off this menu. A gamepad can move through the menu and close it. Off: window.__noGTA1524 = 1."},
 {"v":"v1.2.220","d":"2026-12-01","notes":"Glencraft: starter toasts stay quiet (items kept), tools are on the hotbar right away, large saves use the sliced autosave, snow-cap height is cached, Egypt hall search only runs in Egypt, and lighting scans near you instead of every block."},
@@ -119612,7 +119613,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         0: mk(blond, 0xe8e0d4)
       },
       shop: shopMat,
-      road: full ? mkStd(asphalt, { color: 0x6c6c6c, env: 0.5, ns: 1 }) : new T3.MeshBasicMaterial({ map: asphalt.map, color: 0xffffff }),
+      road: full ? mkStd(asphalt, { color: 0x646464, env: 0.5, ns: 1 }) : new T3.MeshBasicMaterial({ map: asphalt.map, color: 0xffffff }),
       path: full ? mkStd(pave, { color: 0x9c9c9c, env: 0.2 }) : new T3.MeshBasicMaterial({ map: pave.map, color: 0xffffff }),
       rail: new T3.MeshLambertMaterial({ color: 0x3a332c }),
       roofSlate: mkStd(slate, { emissive: 0x16161a, env: 0.2 }),
@@ -119839,6 +119840,12 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       for (let qz = hz0; qz <= hz1; qz++) { for (let qx = hx0; qx <= hx1; qx++) wr(qx, qz, 0); lo = Math.min(lo, qz); hi = Math.max(hi, qz); }
       m.userData.hole = [hx0, hz0, hx1, hz1];
     } else m.userData.hole = null;
+    // Fog ends at 2.8 km, so only the rows of the 16 m mesh within that band of the player are drawn (a big triangle saving on phones)
+    try {
+      const pz = (typeof P !== 'undefined' && P) ? P.z : 0, rowC = Math.floor(pz / (CELL * S)), band = 190;
+      const r0 = Math.max(0, rowC - band), r1 = Math.min(cNZ - 2, rowC + band);
+      m.geometry.setDrawRange(r0 * (cNX - 1) * 6, (r1 - r0 + 1) * (cNX - 1) * 6);
+    } catch (_) {}
     if (hi >= lo) {
       ia.updateRange = { offset: lo * (cNX - 1) * 6, count: (hi - lo + 1) * (cNX - 1) * 6 };
       ia.needsUpdate = true;
@@ -119899,7 +119906,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return m;
   }
 
-  let group = null, carMesh = null, terrCoarse = null, terrFineMat = null, ribbonH = null, ground = null, bH = null, bG = null, surf = null, NX = 0, NZ = 0, mapL = null, nearGroup = null, lastTile = "", farRoadGroup = null, lastFarKey = "";
+  let group = null, carMesh = null, terrCoarse = null, terrFineMat = null, fineRect = [0, 0, 0, 0], ribbonH = null, ground = null, bH = null, bG = null, surf = null, NX = 0, NZ = 0, mapL = null, nearGroup = null, lastTile = "", farRoadGroup = null, lastFarKey = "";
   let _getB, _setB, _solid, _hurt, _updatePlayer, _groundTop;
 
   function hookPhysics() {
@@ -121440,13 +121447,17 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const x1 = Math.min(NX, (tx + TILER + 1) * TS);
     const z1 = Math.min(NZ, (tz + TILER + 1) * TS);
     G.nBuild = 0; G.nRoad = 0; G.nKerb = 0; G.nMark = 0;
+    // full-res terrain only for the 3x3 tiles round the player (the car and walker never leave it for long)
+    const fa = Math.max(0, (tx - 1) * TS), fb = Math.max(0, (tz - 1) * TS), fc = Math.min(NX - 1, (tx + 2) * TS), fd = Math.min(NZ - 1, (tz + 2) * TS);
+    fineRect = [fa * CELL, fb * CELL, fc * CELL, fd * CELL];
     try {
-      const fx1 = Math.min(NX - 1, x1), fz1 = Math.min(NZ - 1, z1);
-      const fine = addMesh(buildGridRegion(x0, z0, fx1, fz1, (x, z) => colOf(surf[z * NX + x])), terrFineMat, nearGroup);
+      const fine = addMesh(buildGridRegion(fa, fb, fc, fd, (x, z) => colOf(surf[z * NX + x])), terrFineMat, nearGroup);
       fine.name = 'gtaTerrainFine';
-      carveCoarse(x0, z0, fx1, fz1);
+      carveCoarse(fa, fb, fc, fd);
     } catch (e) { console.warn('GTA fine terrain', e); }
-    meshRegion(x0, z0, x1, z1, nearGroup);
+    // outside the fine patch the drawn ground is the 16 m mesh, so lift roads onto it
+    ribbonH = (x, z) => (x >= fineRect[0] && x <= fineRect[2] && z >= fineRect[1] && z <= fineRect[3]) ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));
+    try { meshRegion(x0, z0, x1, z1, nearGroup); } finally { ribbonH = null; }
     group.add(nearGroup);
     try { refreshFarRoads(px, pz); } catch (_) {}
   }
