@@ -729,9 +729,9 @@ Built by `tools/audio-source/main-remix/` with open-source tools: **librosa** (I
 - `music/sand/afterheat.ogg`: an original 3-minute eerie night bed for Sand Island (night only) and the Choose a game screen, synthesised for Glencraft (slow drones and pads, sparse high chimes, a low pulse and a short dissonant motif). No third-party samples or soundfonts. Built by `tools/audio-source/sand-night/compose_afterheat.py` (numpy / scipy, seeded). Mastered to about -18 LUFS, under -1 dBTP, encoded as Opus in OGG. Daytime sand keeps the existing desert tune (`assets/music/desert2.ogg`). Off: `window.__noSandNightOst` (night) and `window.__noPickOst` (Choose a game).
 
 ## GlenTheftAuto Clydebank look (v1.2.224)
-- Procedural facades, roofs and landmarks are original to Glencraft. Optional street-level facade atlases are baked from Mapillary imagery (CC-BY-SA 4.0, © Mapillary contributors) with `tools/gta-facades/bake-facades.py`; contributor names are listed in `world/facades/index.json`. Landmark coordinates were read from Wikimedia Commons / Geograph geotags. No Google imagery is used.
+- Procedural facades, roofs and landmarks are original to Glencraft.
 
 ## GlenTheftAuto photo facades, rails and trees (v1.2.225)
-- Facade atlases are rectified crops of Wikimedia Commons / Geograph (mostly CC BY-SA 2.0) and KartaView (CC BY-SA 4.0) photos; per-photo authors and licences are in `world/facades/index.json` and `world/facades/CREDITS.md`. No Google imagery.
+- Facade parameters (`world/gta-facades-params.bin.gz`, v1.2.228): wall colour, window grid, shopfront and door per building, measured automatically from freely licensed Wikimedia Commons / Geograph photos (mostly CC BY-SA 2.0); no photo pixels are shipped. Per-photo authors and licences: `world/FACADE-PARAMS-CREDITS.md`. Other buildings are inferred from OpenStreetMap tags (ODbL) and Scottish LiDAR heights.
 - Trees, road names, Dalmuir rail, platforms and park outlines: © OpenStreetMap contributors (ODbL).
 - Clydebank/Dalmuir building heights and roof shapes: Scottish Public Sector LiDAR (DSM minus DTM), Crown copyright Scottish Government, SEPA and Fugro (2020), OGL v3.

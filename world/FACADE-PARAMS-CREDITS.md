@@ -1,0 +1,250 @@
+# Facade params photo credits
+
+Building facade parameters (wall colour, window grid, shopfront, door) in world/gta-facades-params.bin.gz were measured automatically from these freely licensed photos. No photo pixels are shipped and no Google imagery is used.
+
+- Abandoned playing fields by the railway - geograph.org.uk - 744387.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Abandoned_playing_fields_by_the_railway_-_geograph.org.uk_-_744387.jpg
+- Abbotsford Church, Clydebank - geograph.org.uk - 574929.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Abbotsford_Church,_Clydebank_-_geograph.org.uk_-_574929.jpg
+- Agamemnon Street - geograph.org.uk - 745257.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Agamemnon_Street_-_geograph.org.uk_-_745257.jpg
+- Arc Car Wash - geograph.org.uk - 759103.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Arc_Car_Wash_-_geograph.org.uk_-_759103.jpg
+- Arches under railway near Clydebank station - geograph.org.uk - 757809.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Arches_under_railway_near_Clydebank_station_-_geograph.org.uk_-_757809.jpg
+- Array of houses in Drumry - geograph.org.uk - 608772.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Array_of_houses_in_Drumry_-_geograph.org.uk_-_608772.jpg
+- Atlantis Bar and Job Centre, Clydebank - geograph.org.uk - 652119.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Atlantis_Bar_and_Job_Centre,_Clydebank_-_geograph.org.uk_-_652119.jpg
+- Atlee Avenue, Linnvale - geograph.org.uk - 596147.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Atlee_Avenue,_Linnvale_-_geograph.org.uk_-_596147.jpg
+- Back gardens on Second Avenue - geograph.org.uk - 655807.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Back_gardens_on_Second_Avenue_-_geograph.org.uk_-_655807.jpg
+- Back lane between Longden Street and Low Crescent - geograph.org.uk - 1281546.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Back_lane_between_Longden_Street_and_Low_Crescent_-_geograph.org.uk_-_1281546.jpg
+- Back view of houses on Gran Street, Whitecrook - geograph.org.uk - 734649.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Back_view_of_houses_on_Gran_Street,_Whitecrook_-_geograph.org.uk_-_734649.jpg
+- Barns o' Clyde Lodge, Clydebank - geograph.org.uk - 646393.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Barns_o%27_Clyde_Lodge,_Clydebank_-_geograph.org.uk_-_646393.jpg
+- Beardmore House, Dalmuir - geograph.org.uk - 670734.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Beardmore_House,_Dalmuir_-_geograph.org.uk_-_670734.jpg
+- Bend in Kilbowie Road - geograph.org.uk - 789688.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Bend_in_Kilbowie_Road_-_geograph.org.uk_-_789688.jpg
+- Bernisdale Place, Drumchapel - geograph.org.uk - 831213.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Bernisdale_Place,_Drumchapel_-_geograph.org.uk_-_831213.jpg
+- Boilermakers' Club, Clydebank - geograph.org.uk - 673220.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Boilermakers%27_Club,_Clydebank_-_geograph.org.uk_-_673220.jpg
+- Bon Accord Square, Clydebank - geograph.org.uk - 735435.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Bon_Accord_Square,_Clydebank_-_geograph.org.uk_-_735435.jpg
+- Boulevard Self Drive, Drumchapel - geograph.org.uk - 608778.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Boulevard_Self_Drive,_Drumchapel_-_geograph.org.uk_-_608778.jpg
+- Braes Avenue, Whitecrook - geograph.org.uk - 702145.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Braes_Avenue,_Whitecrook_-_geograph.org.uk_-_702145.jpg
+- Brightly-coloured houses on Drumry Road - geograph.org.uk - 608776.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Brightly-coloured_houses_on_Drumry_Road_-_geograph.org.uk_-_608776.jpg
+- Buildings of Clydebank Industrial Estate - geograph.org.uk - 744516.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Buildings_of_Clydebank_Industrial_Estate_-_geograph.org.uk_-_744516.jpg
+- Bus stop on Kilbowie Road - geograph.org.uk - 771906.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Bus_stop_on_Kilbowie_Road_-_geograph.org.uk_-_771906.jpg
+- Business premises in Clydebank Business Park - geograph.org.uk - 797313.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Business_premises_in_Clydebank_Business_Park_-_geograph.org.uk_-_797313.jpg
+- Busy Clydebank crossroads - geograph.org.uk - 1222687.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Busy_Clydebank_crossroads_-_geograph.org.uk_-_1222687.jpg
+- Cabin Inn, Dalmuir - geograph.org.uk - 670796.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Cabin_Inn,_Dalmuir_-_geograph.org.uk_-_670796.jpg
+- Cable Depot Road, Clydebank - geograph.org.uk - 673218.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Cable_Depot_Road,_Clydebank_-_geograph.org.uk_-_673218.jpg
+- Caledonia Street, Dalmuir - geograph.org.uk - 670735.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Caledonia_Street,_Dalmuir_-_geograph.org.uk_-_670735.jpg
+- Canal and business park, Clydebank - geograph.org.uk - 745269.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Canal_and_business_park,_Clydebank_-_geograph.org.uk_-_745269.jpg
+- Canal barge - geograph.org.uk - 35726.jpg - william craig, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Canal_barge_-_geograph.org.uk_-_35726.jpg
+- Canal bridge, Linnvale - geograph.org.uk - 702140.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Canal_bridge,_Linnvale_-_geograph.org.uk_-_702140.jpg
+- Canal in Clydebank centre - geograph.org.uk - 681756.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Canal_in_Clydebank_centre_-_geograph.org.uk_-_681756.jpg
+- Car park beside Clydebank Police Station - geograph.org.uk - 593393.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Car_park_beside_Clydebank_Police_Station_-_geograph.org.uk_-_593393.jpg
+- Cars parked in Queen Elizabeth Gardens - geograph.org.uk - 751296.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Cars_parked_in_Queen_Elizabeth_Gardens_-_geograph.org.uk_-_751296.jpg
+- Chandlers bar - geograph.org.uk - 660009.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Chandlers_bar_-_geograph.org.uk_-_660009.jpg
+- Church for sale - geograph.org.uk - 593402.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Church_for_sale_-_geograph.org.uk_-_593402.jpg
+- Church on Dumbarton Road - geograph.org.uk - 597215.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Church_on_Dumbarton_Road_-_geograph.org.uk_-_597215.jpg
+- Clarence Street, Drumry - geograph.org.uk - 608748.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clarence_Street,_Drumry_-_geograph.org.uk_-_608748.jpg
+- Closer view of old Clydebank College - geograph.org.uk - 603744.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Closer_view_of_old_Clydebank_College_-_geograph.org.uk_-_603744.jpg
+- Clyde Court, Clydebank - geograph.org.uk - 626059.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clyde_Court,_Clydebank_-_geograph.org.uk_-_626059.jpg
+- Clyde Street, Clydebank - geograph.org.uk - 544447.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clyde_Street,_Clydebank_-_geograph.org.uk_-_544447.jpg
+- Clydebank BMX track - geograph.org.uk - 667432.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_BMX_track_-_geograph.org.uk_-_667432.jpg
+- Clydebank Blitz memorial - geograph.org.uk - 603726.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Blitz_memorial_-_geograph.org.uk_-_603726.jpg
+- Clydebank Bowling Club - geograph.org.uk - 735427.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Bowling_Club_-_geograph.org.uk_-_735427.jpg
+- Clydebank Co-operative, Dalmuir (geograph 4136385).jpg - Leslie Barrie, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Co-operative,_Dalmuir_(geograph_4136385).jpg
+- Clydebank College - geograph.org.uk - 1330592.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_College_-_geograph.org.uk_-_1330592.jpg
+- Clydebank Cooperative Society Central Warehouse (geograph 7857064).jpg - Thomas Nugent, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Cooperative_Society_Central_Warehouse_(geograph_7857064).jpg
+- Clydebank High School (geograph 3794245).jpg - G Laird, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_High_School_(geograph_3794245).jpg
+- Clydebank K-Park - geograph.org.uk - 593391.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_K-Park_-_geograph.org.uk_-_593391.jpg
+- Clydebank Library - geograph.org.uk - 483184.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Library_-_geograph.org.uk_-_483184.jpg
+- Clydebank Methodist Church - geograph.org.uk - 744329.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Methodist_Church_-_geograph.org.uk_-_744329.jpg
+- Clydebank Police Station - geograph.org.uk - 796989.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Police_Station_-_geograph.org.uk_-_796989.jpg
+- Clydebank Riverside railway station - geograph.org.uk - 987555.jpg - A-M-Jervis, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Riverside_railway_station_-_geograph.org.uk_-_987555.jpg
+- Clydebank Rugby Club - geograph.org.uk - 529631.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Rugby_Club_-_geograph.org.uk_-_529631.jpg
+- Clydebank Titan Crane - geograph.org.uk - 587116.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_Titan_Crane_-_geograph.org.uk_-_587116.jpg
+- Clydebank from the air - geograph.org.uk - 1195449.jpg - Thomas Nugent, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_from_the_air_-_geograph.org.uk_-_1195449.jpg
+- Clydebank station, view west geograph-3310263-by-Ben-Brooksbank.jpg - Ben Brooksbank, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_station,_view_west_geograph-3310263-by-Ben-Brooksbank.jpg
+- Clydebank train station and Chalmers Street bus station - geograph.org.uk - 627037.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Clydebank_train_station_and_Chalmers_Street_bus_station_-_geograph.org.uk_-_627037.jpg
+- Community Education Centre, Whitecrook - geograph.org.uk - 702159.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Community_Education_Centre,_Whitecrook_-_geograph.org.uk_-_702159.jpg
+- Construction site of new Catholic high school in Clydebank - geograph.org.uk - 831513.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Construction_site_of_new_Catholic_high_school_in_Clydebank_-_geograph.org.uk_-_831513.jpg
+- Craigbank Hall - geograph.org.uk - 757810.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Craigbank_Hall_-_geograph.org.uk_-_757810.jpg
+- Crescent moon over Linnvale - geograph.org.uk - 1037471.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Crescent_moon_over_Linnvale_-_geograph.org.uk_-_1037471.jpg
+- Crown Avenue - geograph.org.uk - 854871.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Crown_Avenue_-_geograph.org.uk_-_854871.jpg
+- Dalmuir - Dumbarton Road. - geograph.org.uk - 1397544.jpg - Paul Hamilton, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dalmuir_-_Dumbarton_Road._-_geograph.org.uk_-_1397544.jpg
+- Dalmuir - geograph.org.uk - 381573.jpg - Stephen McKay, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dalmuir_-_geograph.org.uk_-_381573.jpg
+- Dalmuir flats from Park Road - geograph.org.uk - 648500.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dalmuir_flats_from_Park_Road_-_geograph.org.uk_-_648500.jpg
+- Dalmuir from Duntocher Road - geograph.org.uk - 744430.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dalmuir_from_Duntocher_Road_-_geograph.org.uk_-_744430.jpg
+- Demolition site of Clydebank College - geograph.org.uk - 854881.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Demolition_site_of_Clydebank_College_-_geograph.org.uk_-_854881.jpg
+- Dental surgery - geograph.org.uk - 648255.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dental_surgery_-_geograph.org.uk_-_648255.jpg
+- Distillery and high flats, Drumchapel - geograph.org.uk - 681698.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Distillery_and_high_flats,_Drumchapel_-_geograph.org.uk_-_681698.jpg
+- Disused Red Cross building, Dalmuir - geograph.org.uk - 671522.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Disused_Red_Cross_building,_Dalmuir_-_geograph.org.uk_-_671522.jpg
+- Double Rainbow over Yoker - geograph.org.uk - 430053.jpg - Darrin Antrobus, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Double_Rainbow_over_Yoker_-_geograph.org.uk_-_430053.jpg
+- Drumchapel from Drumry - geograph.org.uk - 706973.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Drumchapel_from_Drumry_-_geograph.org.uk_-_706973.jpg
+- Drumry Road bungalows - geograph.org.uk - 608754.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Drumry_Road_bungalows_-_geograph.org.uk_-_608754.jpg
+- Drumry and Linnvale from the air (geograph 4687846).jpg - M J Richardson, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Drumry_and_Linnvale_from_the_air_(geograph_4687846).jpg
+- Drumry housing - Onslow Road and Wandilla Avenue - geograph.org.uk - 655783.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Drumry_housing_-_Onslow_Road_and_Wandilla_Avenue_-_geograph.org.uk_-_655783.jpg
+- Drumry housing - geograph.org.uk - 608743.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Drumry_housing_-_geograph.org.uk_-_608743.jpg
+- Dumb dumpers - geograph.org.uk - 744393.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dumb_dumpers_-_geograph.org.uk_-_744393.jpg
+- Dumbarton Road Bridge, Dalmuir - geograph.org.uk - 731875.jpg - Stephen McKay, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dumbarton_Road_Bridge,_Dalmuir_-_geograph.org.uk_-_731875.jpg
+- Dumbarton Road in the centre of Clydebank - geograph.org.uk - 673316.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dumbarton_Road_in_the_centre_of_Clydebank_-_geograph.org.uk_-_673316.jpg
+- Dumbarton Road, Dalmuir at night - geograph.org.uk - 688996.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Dumbarton_Road,_Dalmuir_at_night_-_geograph.org.uk_-_688996.jpg
+- Duntocher Road railway tunnel - geograph.org.uk - 648517.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Duntocher_Road_railway_tunnel_-_geograph.org.uk_-_648517.jpg
+- Duntocher Road, Parkhall - geograph.org.uk - 1375702.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Duntocher_Road,_Parkhall_-_geograph.org.uk_-_1375702.jpg
+- Early morning Glasgow cityscape - geograph.org.uk - 673333.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Early_morning_Glasgow_cityscape_-_geograph.org.uk_-_673333.jpg
+- End of Onslow Road - geograph.org.uk - 711358.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:End_of_Onslow_Road_-_geograph.org.uk_-_711358.jpg
+- Family of Swans - geograph.org.uk - 429823.jpg - Darrin Antrobus, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Family_of_Swans_-_geograph.org.uk_-_429823.jpg
+- Flats and shops on Second Avenue - geograph.org.uk - 652113.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Flats_and_shops_on_Second_Avenue_-_geograph.org.uk_-_652113.jpg
+- Flats on Bon Accord Square - geograph.org.uk - 757814.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Flats_on_Bon_Accord_Square_-_geograph.org.uk_-_757814.jpg
+- Flats on Dumbarton Road - geograph.org.uk - 670799.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Flats_on_Dumbarton_Road_-_geograph.org.uk_-_670799.jpg
+- Flats on Glasgow Road - geograph.org.uk - 735429.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Flats_on_Glasgow_Road_-_geograph.org.uk_-_735429.jpg
+- Flats on Onslow Road - geograph.org.uk - 668521.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Flats_on_Onslow_Road_-_geograph.org.uk_-_668521.jpg
+- Fleming Avenue shops - geograph.org.uk - 702156.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Fleming_Avenue_shops_-_geograph.org.uk_-_702156.jpg
+- Former Police Office (geograph 7077525).jpg - Richard Sutcliffe, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Former_Police_Office_(geograph_7077525).jpg
+- Former station building (geograph 7077997).jpg - Richard Sutcliffe, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Former_station_building_(geograph_7077997).jpg
+- Forth and Clyde Canal - geograph.org.uk - 1469757.jpg - Richard Webb, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Forth_and_Clyde_Canal_-_geograph.org.uk_-_1469757.jpg
+- Forth and Clyde Canal in Dalmuir - geograph.org.uk - 670568.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Forth_and_Clyde_Canal_in_Dalmuir_-_geograph.org.uk_-_670568.jpg
+- Forth and Clyde Canal, Dalmuir - geograph.org.uk - 1469763.jpg - Richard Webb, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Forth_and_Clyde_Canal,_Dalmuir_-_geograph.org.uk_-_1469763.jpg
+- Forth and Clyde Canal, Dalmuir - geograph.org.uk - 731884.jpg - Stephen McKay, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Forth_and_Clyde_Canal,_Dalmuir_-_geograph.org.uk_-_731884.jpg
+- Glasgow Road at Argyll Road - geograph.org.uk - 1070285.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Glasgow_Road_at_Argyll_Road_-_geograph.org.uk_-_1070285.jpg
+- Glasgow Road, Clydebank - geograph.org.uk - 735442.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Glasgow_Road,_Clydebank_-_geograph.org.uk_-_735442.jpg
+- Glasgow-Loch Lomond Cycleway at Clydebank - geograph.org.uk - 626809.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Glasgow-Loch_Lomond_Cycleway_at_Clydebank_-_geograph.org.uk_-_626809.jpg
+- Glasgow-Loch Lomond cycleway in Clydebank - geograph.org.uk - 757806.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Glasgow-Loch_Lomond_cycleway_in_Clydebank_-_geograph.org.uk_-_757806.jpg
+- Gran Street, Whitecrook - geograph.org.uk - 648797.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Gran_Street,_Whitecrook_-_geograph.org.uk_-_648797.jpg
+- Grassy area on Second Avenue - geograph.org.uk - 647338.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Grassy_area_on_Second_Avenue_-_geograph.org.uk_-_647338.jpg
+- Hillview Gardens, Dalmuir - geograph.org.uk - 744402.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Hillview_Gardens,_Dalmuir_-_geograph.org.uk_-_744402.jpg
+- House on Park Road - geograph.org.uk - 648259.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:House_on_Park_Road_-_geograph.org.uk_-_648259.jpg
+- Houses in Linnvale - geograph.org.uk - 593374.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Houses_in_Linnvale_-_geograph.org.uk_-_593374.jpg
+- Houses on Barns Street - geograph.org.uk - 702174.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Houses_on_Barns_Street_-_geograph.org.uk_-_702174.jpg
+- Houses on Beardmore Street, Dalmuir - geograph.org.uk - 744494.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Houses_on_Beardmore_Street,_Dalmuir_-_geograph.org.uk_-_744494.jpg
+- Houses on Brown Avenue - geograph.org.uk - 702149.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Houses_on_Brown_Avenue_-_geograph.org.uk_-_702149.jpg
+- Houses on Drumry Road - geograph.org.uk - 362913.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Houses_on_Drumry_Road_-_geograph.org.uk_-_362913.jpg
+- Houses on Second Avenue - geograph.org.uk - 536703.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Houses_on_Second_Avenue_-_geograph.org.uk_-_536703.jpg
+- Housing in Drumchapel - geograph.org.uk - 735478.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Housing_in_Drumchapel_-_geograph.org.uk_-_735478.jpg
+- Housing in Drumry - geograph.org.uk - 593383.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Housing_in_Drumry_-_geograph.org.uk_-_593383.jpg
+- Housing in Linnvale - geograph.org.uk - 659386.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Housing_in_Linnvale_-_geograph.org.uk_-_659386.jpg
+- Housing in Whitecrook - geograph.org.uk - 648774.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Housing_in_Whitecrook_-_geograph.org.uk_-_648774.jpg
+- Hume Street, Clydebank - geograph.org.uk - 900085.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Hume_Street,_Clydebank_-_geograph.org.uk_-_900085.jpg
+- In Clydebank Business Park - geograph.org.uk - 797304.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:In_Clydebank_Business_Park_-_geograph.org.uk_-_797304.jpg
+- JC Roxburgh Insurance, Clydebank - geograph.org.uk - 758774.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:JC_Roxburgh_Insurance,_Clydebank_-_geograph.org.uk_-_758774.jpg
+- JKS Workshops, Whitecrook - geograph.org.uk - 735422.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:JKS_Workshops,_Whitecrook_-_geograph.org.uk_-_735422.jpg
+- JandT McColgan funeral directors - geograph.org.uk - 737781.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:JandT_McColgan_funeral_directors_-_geograph.org.uk_-_737781.jpg
+- Jane Rae Gardens, Clydebank - geograph.org.uk - 735419.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Jane_Rae_Gardens,_Clydebank_-_geograph.org.uk_-_735419.jpg
+- KFC, Clydebank - geograph.org.uk - 429911.jpg - Darrin Antrobus, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:KFC,_Clydebank_-_geograph.org.uk_-_429911.jpg
+- Kilbowie Road - geograph.org.uk - 588319.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kilbowie_Road_-_geograph.org.uk_-_588319.jpg
+- Kilbowie Road at Clydebank College - geograph.org.uk - 608735.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kilbowie_Road_at_Clydebank_College_-_geograph.org.uk_-_608735.jpg
+- Kilbowie Road, Clydebank - geograph.org.uk - 731900.jpg - Stephen McKay, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kilbowie_Road,_Clydebank_-_geograph.org.uk_-_731900.jpg
+- Kilbowie St. Andrew's Church - geograph.org.uk - 603738.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kilbowie_St._Andrew%27s_Church_-_geograph.org.uk_-_603738.jpg
+- Kingdom Hall of Jehovah's Witnesses, Clydebank - geograph.org.uk - 796995.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kingdom_Hall_of_Jehovah%27s_Witnesses,_Clydebank_-_geograph.org.uk_-_796995.jpg
+- Kirkwood Avenue, Linnvale - geograph.org.uk - 689023.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kirkwood_Avenue,_Linnvale_-_geograph.org.uk_-_689023.jpg
+- Kirkwood Avenue, Linnvale - geograph.org.uk - 702138.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kirkwood_Avenue,_Linnvale_-_geograph.org.uk_-_702138.jpg
+- Kromer Hat sculpture, Clydebank - geograph.org.uk - 735440.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Kromer_Hat_sculpture,_Clydebank_-_geograph.org.uk_-_735440.jpg
+- Last remnant of old Clydebank College - geograph.org.uk - 852411.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Last_remnant_of_old_Clydebank_College_-_geograph.org.uk_-_852411.jpg
+- Latest sign at Queens Quay - geograph.org.uk - 757815.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Latest_sign_at_Queens_Quay_-_geograph.org.uk_-_757815.jpg
+- Lidl, Clydebank - geograph.org.uk - 659676.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Lidl,_Clydebank_-_geograph.org.uk_-_659676.jpg
+- Linnvale - geograph.org.uk - 596144.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Linnvale_-_geograph.org.uk_-_596144.jpg
+- Linnvale Primary School - geograph.org.uk - 659671.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Linnvale_Primary_School_-_geograph.org.uk_-_659671.jpg
+- Linnvale housing from Onslow Road - geograph.org.uk - 655788.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Linnvale_housing_from_Onslow_Road_-_geograph.org.uk_-_655788.jpg
+- Linnvale rooftops - geograph.org.uk - 659393.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Linnvale_rooftops_-_geograph.org.uk_-_659393.jpg
+- Linnvale, Clydebank - geograph.org.uk - 659399.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Linnvale,_Clydebank_-_geograph.org.uk_-_659399.jpg
+- Livingstone Street, Linnvale - geograph.org.uk - 596149.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Livingstone_Street,_Linnvale_-_geograph.org.uk_-_596149.jpg
+- Looking along West Street, Whitecrook - geograph.org.uk - 702142.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_along_West_Street,_Whitecrook_-_geograph.org.uk_-_702142.jpg
+- Looking down Kilbowie road - geograph.org.uk - 627023.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_down_Kilbowie_road_-_geograph.org.uk_-_627023.jpg
+- Looking into Clydebank Business Park - geograph.org.uk - 626056.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_into_Clydebank_Business_Park_-_geograph.org.uk_-_626056.jpg
+- Looking into Clydebank Business Park - geograph.org.uk - 655826.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_into_Clydebank_Business_Park_-_geograph.org.uk_-_655826.jpg
+- Looking to Clydebank Titan Crane - geograph.org.uk - 726340.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_to_Clydebank_Titan_Crane_-_geograph.org.uk_-_726340.jpg
+- Looking to Dalmuir CE centre from Hillview Gardens - geograph.org.uk - 744403.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_to_Dalmuir_CE_centre_from_Hillview_Gardens_-_geograph.org.uk_-_744403.jpg
+- Looking to Gleniffer View, Drumry - geograph.org.uk - 831500.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_to_Gleniffer_View,_Drumry_-_geograph.org.uk_-_831500.jpg
+- Looking to Singer football pitches - geograph.org.uk - 647017.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_to_Singer_football_pitches_-_geograph.org.uk_-_647017.jpg
+- Looking to St Stephen's Church - geograph.org.uk - 744398.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_to_St_Stephen%27s_Church_-_geograph.org.uk_-_744398.jpg
+- Looking towards Clyde shopping centre - geograph.org.uk - 668572.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_towards_Clyde_shopping_centre_-_geograph.org.uk_-_668572.jpg
+- Looking uphill in the Park - geograph.org.uk - 567456.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_uphill_in_the_Park_-_geograph.org.uk_-_567456.jpg
+- Looking west along Trafalgar Street - geograph.org.uk - 745259.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Looking_west_along_Trafalgar_Street_-_geograph.org.uk_-_745259.jpg
+- Low-lying cloud over Paisley - geograph.org.uk - 655812.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Low-lying_cloud_over_Paisley_-_geograph.org.uk_-_655812.jpg
+- Lucky Break, Clydebank - geograph.org.uk - 735443.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Lucky_Break,_Clydebank_-_geograph.org.uk_-_735443.jpg
+- Mariner Court - geograph.org.uk - 797317.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Mariner_Court_-_geograph.org.uk_-_797317.jpg
+- Methven Street, Parkhall - geograph.org.uk - 1263676.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Methven_Street,_Parkhall_-_geograph.org.uk_-_1263676.jpg
+- Millennium Link sign at Dalmuir drop lock - geograph.org.uk - 744464.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Millennium_Link_sign_at_Dalmuir_drop_lock_-_geograph.org.uk_-_744464.jpg
+- Miller Street housing development, Clydebank - geograph.org.uk - 745271.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Miller_Street_housing_development,_Clydebank_-_geograph.org.uk_-_745271.jpg
+- Monkey Madness - geograph.org.uk - 1091547.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Monkey_Madness_-_geograph.org.uk_-_1091547.jpg
+- Montrose Street housing - geograph.org.uk - 796063.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Montrose_Street_housing_-_geograph.org.uk_-_796063.jpg
+- Montrose Street, Clydebank - geograph.org.uk - 631207.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Montrose_Street,_Clydebank_-_geograph.org.uk_-_631207.jpg
+- Montrose Street, Drumry - geograph.org.uk - 587621.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Montrose_Street,_Drumry_-_geograph.org.uk_-_587621.jpg
+- Montrose Street, Drumry - geograph.org.uk - 655778.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Montrose_Street,_Drumry_-_geograph.org.uk_-_655778.jpg
+- New housing of Queen Elizabeth Court, Clydebank - geograph.org.uk - 646390.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:New_housing_of_Queen_Elizabeth_Court,_Clydebank_-_geograph.org.uk_-_646390.jpg
+- New housing on Second Avenue - geograph.org.uk - 759165.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:New_housing_on_Second_Avenue_-_geograph.org.uk_-_759165.jpg
+- Night view of Kilbowie Road - geograph.org.uk - 667500.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Night_view_of_Kilbowie_Road_-_geograph.org.uk_-_667500.jpg
+- North Avenue, Clydebank Business Park - geograph.org.uk - 797286.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:North_Avenue,_Clydebank_Business_Park_-_geograph.org.uk_-_797286.jpg
+- North Kilbowie form Kilbowie Road - geograph.org.uk - 667498.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:North_Kilbowie_form_Kilbowie_Road_-_geograph.org.uk_-_667498.jpg
+- Old Clydebank College building - geograph.org.uk - 603742.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Old_Clydebank_College_building_-_geograph.org.uk_-_603742.jpg
+- Old and new housing on Drumry Road - geograph.org.uk - 608759.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Old_and_new_housing_on_Drumry_Road_-_geograph.org.uk_-_608759.jpg
+- One of Clydebank's busiest road junctions - geograph.org.uk - 797000.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:One_of_Clydebank%27s_busiest_road_junctions_-_geograph.org.uk_-_797000.jpg
+- Onslow Road, Drumry - geograph.org.uk - 668518.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Onslow_Road,_Drumry_-_geograph.org.uk_-_668518.jpg
+- PRG, Clydebank - geograph.org.uk - 660006.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:PRG,_Clydebank_-_geograph.org.uk_-_660006.jpg
+- Park Bar, Dalmuir - geograph.org.uk - 671509.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Park_Bar,_Dalmuir_-_geograph.org.uk_-_671509.jpg
+- Path to Great Western Road - geograph.org.uk - 593302.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Path_to_Great_Western_Road_-_geograph.org.uk_-_593302.jpg
+- Premises in Clydebank Business Park - geograph.org.uk - 797295.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Premises_in_Clydebank_Business_Park_-_geograph.org.uk_-_797295.jpg
+- Promenade at new Clydebank College - geograph.org.uk - 757847.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Promenade_at_new_Clydebank_College_-_geograph.org.uk_-_757847.jpg
+- Queen Elizabeth Gardens, Clydebank - geograph.org.uk - 646394.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Queen_Elizabeth_Gardens,_Clydebank_-_geograph.org.uk_-_646394.jpg
+- Quiet desolation in central Clydebank - geograph.org.uk - 641224.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Quiet_desolation_in_central_Clydebank_-_geograph.org.uk_-_641224.jpg
+- RJ Russell Decorators, Dalmuir - geograph.org.uk - 670814.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:RJ_Russell_Decorators,_Dalmuir_-_geograph.org.uk_-_670814.jpg
+- Railway lines and tunnel, Dalmuir - geograph.org.uk - 648520.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Railway_lines_and_tunnel,_Dalmuir_-_geograph.org.uk_-_648520.jpg
+- Railway lines approach Dalmuir Station - geograph.org.uk - 759174.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Railway_lines_approach_Dalmuir_Station_-_geograph.org.uk_-_759174.jpg
+- Railway lines leading to Dalmuir Station - geograph.org.uk - 648263.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Railway_lines_leading_to_Dalmuir_Station_-_geograph.org.uk_-_648263.jpg
+- Rainbow over Clydebank - geograph.org.uk - 1037473.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Rainbow_over_Clydebank_-_geograph.org.uk_-_1037473.jpg
+- Red sky at sunset, Kilbowie Road - geograph.org.uk - 1096669.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Red_sky_at_sunset,_Kilbowie_Road_-_geograph.org.uk_-_1096669.jpg
+- Renovated housing on Graham Avenue, Clydebank - geograph.org.uk - 603718.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Renovated_housing_on_Graham_Avenue,_Clydebank_-_geograph.org.uk_-_603718.jpg
+- Residential area, Whitecrook - geograph.org.uk - 429923.jpg - Darrin Antrobus, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Residential_area,_Whitecrook_-_geograph.org.uk_-_429923.jpg
+- Residential parking by Montrose Street - geograph.org.uk - 655777.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Residential_parking_by_Montrose_Street_-_geograph.org.uk_-_655777.jpg
+- Riddell Street, Drumry - geograph.org.uk - 831496.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Riddell_Street,_Drumry_-_geograph.org.uk_-_831496.jpg
+- River Clyde at Clydebank - geograph.org.uk - 757845.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:River_Clyde_at_Clydebank_-_geograph.org.uk_-_757845.jpg
+- Roundabout at Kilmore Gardens - geograph.org.uk - 805238.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Roundabout_at_Kilmore_Gardens_-_geograph.org.uk_-_805238.jpg
+- Roundabout in Erskine - geograph.org.uk - 1564590.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Roundabout_in_Erskine_-_geograph.org.uk_-_1564590.jpg
+- Royal Mail, Clydebank - geograph.org.uk - 659960.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Royal_Mail,_Clydebank_-_geograph.org.uk_-_659960.jpg
+- Salvation Army, Clydebank - geograph.org.uk - 627056.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Salvation_Army,_Clydebank_-_geograph.org.uk_-_627056.jpg
+- Second Avenue flats - geograph.org.uk - 647336.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Second_Avenue_flats_-_geograph.org.uk_-_647336.jpg
+- Second Avenue housing - geograph.org.uk - 1222691.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Second_Avenue_housing_-_geograph.org.uk_-_1222691.jpg
+- Second Avenue housing - geograph.org.uk - 646395.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Second_Avenue_housing_-_geograph.org.uk_-_646395.jpg
+- Second Avenue, Clydebank - geograph.org.uk - 567475.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Second_Avenue,_Clydebank_-_geograph.org.uk_-_567475.jpg
+- Second Avenue, Clydebank - geograph.org.uk - 647020.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Second_Avenue,_Clydebank_-_geograph.org.uk_-_647020.jpg
+- Setting sun over Linnvale - geograph.org.uk - 689015.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Setting_sun_over_Linnvale_-_geograph.org.uk_-_689015.jpg
+- Shops in Drumry - geograph.org.uk - 831236.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Shops_in_Drumry_-_geograph.org.uk_-_831236.jpg
+- Shops just off Kilbowie Road - geograph.org.uk - 626815.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Shops_just_off_Kilbowie_Road_-_geograph.org.uk_-_626815.jpg
+- Sign and billboard at Dalmuir station - geograph.org.uk - 759178.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Sign_and_billboard_at_Dalmuir_station_-_geograph.org.uk_-_759178.jpg
+- Singer Station from Second Avenue - geograph.org.uk - 655827.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Singer_Station_from_Second_Avenue_-_geograph.org.uk_-_655827.jpg
+- Small church in Linnvale - geograph.org.uk - 659406.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Small_church_in_Linnvale_-_geograph.org.uk_-_659406.jpg
+- Small stream by Drumry train station - geograph.org.uk - 706971.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Small_stream_by_Drumry_train_station_-_geograph.org.uk_-_706971.jpg
+- Smoke cloud behind Clydebank Job Centre - geograph.org.uk - 889683.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Smoke_cloud_behind_Clydebank_Job_Centre_-_geograph.org.uk_-_889683.jpg
+- Snow flurry in Clydebank - geograph.org.uk - 681750.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Snow_flurry_in_Clydebank_-_geograph.org.uk_-_681750.jpg
+- Snow thinly lying in Drumry - geograph.org.uk - 719659.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Snow_thinly_lying_in_Drumry_-_geograph.org.uk_-_719659.jpg
+- Solidarity Plaza, Clydebank - geograph.org.uk - 483180.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Solidarity_Plaza,_Clydebank_-_geograph.org.uk_-_483180.jpg
+- South Avenue, Clydebank Business Park - geograph.org.uk - 797300.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:South_Avenue,_Clydebank_Business_Park_-_geograph.org.uk_-_797300.jpg
+- South View, Dalmuir - geograph.org.uk - 648262.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:South_View,_Dalmuir_-_geograph.org.uk_-_648262.jpg
+- St Andrew's High School - geograph.org.uk - 735428.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:St_Andrew%27s_High_School_-_geograph.org.uk_-_735428.jpg
+- St Margaret's Chapel, Whitecrook - geograph.org.uk - 1281544.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:St_Margaret%27s_Chapel,_Whitecrook_-_geograph.org.uk_-_1281544.jpg
+- St Stephen's Primary School - geograph.org.uk - 647340.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:St_Stephen%27s_Primary_School_-_geograph.org.uk_-_647340.jpg
+- Step-down houses on Kilbowie Road - geograph.org.uk - 603752.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Step-down_houses_on_Kilbowie_Road_-_geograph.org.uk_-_603752.jpg
+- Sun rising over Clydebank - geograph.org.uk - 631206.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Sun_rising_over_Clydebank_-_geograph.org.uk_-_631206.jpg
+- Sun rising over Linnvale rooftops - geograph.org.uk - 673322.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Sun_rising_over_Linnvale_rooftops_-_geograph.org.uk_-_673322.jpg
+- Sunset view of Drumry train station - geograph.org.uk - 693331.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Sunset_view_of_Drumry_train_station_-_geograph.org.uk_-_693331.jpg
+- Tenement building on Glasgow Road at Whitecrook Street - geograph.org.uk - 711411.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Tenement_building_on_Glasgow_Road_at_Whitecrook_Street_-_geograph.org.uk_-_711411.jpg
+- Tenement building on Whitecrook Street - geograph.org.uk - 693656.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Tenement_building_on_Whitecrook_Street_-_geograph.org.uk_-_693656.jpg
+- Tenement flats on Whitecrook Street - geograph.org.uk - 759096.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Tenement_flats_on_Whitecrook_Street_-_geograph.org.uk_-_759096.jpg
+- Tenements in Dalmuir - geograph.org.uk - 759181.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Tenements_in_Dalmuir_-_geograph.org.uk_-_759181.jpg
+- Tenements on Dumbarton Road, Dalmuir - geograph.org.uk - 670738.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Tenements_on_Dumbarton_Road,_Dalmuir_-_geograph.org.uk_-_670738.jpg
+- Tenements on Kilbowie Road, Clydebank - geograph.org.uk - 800418.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Tenements_on_Kilbowie_Road,_Clydebank_-_geograph.org.uk_-_800418.jpg
+- Terraced housing on Montrose Street - geograph.org.uk - 796058.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Terraced_housing_on_Montrose_Street_-_geograph.org.uk_-_796058.jpg
+- The Atlantis Bar, Clydebank - geograph.org.uk - 621849.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:The_Atlantis_Bar,_Clydebank_-_geograph.org.uk_-_621849.jpg
+- The destruction of the old College begins - geograph.org.uk - 688989.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:The_destruction_of_the_old_College_begins_-_geograph.org.uk_-_688989.jpg
+- Titan Clydebank office - geograph.org.uk - 757829.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Titan_Clydebank_office_-_geograph.org.uk_-_757829.jpg
+- Torran Drive, Erskine - geograph.org.uk - 1560139.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Torran_Drive,_Erskine_-_geograph.org.uk_-_1560139.jpg
+- Tunnel under Glasgow Road - geograph.org.uk - 1070290.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Tunnel_under_Glasgow_Road_-_geograph.org.uk_-_1070290.jpg
+- View along Bevin Avenue - geograph.org.uk - 659404.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:View_along_Bevin_Avenue_-_geograph.org.uk_-_659404.jpg
+- View along Drumry Road East - geograph.org.uk - 362933.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:View_along_Drumry_Road_East_-_geograph.org.uk_-_362933.jpg
+- View along Glasgow Road, Clydebank - geograph.org.uk - 297247.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:View_along_Glasgow_Road,_Clydebank_-_geograph.org.uk_-_297247.jpg
+- View north on Kilbowie Road - geograph.org.uk - 608738.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:View_north_on_Kilbowie_Road_-_geograph.org.uk_-_608738.jpg
+- View of Radnor Park high flats - geograph.org.uk - 603749.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:View_of_Radnor_Park_high_flats_-_geograph.org.uk_-_603749.jpg
+- View south on Kilbowie Road - geograph.org.uk - 771913.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:View_south_on_Kilbowie_Road_-_geograph.org.uk_-_771913.jpg
+- View to Kilpatrick Hills from Beardmore Hotel and HCI Hospital car park - geograph.org.uk - 744713.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:View_to_Kilpatrick_Hills_from_Beardmore_Hotel_and_HCI_Hospital_car_park_-_geograph.org.uk_-_744713.jpg
+- West Dunbartonshire Council Clydebank offices - geograph.org.uk - 737817.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:West_Dunbartonshire_Council_Clydebank_offices_-_geograph.org.uk_-_737817.jpg
+- White Street, Whitecrook - geograph.org.uk - 1281542.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:White_Street,_Whitecrook_-_geograph.org.uk_-_1281542.jpg
+- Whitecrook Bowling green - geograph.org.uk - 702168.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Whitecrook_Bowling_green_-_geograph.org.uk_-_702168.jpg
+- Whitecrook Centre - geograph.org.uk - 759098.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Whitecrook_Centre_-_geograph.org.uk_-_759098.jpg
+- William Hill, Radnor Park - geograph.org.uk - 667449.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:William_Hill,_Radnor_Park_-_geograph.org.uk_-_667449.jpg
+- Wood Quadrant, Whitecrook - geograph.org.uk - 734658.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Wood_Quadrant,_Whitecrook_-_geograph.org.uk_-_734658.jpg
+- Woodland alongside the Forth and Clyde Canal in Clydebank - geograph.org.uk - 745278.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Woodland_alongside_the_Forth_and_Clyde_Canal_in_Clydebank_-_geograph.org.uk_-_745278.jpg
+- Woodland beside the Forth and Clyde Canal - geograph.org.uk - 737810.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Woodland_beside_the_Forth_and_Clyde_Canal_-_geograph.org.uk_-_737810.jpg
+- Woodland by canal in Clydebank - geograph.org.uk - 737752.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Woodland_by_canal_in_Clydebank_-_geograph.org.uk_-_737752.jpg
