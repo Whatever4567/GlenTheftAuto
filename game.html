@@ -19393,20 +19393,30 @@ if (window.__lobbyGta) {
     if (!G || !G.active) return;
     if (!G.paused) {
       try {
-        const g = readPad();
-        let mx = 0, mz = 0;
-        if (keys.KeyW || keys.ArrowUp) mz += 1;
-        if (keys.KeyS || keys.ArrowDown) mz -= 1;
-        if (keys.KeyD || keys.ArrowRight) mx += 1;
-        if (keys.KeyA || keys.ArrowLeft) mx -= 1;
-        mx = clamp(mx + g.lx + (typeof tjx !== 'undefined' ? tjx : 0), -1, 1);
-        mz = clamp(mz - g.ly - (typeof tjy !== 'undefined' ? tjy : 0), -1, 1);
-        P.yaw -= g.rx * 1.7 * SET.pad * _dt;
-        P.pitch = clamp(P.pitch - g.ry * 1.3 * SET.pad * _dt, -1.55, 1.55);
-        updatePlayer(_dt, mx, mz);
+        if (!G.lockCam) {
+          const g = readPad();
+          let mx = 0, mz = 0;
+          if (keys.KeyW || keys.ArrowUp) mz += 1;
+          if (keys.KeyS || keys.ArrowDown) mz -= 1;
+          if (keys.KeyD || keys.ArrowRight) mx += 1;
+          if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+          mx = clamp(mx + g.lx + (typeof tjx !== 'undefined' ? tjx : 0), -1, 1);
+          mz = clamp(mz - g.ly - (typeof tjy !== 'undefined' ? tjy : 0), -1, 1);
+          P.yaw -= g.rx * 1.7 * SET.pad * _dt;
+          P.pitch = clamp(P.pitch - g.ry * 1.3 * SET.pad * _dt, -1.55, 1.55);
+          updatePlayer(_dt, mx, mz);
+        }
       } catch (_) {}
       try { updateWorldModel(_dt, 0); } catch (_) {}
     }
+    try {
+      if (G.lockCam && typeof camera !== 'undefined' && camera) {
+        const L = G.lockCam;
+        camera.position.set(L.x, L.y, L.z);
+        camera.lookAt(L.lx, L.ly, L.lz);
+        camera.updateMatrixWorld(true);
+      }
+    } catch (_) {}
     try { renderer.render(scene, camera); } catch (_) {}
   };
 }
@@ -51680,7 +51690,7 @@ window.__SSPAL = {"mercury": "lpWVlpSVmZiYlJOUkZCQk5KQlpWTm5qZmpmYm5qYo6KgpaSjoq
   try { const uw = updateWorldModel; updateWorldModel = function () { const r = uw.apply(this, arguments); try { const on = camMode === 0 && started && !DIM.cur && !(window.__swimHide) && SET.legs !== 0 && !(MODE.fly && flying) && P.pitch < -0.5;
         if (on && typeof worldModel !== 'undefined' && !worldModel) { try { worldModel = buildPlayerModel(false); scene.add(worldModel); dressModel(worldModel); heldId = -1; } catch (_) {} }
         window.__fpHD = 1; if (torso) torso.visible = false;   /* v1.1.57: looking down shows the new HD model body (torso, kilt or leggings, legs and armour), not the old meshes */
-        const wm = typeof worldModel !== 'undefined' ? worldModel : null, u = wm && wm.userData; if (wm && u && u.hd && camMode === 0) { wm.visible = on; if (on) { const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), back = 0.3;
+        const wm = typeof worldModel !== 'undefined' ? worldModel : null, u = wm && wm.userData; if (wm && u && u.hd && camMode === 0 && !window.__lobbyGta && !(window.__gta1524 && (window.__gta1524.lockCam || window.__gta1524._qaShow))) { wm.visible = on; if (on) { const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), back = 0.3;
             wm.position.set(P.x - fx * back, P.y + (typeof landDip === 'number' ? landDip * 0.5 : 0), P.z - fz * back); wm.rotation.y = P.yaw + Math.PI; u.head.visible = false; for (const a of u.arms) a.visible = false;
             const sw2 = Math.sin(typeof bobPhase === 'number' ? bobPhase : 0) * 0.7 * (typeof bobAmp === 'number' ? bobAmp : 0); if (u.legs[0]) { u.legs[0].rotation.x = sw2; u.legs[1].rotation.x = -sw2; } } }
         else if (wm && u && u.head) { u.head.visible = true; for (const a of u.arms || []) a.visible = true; } U.torso = on ? 1 : 0; if (U.on) hideOld(true); } catch (e) { ERR('torso', e); } return r; }; } catch (e) { ERR('uw', e); }
@@ -52080,7 +52090,7 @@ window.__SSPAL = {"mercury": "lpWVlpSVmZiYlJOUkZCQk5KQlpWTm5qZmpmYm5qYo6KgpaSjoq
       for (const m of [typeof worldModel !== 'undefined' && worldModel, typeof charModel !== 'undefined' && charModel]) { const u = m && m.userData; if (!u || !u.lids) continue; u.blk -= dt; let k = 0; if (u.blk < 0.16) k = Math.sin(Math.max(0, u.blk) / 0.16 * Math.PI); if (u.blk <= 0) u.blk = 1.6 + Math.random() * 3.4;
         for (const l of u.lids) { l.visible = k > 0.04; l.scale.z = Math.max(0.02, 0.02 + k * 0.98); l.scale.y = 0.35 + k * 0.65; } } try { const wm = typeof worldModel !== 'undefined' && worldModel, u2 = wm && wm.userData; if (u2 && u2.lod) { const d = camera.getWorldPosition(new THREE.Vector3()).distanceTo(wm.position), lv = d > 16 ? 1 : 0; if (lv !== u2.lv) { u2.lv = lv; for (const [m, hi, lo] of u2.lod) m.geometry = lv ? lo : hi; } U.lv = lv; } } catch (_) {} } catch (_) {} return r; }; } catch (e) { ERR('blink', e); }
   // v1.1.57: leggings hide the kilt (it clipped through them) and taking them off brings it back
-  try { const dm0 = dressModel; dressModel = function (m) { const r = dm0.apply(this, arguments); try { const ks = m && m.userData && m.userData.kilts; if (ks) { const on = !(armour && armour[2]); for (const k of ks) k.visible = on; } } catch (_) {} return r; }; } catch (e) { ERR('kilt', e); }
+  try { const dm0 = dressModel; dressModel = function (m) { const r = dm0.apply(this, arguments); try { const ks = m && m.userData && m.userData.kilts; if (ks) { const on = !(window.__lobbyGta) && !(armour && armour[2]); for (const k of ks) k.visible = on; } } catch (_) {} return r; }; } catch (e) { ERR('kilt', e); }
   try { buildPlayerModel = function (pbr) { return build(pbr); }; } catch (e) { ERR('bpm', e); }
   // swap any model already made
   setTimeout(function swap() { try { if (typeof worldModel !== 'undefined' && worldModel && !worldModel.userData.hd && !worldModel.userData.pilot && !worldModel.userData.pilotPending) { const v = worldModel.visible; scene.remove(worldModel); worldModel = buildPlayerModel(false); worldModel.visible = v; scene.add(worldModel); dressModel(worldModel); heldId = -1; try { setHeld(selId); } catch (_) {} }
@@ -122273,7 +122283,7 @@ float fGlass = 0.0;
   }
 
   function enterPlay() {
-    try { started = true; paused = false; dead = false; menuOpen = false; } catch (_) {}
+    try { started = true; paused = false; dead = false; menuOpen = false; camMode = 1; } catch (_) {}
     try { if (typeof showScreen === 'function') showScreen('none'); } catch (_) {}
     try { document.body.classList.remove('inmenu'); document.body.classList.add('gta1524'); } catch (_) {}
     try { if (typeof food !== 'undefined') food = 20; } catch (_) {}
@@ -122559,22 +122569,52 @@ float fGlass = 0.0;
       mesh.position.set(x, y, z); if (rx) mesh.rotation.x = rx; if (ry) mesh.rotation.y = ry; if (rz) mesh.rotation.z = rz;
       (parent || body).add(mesh); return mesh;
     };
-    // Boxy military SUV: wide, tall, flat bonnet, upright screen, chunky arches
-    box(5.15, 1.05, 2.15, mats.paint, 0.05, 0.95, 0);           // body
-    box(2.05, 0.18, 2.15, mats.paint, 1.45, 1.42, 0);            // flat bonnet
-    // Hollow cabin: roof + waist only (a solid cabin box sat in the FP camera and read as a centre pillar).
-    box(2.4, 0.08, 2.12, mats.paint, -0.55, 2.34, 0);            // roof
-    box(2.4, 0.22, 2.12, mats.paintTrim, -0.55, 1.38, 0);         // black lower cladding / waist
-    box(2.2, 0.08, 2.28, mats.paintTrim, -0.4, 0.72, 0);          // side steps
-    // upright windscreen
-    const ws = box(0.08, 0.95, 1.85, mats.glass, 0.68, 1.82, 0, body, 0, 0, -0.18);
-    box(2.05, 0.85, 0.06, mats.glass, -0.2, 1.88, 1.07);         // side glass (thin in Z, long in X)
-    box(2.05, 0.85, 0.06, mats.glass, -0.2, 1.88, -1.07);
-    box(0.06, 0.7, 1.7, mats.glass, -1.72, 1.82, 0);             // rear glass
-    // chunky arches
-    [[1.58, 0.72, 1.12], [1.58, 0.72, -1.12], [-1.55, 0.72, 1.12], [-1.55, 0.72, -1.12]].forEach(p => {
-      box(0.95, 0.55, 0.28, mats.paintTrim, p[0], p[1], p[2]);
+    // Extruded side-profile hull (Hummer-like SUV): bonnet, raked A-pillar, roof, tailgate,
+    // wheel-arch cut-outs, bevelled edges. A glass-band hole keeps the cabin hollow for FP.
+    const hullShape = new THREE.Shape();
+    hullShape.moveTo(2.35, 0.40);
+    hullShape.lineTo(2.62, 0.42);
+    hullShape.lineTo(2.68, 0.70);
+    hullShape.lineTo(2.55, 1.00);
+    hullShape.lineTo(2.36, 1.12);
+    hullShape.lineTo(1.12, 1.22);
+    hullShape.lineTo(0.48, 2.20);
+    hullShape.lineTo(-1.90, 2.22);
+    hullShape.lineTo(-2.20, 1.22);
+    hullShape.lineTo(-2.44, 0.92);
+    hullShape.lineTo(-2.50, 0.50);
+    hullShape.lineTo(-2.28, 0.40);
+    hullShape.lineTo(-1.60 - 0.60, 0.40);
+    hullShape.absarc(-1.60, 0.48, 0.60, Math.PI, 0, true);
+    hullShape.lineTo(1.55 - 0.60, 0.40);
+    hullShape.absarc(1.55, 0.48, 0.60, Math.PI, 0, true);
+    hullShape.lineTo(2.35, 0.40);
+    const cabinHole = new THREE.Path();
+    cabinHole.moveTo(0.58, 1.38);
+    cabinHole.lineTo(0.22, 2.08);
+    cabinHole.lineTo(-1.72, 2.08);
+    cabinHole.lineTo(-1.88, 1.38);
+    cabinHole.closePath();
+    hullShape.holes.push(cabinHole);
+    const hullGeo = new THREE.ExtrudeGeometry(hullShape, {depth: 2.18, bevelEnabled: true, bevelThickness: 0.055, bevelSize: 0.05, bevelSegments: high ? 3 : 1, curveSegments: high ? 10 : 6});
+    hullGeo.translate(0, 0, -1.09);
+    hullGeo.computeVertexNormals();
+    const hull = new THREE.Mesh(hullGeo, mats.paint);
+    body.add(hull);
+    // Flared arch lips
+    [[1.55, 0.48, 1.08], [1.55, 0.48, -1.08], [-1.60, 0.48, 1.08], [-1.60, 0.48, -1.08]].forEach(p => {
+      const fl = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.045, high ? 8 : 5, high ? 14 : 8, Math.PI), mats.paintTrim);
+      fl.position.set(p[0], p[1], p[2]); fl.rotation.x = Math.PI / 2; fl.rotation.z = Math.PI; body.add(fl);
     });
+    // Black lower cladding + side steps
+    box(4.6, 0.22, 2.28, mats.paintTrim, 0.05, 0.72, 0);
+    box(2.15, 0.07, 2.38, mats.paintTrim, -0.25, 0.58, 0);
+    // Glass band: raked windscreen, side glass, rear glass (in the hull hole)
+    const ws = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.82), mats.glass);
+    ws.position.set(0.70, 1.72, 0); ws.rotation.y = Math.PI / 2; ws.rotation.z = -0.52; body.add(ws);
+    box(2.10, 0.72, 0.05, mats.glass, -0.55, 1.74, 1.10);
+    box(2.10, 0.72, 0.05, mats.glass, -0.55, 1.74, -1.10);
+    box(0.05, 0.72, 1.72, mats.glass, -1.95, 1.72, 0);
     // bull bar + vertical-slot grille (no brand marks)
     box(0.16, 0.55, 2.05, mats.chrome, 2.62, 0.72, 0);
     box(0.08, 0.7, 0.08, mats.chrome, 2.62, 1.05, 0.9);
@@ -122926,13 +122966,20 @@ float fGlass = 0.0;
     const nod = Math.max(-0.06, Math.min(0.06, (c.visPitch || 0) * 0.7));
     const sp = Math.min(1, Math.abs(c.u || 0) / CAR.vmax);
     const sh = (Math.random() - 0.5) * 0.018 * sp * sp;
-    // Eye ~1.55 m above the road (H-point ~1.15 on this tall SUV), slightly behind the wheel, UK right seat.
-    const hx = c.x + right.x * 0.42 + fwd.x * -0.32, hz = c.z + right.z * 0.42 + fwd.z * -0.32;
-    const hy = c.y + 1.55 + bob + nod * 0.2 + sh * 0.4;
+    // Eye behind the wheel (UK right), just above the rim, looking down the road through the windscreen hole.
+    let hx = c.x + right.x * 0.40 + fwd.x * -0.85, hz = c.z + right.z * 0.40 + fwd.z * -0.85, hy = c.y + 1.68;
+    try {
+      const w = carMesh && carMesh.userData && carMesh.userData.steerWheel;
+      if (w) {
+        const wp = new THREE.Vector3(); w.getWorldPosition(wp);
+        hx = wp.x - fwd.x * 0.28 + right.x * 0.02; hz = wp.z - fwd.z * 0.28 + right.z * 0.02; hy = wp.y + 0.16;
+      }
+    } catch (_) {}
+    hy += bob + nod * 0.2 + sh * 0.4;
     camera.position.set(hx, hy, hz);
-    camera.near = 0.05;
-    const look = 8, lx = c.x + fwd.x * look + right.x * (lean * 6 + sh), lz = c.z + fwd.z * look + right.z * (lean * 6 + sh);
-    camera.lookAt(lx, hy - 0.08 + nod, lz);
+    camera.near = 0.08;
+    const look = 12, lx = c.x + fwd.x * look + right.x * (lean * 6 + sh), lz = c.z + fwd.z * look + right.z * (lean * 6 + sh);
+    camera.lookAt(lx, hy + 0.04 + nod, lz);
     const fv = 72 + 13 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(true);
     try { if (typeof QUALITY === 'undefined' || QUALITY !== 'phone') syncSpeedFx(sp); } catch (_) {}
@@ -123063,34 +123110,81 @@ float fGlass = 0.0;
   function toggleCar() { latchEnter(); }
 
   function dressGtaSuit(root) {
-    if (!root || root.userData._gtaSuit) return;
-    const saved = [];
-    const jacket = 0x0a0a0c, lapel = 0x050506, trouser = 0x0c0c10, shirt = 0xf2f2f0, tie = 0x4a0c12, shoe = 0x090909, shade = 0x111114;
-    const set = (mesh, col, shine) => {
-      if (!mesh || !mesh.material) return;
-      saved.push([mesh, mesh.material]);
-      const m = mesh.material.clone ? mesh.material.clone() : mesh.material;
+    if (!root) return;
+    // Re-paint every time: the Scottish GLB / pilot attach swaps in new meshes after the
+    // first dress, and a sticky _gtaSuit flag left those olive/tartan materials in place.
+    const jacket = 0x0a0a0c, trouser = 0x0c0c10, shirt = 0xf2f2f0, shoe = 0x090909, tie = 0x4a0c12;
+    const skinHex = {0xe0ac86:1, 0xd9a27c:1, 0xd9a77f:1, 0xd8a07a:1};
+    const hairHex = {0x4a2f1c:1, 0x3d2616:1, 0x33200f:1};
+    const tagOf = (o, m) => ((o.name || '') + ' ' + (o.parent && o.parent.name || '') + ' ' + (m && m.name || '')).toLowerCase();
+    const kind = (o, m) => {
+      const tag = tagOf(o, m);
+      if (/face|head|skin|eye|brow|nose|ear|lid|lip|teeth|neck/.test(tag) && !/headlight/.test(tag)) return 'skin';
+      if (/hair|beard|brow/.test(tag)) return 'hair';
+      if (m && m.color) {
+        const h = m.color.getHex();
+        if (skinHex[h]) return 'skin';
+        if (hairHex[h]) return 'hair';
+        const c = m.color;
+        if (c.r > 0.55 && c.g > 0.32 && c.g < 0.75 && c.b > 0.22 && c.b < 0.58 && c.r > c.g + 0.04) return 'skin';
+      }
+      if (/shoe|boot|foot/.test(tag)) return 'shoe';
+      if (/tie/.test(tag)) return 'tie';
+      if (/collar|shirt/.test(tag) && !/jacket|coat/.test(tag)) return 'shirt';
+      if (/pant|leg|trouser|hip|kilt|sock/.test(tag)) return 'trouser';
+      if (/jacket|coat|torso|chest|arm|sleeve|body|cuirass/.test(tag)) return 'jacket';
+      return 'body';
+    };
+    const paint = (src, col, shine) => {
+      const m = src && src.clone ? src.clone() : src;
+      if (!m) return src;
+      m.map = null; m.normalMap = null; m.roughnessMap = null; m.metalnessMap = null;
       if (m.color) m.color.setHex(col);
       if ('roughness' in m) m.roughness = shine ? 0.38 : 0.62;
       if ('metalness' in m) m.metalness = shine ? 0.12 : 0.04;
-      mesh.material = m;
+      m.userData = m.userData || {}; m.userData._gtaSuitMat = 1; m.needsUpdate = true;
+      return m;
     };
+    root.updateMatrixWorld(true);
+    const loc = new THREE.Vector3();
     root.traverse(o => {
-      if (!o.isMesh) return;
-      const n = (o.name || '').toLowerCase(), mn = (o.material && o.material.name || '').toLowerCase();
-      const tag = n + ' ' + mn;
-      if (/shoe|boot|foot/.test(tag)) set(o, shoe, true);
-      else if (/tie/.test(tag)) set(o, tie, true);
-      else if (/collar|shirt/.test(tag) && !/jacket|coat/.test(tag)) set(o, shirt, false);
-      else if (/lapel/.test(tag)) set(o, lapel, true);
-      else if (/jacket|coat|torso|chest|arm|sleeve|hand|body/.test(tag)) set(o, jacket, true);
-      else if (/pant|leg|trouser|hip/.test(tag)) set(o, trouser, true);
-      else if (/glass|sunglass|shade/.test(tag)) set(o, shade, true);
-      else if (/head|face|skin|hair/.test(tag)) return;
-      else set(o, jacket, true);
+      if (!o.isMesh || !o.material) return;
+      const list = [].concat(o.material);
+      o.getWorldPosition(loc); root.worldToLocal(loc);
+      const ly = loc.y;
+      const out = list.map(src => {
+        const k = kind(o, src);
+        if (k === 'skin' || k === 'hair') return src;
+        if (k === 'shoe' || ly < 0.22) return paint(src, shoe, true);
+        if (k === 'tie') return paint(src, tie, true);
+        if (k === 'shirt') return paint(src, shirt, false);
+        if (k === 'trouser' || (k === 'body' && ly < 0.88)) return paint(src, trouser, true);
+        return paint(src, jacket, true);
+      });
+      o.material = Array.isArray(o.material) ? out : out[0];
     });
-    root.userData._gtaSuitSaved = saved;
+    // Hide the kilt silhouette if it is still hanging off the torso (trousers already painted).
+    try {
+      const ks = root.userData && root.userData.kilts;
+      if (ks) ks.forEach(k => { k.visible = false; });
+    } catch (_) {}
     root.userData._gtaSuit = 1;
+  }
+  function hookPilotSuit() {
+    try {
+      const p = W.__pilot1235;
+      if (p && typeof p.attach === 'function' && !p.attach._gtaSuitHook) {
+        const orig = p.attach;
+        p.attach = function (model) {
+          const r = orig.apply(this, arguments);
+          const redo = () => { try { if (G.active && model) dressGtaSuit(model); } catch (_) {} };
+          try { if (r && typeof r.then === 'function') r.then(redo, redo); } catch (_) {}
+          [0, 200, 600, 1200, 2500, 4000].forEach(ms => setTimeout(redo, ms));
+          return r;
+        };
+        p.attach._gtaSuitHook = 1;
+      }
+    } catch (_) {}
   }
   function undressGtaSuit(root) {
     if (!root || !root.userData._gtaSuitSaved) return;
@@ -123100,14 +123194,15 @@ float fGlass = 0.0;
   function ensureGtaSuit() {
     try {
       if (typeof worldModel === 'undefined' || !worldModel) return;
-      if (!worldModel.userData._gtaSuit) dressGtaSuit(worldModel);
+      dressGtaSuit(worldModel);
+      hookPilotSuit();
     } catch (_) {}
   }
 
   // Shared hook: prompt when near a door, tick enter, LOD
   function tickGta230(dt) {
-    if (!G || !G.gta) return;
-    try { ensureGtaSuit(); } catch (_) {}
+    if (!G || !G.active) return;
+    try { hookPilotSuit(); ensureGtaSuit(); const m = (typeof worldModel!=='undefined')&&worldModel; if (m&&m.userData&&m.userData.kilts) m.userData.kilts.forEach(k=>{k.visible=false;}); } catch (_) {}
     const e = G.enter || {};
     const busy = e.phase === 'approach' || e.phase === 'enterAnim' || e.phase === 'exitAnim';
     if (!G.inCar && !busy) showEnterPrompt(!!enterScore());
@@ -123138,11 +123233,37 @@ float fGlass = 0.0;
   G.showPlayer = function (on) {
     const m = ensurePlayerMesh();
     G._qaShow = on ? 1 : 0;
+    try { if (G.jetpack) G.jetpack.on = 0; } catch (_) {}
     if (m) {
       m.visible = !!on && !G.inCar;
       try { if (on && typeof P !== 'undefined' && P) { m.position.set(P.x, P.y, P.z); m.rotation.y = P.yaw + Math.PI; } } catch (_) {}
+      try { dressGtaSuit(m); } catch (_) {}
+      try { m.updateMatrixWorld(true); } catch (_) {}
     }
     return m;
+  };
+  G.aimAtPlayer = function (mode) {
+    const m = G.showPlayer(true);
+    if (!m || typeof camera === 'undefined' || !camera) return {ok: 0};
+    try { if (G.jetpack) G.jetpack.on = 0; } catch (_) {}
+    G.inCar = 0; if (G.enter) G.enter.phase = 'idle';
+    m.visible = true;
+    try { if (typeof P !== 'undefined' && P) { m.position.set(P.x, P.y, P.z); m.rotation.y = P.yaw + Math.PI; } } catch (_) {}
+    m.updateMatrixWorld(true);
+    const pos = new THREE.Vector3(); m.getWorldPosition(pos);
+    const box = new THREE.Box3().setFromObject(m);
+    const ctr = new THREE.Vector3(), sz = new THREE.Vector3();
+    if (box.isEmpty()) { ctr.copy(pos); ctr.y += 0.9; sz.set(0.6, 1.8, 0.6); }
+    else { box.getCenter(ctr); box.getSize(sz); }
+    const yaw = (typeof P !== 'undefined' && P) ? P.yaw : 0;
+    const fwd = {x: Math.sin(yaw), z: Math.cos(yaw)}, right = {x: Math.cos(yaw), z: -Math.sin(yaw)};
+    const dist = Math.max(3.2, Math.max(sz.x, sz.z, sz.y * 0.55) * 2.15);
+    let cx, cz;
+    if (mode === 'back') { cx = ctr.x - fwd.x * dist + right.x * dist * 0.18; cz = ctr.z - fwd.z * dist + right.z * dist * 0.18; }
+    else { cx = ctr.x + right.x * dist * 0.62 + fwd.x * dist * 0.72; cz = ctr.z + right.z * dist * 0.62 + fwd.z * dist * 0.72; }
+    G.setCam(cx, ctr.y + sz.y * 0.08, cz, ctr.x, ctr.y, ctr.z);
+    m.visible = true;
+    return {ok: 1, pos: [pos.x, pos.y, pos.z], ctr: [ctr.x, ctr.y, ctr.z], size: [sz.x, sz.y, sz.z], dist: dist};
   };
   G.qaAudit = function () {
     const glenOn = !window.__glenOff && !window.__lobbyGta;
