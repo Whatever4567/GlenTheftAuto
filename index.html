@@ -13923,7 +13923,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.222';
+const GAME_VERSION = '1.2.223';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65258,6 +65258,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.223", "d": "2026-12-05", "notes": "GlenTheftAuto: the car now sits on the ground under all four wheels, tilts up and down hills, and faces the way it drives (it was turned sideways); hills no longer poke through the car or roads because the ground under you is now drawn at full detail. New FSR upscaler (Graphics tab: FSR on/off and render scale, on by default for Phone) renders smaller and sharpens back up. New materials: cracked, patched tarmac with wheel wear and wet sheen, paving slabs, sandstone, brick, render and concrete walls with windows, sills and reflections, slate roof tiles, and soft shadowing at wall bases, corners and eaves. Phone quality uses lighter maps. Off: ?nofsr via the Graphics tab, window.__noGtaFullMats = 1, window.__noGtaAO = 1."},
 {"v": "v1.2.222", "d": "2026-12-01", "notes": "GlenTheftAuto buildings are now sculpted from the real OpenStreetMap footprints: every building has its true outline, courtyards and size instead of 4 m blocks, with real heights where OpenStreetMap has them (height or storey count) and sensible heights by building type elsewhere. Tenements, houses and churches get gabled or hipped slate roofs and chimney stacks, shops get ground-floor fronts on the street side, and each building is tinted from one shared facade kit so streets read less uniform. Walking and jetpack landings follow the same footprints. Off: window.__noGtaSculpt = 1 (or ?nogtasculpt)."},
 {"v":"v1.2.221","d":"2026-12-01","notes":"The GlenTheftAuto pause menu keeps its own look (the city map, Resume, Switch to Glencraft, Quit to menu) and now has the useful settings from Glencraft on it: look and controller sensitivity, touch look speed, head bobbing, sound and music volume, field of view, and Phone / 4K graphics. Soundtrack packs, world save, reset, teleport, and other Glencraft-only world options stay off this menu. A gamepad can move through the menu and close it. Off: window.__noGTA1524 = 1."},
 {"v":"v1.2.220","d":"2026-12-01","notes":"Glencraft: starter toasts stay quiet (items kept), tools are on the hotbar right away, large saves use the sliced autosave, snow-cap height is cached, Egypt hall search only runs in Egypt, and lighting scans near you instead of every block."},
@@ -118205,6 +118206,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       '<div class="gtaSetRow"><span>Graphics</span><div class="gtaSeg" id="gtaQSeg">' +
       '<button type="button" class="gtaBtn" data-q="phone" data-testid="gta-settings-quality-phone">Phone</button>' +
       '<button type="button" class="gtaBtn" data-q="4k" data-testid="gta-settings-quality-4k">4K UHD</button></div></div>' +
+      '<div class="gtaSetRow"><span>FSR upscaling</span><div class="gtaSeg" id="gtaFsrSeg">' +
+      '<button type="button" class="gtaBtn" data-fsr="1" data-testid="gta-settings-fsr-on">On</button>' +
+      '<button type="button" class="gtaBtn" data-fsr="0" data-testid="gta-settings-fsr-off">Off</button></div></div>' +
+      '<label class="gtaSetRow" data-k="rscale"><span>Render scale<b id="gtaRsV"></b></span>' +
+      '<input type="range" id="gtaRs" min="0.5" max="1" step="0.05" data-testid="gta-settings-render-scale"></label>' +
       '</div>' +
       '<p class="gtaHint" id="gtaPauseHint" data-testid="gta-pause-hint">Start or B resumes. D-pad moves, A selects, left/right adjusts sliders. Y or F enter the car. RT accelerates, LT brakes. A, RT or Space for the jetpack.</p>' +
       '</div>';
@@ -118256,6 +118262,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     let q = '4k';
     try { if (typeof QUALITY !== 'undefined' && QUALITY) q = QUALITY; } catch (_) {}
     document.querySelectorAll('#gtaQSeg .gtaBtn').forEach(b => b.classList.toggle('on', b.dataset.q === q));
+    try {
+      if (!G._fsrHooked && typeof fsrLoad === 'function') fsrLoad();
+      document.querySelectorAll('#gtaFsrSeg .gtaBtn').forEach(b => b.classList.toggle('on', Number(b.dataset.fsr) === FSR.on));
+      const rs = $('gtaRs'), rv = $('gtaRsV');
+      if (rs) { rs.value = FSR.scale; rs.disabled = !FSR.on; }
+      if (rv) rv.textContent = Math.round(FSR.scale * 100) + '%';
+    } catch (_) {}
     gtaShowTab(gtaSetTab);
   }
 
@@ -118307,6 +118320,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         gtaSyncSettings();
       });
     });
+    document.querySelectorAll('#gtaFsrSeg .gtaBtn').forEach(b => {
+      if (b.__gtaSet) return;
+      b.__gtaSet = 1;
+      b.addEventListener('click', () => { FSR.on = Number(b.dataset.fsr) ? 1 : 0; fsrSave(); gtaSyncSettings(); });
+    });
+    const rsIn = $('gtaRs');
+    if (rsIn && !rsIn.__gtaSet) {
+      rsIn.__gtaSet = 1;
+      rsIn.addEventListener('input', () => { FSR.scale = Math.max(0.5, Math.min(1, Number(rsIn.value) || 0.67)); fsrSave(); gtaSyncSettings(); });
+    }
     document.querySelectorAll('#gtaQSeg .gtaBtn').forEach(b => {
       if (b.__gtaSet) return;
       b.__gtaSet = 1;
@@ -118987,6 +119010,135 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     } catch (_) {}
   }
 
+
+  /* ---------- FSR 1 style upscaler (EASU + RCAS) ----------
+     FSR4 is AMD's ML upscaler for Radeon hardware and cannot run in a browser. This is the open FidelityFX FSR 1
+     algorithm (MIT): render the scene smaller, edge-adaptive upsample (EASU), then contrast-adaptive sharpen (RCAS). */
+  const FSR = { on: 0, scale: 0.67, rt1: null, rt2: null, easu: null, rcas: null, scn: null, cam: null, quad: null, v2: null, ready: 0, sharp: 0.2 };
+  G.fsr = FSR;
+  function fsrLoad() {
+    let def = 1;
+    try { def = (typeof QUALITY !== 'undefined' && QUALITY === 'phone') ? 1 : 0; } catch (_) {}
+    FSR.on = def; FSR.scale = 0.67;
+    try {
+      const j = JSON.parse(localStorage.getItem('glen_gta_fsr') || 'null');
+      if (j) { FSR.on = j.on ? 1 : 0; FSR.scale = Math.max(0.5, Math.min(1, Number(j.scale) || 0.67)); }
+    } catch (_) {}
+  }
+  function fsrSave() { try { localStorage.setItem('glen_gta_fsr', JSON.stringify({ on: FSR.on, scale: FSR.scale })); } catch (_) {} }
+  const FSR_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const FSR_EASU = [
+    'precision highp float; uniform sampler2D tIn; uniform vec2 inSize; uniform vec2 outSize; varying vec2 vUv;',
+    'vec3 T(vec2 fp, float ox, float oy){ return texture2D(tIn, (fp + vec2(ox, oy) + 0.5) / inSize).rgb; }',
+    'float LU(vec3 c){ return c.b * 0.5 + (c.r * 0.5 + c.g); }',
+    'void setF(inout vec2 dir, inout float len, float w, float lA, float lB, float lC, float lD, float lE){',
+    '  float lenX = max(abs(lD - lC), abs(lC - lB)); lenX = 1.0 / max(lenX, 1e-5);',
+    '  float dirX = lD - lB; dir.x += dirX * w; lenX = clamp(abs(dirX) * lenX, 0.0, 1.0); lenX *= lenX; len += lenX * w;',
+    '  float lenY = max(abs(lE - lC), abs(lC - lA)); lenY = 1.0 / max(lenY, 1e-5);',
+    '  float dirY = lE - lA; dir.y += dirY * w; lenY = clamp(abs(dirY) * lenY, 0.0, 1.0); lenY *= lenY; len += lenY * w; }',
+    'void tap(inout vec3 aC, inout float aW, vec2 off, vec2 dir, vec2 len, float lob, float clp, vec3 c){',
+    '  vec2 v = vec2(off.x * dir.x + off.y * dir.y, off.x * (-dir.y) + off.y * dir.x); v *= len;',
+    '  float d2 = min(v.x * v.x + v.y * v.y, clp);',
+    '  float wB = 0.4 * d2 - 1.0; float wA = lob * d2 - 1.0; wB *= wB; wA *= wA; wB = 1.5625 * wB - 0.5625;',
+    '  float w = wB * wA; aC += c * w; aW += w; }',
+    'void main(){',
+    '  vec2 pp = gl_FragCoord.xy * (inSize / outSize) - 0.5; vec2 fp = floor(pp); pp -= fp;',
+    '  vec3 bC = T(fp, 0.0, -1.0), cC = T(fp, 1.0, -1.0), eC = T(fp, -1.0, 0.0), fC = T(fp, 0.0, 0.0), gC = T(fp, 1.0, 0.0), hC = T(fp, 2.0, 0.0);',
+    '  vec3 iC = T(fp, -1.0, 1.0), jC = T(fp, 0.0, 1.0), kC = T(fp, 1.0, 1.0), lC = T(fp, 2.0, 1.0), nC = T(fp, 0.0, 2.0), oC = T(fp, 1.0, 2.0);',
+    '  float bL = LU(bC), cL = LU(cC), eL = LU(eC), fL = LU(fC), gL = LU(gC), hL = LU(hC), iL = LU(iC), jL = LU(jC), kL = LU(kC), lL = LU(lC), nL = LU(nC), oL = LU(oC);',
+    '  vec2 dir = vec2(0.0); float len = 0.0;',
+    '  setF(dir, len, (1.0 - pp.x) * (1.0 - pp.y), bL, eL, fL, gL, jL);',
+    '  setF(dir, len, pp.x * (1.0 - pp.y), cL, fL, gL, hL, kL);',
+    '  setF(dir, len, (1.0 - pp.x) * pp.y, fL, iL, jL, kL, nL);',
+    '  setF(dir, len, pp.x * pp.y, gL, jL, kL, lL, oL);',
+    '  vec2 dir2 = dir * dir; float dirR = dir2.x + dir2.y; bool zro = dirR < (1.0 / 32768.0);',
+    '  dirR = inversesqrt(max(dirR, 1e-9)); dirR = zro ? 1.0 : dirR; dir.x = zro ? 1.0 : dir.x; dir *= vec2(dirR);',
+    '  len = len * 0.5; len *= len;',
+    '  float stretch = (dir.x * dir.x + dir.y * dir.y) / max(abs(dir.x), abs(dir.y));',
+    '  vec2 len2 = vec2(1.0 + (stretch - 1.0) * len, 1.0 - 0.5 * len);',
+    '  float lob = 0.5 + ((1.0 / 4.0 - 0.04) - 0.5) * len; float clp = 1.0 / lob;',
+    '  vec3 min4 = min(min(fC, gC), min(jC, kC)); vec3 max4 = max(max(fC, gC), max(jC, kC));',
+    '  vec3 aC = vec3(0.0); float aW = 0.0;',
+    '  tap(aC, aW, vec2(0.0, -1.0) - pp, dir, len2, lob, clp, bC); tap(aC, aW, vec2(1.0, -1.0) - pp, dir, len2, lob, clp, cC);',
+    '  tap(aC, aW, vec2(-1.0, 1.0) - pp, dir, len2, lob, clp, iC); tap(aC, aW, vec2(0.0, 1.0) - pp, dir, len2, lob, clp, jC);',
+    '  tap(aC, aW, vec2(0.0, 0.0) - pp, dir, len2, lob, clp, fC); tap(aC, aW, vec2(-1.0, 0.0) - pp, dir, len2, lob, clp, eC);',
+    '  tap(aC, aW, vec2(1.0, 1.0) - pp, dir, len2, lob, clp, kC); tap(aC, aW, vec2(2.0, 1.0) - pp, dir, len2, lob, clp, lC);',
+    '  tap(aC, aW, vec2(2.0, 0.0) - pp, dir, len2, lob, clp, hC); tap(aC, aW, vec2(1.0, 0.0) - pp, dir, len2, lob, clp, gC);',
+    '  tap(aC, aW, vec2(1.0, 2.0) - pp, dir, len2, lob, clp, oC); tap(aC, aW, vec2(0.0, 2.0) - pp, dir, len2, lob, clp, nC);',
+    '  gl_FragColor = vec4(min(max4, max(min4, aC / aW)), 1.0); }'
+  ].join('\n');
+  const FSR_RCAS = [
+    'precision highp float; uniform sampler2D tIn; uniform vec2 outSize; uniform float sharp; varying vec2 vUv;',
+    'vec3 P(float ox, float oy){ return texture2D(tIn, (gl_FragCoord.xy + vec2(ox, oy)) / outSize).rgb; }',
+    'float LU(vec3 c){ return c.b * 0.5 + (c.r * 0.5 + c.g); }',
+    'void main(){',
+    '  vec3 b = P(0.0, -1.0), d = P(-1.0, 0.0), e = P(0.0, 0.0), f = P(1.0, 0.0), h = P(0.0, 1.0);',
+    '  float bL = LU(b), dL = LU(d), eL = LU(e), fL = LU(f), hL = LU(h);',
+    '  float nz = 0.25 * (bL + dL + fL + hL) - eL;',
+    '  nz = clamp(abs(nz) / max(max(max(bL, dL), max(eL, max(fL, hL))) - min(min(bL, dL), min(eL, min(fL, hL))), 1e-5), 0.0, 1.0); nz = -0.5 * nz + 1.0;',
+    '  vec3 mn4 = min(min(b, d), min(f, h)); vec3 mx4 = max(max(b, d), max(f, h));',
+    '  vec3 hitMin = min(mn4, e) / (4.0 * max(mx4, vec3(1e-4)));',
+    '  vec3 hitMax = (vec3(0.1875) - max(mx4, e)) / (4.0 * mn4 - 4.0);',
+    '  vec3 lobeRGB = max(-hitMin, hitMax);',
+    '  float lobe = max(-0.1875, min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * sharp * nz;',
+    '  gl_FragColor = vec4((lobe * (b + d + h + f) + e) / (4.0 * lobe + 1.0), 1.0); }'
+  ].join('\n');
+  function fsrInit() {
+    if (FSR.ready) return true;
+    const T3 = THREE;
+    FSR.v2 = new T3.Vector2();
+    const mkMat = (fs, uni) => new T3.ShaderMaterial({ vertexShader: FSR_VS, fragmentShader: fs, uniforms: uni, depthTest: false, depthWrite: false, toneMapped: false });
+    FSR.easu = mkMat(FSR_EASU, { tIn: { value: null }, inSize: { value: new T3.Vector2(1, 1) }, outSize: { value: new T3.Vector2(1, 1) } });
+    FSR.rcas = mkMat(FSR_RCAS, { tIn: { value: null }, outSize: { value: new T3.Vector2(1, 1) }, sharp: { value: 1 } });
+    FSR.scn = new T3.Scene();
+    FSR.cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    FSR.quad = new T3.Mesh(new T3.PlaneGeometry(2, 2), FSR.easu);
+    FSR.quad.frustumCulled = false;
+    FSR.scn.add(FSR.quad);
+    FSR.ready = 1;
+    return true;
+  }
+  function fsrTarget(old, w, h, linear) {
+    if (old && old.width === w && old.height === h) return old;
+    if (old) old.dispose();
+    const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, depthBuffer: !linear, stencilBuffer: false });
+    rt.texture.generateMipmaps = false;
+    if (linear) { rt.texture.minFilter = THREE.LinearFilter; rt.texture.magFilter = THREE.LinearFilter; }
+    return rt;
+  }
+  function fsrRender(pr, r, sc, cam) {
+    fsrInit();
+    r.getDrawingBufferSize(FSR.v2);
+    const W = Math.max(2, Math.floor(FSR.v2.x)), H = Math.max(2, Math.floor(FSR.v2.y));
+    const iw = Math.max(64, Math.round(W * FSR.scale)), ih = Math.max(64, Math.round(H * FSR.scale));
+    FSR.rt1 = fsrTarget(FSR.rt1, iw, ih, 0);
+    FSR.rt2 = fsrTarget(FSR.rt2, W, H, 1);
+    const prev = r.getRenderTarget(), raw = pr;
+    r.setRenderTarget(FSR.rt1);
+    try { pr.call(r, sc, cam); } finally { r.setRenderTarget(prev); }
+    FSR.quad.material = FSR.easu;
+    FSR.easu.uniforms.tIn.value = FSR.rt1.texture;
+    FSR.easu.uniforms.inSize.value.set(iw, ih); FSR.easu.uniforms.outSize.value.set(W, H);
+    r.setRenderTarget(FSR.rt2); raw.call(r, FSR.scn, FSR.cam);
+    FSR.quad.material = FSR.rcas;
+    FSR.rcas.uniforms.tIn.value = FSR.rt2.texture;
+    FSR.rcas.uniforms.outSize.value.set(W, H);
+    FSR.rcas.uniforms.sharp.value = Math.pow(2, -FSR.sharp * 2);
+    r.setRenderTarget(prev); raw.call(r, FSR.scn, FSR.cam);
+  }
+  function hookFsr() {
+    if (G._fsrHooked || typeof renderer === 'undefined' || !renderer || typeof renderer.render !== 'function') return;
+    G._fsrHooked = 1;
+    fsrLoad();
+    const pr = renderer.render;
+    const w = function (sc, cam) {
+      if (!G.active || !FSR.on || FSR.scale >= 0.99 || sc !== scene || cam !== camera || renderer.getRenderTarget()) return pr.apply(this, arguments);
+      return fsrRender(pr, this, sc, cam);
+    };
+    for (const k in pr) { try { w[k] = pr[k]; } catch (_) {} }
+    renderer.render = w;
+  }
+
   function hookLateFog() {
     if (typeof renderer === 'undefined' || !renderer || typeof renderer.render !== 'function') return;
     if (renderer.render.__gtaFogLate) return;
@@ -119085,6 +119237,260 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     ctx.fillStyle = 'rgba(40,40,44,0.7)';
     ctx.fillRect(x + w - 5, y, 3, h);
   }
+
+  /* ---------- procedural GTA material kit (v1.2.223) ----------
+     Tileable canvases made once at load from seeded noise, a limited tone ramp per material, and (full quality only)
+     normal + roughness maps from the same height field. Phone quality: 256 px albedo only, Lambert, no extra maps. */
+  const MK = { full: 0, res: 256, cache: {}, env: null };
+  function mkInit() {
+    let q = '4k';
+    try { if (typeof QUALITY !== 'undefined' && QUALITY) q = QUALITY; } catch (_) {}
+    MK.full = (q !== 'phone' && !W.__noGtaFullMats) ? 1 : 0;
+    MK.res = MK.full ? 512 : 256;
+  }
+  function mkRng(seed) { let a = (seed * 2654435761) >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  // Tileable value-noise fbm in [0,1], n*n
+  function mkFbm(n, seed, oct, base) {
+    const out = new Float32Array(n * n), rnd = mkRng(seed);
+    let amp = 1, tot = 0;
+    for (let o = 0; o < oct; o++) {
+      const g = base << o, grid = new Float32Array(g * g);
+      for (let i = 0; i < g * g; i++) grid[i] = rnd();
+      for (let y = 0; y < n; y++) {
+        const fy = y * g / n, y0 = Math.floor(fy), ty = fy - y0, sy = ty * ty * (3 - 2 * ty), ya = y0 % g, yb = (y0 + 1) % g;
+        for (let x = 0; x < n; x++) {
+          const fx = x * g / n, x0 = Math.floor(fx), tx = fx - x0, sx = tx * tx * (3 - 2 * tx), xa = x0 % g, xb = (x0 + 1) % g;
+          const a = grid[ya * g + xa], b = grid[ya * g + xb], c = grid[yb * g + xa], d = grid[yb * g + xb];
+          out[y * n + x] += amp * (a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy);
+        }
+      }
+      tot += amp; amp *= 0.5;
+    }
+    for (let i = 0; i < n * n; i++) out[i] /= tot;
+    return out;
+  }
+  function mkBuf(n) { return { n: n, rgb: new Uint8ClampedArray(n * n * 3), h: new Float32Array(n * n), r: new Uint8ClampedArray(n * n) }; }
+  // Fill a rect (wraps around the tile edges) with colour, height and roughness
+  function mkRect(B, x, y, w, h, rgb, ht, rough, k) {
+    const n = B.n;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const px = ((x + i) % n + n) % n, py = ((y + j) % n + n) % n, o = py * n + px, v = k ? k[(j % 8) * 8 + (i % 8)] : 1;
+      B.rgb[o * 3] = rgb[0] * v; B.rgb[o * 3 + 1] = rgb[1] * v; B.rgb[o * 3 + 2] = rgb[2] * v;
+      if (ht != null) B.h[o] = ht;
+      if (rough != null) B.r[o] = rough * 255;
+    }
+  }
+  function mkShade(B, x, y, w, h, f, dh) {
+    const n = B.n;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+      const px = ((x + i) % n + n) % n, py = ((y + j) % n + n) % n, o = py * n + px;
+      B.rgb[o * 3] *= f; B.rgb[o * 3 + 1] *= f; B.rgb[o * 3 + 2] *= f;
+      if (dh) B.h[o] += dh;
+    }
+  }
+  function mkTone(rgb, t, steps, amp) { const s = Math.round(t * (steps - 1)) / (steps - 1), a = amp || 0.4; const f = 1 - a / 2 + s * a; return [rgb[0] * f, rgb[1] * f, rgb[2] * f]; }
+  function mkCanvas(n, fill) {
+    const c = document.createElement('canvas'); c.width = c.height = n;
+    const ctx = c.getContext('2d'), im = ctx.createImageData(n, n);
+    fill(im.data);
+    ctx.putImageData(im, 0, 0);
+    return c;
+  }
+  function mkLinear(c) {
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true; t.anisotropy = 2; t.needsUpdate = true;
+    return t;
+  }
+  // Finish a buffer: albedo texture always, normal + roughness only on the full path
+  function mkFinish(B, strength) {
+    const n = B.n, o = {};
+    o.map = texFromCanvas(mkCanvas(n, d => { for (let i = 0; i < n * n; i++) { d[i * 4] = B.rgb[i * 3]; d[i * 4 + 1] = B.rgb[i * 3 + 1]; d[i * 4 + 2] = B.rgb[i * 3 + 2]; d[i * 4 + 3] = 255; } }), 1);
+    if (MK.full) {
+      o.normalMap = mkLinear(mkCanvas(n, d => {
+        for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+          const xm = (x + n - 1) % n, xp = (x + 1) % n, ym = (y + n - 1) % n, yp = (y + 1) % n;
+          const nx = (B.h[y * n + xm] - B.h[y * n + xp]) * strength, ny = (B.h[yp * n + x] - B.h[ym * n + x]) * strength, l = Math.hypot(nx, ny, 1), i = (y * n + x) * 4;
+          d[i] = (nx / l * 0.5 + 0.5) * 255; d[i + 1] = (ny / l * 0.5 + 0.5) * 255; d[i + 2] = (1 / l * 0.5 + 0.5) * 255; d[i + 3] = 255;
+        }
+      }));
+      o.roughnessMap = mkLinear(mkCanvas(n, d => { for (let i = 0; i < n * n; i++) { d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = B.r[i]; d[i * 4 + 3] = 255; } }));
+    }
+    return o;
+  }
+  function mkStd(tex, o) {
+    o = o || {};
+    const T3 = THREE;
+    if (!MK.full) return o.basic ? new T3.MeshBasicMaterial({ map: tex.map, color: o.color != null ? o.color : 0xffffff, vertexColors: !!o.vc }) : new T3.MeshLambertMaterial({ map: tex.map, color: o.color != null ? o.color : 0xffffff, vertexColors: !!o.vc, emissive: o.emissive || 0x000000 });
+    const m = new T3.MeshStandardMaterial({ map: tex.map, normalMap: tex.normalMap, roughnessMap: tex.roughnessMap, roughness: o.rough != null ? o.rough : 1, metalness: 0, color: o.color != null ? o.color : 0xffffff, vertexColors: !!o.vc, envMap: mkEnv(), envMapIntensity: o.env != null ? o.env : 0.3 });
+    if (tex.normalMap) m.normalScale.set(o.ns || 1, o.ns || 1);
+    if (o.emissive) m.emissive.setHex(o.emissive);
+    return m;
+  }
+  // tiny overcast-sky cube so wet tarmac and glass catch a soft sheen
+  function mkEnv() {
+    if (MK.env) return MK.env;
+    const faces = [];
+    for (let f = 0; f < 6; f++) {
+      const c = document.createElement('canvas'); c.width = c.height = 16;
+      const x = c.getContext('2d'), g = x.createLinearGradient(0, 0, 0, 16);
+      if (f === 2) { g.addColorStop(0, '#dfe5ea'); g.addColorStop(1, '#dfe5ea'); }
+      else if (f === 3) { g.addColorStop(0, '#5a5c60'); g.addColorStop(1, '#5a5c60'); }
+      else { g.addColorStop(0, '#d2d9e0'); g.addColorStop(0.5, '#b4bcc4'); g.addColorStop(1, '#6a6d72'); }
+      x.fillStyle = g; x.fillRect(0, 0, 16, 16); faces.push(c);
+    }
+    MK.env = new THREE.CubeTexture(faces); MK.env.needsUpdate = true;
+    return MK.env;
+  }
+  const MK_TONES = 6;
+  // --- tarmac: aggregate, cracks, patches, lane wear (u along the road, v across it), wet patches
+  function mkTarmac() {
+    if (MK.cache.tarmac) return MK.cache.tarmac;
+    const n = MK.res, B = mkBuf(n), rnd = mkRng(311), f1 = mkFbm(n, 5, 4, 4), f2 = mkFbm(n, 9, 3, 16), wet = mkFbm(n, 21, 4, 3);
+    for (let i = 0; i < n * n; i++) {
+      const t = f1[i] * 0.6 + f2[i] * 0.4, c = mkTone([112, 114, 120], t, MK_TONES, 0.2);
+      B.rgb[i * 3] = c[0]; B.rgb[i * 3 + 1] = c[1]; B.rgb[i * 3 + 2] = c[2]; B.h[i] = f2[i] * 0.35; B.r[i] = 0.84 * 255;
+    }
+    // aggregate chips
+    for (let k = 0; k < n * n * 0.045; k++) {
+      const x = (rnd() * n) | 0, y = (rnd() * n) | 0, l = rnd() < 0.5 ? 0.86 : 1.12, s = rnd() < 0.2 ? 2 : 1;
+      mkShade(B, x, y, s, s, l, l > 1 ? 0.5 : -0.2);
+    }
+    // wheel tracks: polished darker bands at 30% and 70% across
+    const bw = Math.round(n * 0.12);
+    [0.3, 0.7].forEach(p => {
+      const y0 = Math.round(n * p - bw / 2);
+      for (let j = 0; j < bw; j++) {
+        const e = Math.sin(j / bw * Math.PI), f = 1 - 0.14 * e;
+        for (let x = 0; x < n; x++) { const py = (y0 + j + n) % n, o = py * n + x; B.rgb[o * 3] *= f; B.rgb[o * 3 + 1] *= f; B.rgb[o * 3 + 2] *= f; B.h[o] -= 0.15 * e; B.r[o] = Math.min(B.r[o], (0.84 - 0.3 * e) * 255); }
+      }
+    });
+    // patches (rectangular repairs with a dark seam)
+    for (let k = 0; k < 4; k++) {
+      const w = (n * (0.14 + rnd() * 0.18)) | 0, h = (n * (0.08 + rnd() * 0.08)) | 0, x = (rnd() * n) | 0, y = (rnd() * n) | 0, f = 0.82 + rnd() * 0.12;
+      mkShade(B, x, y, w, h, f, 0.15);
+      mkShade(B, x, y, w, 2, 0.6, -0.8); mkShade(B, x, y + h - 2, w, 2, 0.6, -0.8); mkShade(B, x, y, 2, h, 0.6, -0.8); mkShade(B, x + w - 2, y, 2, h, 0.6, -0.8);
+    }
+    // cracks: wandering dark lines, wrapped
+    for (let k = 0; k < 7; k++) {
+      let x = rnd() * n, y = rnd() * n, a = rnd() * 6.28;
+      for (let s = 0; s < n * 0.3; s++) {
+        a += (rnd() - 0.5) * 0.7; x += Math.cos(a); y += Math.sin(a);
+        mkShade(B, Math.round(x), Math.round(y), 1, 1, 0.62, -1.2);
+        if (rnd() < 0.05) mkShade(B, Math.round(x) + 1, Math.round(y), 1, 1, 0.6, -0.6);
+      }
+    }
+    // wet patches: lower roughness where the third noise is high
+    for (let i = 0; i < n * n; i++) if (wet[i] > 0.58) { const w = Math.min(1, (wet[i] - 0.58) * 7); B.r[i] = B.r[i] * (1 - w) + 0.16 * 255 * w; B.rgb[i * 3] *= 1 - 0.1 * w; B.rgb[i * 3 + 1] *= 1 - 0.1 * w; B.rgb[i * 3 + 2] *= 1 - 0.1 * w; }
+    return (MK.cache.tarmac = mkFinish(B, 2.2));
+  }
+  // --- pavement slabs with grout, wear and stains; also used for kerbs
+  function mkPavement() {
+    if (MK.cache.pave) return MK.cache.pave;
+    const n = MK.res, B = mkBuf(n), rnd = mkRng(77), f1 = mkFbm(n, 13, 4, 4), s = n / 4;
+    for (let i = 0; i < n * n; i++) { const c = mkTone([196, 198, 204], f1[i], MK_TONES, 0.22); B.rgb[i * 3] = c[0]; B.rgb[i * 3 + 1] = c[1]; B.rgb[i * 3 + 2] = c[2]; B.h[i] = 1 + f1[i] * 0.2; B.r[i] = 0.88 * 255; }
+    for (let sy = 0; sy < 4; sy++) for (let sx = 0; sx < 4; sx++) {
+      const f = 0.92 + rnd() * 0.14, x = sx * s, y = sy * s;
+      mkShade(B, x, y, s, s, f, 0);
+      mkRect(B, x, y, s, 2, [118, 120, 126], 0, 0.95); mkRect(B, x, y, 2, s, [118, 120, 126], 0, 0.95);
+      mkShade(B, x + 2, y + 2, s - 3, 2, 1.1, 0.25); mkShade(B, x + 2, y + s - 3, s - 3, 2, 0.88, -0.25);
+    }
+    for (let k = 0; k < n * 0.5; k++) { const x = (rnd() * n) | 0, y = (rnd() * n) | 0; mkShade(B, x, y, 2, 2, rnd() < 0.5 ? 0.7 : 0.55, -0.4); }
+    return (MK.cache.pave = mkFinish(B, 1.6));
+  }
+  // --- slate roof: overlapping courses, per-slate tone
+  function mkSlate() {
+    if (MK.cache.slate) return MK.cache.slate;
+    const n = MK.res, B = mkBuf(n), rnd = mkRng(55), f1 = mkFbm(n, 4, 3, 8), ch = n / 24, cw = n / 16;
+    for (let r = 0; r < 24; r++) for (let c = 0; c < 16; c++) {
+      const off = (r & 1) ? cw / 2 : 0, x = Math.round(c * cw + off), y = Math.round(r * ch), w = Math.round(cw) - 1, h = Math.round(ch) + 1;
+      const col = mkTone([86, 92, 102], rnd(), MK_TONES);
+      mkRect(B, x, y, w, h, col, 1, 0.78);
+      mkShade(B, x, y + h - 3, w, 3, 0.62, -1);      // shadow under each course
+      mkShade(B, x, y, w, 2, 1.12, 0.4);
+      mkShade(B, x + w - 1, y, 1, h, 0.7, -0.6);
+    }
+    for (let i = 0; i < n * n; i++) { const f = 0.9 + f1[i] * 0.2; B.rgb[i * 3] *= f; B.rgb[i * 3 + 1] *= f; B.rgb[i * 3 + 2] *= f; }
+    return (MK.cache.slate = mkFinish(B, 2.4));
+  }
+  function mkGravel() {
+    if (MK.cache.gravel) return MK.cache.gravel;
+    const n = MK.res, B = mkBuf(n), rnd = mkRng(91), f1 = mkFbm(n, 6, 4, 4);
+    for (let i = 0; i < n * n; i++) { const c = mkTone([120, 122, 126], f1[i], MK_TONES); B.rgb[i * 3] = c[0]; B.rgb[i * 3 + 1] = c[1]; B.rgb[i * 3 + 2] = c[2]; B.h[i] = f1[i] * 0.4; B.r[i] = 0.9 * 255; }
+    for (let k = 0; k < n * n * 0.05; k++) mkShade(B, (rnd() * n) | 0, (rnd() * n) | 0, 1, 1, rnd() < 0.5 ? 0.75 : 1.2, 0.3);
+    return (MK.cache.gravel = mkFinish(B, 1.4));
+  }
+  /* Facade: 12 m x 12 m tile (4 storeys x 4 bays). spec.wall = 'ashlar' | 'brick' | 'render' | 'panel'.
+     Canvas row 0 is the top of the tile; the ground floor is the bottom storey. */
+  function mkFacade(base, spec) {
+    const key = 'f' + base.join('-') + spec.wall + (spec.frame || '');
+    if (MK.cache[key]) return MK.cache[key];
+    const n = MK.res, B = mkBuf(n), rnd = mkRng(spec.seed || 1), f1 = mkFbm(n, (spec.seed || 1) * 7, 4, 8), f2 = mkFbm(n, (spec.seed || 1) * 3, 3, 32), u = n / 12;
+    const wall = spec.wall;
+    for (let i = 0; i < n * n; i++) {
+      const t = f1[i] * 0.55 + f2[i] * 0.45, c = mkTone(base, t, MK_TONES);
+      B.rgb[i * 3] = c[0]; B.rgb[i * 3 + 1] = c[1]; B.rgb[i * 3 + 2] = c[2]; B.h[i] = 1 + f2[i] * (wall === 'render' ? 0.5 : 0.3); B.r[i] = 0.92 * 255;
+    }
+    if (wall === 'ashlar' || wall === 'brick') {
+      const chh = Math.max(4, Math.round(u * (wall === 'brick' ? 0.18 : 0.42))), bwd = Math.round(u * (wall === 'brick' ? 0.42 : 0.95)), mt = wall === 'brick' ? 1 : 2;
+      for (let r = 0; r * chh < n; r++) {
+        const off = (r % 2) ? bwd / 2 : (wall === 'ashlar' ? bwd * 0.3 * rnd() : 0), y = r * chh;
+        for (let c = -1; c * bwd < n + bwd; c++) {
+          const x = Math.round(c * bwd + off), w = bwd + (wall === 'ashlar' ? ((rnd() * 8 - 4) | 0) : 0), f = 0.9 + rnd() * 0.2;
+          mkShade(B, x, y, w, chh, f, 0);
+          mkShade(B, x, y + chh - mt, w, mt, 0.7, -0.9);     // mortar bed
+          mkShade(B, x + w - mt, y, mt, chh, 0.72, -0.9);    // mortar joint
+          mkShade(B, x, y, w - mt, 1, 1.1, 0.25);
+        }
+      }
+    } else if (wall === 'panel') {
+      for (let k = 0; k < 4; k++) { mkShade(B, 0, Math.round(k * n / 4) - 1, n, 3, 0.7, -0.8); }
+      for (let k = 0; k < 4; k++) { mkShade(B, Math.round(k * n / 4) - 1, 0, 3, n, 0.74, -0.8); }
+      for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) for (let i = 1; i < 4; i++) for (let j = 1; j < 4; j++) mkShade(B, Math.round(a * n / 4 + i * n / 16), Math.round(b * n / 4 + j * n / 16), 2, 2, 0.65, -0.6);
+    }
+    // weathering streaks (vertical)
+    for (let k = 0; k < 22; k++) { const x = (rnd() * n) | 0, y = (rnd() * n) | 0, l = (n * (0.1 + rnd() * 0.25)) | 0; mkShade(B, x, y, 2, l, 0.9, -0.1); }
+    const frame = spec.frame === 'dark' ? [58, 62, 68] : [236, 234, 226];
+    const bay = n / 4, st = n / 4;
+    for (let s = 0; s < 4; s++) for (let b = 0; b < 4; b++) {
+      const gf = s === 3;                                  // bottom storey (canvas rows are top-down)
+      const cx = Math.round(b * bay + bay / 2), ww = Math.round(u * 1.15), wh = Math.round(u * 1.7);
+      const door = gf && b === 1;
+      const x = cx - ww / 2 | 0, yb = Math.round((s + 1) * st - (door ? 0 : u * 0.9)), y = yb - (door ? Math.round(u * 2.3) : wh), hh = door ? Math.round(u * 2.3) : wh;
+      const rv = Math.max(2, Math.round(u * 0.1));
+      // recessed reveal
+      mkRect(B, x - rv, y - rv, ww + rv * 2, hh + rv * 2, mkTone(base, 0.2, MK_TONES).map(v => v * 0.55), -2, 0.9);
+      // stone lintel and sill
+      if (wall !== 'panel' && !door) { mkShade(B, x - rv - 3, y - rv - Math.round(u * 0.28), ww + rv * 2 + 6, Math.round(u * 0.28), 1.1, 1.5); mkShade(B, x - rv - 3, yb + rv, ww + rv * 2 + 6, Math.round(u * 0.16), 1.14, 2); mkShade(B, x - rv - 3, yb + rv + Math.round(u * 0.16), ww + rv * 2 + 6, 3, 0.62, -0.6); }
+      // frame + glass
+      mkRect(B, x, y, ww, hh, frame, 1.2, 0.55);
+      const fw = Math.max(2, Math.round(u * 0.09)), gx = x + fw, gy = y + fw, gw = ww - fw * 2, gh = hh - fw * 2;
+      const lit = rnd() < 0.18, curt = rnd() < 0.45, cc = [[150, 120, 110], [190, 186, 170], [110, 130, 140], [160, 150, 120]][(rnd() * 4) | 0];
+      for (let j = 0; j < gh; j++) {
+        const t = j / gh, sky = Math.max(0, 1 - t * 2.2);
+        const base0 = lit ? [206 - t * 40, 160 - t * 36, 88 - t * 30] : [30 + sky * 120, 36 + sky * 128, 44 + sky * 132];
+        for (let i = 0; i < gw; i++) {
+          const o = (((gy + j) % n) * n + ((gx + i) % n)), diag = ((i + j * 0.6) % 22) < 3 ? 1.18 : 1;
+          let c = base0;
+          if (curt && (i < gw * 0.28 || i > gw * 0.72) && j < gh * 0.8) c = cc;
+          B.rgb[o * 3] = c[0] * diag; B.rgb[o * 3 + 1] = c[1] * diag; B.rgb[o * 3 + 2] = c[2] * diag; B.h[o] = 0.2; B.r[o] = (lit ? 0.5 : 0.1) * 255;
+        }
+      }
+      // sash bars
+      if (!door) { mkRect(B, x, y + Math.round(hh * 0.5) - 1, ww, fw, frame, 1.4, 0.55); mkRect(B, x + Math.round(ww / 2) - 1, y, fw, hh, frame, 1.4, 0.55); }
+      else { mkRect(B, x, y + Math.round(hh * 0.45), ww, fw, frame, 1.4, 0.55); mkShade(B, x - 4, yb, ww + 8, 3, 1.15, 2.5); }
+    }
+    return (MK.cache[key] = mkFinish(B, spec.ns || 2));
+  }
+  function mkFacadeFor(rgb, seed) {
+    const k = rgb.join(',');
+    if (k === '214,198,170' || k === '212,196,168') return mkFacade(rgb, { wall: 'ashlar', seed: 3, frame: 'light' });
+    if (k === '150,104,86' || k === '138,106,88') return mkFacade(rgb, { wall: 'ashlar', seed: 5, frame: 'light' });
+    if (k === '238,236,230') return mkFacade(rgb, { wall: 'render', seed: 7, frame: 'dark', ns: 1.2 });
+    if (k === '140,96,76' || k === '122,90,70') return mkFacade(rgb, { wall: 'brick', seed: 9, frame: 'light' });
+    return mkFacade(rgb, { wall: 'panel', seed: 11, frame: 'dark', ns: 1.6 });
+  }
+
 
   function makeFacadeTex(rgb, seed) {
     const c = document.createElement('canvas');
@@ -119192,17 +119598,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function makeDetailMats() {
     if (G._dm) return G._dm;
     const T3 = THREE;
-    const blond = makeFacadeTex([212, 196, 168], 1.1);
-    const reds = makeFacadeTex([138, 106, 88], 2.3);
-    const grey = makeFacadeTex([154, 158, 162], 3.7);
-    const brick = makeFacadeTex([122, 90, 70], 4.9);
+    mkInit();
+    const blond = mkFacadeFor([212, 196, 168]), reds = mkFacadeFor([138, 106, 88]), grey = mkFacadeFor([154, 158, 162]), brick = mkFacadeFor([122, 90, 70]);
     const shop = makeShopTex();
-    const asphalt = makeAsphaltTex();
-    const pave = makeTileTex([200, 202, 208], 'rgba(168,170,176,0.5)', 1, 22);
-    const slate = makeRoofTex([132, 136, 144]);
-    const clay = makeRoofTex([176, 92, 78]);
-    const mk = (map, col) => new T3.MeshLambertMaterial({ map: map, color: col || 0xffffff });
-    const mkRoof = (map, em) => new T3.MeshLambertMaterial({ map: map, color: 0xffffff, emissive: em });
+    const asphalt = mkTarmac(), pave = mkPavement(), slate = mkSlate();
+    const full = MK.full;
+    const mk = (f, col) => mkStd(f, { color: col, env: 0.15 });
+    const shopMat = new T3.MeshLambertMaterial({ map: shop, color: 0xffffff });
     G._dm = {
       wall: {
         1: mk(blond), 2: mk(blond, 0xf0e8dc), 6: mk(blond, 0xe8d8c0), 9: mk(blond, 0xfff6ea),
@@ -119210,13 +119612,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         3: mk(grey), 5: mk(grey, 0xe0e0dc), 7: mk(grey, 0xd0d0cc),
         0: mk(blond, 0xe8e0d4)
       },
-      shop: mk(shop),
-      road: new T3.MeshBasicMaterial({ map: asphalt, color: 0xffffff }),
-      path: new T3.MeshBasicMaterial({ map: pave, color: 0xffffff }),
+      shop: shopMat,
+      road: full ? mkStd(asphalt, { color: 0x646464, env: 0.5, ns: 1 }) : new T3.MeshBasicMaterial({ map: asphalt.map, color: 0xffffff }),
+      path: full ? mkStd(pave, { color: 0x9c9c9c, env: 0.2 }) : new T3.MeshBasicMaterial({ map: pave.map, color: 0xffffff }),
       rail: new T3.MeshLambertMaterial({ color: 0x3a332c }),
-      roofSlate: mkRoof(slate, 0x222228),
-      roofClay: mkRoof(clay, 0x2a1410),
-      kerb: new T3.MeshLambertMaterial({ color: 0xc8c4bc }),
+      roofSlate: mkStd(slate, { emissive: 0x16161a, env: 0.2 }),
+      roofClay: mkStd(slate, { color: 0xe08a74, emissive: 0x2a1410, env: 0.2 }),
+      kerb: mkStd(pave, { color: 0xa09c94, env: 0.15 }),
       mark: new T3.MeshLambertMaterial({ color: 0xe8e0b0 }),
       markStop: new T3.MeshLambertMaterial({ color: 0xf2f2f0 })
     };
@@ -119360,17 +119762,103 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const len = Math.hypot(nx, ny, nz) || 1;
       nor[i * 3] = nx / len; nor[i * 3 + 1] = ny / len; nor[i * 3 + 2] = nz / len;
     }
-    const idx = [];
+    const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
+    let q = 0;
     for (let iz = 0; iz < NZ - 1; iz++) for (let ix = 0; ix < NX - 1; ix++) {
       const a = iz * NX + ix, b = a + 1, c2 = a + NX, d = c2 + 1;
-      idx.push(a, c2, b, b, c2, d);
+      idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(idx);
+    const ia = new THREE.BufferAttribute(idx, 1);
+    ia.setUsage(THREE.DynamicDrawUsage);
+    g.setIndex(ia);
+    g.userData.gridNX = NX; g.userData.gridNZ = NZ;
     return g;
+  }
+
+  // Full 4 m terrain for the near window (cells x0..x1, z0..z1 inclusive). The 16 m whole-map mesh cannot follow
+  // hills closely, so under the car it used to poke through roads and the body. Same triangles as heightAt().
+  function buildGridRegion(x0, z0, x1, z1, colorAt) {
+    const w = x1 - x0 + 1, h = z1 - z0 + 1;
+    const pos = new Float32Array(w * h * 3), col = new Float32Array(w * h * 3), nor = new Float32Array(w * h * 3);
+    let p = 0;
+    for (let iz = 0; iz < h; iz++) for (let ix = 0; ix < w; ix++) {
+      const x = x0 + ix, z = z0 + iz, i = z * NX + x;
+      let sink = 0;
+      for (let k = 0; k < 4 && !sink; k++) {
+        const cx = x - (k & 1), cz = z - (k >> 1);
+        if (cx < 0 || cz < 0 || cx >= NX || cz >= NZ) continue;
+        const sv = surf[cz * NX + cx];
+        if ((isRoad(sv) || isPath(sv)) && !bH[cz * NX + cx]) sink = 1;
+      }
+      pos[p] = x * CELL; pos[p + 1] = ground[i] - sink * 0.4; pos[p + 2] = z * CELL;
+      const rgb = colorAt(x, z);
+      col[p] = rgb[0] / 255; col[p + 1] = rgb[1] / 255; col[p + 2] = rgb[2] / 255;
+      const gx = ground[z * NX + Math.min(NX - 1, x + 1)] - ground[z * NX + Math.max(0, x - 1)];
+      const gz = ground[Math.min(NZ - 1, z + 1) * NX + x] - ground[Math.max(0, z - 1) * NX + x];
+      const nx = -gx / (2 * CELL), nz = -gz / (2 * CELL), l = Math.hypot(nx, 1, nz);
+      // same (downward) normal convention as the coarse mesh, so lighting and seam match exactly
+      nor[p] = -nx / l; nor[p + 1] = -1 / l; nor[p + 2] = -nz / l;
+      p += 3;
+    }
+    const idx = new Uint32Array((w - 1) * (h - 1) * 6);
+    let q = 0;
+    for (let iz = 0; iz < h - 1; iz++) for (let ix = 0; ix < w - 1; ix++) {
+      const a = iz * w + ix, b = a + 1, c2 = a + w, d = c2 + 1;
+      idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    return g;
+  }
+  // Open a hole in the coarse mesh where the fine near mesh draws (keeps one quad of overlap at the rim).
+  function carveCoarse(x0, z0, x1, z1) {
+    const m = terrCoarse;
+    if (!m) return;
+    const cNX = m.geometry.userData.gridNX, cNZ = m.geometry.userData.gridNZ, ia = m.geometry.index, arr = ia.array;
+    const wr = (qx, qz, on) => {
+      const o = (qz * (cNX - 1) + qx) * 6;
+      if (!on) { arr[o] = arr[o + 1] = arr[o + 2] = arr[o + 3] = arr[o + 4] = arr[o + 5] = 0; return; }
+      const a = qz * cNX + qx, b = a + 1, c2 = a + cNX, d = c2 + 1;
+      arr[o] = a; arr[o + 1] = c2; arr[o + 2] = b; arr[o + 3] = b; arr[o + 4] = c2; arr[o + 5] = d;
+    };
+    const old = m.userData.hole;
+    let lo = 1e9, hi = -1;
+    if (old) {
+      for (let qz = old[1]; qz <= old[3]; qz++) { for (let qx = old[0]; qx <= old[2]; qx++) wr(qx, qz, 1); lo = Math.min(lo, qz); hi = Math.max(hi, qz); }
+    }
+    const S = 4;
+    const hx0 = x0 <= 0 ? 0 : Math.ceil(x0 / S) + 1, hz0 = z0 <= 0 ? 0 : Math.ceil(z0 / S) + 1;
+    const hx1 = x1 >= NX - 1 ? cNX - 2 : Math.floor(x1 / S) - 2, hz1 = z1 >= NZ - 1 ? cNZ - 2 : Math.floor(z1 / S) - 2;
+    if (hx1 >= hx0 && hz1 >= hz0) {
+      for (let qz = hz0; qz <= hz1; qz++) { for (let qx = hx0; qx <= hx1; qx++) wr(qx, qz, 0); lo = Math.min(lo, qz); hi = Math.max(hi, qz); }
+      m.userData.hole = [hx0, hz0, hx1, hz1];
+    } else m.userData.hole = null;
+    // Fog ends at 2.8 km, so only the rows of the 16 m mesh within that band of the player are drawn (a big triangle saving on phones)
+    try {
+      const pz = (typeof P !== 'undefined' && P) ? P.z : 0, rowC = Math.floor(pz / (CELL * S)), band = 190;
+      const r0 = Math.max(0, rowC - band), r1 = Math.min(cNZ - 2, rowC + band);
+      m.geometry.setDrawRange(r0 * (cNX - 1) * 6, (r1 - r0 + 1) * (cNX - 1) * 6);
+    } catch (_) {}
+    if (hi >= lo) {
+      ia.updateRange = { offset: lo * (cNX - 1) * 6, count: (hi - lo + 1) * (cNX - 1) * 6 };
+      ia.needsUpdate = true;
+    }
+  }
+  // height of the drawn 16 m mesh (far roads are lifted onto it so a hill can't swallow them)
+  function coarseHeightAt(x, z) {
+    const S = 4, gx = x / (CELL * S), gz = z / (CELL * S);
+    const x0 = Math.floor(gx), z0 = Math.floor(gz), fx = gx - x0, fz = gz - z0;
+    const H = (ix, iz) => heightAtCell(Math.min(ix * S, NX - 1), Math.min(iz * S, NZ - 1));
+    const ha = H(x0, z0), hb = H(x0 + 1, z0), hc = H(x0, z0 + 1), hd = H(x0 + 1, z0 + 1);
+    if (fx + fz <= 1) return ha + (hb - ha) * fx + (hc - ha) * fz;
+    return hd + (hc - hd) * (1 - fx) + (hb - hd) * (1 - fz);
   }
 
   function makeCar() {
@@ -119384,12 +119872,17 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const bumpF = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.28, 1.85), new THREE.MeshLambertMaterial({ color: 0x111111 }));
     bumpF.position.set(2.15, 0.38, 0);
     const bumpR = bumpF.clone(); bumpR.position.x = -2.15;
-    g.add(body, cabin, glass, bumpF, bumpR);
+    const m = new THREE.Group();
+    m.add(body, cabin, glass, bumpF, bumpR);
     const wt = new THREE.MeshLambertMaterial({ color: 0x111111 });
     const wg = new THREE.CylinderGeometry(0.32, 0.32, 0.28, 10);
     [[1.35, 0.32, 0.95], [1.35, 0.32, -0.95], [-1.35, 0.32, 0.95], [-1.35, 0.32, -0.95]].forEach(p => {
-      const w = new THREE.Mesh(wg, wt); w.rotation.z = Math.PI / 2; w.position.set(p[0], p[1], p[2]); g.add(w);
+      const w = new THREE.Mesh(wg, wt); w.rotation.z = Math.PI / 2; w.position.set(p[0], p[1], p[2]); m.add(w);
     });
+    // Model is built nose-along-+X; the drive code moves along +Z (sin yaw, cos yaw). Turn the model so the nose leads.
+    m.rotation.y = -Math.PI / 2;
+    g.add(m);
+    g.rotation.order = 'YXZ';
     g.userData.isCar = 1;
     return g;
   }
@@ -119413,7 +119906,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return m;
   }
 
-  let group = null, carMesh = null, ground = null, bH = null, bG = null, surf = null, NX = 0, NZ = 0, mapL = null, nearGroup = null, lastTile = "", farRoadGroup = null, lastFarKey = "";
+  let group = null, carMesh = null, terrCoarse = null, terrFineMat = null, fineRect = [0, 0, 0, 0], ribbonH = null, ground = null, bH = null, bG = null, surf = null, NX = 0, NZ = 0, mapL = null, nearGroup = null, lastTile = "", farRoadGroup = null, lastFarKey = "";
   let _getB, _setB, _solid, _hurt, _updatePlayer, _groundTop;
 
   function hookPhysics() {
@@ -119474,10 +119967,10 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const gx = x / CELL, gz = z / CELL;
     const x0 = Math.floor(gx), z0 = Math.floor(gz);
     const fx = gx - x0, fz = gz - z0;
-    return heightAtCell(x0, z0) * (1 - fx) * (1 - fz)
-      + heightAtCell(x0 + 1, z0) * fx * (1 - fz)
-      + heightAtCell(x0, z0 + 1) * (1 - fx) * fz
-      + heightAtCell(x0 + 1, z0 + 1) * fx * fz;
+    // Same triangles as the terrain mesh (diagonal b-c), so the car/player rest exactly on what is drawn.
+    const ha = heightAtCell(x0, z0), hb = heightAtCell(x0 + 1, z0), hc = heightAtCell(x0, z0 + 1), hd = heightAtCell(x0 + 1, z0 + 1);
+    if (fx + fz <= 1) return ha + (hb - ha) * fx + (hc - ha) * fz;
+    return hd + (hc - hd) * (1 - fx) + (hb - hd) * (1 - fz);
   }
   function terrainBlocked(x, z, y) {
     if (x < 8 || z < 8 || x >= NX * CELL - 8 || z >= NZ * CELL - 8) return true;
@@ -119571,7 +120064,34 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function placeCar(x, y, z, yaw) {
     G.car.x = x; G.car.y = y; G.car.z = z; G.car.yaw = yaw || 0; G.car.speed = 0; G.car.steer = 0;
-    if (carMesh) { carMesh.position.set(x, y, z); carMesh.rotation.y = G.car.yaw; }
+    G.car.pitch = 0; G.car.roll = 0;
+    carPose(0, 1);
+  }
+  // Rest the body on four wheel points: height, pitch and roll follow the ground under the wheels (smoothed).
+  function carPose(dt, snap) {
+    const c = G.car;
+    if (!ground) return;
+    const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hl = 1.35, hw = 0.95;
+    const H = (a, b) => heightAt(c.x + sy * a + cy * b, c.z + cy * a - sy * b);
+    const fl = H(hl, hw), fr = H(hl, -hw), rl = H(-hl, hw), rr = H(-hl, -hw), mid = H(0, 0);
+    const k = snap ? 1 : 1 - Math.exp(-14 * dt);
+    const pT = Math.atan2((fl + fr) * 0.5 - (rl + rr) * 0.5, 2 * hl);
+    const rT = Math.atan2((fl + rl) * 0.5 - (fr + rr) * 0.5, 2 * hw);
+    c.pitch = (c.pitch || 0) + (pT - (c.pitch || 0)) * k;
+    c.roll = (c.roll || 0) + (rT - (c.roll || 0)) * k;
+    const avg = (fl + fr + rl + rr) * 0.25;
+    c.y = snap ? avg : c.y + (avg - c.y) * k;
+    // never let a wheel (or the belly) sit below the ground, even while the smoothing lags
+    const tp = Math.tan(c.pitch), tr = Math.tan(c.roll);
+    // bumpers and tail overhang the wheels (underside at +0.2 m), so check them too
+    const nl = H(2.1, 0.8), nr = H(2.1, -0.8), tl = H(-2.1, 0.8), trr = H(-2.1, -0.8);
+    let lift = Math.max(fl - (c.y + hl * tp + hw * tr), fr - (c.y + hl * tp - hw * tr), rl - (c.y - hl * tp + hw * tr), rr - (c.y - hl * tp - hw * tr), mid - (c.y + 0.12),
+      nl - (c.y + 0.2 + 2.1 * tp + 0.8 * tr), nr - (c.y + 0.2 + 2.1 * tp - 0.8 * tr), tl - (c.y + 0.2 - 2.1 * tp + 0.8 * tr), trr - (c.y + 0.2 - 2.1 * tp - 0.8 * tr)) + 0.02;
+    if (lift > 0.02) c.y += lift;
+    if (carMesh) {
+      carMesh.position.set(c.x, c.y, c.z);
+      carMesh.rotation.set(-c.pitch, c.yaw, c.roll);
+    }
   }
 
   function setPlaceHud(name) {
@@ -119651,12 +120171,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const nz = c.z + Math.cos(c.yaw) * c.speed * dt;
     const gnd = heightAt(nx, nz);
     const hit = sample(nx, gnd + 0.8, nz) === 1 && bH[Math.max(0, Math.min(NZ - 1, Math.floor(nz / CELL))) * NX + Math.max(0, Math.min(NX - 1, Math.floor(nx / CELL)))];
-    if (!hit && nx > 8 && nz > 8 && nx < NX * CELL - 8 && nz < NZ * CELL - 8) { c.x = nx; c.z = nz; }
+    // a slope steeper than ~42 degrees is a wall for the car (the body can never be pushed into a hill)
+    const dirS = c.speed >= 0 ? 1 : -1;
+    const steep = Math.abs(c.speed) > 0.3 && (heightAt(c.x + Math.sin(c.yaw) * 2.4 * dirS, c.z + Math.cos(c.yaw) * 2.4 * dirS) - heightAt(c.x, c.z)) / 2.4 > 1.05;
+    if (!hit && !steep && nx > 8 && nz > 8 && nx < NX * CELL - 8 && nz < NZ * CELL - 8) { c.x = nx; c.z = nz; }
     else c.speed *= 0.3;
-    c.y = heightAt(c.x, c.z);
-    if (carMesh) { carMesh.position.set(c.x, c.y, c.z); carMesh.rotation.y = c.yaw; }
+    // climbing slows the car, rolling downhill adds speed
+    c.speed -= 7 * Math.sin(c.pitch || 0) * dt;
+    carPose(dt, 0);
     try {
-      P.x = c.x; P.y = c.y + 0.9; P.z = c.z; P.yaw = c.yaw; P.vy = 0; P.onGround = true;
+      P.x = c.x; P.y = c.y + 0.9; P.z = c.z; P.yaw = c.yaw + Math.PI; P.vy = 0; P.onGround = true;
     } catch (_) {}
     chaseCam();
   }
@@ -119770,7 +120294,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const back = 7.5, up = 3.2;
     const cx = c.x - Math.sin(c.yaw) * back;
     const cz = c.z - Math.cos(c.yaw) * back;
-    camera.position.set(cx, c.y + up, cz);
+    const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5, heightAt(c.x - Math.sin(c.yaw) * back * 0.5, c.z - Math.cos(c.yaw) * back * 0.5) + 1.5);
+    camera.position.set(cx, camY, cz);
     camera.lookAt(c.x + Math.sin(c.yaw) * 6, c.y + 1.2, c.z + Math.cos(c.yaw) * 6);
     camera.updateMatrixWorld(true);
   }
@@ -119779,7 +120304,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!G.active) return;
     if (G.inCar) {
       G.inCar = 0;
-      placePlayer(G.car.x + Math.cos(G.car.yaw) * 2.4, G.car.y, G.car.z - Math.sin(G.car.yaw) * 2.4, G.car.yaw);
+      placePlayer(G.car.x + Math.cos(G.car.yaw) * 2.4, heightAt(G.car.x + Math.cos(G.car.yaw) * 2.4, G.car.z - Math.sin(G.car.yaw) * 2.4), G.car.z - Math.sin(G.car.yaw) * 2.4, G.car.yaw + Math.PI);
       try { if (typeof worldModel !== 'undefined' && worldModel) worldModel.visible = true; } catch (_) {}
       syncHint();
     } else {
@@ -120115,8 +120640,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (i) dist += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
       const w = Math.max(0.08, hw[i] * sc + add);
       const nx = -tz[i], nz = tx[i];
-      const y = heightAt(pts[i].x, pts[i].z) + yLift;
-      pos.push(pts[i].x + nx * w, y, pts[i].z + nz * w, pts[i].x - nx * w, y, pts[i].z - nz * w);
+      // each edge follows the ground under it, so a road on a side slope is not half buried
+      const HF = ribbonH || heightAt;
+      const lx = pts[i].x + nx * w, lz = pts[i].z + nz * w, rx = pts[i].x - nx * w, rz = pts[i].z - nz * w;
+      const yc = HF(pts[i].x, pts[i].z);
+      pos.push(lx, Math.max(HF(lx, lz), yc - 0.6) + yLift, lz, rx, Math.max(HF(rx, rz), yc - 0.6) + yLift, rz);
       nor.push(0, 1, 0, 0, 1, 0);
       const u = dist / (uvS || 8);
       uv.push(u, 0, u, 1);
@@ -120350,15 +120878,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function kitMats() {
     if (G._kit) return G._kit;
     const T3 = THREE;
-    const mk = (map) => new T3.MeshLambertMaterial({ map: map || null, color: 0xffffff, vertexColors: true });
+    mkInit();
+    const mk = (rgb) => mkStd(mkFacadeFor(rgb), { vc: true, env: 0.15 });
+    const slate = mkSlate(), gravel = mkGravel();
     G._kit = {
       wall: {
-        sand: mk(makeFacadeTex(KIT_BASE.sand, 1.1)), red: mk(makeFacadeTex(KIT_BASE.red, 2.3)),
-        harl: mk(makeFacadeTex(KIT_BASE.harl, 6.1)), brick: mk(makeFacadeTex(KIT_BASE.brick, 4.9)),
-        grey: mk(makeFacadeTex(KIT_BASE.grey, 3.7)), shed: mk(null)
+        sand: mk(KIT_BASE.sand), red: mk(KIT_BASE.red), harl: mk(KIT_BASE.harl), brick: mk(KIT_BASE.brick), grey: mk(KIT_BASE.grey),
+        shed: new T3.MeshLambertMaterial({ color: 0xffffff, vertexColors: true })
       },
-      roofPitch: new T3.MeshLambertMaterial({ color: 0x3a3e46, vertexColors: true }),
-      roofFlat: new T3.MeshLambertMaterial({ color: 0x303236, vertexColors: true })
+      roofPitch: mkStd(slate, { vc: true, env: 0.2 }),
+      roofFlat: mkStd(gravel, { vc: true, color: 0x9a9a9e, env: 0.1 })
     };
     return G._kit;
   }
@@ -120388,7 +120917,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function meshPolyBuildings(x0, z0, x1, z1, dest) {
     const T3 = THREE, kit = kitMats(), dm = makeDetailMats();
-    const packs = {}, roofP = { p: [], c: [] }, roofF = { p: [], c: [] }, shopP = { p: [], uv: [] };
+    const packs = {}, roofP = { p: [], c: [], uv: [], fr: null }, roofF = { p: [], c: [], uv: [], fr: [0, 0, 1, 0, 0, 1] }, shopP = { p: [], uv: [] };
+    const nearAO = !W.__noGtaAO;
     const chims = [];
     G._polyChims = chims;
     const ptx = Math.floor(((typeof P !== 'undefined' && P) ? P.x : 0) / (CELL * TS));
@@ -120403,6 +120933,31 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (flip) dst.p.push(ax, ay, az, cx, cy, cz, bx, by, bz); else dst.p.push(ax, ay, az, bx, by, bz, cx, cy, cz);
       if (dst.c) for (let k = 0; k < 3; k++) dst.c.push(r, g, bl);
       if (dst.uv && uvs) { if (flip) dst.uv.push(uvs[0], uvs[1], uvs[4], uvs[5], uvs[2], uvs[3]); else dst.uv.push(uvs[0], uvs[1], uvs[2], uvs[3], uvs[4], uvs[5]); }
+      else if (dst.uv && dst.fr) {
+        const F = dst.fr, pt = flip ? [ax, az, cx, cz, bx, bz] : [ax, az, bx, bz, cx, cz];
+        for (let k = 0; k < 6; k += 2) { const dx = pt[k] - F[0], dz = pt[k + 1] - F[1]; dst.uv.push((dx * F[2] + dz * F[3]) / 5, (dx * F[4] + dz * F[5]) / 4); }
+      }
+    }
+    // triangle with per-vertex colour (baked ambient occlusion), same winding rule as tri()
+    function triC(dst, A, B, C, w, cA, cB, cC, uA, uB, uC) {
+      const ux = B[0] - A[0], uy = B[1] - A[1], uz = B[2] - A[2], vx = C[0] - A[0], vy = C[1] - A[1], vz = C[2] - A[2];
+      const flip = (uy * vz - uz * vy) * w[0] + (uz * vx - ux * vz) * w[1] + (ux * vy - uy * vx) * w[2] < 0;
+      const P1 = flip ? C : B, P2 = flip ? B : C, c1 = flip ? cC : cB, c2 = flip ? cB : cC, t1 = flip ? uC : uB, t2 = flip ? uB : uC;
+      dst.p.push(A[0], A[1], A[2], P1[0], P1[1], P1[2], P2[0], P2[1], P2[2]);
+      dst.c.push(cA[0], cA[1], cA[2], c1[0], c1[1], c1[2], c2[0], c2[1], c2[2]);
+      dst.uv.push(uA[0], uA[1], t1[0], t1[1], t2[0], t2[1]);
+    }
+    // wall panel from (ax,az) to (bx,bz), bottom y0, top y1: base / corner / eave ambient occlusion in vertex colours
+    function wallAO(dst, ax, az, bx, bz, y0, y1, w, col, u0, u1, v0, v1) {
+      const L = Math.hypot(bx - ax, bz - az), H = y1 - y0, midLo = Math.min(y0 + 2.4, y0 + H * 0.5), midHi = Math.max(y1 - 0.8, y0 + H * 0.5);
+      const ys = [y0, midLo, midHi, y1], ay = [0.5, 0.9, 1, 0.76], cs = L > 3 ? [0, 0.5, 1] : [0, 1], ax2 = L > 3 ? [0.86, 1, 0.86] : [0.86, 0.86];
+      const P = (c, r) => [ax + (bx - ax) * cs[c], ys[r], az + (bz - az) * cs[c]];
+      const C = (c, r) => { const f = ay[r] * ax2[c]; return [col[0] * f, col[1] * f, col[2] * f]; };
+      const U = (c, r) => [u0 + (u1 - u0) * cs[c], v0 + (v1 - v0) * ((ys[r] - y0) / (H || 1))];
+      for (let r = 0; r < 3; r++) for (let c = 0; c < cs.length - 1; c++) {
+        triC(dst, P(c, r), P(c + 1, r), P(c + 1, r + 1), w, C(c, r), C(c + 1, r), C(c + 1, r + 1), U(c, r), U(c + 1, r), U(c + 1, r + 1));
+        triC(dst, P(c, r), P(c + 1, r + 1), P(c, r + 1), w, C(c, r), C(c + 1, r + 1), C(c, r + 1), U(c, r), U(c + 1, r + 1), U(c, r + 1));
+      }
     }
     function quad(dst, a, b, c, d, w, col, uv) {
       // a,b,c,d corners [x,y,z] in order around the quad; uv 8 numbers matching
@@ -120452,7 +121007,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             const L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
             const nx = (bz - az) / L, nz = -(bx - ax) / L;
             const v1 = (wallTop - g0) / 12, v0 = (y0 - g0) / 12, u1 = u + L / 12;
-            quad(pk, [ax, y0, az], [bx, y0, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0, u1, v0, u1, v1, u, v1]);
+            if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
+            else quad(pk, [ax, y0, az], [bx, y0, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0, u1, v0, u1, v1, u, v1]);
             if (near && r === 0 && L > 4 && (b.cls === 0 || b.cls === 1 || b.cls === 4) && b.h >= 5.5) {
               const mx = (ax + bx) / 2, mz = (az + bz) / 2;
               let road = false;
@@ -120476,7 +121032,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
           const cx = (R.A[0] + R.C[0]) / 2, cz = (R.A[1] + R.C[1]) / 2;
           const up = (P1, P2) => { const mx = (P1[0] + P2[0]) / 2 - cx, mz = (P1[2] + P2[2]) / 2 - cz; return [mx, Math.hypot(mx, mz) * 1.2 + 0.1, mz]; };
           // long slopes A-B side and C-D side
+          { const ex = R.B[0] - R.A[0], ez = R.B[1] - R.A[1], el = Math.hypot(ex, ez) || 1, px = -ez / el, pz = ex / el, sg = ((R.m1[0] - R.A[0]) * px + (R.m1[1] - R.A[1]) * pz) < 0 ? -1 : 1;
+            roofP.fr = [R.A[0], R.A[1], ex / el, ez / el, px * sg * 1.3, pz * sg * 1.3]; }
           quad(roofP, A, Bq, r1, r2, up(A, Bq), rc);
+          { const ex = R.D[0] - R.C[0], ez = R.D[1] - R.C[1], el = Math.hypot(ex, ez) || 1, px = -ez / el, pz = ex / el, sg = ((R.m2[0] - R.C[0]) * px + (R.m2[1] - R.C[1]) * pz) < 0 ? -1 : 1;
+            roofP.fr = [R.C[0], R.C[1], ex / el, ez / el, px * sg * 1.3, pz * sg * 1.3]; }
           quad(roofP, Cq, D, r2, r1, up(Cq, D), rc);
           if (R.hip) {
             tri(roofP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rc[0], rc[1], rc[2]);
@@ -120522,8 +121082,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       addMesh(g, mat, dest);
     }
     Object.keys(packs).forEach(f => emit(packs[f], kit.wall[f], f !== 'shed'));
-    roofP.uv = null; emit(roofP, kit.roofPitch, false);
-    emit(roofF, kit.roofFlat, false);
+    emit(roofP, kit.roofPitch, true);
+    emit(roofF, kit.roofFlat, true);
     shopP.c = null; emit(shopP, dm.shop, true);
     G.nBuild = nB; G.nBuildRealH = nReal;
   }
@@ -120887,7 +121447,17 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const x1 = Math.min(NX, (tx + TILER + 1) * TS);
     const z1 = Math.min(NZ, (tz + TILER + 1) * TS);
     G.nBuild = 0; G.nRoad = 0; G.nKerb = 0; G.nMark = 0;
-    meshRegion(x0, z0, x1, z1, nearGroup);
+    // full-res terrain only for the 3x3 tiles round the player (the car and walker never leave it for long)
+    const fa = Math.max(0, (tx - 1) * TS), fb = Math.max(0, (tz - 1) * TS), fc = Math.min(NX - 1, (tx + 2) * TS), fd = Math.min(NZ - 1, (tz + 2) * TS);
+    fineRect = [fa * CELL, fb * CELL, fc * CELL, fd * CELL];
+    try {
+      const fine = addMesh(buildGridRegion(fa, fb, fc, fd, (x, z) => colOf(surf[z * NX + x])), terrFineMat, nearGroup);
+      fine.name = 'gtaTerrainFine';
+      carveCoarse(fa, fb, fc, fd);
+    } catch (e) { console.warn('GTA fine terrain', e); }
+    // outside the fine patch the drawn ground is the 16 m mesh, so lift roads onto it
+    ribbonH = (x, z) => (x >= fineRect[0] && x <= fineRect[2] && z >= fineRect[1] && z <= fineRect[3]) ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));
+    try { meshRegion(x0, z0, x1, z1, nearGroup); } finally { ribbonH = null; }
     group.add(nearGroup);
     try { refreshFarRoads(px, pz); } catch (_) {}
   }
@@ -120908,7 +121478,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     farRoadGroup = new THREE.Group();
     farRoadGroup.name = 'gtaFarRoads';
     const half = 640;
-    meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: 0.05 });
+    ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
+    try { meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: 0.05 }); } finally { ribbonH = null; }
     group.add(farRoadGroup);
   }
 
@@ -120933,7 +121504,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
 
     // whole-map terrain at 16 m, cheap enough for a 2 GB phone; streets stay 4 m in the near tiles
     const terr = buildGrid(NX, NZ, 4, (x, z) => ground[z * NX + x], (x, z) => colOf(Ls[z * NX + x]), 0);
-    addMesh(terr, new T3.MeshLambertMaterial({ vertexColors: true }), group);
+    terrFineMat = new T3.MeshLambertMaterial({ vertexColors: true });
+    terrCoarse = addMesh(terr, terrFineMat, group);
+    terrCoarse.name = 'gtaTerrainCoarse';
 
     // whole-map water at 8 m (the Clyde is a landmark from far away)
     const waterBoxes = [];
@@ -121086,7 +121659,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     clearHands();
     setPlaceHud(G.spawn && G.spawn.place || 'Clydebank');
     try { if (typeof P !== 'undefined') W.P = P; } catch (_) {}
-    try { hookUpdateSky(); hookLateFog(); applyGtaFog(); } catch (_) {}
+    try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
     giveJetpack();
     syncHint();
     syncTouchPad();
@@ -121110,7 +121683,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         try { if (G.paused) drawPauseMap(); else drawMiniMap(); } catch (_) {}
         try { updateJetpackMesh(); } catch (_) {}
         try { syncTouchPad(); } catch (_) {}
-        try { hookUpdateSky(); hookLateFog(); applyGtaFog(); } catch (_) {}
+        try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
       }
       return pr.apply(this, arguments);
     };
