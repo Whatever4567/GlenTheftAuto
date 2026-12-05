@@ -119360,17 +119360,90 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const len = Math.hypot(nx, ny, nz) || 1;
       nor[i * 3] = nx / len; nor[i * 3 + 1] = ny / len; nor[i * 3 + 2] = nz / len;
     }
-    const idx = [];
+    const idx = new Uint32Array((NX - 1) * (NZ - 1) * 6);
+    let q = 0;
     for (let iz = 0; iz < NZ - 1; iz++) for (let ix = 0; ix < NX - 1; ix++) {
       const a = iz * NX + ix, b = a + 1, c2 = a + NX, d = c2 + 1;
-      idx.push(a, c2, b, b, c2, d);
+      idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(idx);
+    const ia = new THREE.BufferAttribute(idx, 1);
+    ia.setUsage(THREE.DynamicDrawUsage);
+    g.setIndex(ia);
+    g.userData.gridNX = NX; g.userData.gridNZ = NZ;
     return g;
+  }
+
+  // Full 4 m terrain for the near window (cells x0..x1, z0..z1 inclusive). The 16 m whole-map mesh cannot follow
+  // hills closely, so under the car it used to poke through roads and the body. Same triangles as heightAt().
+  function buildGridRegion(x0, z0, x1, z1, colorAt) {
+    const w = x1 - x0 + 1, h = z1 - z0 + 1;
+    const pos = new Float32Array(w * h * 3), col = new Float32Array(w * h * 3), nor = new Float32Array(w * h * 3);
+    let p = 0;
+    for (let iz = 0; iz < h; iz++) for (let ix = 0; ix < w; ix++) {
+      const x = x0 + ix, z = z0 + iz, i = z * NX + x;
+      pos[p] = x * CELL; pos[p + 1] = ground[i]; pos[p + 2] = z * CELL;
+      const rgb = colorAt(x, z);
+      col[p] = rgb[0] / 255; col[p + 1] = rgb[1] / 255; col[p + 2] = rgb[2] / 255;
+      const gx = ground[z * NX + Math.min(NX - 1, x + 1)] - ground[z * NX + Math.max(0, x - 1)];
+      const gz = ground[Math.min(NZ - 1, z + 1) * NX + x] - ground[Math.max(0, z - 1) * NX + x];
+      const nx = -gx / (2 * CELL), nz = -gz / (2 * CELL), l = Math.hypot(nx, 1, nz);
+      // same (downward) normal convention as the coarse mesh, so lighting and seam match exactly
+      nor[p] = -nx / l; nor[p + 1] = -1 / l; nor[p + 2] = -nz / l;
+      p += 3;
+    }
+    const idx = new Uint32Array((w - 1) * (h - 1) * 6);
+    let q = 0;
+    for (let iz = 0; iz < h - 1; iz++) for (let ix = 0; ix < w - 1; ix++) {
+      const a = iz * w + ix, b = a + 1, c2 = a + w, d = c2 + 1;
+      idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    return g;
+  }
+  // Open a hole in the coarse mesh where the fine near mesh draws (keeps one quad of overlap at the rim).
+  function carveCoarse(x0, z0, x1, z1) {
+    const m = terrCoarse;
+    if (!m) return;
+    const cNX = m.geometry.userData.gridNX, cNZ = m.geometry.userData.gridNZ, ia = m.geometry.index, arr = ia.array;
+    const wr = (qx, qz, on) => {
+      const o = (qz * (cNX - 1) + qx) * 6;
+      if (!on) { arr[o] = arr[o + 1] = arr[o + 2] = arr[o + 3] = arr[o + 4] = arr[o + 5] = 0; return; }
+      const a = qz * cNX + qx, b = a + 1, c2 = a + cNX, d = c2 + 1;
+      arr[o] = a; arr[o + 1] = c2; arr[o + 2] = b; arr[o + 3] = b; arr[o + 4] = c2; arr[o + 5] = d;
+    };
+    const old = m.userData.hole;
+    let lo = 1e9, hi = -1;
+    if (old) {
+      for (let qz = old[1]; qz <= old[3]; qz++) { for (let qx = old[0]; qx <= old[2]; qx++) wr(qx, qz, 1); lo = Math.min(lo, qz); hi = Math.max(hi, qz); }
+    }
+    const S = 4;
+    const hx0 = x0 <= 0 ? 0 : Math.ceil(x0 / S) + 1, hz0 = z0 <= 0 ? 0 : Math.ceil(z0 / S) + 1;
+    const hx1 = x1 >= NX - 1 ? cNX - 2 : Math.floor(x1 / S) - 2, hz1 = z1 >= NZ - 1 ? cNZ - 2 : Math.floor(z1 / S) - 2;
+    if (hx1 >= hx0 && hz1 >= hz0) {
+      for (let qz = hz0; qz <= hz1; qz++) { for (let qx = hx0; qx <= hx1; qx++) wr(qx, qz, 0); lo = Math.min(lo, qz); hi = Math.max(hi, qz); }
+      m.userData.hole = [hx0, hz0, hx1, hz1];
+    } else m.userData.hole = null;
+    if (hi >= lo) {
+      ia.updateRange = { offset: lo * (cNX - 1) * 6, count: (hi - lo + 1) * (cNX - 1) * 6 };
+      ia.needsUpdate = true;
+    }
+  }
+  // height of the drawn 16 m mesh (far roads are lifted onto it so a hill can't swallow them)
+  function coarseHeightAt(x, z) {
+    const S = 4, gx = x / (CELL * S), gz = z / (CELL * S);
+    const x0 = Math.floor(gx), z0 = Math.floor(gz), fx = gx - x0, fz = gz - z0;
+    const H = (ix, iz) => heightAtCell(Math.min(ix * S, NX - 1), Math.min(iz * S, NZ - 1));
+    const ha = H(x0, z0), hb = H(x0 + 1, z0), hc = H(x0, z0 + 1), hd = H(x0 + 1, z0 + 1);
+    if (fx + fz <= 1) return ha + (hb - ha) * fx + (hc - ha) * fz;
+    return hd + (hc - hd) * (1 - fx) + (hb - hd) * (1 - fz);
   }
 
   function makeCar() {
@@ -119384,12 +119457,17 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const bumpF = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.28, 1.85), new THREE.MeshLambertMaterial({ color: 0x111111 }));
     bumpF.position.set(2.15, 0.38, 0);
     const bumpR = bumpF.clone(); bumpR.position.x = -2.15;
-    g.add(body, cabin, glass, bumpF, bumpR);
+    const m = new THREE.Group();
+    m.add(body, cabin, glass, bumpF, bumpR);
     const wt = new THREE.MeshLambertMaterial({ color: 0x111111 });
     const wg = new THREE.CylinderGeometry(0.32, 0.32, 0.28, 10);
     [[1.35, 0.32, 0.95], [1.35, 0.32, -0.95], [-1.35, 0.32, 0.95], [-1.35, 0.32, -0.95]].forEach(p => {
-      const w = new THREE.Mesh(wg, wt); w.rotation.z = Math.PI / 2; w.position.set(p[0], p[1], p[2]); g.add(w);
+      const w = new THREE.Mesh(wg, wt); w.rotation.z = Math.PI / 2; w.position.set(p[0], p[1], p[2]); m.add(w);
     });
+    // Model is built nose-along-+X; the drive code moves along +Z (sin yaw, cos yaw). Turn the model so the nose leads.
+    m.rotation.y = -Math.PI / 2;
+    g.add(m);
+    g.rotation.order = 'YXZ';
     g.userData.isCar = 1;
     return g;
   }
@@ -119413,7 +119491,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return m;
   }
 
-  let group = null, carMesh = null, ground = null, bH = null, bG = null, surf = null, NX = 0, NZ = 0, mapL = null, nearGroup = null, lastTile = "", farRoadGroup = null, lastFarKey = "";
+  let group = null, carMesh = null, terrCoarse = null, terrFineMat = null, ribbonH = null, ground = null, bH = null, bG = null, surf = null, NX = 0, NZ = 0, mapL = null, nearGroup = null, lastTile = "", farRoadGroup = null, lastFarKey = "";
   let _getB, _setB, _solid, _hurt, _updatePlayer, _groundTop;
 
   function hookPhysics() {
@@ -119474,10 +119552,10 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const gx = x / CELL, gz = z / CELL;
     const x0 = Math.floor(gx), z0 = Math.floor(gz);
     const fx = gx - x0, fz = gz - z0;
-    return heightAtCell(x0, z0) * (1 - fx) * (1 - fz)
-      + heightAtCell(x0 + 1, z0) * fx * (1 - fz)
-      + heightAtCell(x0, z0 + 1) * (1 - fx) * fz
-      + heightAtCell(x0 + 1, z0 + 1) * fx * fz;
+    // Same triangles as the terrain mesh (diagonal b-c), so the car/player rest exactly on what is drawn.
+    const ha = heightAtCell(x0, z0), hb = heightAtCell(x0 + 1, z0), hc = heightAtCell(x0, z0 + 1), hd = heightAtCell(x0 + 1, z0 + 1);
+    if (fx + fz <= 1) return ha + (hb - ha) * fx + (hc - ha) * fz;
+    return hd + (hc - hd) * (1 - fx) + (hb - hd) * (1 - fz);
   }
   function terrainBlocked(x, z, y) {
     if (x < 8 || z < 8 || x >= NX * CELL - 8 || z >= NZ * CELL - 8) return true;
@@ -119571,7 +119649,34 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function placeCar(x, y, z, yaw) {
     G.car.x = x; G.car.y = y; G.car.z = z; G.car.yaw = yaw || 0; G.car.speed = 0; G.car.steer = 0;
-    if (carMesh) { carMesh.position.set(x, y, z); carMesh.rotation.y = G.car.yaw; }
+    G.car.pitch = 0; G.car.roll = 0;
+    carPose(0, 1);
+  }
+  // Rest the body on four wheel points: height, pitch and roll follow the ground under the wheels (smoothed).
+  function carPose(dt, snap) {
+    const c = G.car;
+    if (!ground) return;
+    const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hl = 1.35, hw = 0.95;
+    const H = (a, b) => heightAt(c.x + sy * a + cy * b, c.z + cy * a - sy * b);
+    const fl = H(hl, hw), fr = H(hl, -hw), rl = H(-hl, hw), rr = H(-hl, -hw), mid = H(0, 0);
+    const k = snap ? 1 : 1 - Math.exp(-14 * dt);
+    const pT = Math.atan2((fl + fr) * 0.5 - (rl + rr) * 0.5, 2 * hl);
+    const rT = Math.atan2((fl + rl) * 0.5 - (fr + rr) * 0.5, 2 * hw);
+    c.pitch = (c.pitch || 0) + (pT - (c.pitch || 0)) * k;
+    c.roll = (c.roll || 0) + (rT - (c.roll || 0)) * k;
+    const avg = (fl + fr + rl + rr) * 0.25;
+    c.y = snap ? avg : c.y + (avg - c.y) * k;
+    // never let a wheel (or the belly) sit below the ground, even while the smoothing lags
+    const tp = Math.tan(c.pitch), tr = Math.tan(c.roll);
+    // bumpers and tail overhang the wheels (underside at +0.2 m), so check them too
+    const nl = H(2.1, 0.8), nr = H(2.1, -0.8), tl = H(-2.1, 0.8), trr = H(-2.1, -0.8);
+    let lift = Math.max(fl - (c.y + hl * tp + hw * tr), fr - (c.y + hl * tp - hw * tr), rl - (c.y - hl * tp + hw * tr), rr - (c.y - hl * tp - hw * tr), mid - (c.y + 0.12),
+      nl - (c.y + 0.2 + 2.1 * tp + 0.8 * tr), nr - (c.y + 0.2 + 2.1 * tp - 0.8 * tr), tl - (c.y + 0.2 - 2.1 * tp + 0.8 * tr), trr - (c.y + 0.2 - 2.1 * tp - 0.8 * tr)) + 0.02;
+    if (lift > 0.02) c.y += lift;
+    if (carMesh) {
+      carMesh.position.set(c.x, c.y, c.z);
+      carMesh.rotation.set(-c.pitch, c.yaw, c.roll);
+    }
   }
 
   function setPlaceHud(name) {
@@ -119651,12 +119756,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const nz = c.z + Math.cos(c.yaw) * c.speed * dt;
     const gnd = heightAt(nx, nz);
     const hit = sample(nx, gnd + 0.8, nz) === 1 && bH[Math.max(0, Math.min(NZ - 1, Math.floor(nz / CELL))) * NX + Math.max(0, Math.min(NX - 1, Math.floor(nx / CELL)))];
-    if (!hit && nx > 8 && nz > 8 && nx < NX * CELL - 8 && nz < NZ * CELL - 8) { c.x = nx; c.z = nz; }
+    // a slope steeper than ~42 degrees is a wall for the car (the body can never be pushed into a hill)
+    const dirS = c.speed >= 0 ? 1 : -1;
+    const steep = Math.abs(c.speed) > 0.3 && (heightAt(c.x + Math.sin(c.yaw) * 2.4 * dirS, c.z + Math.cos(c.yaw) * 2.4 * dirS) - heightAt(c.x, c.z)) / 2.4 > 1.05;
+    if (!hit && !steep && nx > 8 && nz > 8 && nx < NX * CELL - 8 && nz < NZ * CELL - 8) { c.x = nx; c.z = nz; }
     else c.speed *= 0.3;
-    c.y = heightAt(c.x, c.z);
-    if (carMesh) { carMesh.position.set(c.x, c.y, c.z); carMesh.rotation.y = c.yaw; }
+    // climbing slows the car, rolling downhill adds speed
+    c.speed -= 7 * Math.sin(c.pitch || 0) * dt;
+    carPose(dt, 0);
     try {
-      P.x = c.x; P.y = c.y + 0.9; P.z = c.z; P.yaw = c.yaw; P.vy = 0; P.onGround = true;
+      P.x = c.x; P.y = c.y + 0.9; P.z = c.z; P.yaw = c.yaw + Math.PI; P.vy = 0; P.onGround = true;
     } catch (_) {}
     chaseCam();
   }
@@ -119770,7 +119879,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const back = 7.5, up = 3.2;
     const cx = c.x - Math.sin(c.yaw) * back;
     const cz = c.z - Math.cos(c.yaw) * back;
-    camera.position.set(cx, c.y + up, cz);
+    const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5, heightAt(c.x - Math.sin(c.yaw) * back * 0.5, c.z - Math.cos(c.yaw) * back * 0.5) + 1.5);
+    camera.position.set(cx, camY, cz);
     camera.lookAt(c.x + Math.sin(c.yaw) * 6, c.y + 1.2, c.z + Math.cos(c.yaw) * 6);
     camera.updateMatrixWorld(true);
   }
@@ -119779,7 +119889,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!G.active) return;
     if (G.inCar) {
       G.inCar = 0;
-      placePlayer(G.car.x + Math.cos(G.car.yaw) * 2.4, G.car.y, G.car.z - Math.sin(G.car.yaw) * 2.4, G.car.yaw);
+      placePlayer(G.car.x + Math.cos(G.car.yaw) * 2.4, heightAt(G.car.x + Math.cos(G.car.yaw) * 2.4, G.car.z - Math.sin(G.car.yaw) * 2.4), G.car.z - Math.sin(G.car.yaw) * 2.4, G.car.yaw + Math.PI);
       try { if (typeof worldModel !== 'undefined' && worldModel) worldModel.visible = true; } catch (_) {}
       syncHint();
     } else {
@@ -120115,7 +120225,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (i) dist += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
       const w = Math.max(0.08, hw[i] * sc + add);
       const nx = -tz[i], nz = tx[i];
-      const y = heightAt(pts[i].x, pts[i].z) + yLift;
+      const y = (ribbonH ? ribbonH(pts[i].x, pts[i].z) : heightAt(pts[i].x, pts[i].z)) + yLift;
       pos.push(pts[i].x + nx * w, y, pts[i].z + nz * w, pts[i].x - nx * w, y, pts[i].z - nz * w);
       nor.push(0, 1, 0, 0, 1, 0);
       const u = dist / (uvS || 8);
@@ -120887,6 +120997,12 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const x1 = Math.min(NX, (tx + TILER + 1) * TS);
     const z1 = Math.min(NZ, (tz + TILER + 1) * TS);
     G.nBuild = 0; G.nRoad = 0; G.nKerb = 0; G.nMark = 0;
+    try {
+      const fx1 = Math.min(NX - 1, x1), fz1 = Math.min(NZ - 1, z1);
+      const fine = addMesh(buildGridRegion(x0, z0, fx1, fz1, (x, z) => colOf(surf[z * NX + x])), terrFineMat, nearGroup);
+      fine.name = 'gtaTerrainFine';
+      carveCoarse(x0, z0, fx1, fz1);
+    } catch (e) { console.warn('GTA fine terrain', e); }
     meshRegion(x0, z0, x1, z1, nearGroup);
     group.add(nearGroup);
     try { refreshFarRoads(px, pz); } catch (_) {}
@@ -120908,7 +121024,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     farRoadGroup = new THREE.Group();
     farRoadGroup.name = 'gtaFarRoads';
     const half = 640;
-    meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: 0.05 });
+    ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
+    try { meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: 0.05 }); } finally { ribbonH = null; }
     group.add(farRoadGroup);
   }
 
@@ -120933,7 +121050,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
 
     // whole-map terrain at 16 m, cheap enough for a 2 GB phone; streets stay 4 m in the near tiles
     const terr = buildGrid(NX, NZ, 4, (x, z) => ground[z * NX + x], (x, z) => colOf(Ls[z * NX + x]), 0);
-    addMesh(terr, new T3.MeshLambertMaterial({ vertexColors: true }), group);
+    terrFineMat = new T3.MeshLambertMaterial({ vertexColors: true });
+    terrCoarse = addMesh(terr, terrFineMat, group);
+    terrCoarse.name = 'gtaTerrainCoarse';
 
     // whole-map water at 8 m (the Clyde is a landmark from far away)
     const waterBoxes = [];
