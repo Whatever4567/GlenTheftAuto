@@ -122441,7 +122441,7 @@ float fGlass = 0.0;
     G._carMats = {
       paint: std({ color: 0x1a1e24, clearcoat: 0.85, roughness: 0.22 }),
       paintTrim: std({ color: 0x0c0e10, roughness: 0.4, clearcoat: 0.3 }),
-      glass: (THREE.MeshPhysicalMaterial && !phone) ? new THREE.MeshPhysicalMaterial({ color: 0x8aa8b8, metalness: 0.1, roughness: 0.06, transparent: true, opacity: 0.42, envMap: env, envMapIntensity: env ? 1 : 0 }) : new THREE.MeshStandardMaterial({ color: 0x8aa8b8, metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.42, envMap: env, envMapIntensity: env ? 0.8 : 0 }),
+      glass: new THREE.MeshLambertMaterial({ color: 0xa8c8d6, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }),
       black: new THREE.MeshLambertMaterial({ color: 0x111111 }),
       tyre: new THREE.MeshLambertMaterial({ color: 0x1a1a1a }),
       rim: std({ color: 0xb8bcc0, metalness: 0.85, roughness: 0.28, clearcoat: 0.2 }),
@@ -122600,7 +122600,7 @@ float fGlass = 0.0;
     hullGeo.translate(0, 0, -1.09);
     hullGeo.computeVertexNormals();
     const hull = new THREE.Mesh(hullGeo, mats.paint);
-    body.add(hull);
+    hull.userData.fpOccluder = 1; body.add(hull);
     // Flared arch lips
     [[1.55, 0.48, 1.08], [1.55, 0.48, -1.08], [-1.60, 0.48, 1.08], [-1.60, 0.48, -1.08]].forEach(p => {
       const fl = new THREE.Mesh(new THREE.TorusGeometry(0.50, 0.045, high ? 8 : 5, high ? 14 : 8, Math.PI), mats.paintTrim);
@@ -122668,6 +122668,7 @@ float fGlass = 0.0;
       body.add(d); return d;
     };
     const doorL = mkDoor(1), doorR = mkDoor(-1); // R = driver (UK)
+    doorL.userData.fpOccluder = 1; doorR.userData.fpOccluder = 1;
 
     // wheels: [fl, fr, rl, rr] in model space (fr is UK driver side, z negative)
     const wpos = [[1.55, CAR.rTyre, 0.96], [1.55, CAR.rTyre, -0.96], [-1.6, CAR.rTyre, 0.96], [-1.6, CAR.rTyre, -0.96]];
@@ -122711,13 +122712,13 @@ float fGlass = 0.0;
       inter.add(wheelG);
       const hand = (side) => {
         const h = new THREE.Group();
-        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.22), mats.sleeve);
-        sl.position.set(-0.12, 0, 0); h.add(sl);
-        const cu = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.05), mats.cuff);
-        cu.position.set(-0.02, 0, 0); h.add(cu);
-        const pal = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.08), mats.skin);
-        pal.position.set(0.04, 0, 0); h.add(pal);
-        h.position.set(0, 0, side * 0.15); wheelG.add(h); return h;
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.28), mats.sleeve);
+        sl.position.set(-0.16, 0, 0); h.add(sl);
+        const cu = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.05), mats.cuff);
+        cu.position.set(-0.03, 0, 0); h.add(cu);
+        const pal = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.09), mats.skin);
+        pal.position.set(0.05, 0, 0); h.add(pal);
+        h.position.set(0.02, -0.01, side * 0.14); h.rotation.z = -0.15; wheelG.add(h); return h;
       };
       hand(1); hand(-1);
       body.add(inter);
@@ -122955,6 +122956,7 @@ float fGlass = 0.0;
     const fv = 70 + 13 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
     try { if (typeof QUALITY === 'undefined' || QUALITY !== 'phone') syncSpeedFx(sp); } catch (_) {}
     camera.updateMatrixWorld(true);
+    try { if (carMesh) carMesh.traverse(o => { if (o.userData && o.userData.fpOccluder) o.visible = true; }); } catch (_) {}
   }
   function fpCam(dt) {
     if (typeof camera === 'undefined' || !camera) return;
@@ -122966,20 +122968,30 @@ float fGlass = 0.0;
     const nod = Math.max(-0.06, Math.min(0.06, (c.visPitch || 0) * 0.7));
     const sp = Math.min(1, Math.abs(c.u || 0) / CAR.vmax);
     const sh = (Math.random() - 0.5) * 0.018 * sp * sp;
-    // Eye behind the wheel (UK right), just above the rim, looking down the road through the windscreen hole.
-    let hx = c.x + right.x * 0.40 + fwd.x * -0.85, hz = c.z + right.z * 0.40 + fwd.z * -0.85, hy = c.y + 1.68;
+    // Hide the extruded hull (and any other inner occluders) so the windscreen is a view of the road.
+    try {
+      if (carMesh) carMesh.traverse(o => { if (o.userData && o.userData.fpOccluder) o.visible = false; });
+    } catch (_) {}
+    try {
+      const mats = G._carMats;
+      if (mats && mats.glass) { mats.glass.depthWrite = false; mats.glass.transparent = true; mats.glass.opacity = Math.min(mats.glass.opacity, 0.18); mats.glass.needsUpdate = true; }
+    } catch (_) {}
+    // UK RHD eye: ~1.15 m seat + head, slightly behind the wheel, road filling the windscreen.
+    let hx = c.x + right.x * 0.40 + fwd.x * -0.55, hz = c.z + right.z * 0.40 + fwd.z * -0.55, hy = c.y + 1.52;
     try {
       const w = carMesh && carMesh.userData && carMesh.userData.steerWheel;
       if (w) {
-        const wp = new THREE.Vector3(); w.getWorldPosition(wp);
-        hx = wp.x - fwd.x * 0.28 + right.x * 0.02; hz = wp.z - fwd.z * 0.28 + right.z * 0.02; hy = wp.y + 0.16;
+        const wp = new THREE.Vector3(); w.updateMatrixWorld(true); w.getWorldPosition(wp);
+        hx = wp.x - fwd.x * 0.42 + right.x * 0.00;
+        hz = wp.z - fwd.z * 0.42 + right.z * 0.00;
+        hy = wp.y + 0.22;
       }
     } catch (_) {}
     hy += bob + nod * 0.2 + sh * 0.4;
     camera.position.set(hx, hy, hz);
-    camera.near = 0.08;
-    const look = 12, lx = c.x + fwd.x * look + right.x * (lean * 6 + sh), lz = c.z + fwd.z * look + right.z * (lean * 6 + sh);
-    camera.lookAt(lx, hy + 0.04 + nod, lz);
+    camera.near = 0.1;
+    const look = 14, lx = c.x + fwd.x * look + right.x * (lean * 4 + sh), lz = c.z + fwd.z * look + right.z * (lean * 4 + sh);
+    camera.lookAt(lx, hy - 0.12 + nod, lz);
     const fv = 72 + 13 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(true);
     try { if (typeof QUALITY === 'undefined' || QUALITY !== 'phone') syncSpeedFx(sp); } catch (_) {}
@@ -123163,12 +123175,79 @@ float fGlass = 0.0;
       });
       o.material = Array.isArray(o.material) ? out : out[0];
     });
-    // Hide the kilt silhouette if it is still hanging off the torso (trousers already painted).
+    // Hide highland kit, then hang suit pieces on the same rig.
     try {
       const ks = root.userData && root.userData.kilts;
       if (ks) ks.forEach(k => { k.visible = false; });
     } catch (_) {}
+    try { buildGtaSuitKit(root); } catch (_) {}
     root.userData._gtaSuit = 1;
+  }
+  function buildGtaSuitKit(root) {
+    if (!root || !root.userData) return;
+    const u = root.userData;
+    const trouserM = new THREE.MeshLambertMaterial({ color: 0x0c0c10 });
+    const jacketM = new THREE.MeshLambertMaterial({ color: 0x0a0a0c });
+    const shirtM = new THREE.MeshLambertMaterial({ color: 0xf2f2f0 });
+    const shoeM = new THREE.MeshLambertMaterial({ color: 0x090909 });
+    const add = (geo, mat, par, x, y, z, tag) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x || 0, y || 0, z || 0);
+      m.userData._gtaSuitPart = 1; m.userData._gtaSuitMat = 1; m.castShadow = true;
+      (par || root).add(m); return m;
+    };
+    // Hide kilt, sash, belt, sporran, flashes — leave the sculpted torso and shoes.
+    const hideTag = /kilt|sash|sporran|sporan|flash|garter|sgian|belt|buckle|tartan|pleat/;
+    root.traverse(o => {
+      if (!o.isMesh || o.userData._gtaSuitPart) return;
+      const tag = ((o.name || '') + ' ' + (o.userData && o.userData.sculpt || '') + ' ' + (o.userData && o.userData.tag || '')).toLowerCase();
+      if (hideTag.test(tag)) { o.visible = false; return; }
+    });
+    if (u.torso) {
+      u.torso.traverse(o => {
+        if (!o.isMesh || o.userData._gtaSuitPart) return;
+        if (o.userData && o.userData.sculpt === 'torso') return;
+        o.visible = false;
+      });
+    }
+    if (u.kilts) u.kilts.forEach(k => { k.visible = false; });
+    root.traverse(o => { if (o.userData && o.userData._gtaSuitPart) o.visible = true; });
+    if (u._gtaSuitKit && u._gtaSuitKit.parent === root) {
+      u._gtaSuitKit.traverse(o => { o.visible = true; });
+      return;
+    }
+    if (u._gtaSuitKit && u._gtaSuitKit.parent) u._gtaSuitKit.parent.remove(u._gtaSuitKit);
+    const kit = new THREE.Group(); kit.name = 'gtaSuitKit'; kit.userData._gtaSuitPart = 1;
+    root.add(kit); u._gtaSuitKit = kit;
+    // Parent every piece to the root in bind pose so later torso/leg rebuilds cannot strip them.
+    add(new THREE.CylinderGeometry(0.22, 0.26, 0.70, 14), jacketM, kit, 0, 1.08, 0);
+    add(new THREE.BoxGeometry(0.09, 0.44, 0.045), jacketM, kit, 0.07, 1.18, 0.21).rotation.y = 0.15;
+    add(new THREE.BoxGeometry(0.09, 0.44, 0.045), jacketM, kit, -0.07, 1.18, 0.21).rotation.y = -0.15;
+    add(new THREE.TorusGeometry(0.09, 0.024, 6, 16, Math.PI * 1.5), shirtM, kit, 0, 1.43, 0.03).rotation.set(Math.PI / 2, 0, 0);
+    add(new THREE.BoxGeometry(0.09, 0.13, 0.035), shirtM, kit, 0, 1.34, 0.19);
+    add(new THREE.BoxGeometry(0.03, 0.11, 0.02), new THREE.MeshLambertMaterial({ color: 0x4a0c12 }), kit, 0, 1.30, 0.21);
+    add(new THREE.CylinderGeometry(0.075, 0.08, 0.36, 10), jacketM, kit, 0.34, 1.20, 0);
+    add(new THREE.CylinderGeometry(0.075, 0.08, 0.36, 10), jacketM, kit, -0.34, 1.20, 0);
+    add(new THREE.CylinderGeometry(0.06, 0.065, 0.24, 10), jacketM, kit, 0.34, 0.90, 0);
+    add(new THREE.CylinderGeometry(0.06, 0.065, 0.24, 10), jacketM, kit, -0.34, 0.90, 0);
+    add(new THREE.CylinderGeometry(0.115, 0.10, 0.48, 12), trouserM, kit, 0.12, 0.48, 0);
+    add(new THREE.CylinderGeometry(0.115, 0.10, 0.48, 12), trouserM, kit, -0.12, 0.48, 0);
+    add(new THREE.CylinderGeometry(0.095, 0.08, 0.36, 12), trouserM, kit, 0.12, 0.16, 0);
+    add(new THREE.CylinderGeometry(0.095, 0.08, 0.36, 12), trouserM, kit, -0.12, 0.16, 0);
+    (u.legs || []).forEach(piv => {
+      const kn = piv.userData && piv.userData.kn;
+      if (!kn) return;
+      kn.children.slice().forEach(ch => {
+        if (!ch.isMesh || ch.userData._gtaSuitPart) return;
+        const tag = ((ch.name || '') + ' ' + (ch.userData && ch.userData.tag || '')).toLowerCase();
+        if (/shoe|sole|foot/.test(tag)) {
+          const mats = [].concat(ch.material);
+          mats.forEach(m => { if (m && m.color) m.color.setHex(0x090909); if (m) { m.map = null; m.needsUpdate = true; } });
+          return;
+        }
+        ch.visible = false;
+      });
+    });
   }
   function hookPilotSuit() {
     try {
@@ -123202,7 +123281,7 @@ float fGlass = 0.0;
   // Shared hook: prompt when near a door, tick enter, LOD
   function tickGta230(dt) {
     if (!G || !G.active) return;
-    try { hookPilotSuit(); ensureGtaSuit(); const m = (typeof worldModel!=='undefined')&&worldModel; if (m&&m.userData&&m.userData.kilts) m.userData.kilts.forEach(k=>{k.visible=false;}); } catch (_) {}
+    try { hookPilotSuit(); ensureGtaSuit(); const m = (typeof worldModel!=='undefined')&&worldModel; if (m) { if (m.userData&&m.userData.kilts) m.userData.kilts.forEach(k=>{k.visible=false;}); m.traverse(o => { if (o.userData && o.userData._gtaSuitPart) o.visible = true; }); } } catch (_) {}
     const e = G.enter || {};
     const busy = e.phase === 'approach' || e.phase === 'enterAnim' || e.phase === 'exitAnim';
     if (!G.inCar && !busy) showEnterPrompt(!!enterScore());
@@ -123228,6 +123307,53 @@ float fGlass = 0.0;
       return worldModel || null;
     } catch (_) { return null; }
   }
+  G.placeOnKilbowie = function (dir) {
+    const R = G._roads, c = G.car;
+    if (!R || !R.ways || !c) return {ok: 0, err: 'no roads'};
+    const segs = [];
+    for (const w of R.ways) {
+      if (!/kilbowie road/i.test(w.name || '')) continue;
+      const P = w.pts; if (!P || P.length < 4) continue;
+      const n = (P.length / 2) | 0;
+      for (let i = 0; i < n - 1; i++) {
+        const x0 = P[i * 2], z0 = P[i * 2 + 1], x1 = P[(i + 1) * 2], z1 = P[(i + 1) * 2 + 1];
+        const len = Math.hypot(x1 - x0, z1 - z0);
+        if (len < 3) continue;
+        const h0 = heightAt(x0, z0), h1 = heightAt(x1, z1);
+        segs.push({ x0, z0, x1, z1, h0, h1, len, grade: (h1 - h0) / len, hw: w.hw || 0 });
+      }
+    }
+    if (!segs.length) return {ok: 0, err: 'no kilbowie segs'};
+    // Prefer the wide carriageway (not a narrow footway in the median) and a real uphill, not a 20% bank.
+    const main = segs.filter(s => (s.hw || 0) >= 2.6 && s.len > 10);
+    const src = main.length ? main : segs;
+    const up = src.filter(s => s.grade > 0.02 && s.grade < 0.14).sort((a, b) => b.len - a.len || b.grade - a.grade);
+    const pool = up.length ? up : src.filter(s => Math.abs(s.grade) > 0.015 && Math.abs(s.grade) < 0.16).sort((a, b) => b.len - a.len);
+    const s = (pool[0] || src[0] || segs[0]);
+    const goUp = (dir !== 'down') ? (s.h1 >= s.h0) : (s.h1 < s.h0);
+    const x0 = goUp ? s.x0 : s.x1, z0 = goUp ? s.z0 : s.z1, x1 = goUp ? s.x1 : s.x0, z1 = goUp ? s.z1 : s.z0;
+    const t = 0.45;
+    const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+    c.yaw = Math.atan2(x1 - x0, z1 - z0);
+    // OSM centreline can sit in a median; snap onto the nearest driveable road cell.
+    try {
+      const right = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
+      const cell = (typeof CELL === 'number' && CELL) ? CELL : 1;
+      let best = null, bestD = 99;
+      for (let s = -10; s <= 10; s += 0.5) {
+        const rx = x + right.x * s, rz = z + right.z * s;
+        const ix = Math.floor(rx / cell), iz = Math.floor(rz / cell);
+        const on = (typeof cellRoad === 'function') && cellRoad(ix, iz);
+        if (on && Math.abs(s) < bestD) { bestD = Math.abs(s); best = {x: rx, z: rz, s}; }
+      }
+      if (best) { x = best.x; z = best.z; }
+    } catch (_) {}
+    c.x = x; c.z = z; c.y = heightAt(x, z) + 0.55;
+    c.u = c.speed = 8; c.v = 0; c.yawRate = 0; c.steerAng = 0;
+    try { if (typeof P !== 'undefined' && P) { P.x = c.x; P.z = c.z; P.y = c.y + 0.9; P.yaw = c.yaw + Math.PI; } } catch (_) {}
+    try { if (typeof carMesh !== 'undefined' && carMesh) { carMesh.position.set(c.x, c.y, c.z); carMesh.rotation.y = c.yaw; } } catch (_) {}
+    return {ok: 1, x, y: c.y, z, yaw: c.yaw, grade: goUp ? s.grade : -s.grade, ground: heightAt(x, z), n: segs.length, up: up.length};
+  };
   G.player = function () { try { return P; } catch (_) { return null; } };
   G.playerMesh = function () { return ensurePlayerMesh(); };
   G.showPlayer = function (on) {
@@ -123257,10 +123383,12 @@ float fGlass = 0.0;
     else { box.getCenter(ctr); box.getSize(sz); }
     const yaw = (typeof P !== 'undefined' && P) ? P.yaw : 0;
     const fwd = {x: Math.sin(yaw), z: Math.cos(yaw)}, right = {x: Math.cos(yaw), z: -Math.sin(yaw)};
-    const dist = Math.max(3.2, Math.max(sz.x, sz.z, sz.y * 0.55) * 2.15);
+    // worldModel is rotated yaw+PI, so the face looks along -fwd
+    const face = {x: -fwd.x, z: -fwd.z};
+    const dist = Math.max(3.2, Math.max(sz.x, sz.z, sz.y * 0.55) * 2.25);
     let cx, cz;
-    if (mode === 'back') { cx = ctr.x - fwd.x * dist + right.x * dist * 0.18; cz = ctr.z - fwd.z * dist + right.z * dist * 0.18; }
-    else { cx = ctr.x + right.x * dist * 0.62 + fwd.x * dist * 0.72; cz = ctr.z + right.z * dist * 0.62 + fwd.z * dist * 0.72; }
+    if (mode === 'back') { cx = ctr.x - face.x * dist + right.x * dist * 0.18; cz = ctr.z - face.z * dist + right.z * dist * 0.18; }
+    else { cx = ctr.x + face.x * dist * 0.72 + right.x * dist * 0.58; cz = ctr.z + face.z * dist * 0.72 + right.z * dist * 0.58; }
     G.setCam(cx, ctr.y + sz.y * 0.08, cz, ctr.x, ctr.y, ctr.z);
     m.visible = true;
     return {ok: 1, pos: [pos.x, pos.y, pos.z], ctr: [ctr.x, ctr.y, ctr.z], size: [sz.x, sz.y, sz.z], dist: dist};
