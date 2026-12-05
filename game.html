@@ -13955,7 +13955,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.233';
+const GAME_VERSION = '1.2.234';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65346,6 +65346,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.234", "d": "2026-12-05", "notes": "GlenTheftAuto road fix and Kilbowie Road accuracy: the road ribbons were wound face-down and culled from above, so the asphalt and its markings were invisible and the pale ground showed through; roads, markings and junction patches now face up and draw. Kilbowie Road (A8014) uses its OpenStreetMap lane data: a darker asphalt, solid edge lines, dashed lane lines and a solid centre line on the 3-lane sections (world/gta-road-lanes.json, tools/gta-bake/bake-road-lanes.py, © OpenStreetMap contributors, ODbL)."},
 {"v": "v1.2.233", "d": "2026-12-05", "notes": "GlenTheftAuto ground and roads (Dalmuir, Duntocher, Hardgate, Kilbowie Road, Clyde Shopping Centre): the 4 m height steps are smoothed out so hills are smooth with no terraces or crack seams, and the grass, dirt and gravel now blend by slope with worn verges along roads, darker bases at walls and in hollows, and two-scale detail so it does not tile. Roads follow the OpenStreetMap nodes on a smooth spline with rounder junctions, and kerbs are raised 15 cm with a bevelled edge. The Pilot no longer wears a jetpack model. Map accuracy: heights rebuilt from the LiDAR data within its own rounding error, and road centrelines pass through every OSM node."},
 {"v": "v1.2.232", "d": "2026-12-05", "notes": "GlenTheftAuto: the player is the Pilot model in a black suit (jacket and trousers black, a white collar and shirt, a thin black tie, black shoes). The steering wheel faces the driver on a column tilted 22°, turns around that column, and the hands sit at 10 and 2. Map accuracy: five OpenStreetMap traffic-signal pedestrian crossings on Dumbarton Road at Dalmuir are now painted on the road."},
 {"v": "v1.2.231", "d": "2026-12-05", "notes": "GlenTheftAuto: real town-centre street furniture (lights, signs, traffic lights, benches, bins and the like) from Mapillary map features, and more accurate building fronts from a fresh pass over Mapillary and KartaView photos. No photo pixels are shipped. Credits: world/FACADE-PARAMS-CREDITS.md. Off: ?nogtaprops."},
@@ -119859,6 +119860,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       roofClay: mkStd(slate, { color: 0xe08a74, emissive: 0x2a1410, env: 0.2 }),
       kerb: mkStd(pave, { color: 0xa09c94, env: 0.15 }),
       mark: new T3.MeshLambertMaterial({ color: 0xe8e0b0 }),
+      roadK: full ? mkStd(asphalt, { color: 0x555558, env: 0.5, ns: 1 }) : new T3.MeshBasicMaterial({ map: asphalt.map, color: 0xb8b8b8 }),   // v1.2.234: darker asphalt on Kilbowie Rd
       markStop: new T3.MeshLambertMaterial({ color: 0xf2f2f0 })
     };
     ['road','path','kerb','mark','markStop'].forEach(k => { const m = G._dm[k]; if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.depthWrite = true; } });
@@ -121114,6 +121116,19 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const jg = new Map();
       for (const q of j.j) { const k = Math.floor(q[0] / 16) + ',' + Math.floor(q[1] / 16); let l = jg.get(k); if (!l) jg.set(k, l = []); l.push(q); }
       G._roads = { ways: ways, jg: jg };
+      try {       // v1.2.234: OSM lane data for Kilbowie Rd (A8014): match ribbons to it -> darker asphalt + OSM lane lines (tools/gta-bake/bake-road-lanes.py)
+        const lr = await fetch(G.roadSource.replace(/[^/]*$/, 'gta-road-lanes.json'));
+        if (lr.ok) {
+          const KL = (await lr.json()).ways, nearKL = (x, z) => { for (const k of KL) for (let i = 2; i + 3 < k.length; i += 2) {
+            const ax = k[i], az = k[i + 1], bx = k[i + 2], bz = k[i + 3], dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / L2));
+            if (Math.hypot(x - ax - t * dx, z - az - t * dz) < 5) return k; } return null; };
+          for (const w of ways) {
+            if (w.hw < 2.2 || w.n < 2) continue;
+            const m = (i) => nearKL(w.pts[i * 2], w.pts[i * 2 + 1]), k0 = m(0), k1 = m(w.n - 1), k2 = m(w.n >> 1);
+            if (k0 && k1 && k2) w.kl = { lanes: Math.max(1, k2[0]), ow: k2[1] };
+          }
+        }
+      } catch (_) {}
       try {
         const wr = await fetch('world/gta-road-widths.json');
         if (wr.ok) applyRoadWidths(await wr.json());
@@ -121140,7 +121155,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const rx0 = x0c * CELL - 8, rz0 = z0c * CELL - 8, rx1 = x1c * CELL + 8, rz1 = z1c * CELL + 8;
     const HF = ribbonH || heightAt, lift = opt.yLift || ROAD_LIFT, S = near ? 2 : 4;
     const mk = s => ({ p: [], n: [], u: [], i: [], s: s });
-    const road = mk(8), kerb = mk(2), pave = mk(4), mark = mk(4);
+    const road = mk(8), roadK = mk(8), kerb = mk(2), pave = mk(4), mark = mk(4);
     kerb.along = pave.along = true;
     const vis = R.ways.filter(w => w.bb[2] >= rx0 && w.bb[0] <= rx1 && w.bb[3] >= rz0 && w.bb[1] <= rz1);
     const inR = (x, z) => x >= rx0 && x <= rx1 && z >= rz0 && z <= rz1;
@@ -121202,7 +121217,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         }
         if (i) {
           const a0 = base + (i - 1) * ACROSS, a1 = base + i * ACROSS;
-          for (let k = 0; k < ACROSS - 1; k++) B.i.push(a0 + k, a1 + k, a0 + k + 1, a0 + k + 1, a1 + k, a1 + k + 1);
+          // v1.2.234: plain ribbons (road, markings) were wound face-down and back-face culled from above; the kerb profile keeps its own winding
+          if (prof) for (let k = 0; k < ACROSS - 1; k++) B.i.push(a0 + k, a1 + k, a0 + k + 1, a0 + k + 1, a1 + k, a1 + k + 1);
+          else for (let k = 0; k < ACROSS - 1; k++) B.i.push(a0 + k, a0 + k + 1, a1 + k, a0 + k + 1, a1 + k + 1, a1 + k);
         }
       }
     }
@@ -121212,7 +121229,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       for (let k = 0; k < 24; k++) {
         const a = k / 24 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         B.p.push(px, Math.max(HF(px, pz), yc - 0.6) + y, pz); B.n.push(0, 1, 0); B.u.push(px / B.s, pz / B.s);
-        B.i.push(base, base + 1 + k, base + 1 + (k + 1) % 24);
+        B.i.push(base, base + 1 + (k + 1) % 24, base + 1 + k);
       }
     }
     const clearAt = (x, z) => !cellBld(Math.floor(x / CELL), Math.floor(z / CELL)) && !cellWater(Math.floor(x / CELL), Math.floor(z / CELL)) && !jq(x, z, 2.6);
@@ -121227,7 +121244,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       let yFix = null;
       if (w.fl & 16) { const ya = HF(rs0[0].x, rs0[0].z), yb = HF(rs0[rs0.length - 1].x, rs0[rs0.length - 1].z); yFix = rs.map(q => ya + (yb - ya) * (total ? q.s / total : 0)); }
       // surface
-      strip(road, rs, w.hw + 0.1, lift, yFix);
+      strip(w.kl ? roadK : road, rs, w.hw + 0.1, lift, yFix);
       if (!near || (w.fl & 16)) continue;
       const isMajor = w.rk === Math.floor(w.rk) && w.rk >= 1;     // motorways and slip roads get no pavement
       if (isMajor && w.hw >= 2.4 && opt.kerbs !== false) {
@@ -121245,7 +121262,20 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         }
       }
       // one dashed centre line on two-way roads of tertiary class and above, never inside a junction
-      if (opt.marks !== false && w.rk <= 4 && !(w.fl & 3) && w.hw >= 2.8 && total >= 18) {
+      if (w.kl && opt.marks !== false && total >= 8) {         // OSM lanes: solid edge lines, dashed lane lines, solid centre line on a 3+ lane two-way road
+        const f = frame(rs0), L = w.kl.lanes, lw = 2 * w.hw / L;
+        const line = (off, dash) => {
+          let run = [];
+          const flush = () => { if (run.length >= 2) { strip(mark, run, 0.06, lift + 0.03); nMark++; } run = []; };
+          rs0.forEach((q, i) => {
+            const p = { x: q.x + f.nx[i] * off * f.sc[i], z: q.z + f.nz[i] * off * f.sc[i] };
+            if (inR(p.x, p.z) && !jq(p.x, p.z, 5.5) && (!dash || Math.floor(q.s / 6) % 2 === 0)) run.push(p); else flush();
+          }); flush();
+        };
+        line(w.hw - 0.2, false); line(-(w.hw - 0.2), false);
+        for (let k = 1; k < L; k++) { const off = -w.hw + k * lw; if (!w.kl.ow && L >= 3 && Math.abs(off) < lw * 0.55) { line(off - 0.06, false); line(off + 0.06, false); } else line(off, true); }
+        if (!w.kl.ow && L < 3) { line(0, true); }
+      } else if (opt.marks !== false && w.rk <= 4 && !(w.fl & 3) && w.hw >= 2.8 && total >= 18) {
         let hint = 0;
         const at = s => { while (hint < rs0.length - 2 && rs0[hint + 1].s < s) hint++; const a = rs0[hint], b = rs0[hint + 1], t = b.s > a.s ? (s - a.s) / (b.s - a.s) : 0; return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t }; };
         for (let s0 = 5; s0 + 3 <= total - 5; s0 += 7.5) {
@@ -121272,6 +121302,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       for (const l of R.jg.values()) for (const q of l) if (inR(q[0], q[1])) disc(road, q[0], q[1], q[2] + 0.1, lift);
     }
     const g = geoFromBuffers(road.p, road.n, road.u, road.i); if (g) addMesh(g, dm.road, dest);
+    const gk = geoFromBuffers(roadK.p, roadK.n, roadK.u, roadK.i); if (gk) addMesh(gk, dm.roadK, dest);
     if (near) {
       const kg = geoFromBuffers(kerb.p, kerb.n, kerb.u, kerb.i); if (kg) addMesh(kg, dm.kerb, dest);
       const pg = geoFromBuffers(pave.p, pave.n, pave.u, pave.i); if (pg) addMesh(pg, dm.path, dest);
