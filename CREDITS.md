@@ -761,3 +761,5 @@ Built by `tools/audio-source/main-remix/` with open-source tools: **librosa** (I
 - Facade parameters (`world/gta-facades-params.bin.gz`, v1.2.228): wall colour, window grid, shopfront and door per building, measured automatically from freely licensed Wikimedia Commons / Geograph photos (mostly CC BY-SA 2.0); no photo pixels are shipped. Per-photo authors and licences: `world/FACADE-PARAMS-CREDITS.md`. Other buildings are inferred from OpenStreetMap tags (ODbL) and Scottish LiDAR heights.
 - Trees, road names, Dalmuir rail, platforms and park outlines: © OpenStreetMap contributors (ODbL).
 - Clydebank/Dalmuir building heights and roof shapes: Scottish Public Sector LiDAR (DSM minus DTM), Crown copyright Scottish Government, SEPA and Fugro (2020), OGL v3.
+
+- Kilbowie Road lanes (`world/gta-road-lanes.json`, `tools/gta-bake/bake-road-lanes.py`): lane counts and one-way flags of the A8014 are from OpenStreetMap (© OpenStreetMap contributors, ODbL).
