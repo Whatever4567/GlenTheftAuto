@@ -120489,6 +120489,41 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     G.car.pitch = 0; G.car.roll = 0; G.car.u = 0; G.car.v = 0; G.car.yawRate = 0; G.car.visRoll = 0; G.car.visPitch = 0; G.car.ax = 0; G.car.ay = 0;
     carPose(0, 1);
   }
+  // Project onto the nearest rendered road ribbon (the same OSM ways meshRoadRibbons draws)
+  // and offset into a UK left-hand lane so the car sits on asphalt, not a median or verge.
+  function snapToLane(x, z, opt) {
+    opt = opt || {};
+    const R = G._roads;
+    if (!R || !R.ways) return { ok: 0, x: x, z: z, yaw: opt.yaw || 0, err: 'no roads' };
+    const nameRe = opt.name || null, maxD = opt.maxD || 80;
+    let best = null, bestD = 1e9, named = null, namedD = 1e9;
+    for (const w of R.ways) {
+      const hw = w.hw || 0;
+      if (hw && hw < 1.6) continue;
+      const isNamed = nameRe ? nameRe.test(w.name || '') : true;
+      const P = w.pts, n = w.n || (P.length / 2);
+      for (let i = 0; i < n - 1; i++) {
+        const ax = P[i * 2], az = P[i * 2 + 1], bx = P[(i + 1) * 2], bz = P[(i + 1) * 2 + 1];
+        const ldx = bx - ax, ldz = bz - az, L = Math.hypot(ldx, ldz) || 1;
+        if (L < 2) continue;
+        let tt = ((x - ax) * ldx + (z - az) * ldz) / (L * L); tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+        const px = ax + ldx * tt, pz = az + ldz * tt, d = Math.hypot(x - px, z - pz);
+        if (d > maxD) continue;
+        const rec = { x: px, z: pz, fx: ldx / L, fz: ldz / L, hw: hw, d: d, name: w.name || '' };
+        if (d < bestD) { bestD = d; best = rec; }
+        if (isNamed && d < namedD) { namedD = d; named = rec; }
+      }
+    }
+    const use = named || best;
+    if (!use) return { ok: 0, x: x, z: z, yaw: opt.yaw || 0, err: 'no ribbon' };
+    const rx = use.fz, rz = -use.fx;
+    const lane = (use.hw >= 3.0) ? Math.min(1.7, Math.max(1.15, use.hw * 0.4)) : 0;
+    const lx = use.x - rx * lane, lz = use.z - rz * lane;
+    const y = (typeof heightAt === 'function') ? heightAt(lx, lz) : 0;
+    return { ok: 1, x: lx, y: y, z: lz, yaw: Math.atan2(use.fx, use.fz), hw: use.hw, d: use.d, name: use.name, lane: lane };
+  }
+  G.snapToLane = snapToLane;
+
   // Rest the body on four wheel points: height, pitch and roll follow the ground under the wheels (smoothed).
   function carPose(dt, snap) {
     const c = G.car;
@@ -122298,14 +122333,24 @@ float fGlass = 0.0;
       await new Promise(r => setTimeout(r, 20));
       buildCity(C);
       setLoad(85, 'Parking the car');
-      const shop = findPlace('Clyde Shopping Centre') || findPlace('Clydebank') || G.places[2];
-      const road = nearestRoad(shop[1], shop[2]);
-      const x = road[0] * CELL + 2, z = road[1] * CELL + 2, y = heightAt(x, z);
-      let yaw = 0;
-      if (isRoad(surf[road[1] * NX + Math.min(NX - 1, road[0] + 1)])) yaw = Math.PI / 2;
-      G.spawn = { x, y, z, yaw, place: shop[0] };
+      // Spawn on Dumbarton Rd at Dalmuir (station / Cross), car in a lane on the drawn asphalt.
+      const stn = (G._dal && G._dal.station) || null;
+      const place = findPlace('Dalmuir Cross') || findPlace('Dalmuir Stn') || findPlace('Dalmuir Station') || findPlace('Dalmuir') || findPlace('Dalmuir Park');
+      let sx, sz, label = 'Dalmuir';
+      if (stn && stn.length >= 2) { sx = stn[0]; sz = stn[1]; }
+      else if (place) { sx = place[1] * CELL + CELL * 0.5; sz = place[2] * CELL + CELL * 0.5; label = place[0]; }
+      else {
+        const shop = findPlace('Clyde Shopping Centre') || findPlace('Clydebank') || G.places[2];
+        const road = nearestRoad(shop[1], shop[2]);
+        sx = road[0] * CELL + 2; sz = road[1] * CELL + 2; label = shop[0];
+      }
+      let snap = snapToLane(sx, sz, { name: /dumbarton road/i, maxD: 140 });
+      if (!snap.ok) snap = snapToLane(sx, sz, { maxD: 80 });
+      const x = snap.ok ? snap.x : sx, z = snap.ok ? snap.z : sz, y = (snap.ok ? snap.y : heightAt(sx, sz)), yaw = snap.ok ? snap.yaw : 0;
+      G.spawn = { x: x, y: y, z: z, yaw: yaw, place: label, road: snap.name || '', hw: snap.hw };
       placeCar(x, y, z, yaw);
-      placePlayer(x + 3.5, y, z + 1.2, yaw);
+      const side = 1.8, back = 3.2;
+      placePlayer(x - Math.sin(yaw) * back + Math.cos(yaw) * side, y, z - Math.cos(yaw) * back - Math.sin(yaw) * side, yaw);
       setLoad(100, 'Ready');
       await loadHold();
       G.active = 1; G.ready = 1;
