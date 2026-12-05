@@ -13923,7 +13923,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.226';
+const GAME_VERSION = '1.2.227';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65258,6 +65258,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.227", "d": "2026-12-05", "notes": "GlenTheftAuto: real-photo facades on main streets (Kilbowie Rd, Dumbarton Rd, Glasgow Rd, Alexander St, Chalmers St) from freely licensed Wikimedia Commons / Geograph photos, credited per photo; cleaner junctions with raised grey pavements, kerbs, give-way lines and one centre line; a much faster car with gears, a speedometer and speed FOV; a GTA-style rotating round minimap with an N marker, road names and landmark icons and a corrected arrow; Dalmuir station (platforms, canopy, footbridge, tracks, overhead line poles) and 14-storey flats with lift housing; the random trees are gone, only OpenStreetMap-mapped trees remain."},
 {"v": "v1.2.226", "d": "2026-12-05", "notes": "GlenTheftAuto: new optional Real Clydebank mode (pause menu, Graphics tab). It streams Google's photorealistic 3D city into the game live, so you drive, walk and jetpack through the real Clydebank. Needs your own Google Maps key, pasted into the Google Maps key box (or added to the link as ?gkey=). Off by default and heavy on phones, best on the TV. Google's logo and data credits show while it is on."},
 {"v": "v1.2.224", "d": "2026-12-05", "notes": "GlenTheftAuto: Clydebank look pass. Fourteen building families (red and buff sandstone tenements with brown sashes and shopfronts, orange brick flats, harled houses, retail, sheds, civic, college, towers) with per-building colour, window phase and whole storeys; slate and tile roofs; hedges; Town Hall clock tower, Clyde Shopping Centre, college and Singer station details; a better Titan Crane at its real spot; fewer wall gaps and flickering roofs and pavements. Optional real-photo facades load from world/facades when present."},
 {"v": "v1.2.223", "d": "2026-12-05", "notes": "GlenTheftAuto: the car now sits on the ground under all four wheels, tilts up and down hills, and faces the way it drives (it was turned sideways); hills no longer poke through the car or roads because the ground under you is now drawn at full detail. New FSR upscaler (Graphics tab: FSR on/off and render scale, on by default for Phone) renders smaller and sharpens back up. New materials: cracked, patched tarmac with wheel wear and wet sheen, paving slabs, sandstone, brick, render and concrete walls with windows, sills and reflections, slate roof tiles, and soft shadowing at wall bases, corners and eaves. Phone quality uses lighter maps. Off: ?nofsr via the Graphics tab, window.__noGtaFullMats = 1, window.__noGtaAO = 1."},
@@ -117886,13 +117887,14 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     '#gtaLoadBarWrap{position:absolute;left:8%;right:8%;bottom:11%;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,220,160,.35);border-radius:6px;overflow:hidden}',
     '#gtaLoadBar{display:block;height:100%;width:8%;background:linear-gradient(90deg,#c9a44a,#f3e0a0)}',
     '#gtaLoadTip{position:absolute;left:8%;bottom:14.5%;color:#f3ead0;font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 8px #000}',
+    '#gtaHudSpeed{display:none;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;min-width:96px;padding:4px 14px 5px;border-radius:14px;background:rgba(10,12,16,.55);color:#f3ead0;font:700 26px/1 system-ui,sans-serif;text-align:center;text-shadow:0 2px 6px #000;pointer-events:none;font-variant-numeric:tabular-nums}#gtaHudSpeed small{display:block;font:600 10px/1.2 system-ui,sans-serif;letter-spacing:.14em;opacity:.8}#gtaHudSpeed i{display:block;height:3px;margin-top:3px;border-radius:2px;background:#ffb347;width:0}',
     '#gtaHud{display:none;position:fixed;left:12px;bottom:12px;z-index:40;color:#f3ead0;font:600 13px/1.35 system-ui,sans-serif;text-shadow:0 2px 6px #000;pointer-events:none}',
     'body.gta1524 #gtaHud{display:block}',
     'body.gta1524 #hotbar,body.gta1524 #hpRow,body.gta1524 #hearts,body.gta1524 #foodBar,body.gta1524 #xpBar,body.gta1524 #debug,body.gta1524 #itemName{display:none !important;visibility:hidden !important}',
     'body.gta1524 #pause,body.gta1524 #pause.ovl{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important}',
     '#pause.titleMode #gtaSwitchFromGlen{display:none !important}',
     '#gtaHud{left:12px;bottom:176px}',
-    '#gtaMini{display:none;position:fixed;left:12px;bottom:12px;z-index:45;width:148px;height:148px;box-sizing:border-box;border:2px solid rgba(232,197,106,.85);border-radius:6px;overflow:hidden;background:#0a1210;box-shadow:0 8px 22px rgba(0,0,0,.55)}',
+    '#gtaMini{display:none;position:fixed;left:12px;bottom:12px;z-index:45;width:160px;height:160px;box-sizing:border-box;border:3px solid rgba(232,197,106,.9);border-radius:50%;overflow:hidden;background:#0a1210;box-shadow:0 8px 22px rgba(0,0,0,.55)}',
     'body.gta1524 #gtaMini{display:block}',
     'body.gta1524.gtaPaused #gtaMini{display:none}',
     '#gtaMini canvas,#gtaMiniCanvas{display:block!important;position:absolute!important;inset:auto!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}',
@@ -117957,6 +117959,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       hud.id = 'gtaHud';
       hud.innerHTML = '<div id="gtaHudPlace">Clydebank</div><div id="gtaHudHint">WASD move · F or Y enter car · J jetpack · mouse look</div>';
       document.body.appendChild(hud);
+      const spd = document.createElement('div'); spd.id = 'gtaHudSpeed'; spd.innerHTML = '<span id="gtaHudSpeedN">0</span><small>KM/H &middot; <span id="gtaHudGear">1</span></small><i id="gtaHudSpeedBar"></i>'; document.body.appendChild(spd);
       injectTouchDrive();
     }
   }
@@ -118418,7 +118421,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const el = document.createElement('div');
     el.id = 'gtaMini';
     el.setAttribute('data-testid', 'gta-minimap');
-    el.innerHTML = '<canvas id="gtaMiniCanvas" width="148" height="148"></canvas>';
+    el.innerHTML = '<canvas id="gtaMiniCanvas" width="160" height="160"></canvas>';
     (document.body || document.documentElement).appendChild(el);
   }
 
@@ -119576,7 +119579,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     shop: { key: 'shop', base: [178, 180, 182], wall: 'panel', seed: 11, bays: 4, winW: 1.3, winH: 1.2, ribbon: true, shop: true, frame: 'dark', ns: 1.6, fascia: [150, 50, 44] },
     shed: { key: 'shed', base: [150, 158, 150], wall: 'corrugated', seed: 21, bays: 3, winW: 1.0, winH: 0.7, sill: 7, frame: 'dark', ns: 1.4 },
     civic: { key: 'civic', base: [152, 144, 126], wall: 'ashlar', seed: 23, bays: 3, winW: 1.2, winH: 2.4, sill: 0.6, storeys: 3, frame: 'dark', course: 0.5 },
-    tower: { key: 'tower', base: [216, 200, 182], wall: 'panel', seed: 25, bays: 4, storeys: 5, winW: 1.3, winH: 1.1, sill: 0.8, balcony: true, frame: 'dark', panels: 2, ns: 1.6 },
+    tower: { key: 'tower', storeyH: 3.1, base: [216, 200, 182], wall: 'panel', seed: 25, bays: 4, storeys: 5, winW: 1.3, winH: 1.1, sill: 0.8, balcony: true, frame: 'dark', panels: 2, ns: 1.6 },
     garage: { key: 'garage', base: [140, 138, 130], wall: 'block', seed: 27, bays: 2, winW: 0.8, winH: 0.5, sill: 7, frame: 'dark', ns: 1.2 },
     college: { key: 'college', base: [198, 170, 130], wall: 'brick', seed: 29, bays: 4, winW: 1.6, winH: 1.5, sill: 0.9, ribbon: true, spandrel: [96, 70, 52], frame: 'brown' },
     mall: { key: 'mall', base: [150, 160, 170], wall: 'panel', seed: 31, bays: 3, storeys: 3, winW: 1.8, winH: 1.2, sill: 1.3, ribbon: true, spandrel: [40, 80, 150], frame: 'blue', panels: 2, ns: 1.6 }
@@ -119805,7 +119808,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     { key: 'townhall', lat: 55.9010, lon: -4.4077, fam: 'civic', r: 45 },
     { key: 'library', lat: 55.90166, lon: -4.4074, fam: 'civic', r: 28 },
     { key: 'college', lat: 55.8977, lon: -4.4046, fam: 'college', r: 60 },
-    { key: 'mall', lat: 55.9025, lon: -4.4040, fam: 'mall', r: 70 }
+    { key: 'mall', lat: 55.9025, lon: -4.4040, fam: 'mall', r: 70 },
+    { key: 'dalmuir', lat: 55.9119433, lon: -4.4268416, fam: null, r: 25, cls: 6 }
   ];
   function lmArea(o) { let a = 0; const n = o.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; a += o[i * 2] * o[j * 2 + 1] - o[j * 2] * o[i * 2 + 1]; } return Math.abs(a) / 2; }
   function lmCen(o) { let cx = 0, cz = 0; const n = o.length / 2; for (let i = 0; i < n; i++) { cx += o[i * 2]; cz += o[i * 2 + 1]; } return [cx / n, cz / n]; }
@@ -119820,7 +119824,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
         const tx = tx0 + dx, tz = tz0 + dz; if (tx < 0 || tz < 0 || tx >= B.tilesX || tz >= B.tilesZ) continue;
         for (const b of bldTile(tz * B.tilesX + tx)) {
-          if (b.h < 5 || b.rings[0].length < 8) continue;
+          if (b.h < 5 || b.rings[0].length < 8 || (l.cls != null && b.cls !== l.cls)) continue;
           const c = lmCen(b.rings[0]), d = Math.hypot(c[0] - p[0], c[1] - p[1]), ar = lmArea(b.rings[0]);
           if (d > l.r || ar < 120) continue;
           e.near.add(b.id);
@@ -119861,7 +119865,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     } else {
       cv.width = 512; cv.height = 64; g = cv.getContext('2d');
       g.fillStyle = '#1c4fa0'; g.fillRect(0, 0, 512, 64); g.fillStyle = '#fff'; g.font = 'bold 38px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillText(kind === 'mall' ? 'CLYDE SHOPPING CENTRE' : 'SINGER', 256, 34);
+      g.fillText(kind === 'mall' ? 'CLYDE SHOPPING CENTRE' : kind === 'dalmuir' ? 'DALMUIR' : 'SINGER', 256, 34);
     }
     const t = new THREE.CanvasTexture(cv); t.encoding = THREE.sRGBEncoding; return LMM['t' + kind] = t;
   }
@@ -119891,12 +119895,83 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const [sx, sz] = W(0, f.c + 0.3);
       const sg = addMesh(new THREE.PlaneGeometry(18, 2.25), lmMat(0xffffff, { map: lmTex('mall') }), dest);
       sg.position.set(sx, top + 1.4, sz); sg.rotation.y = f.ry;
+    } else if (lm.key === 'dalmuir') {
+      const [cx2, cz2] = W(0, f.c + 2.4);
+      lmBox(dest, Math.min(14, f.a * 1.6), 0.3, 4.4, 0x2f3a44, cx2, g0 + 3.6, cz2, f.ry);                       // entrance canopy
+      for (let k = -1; k <= 1; k += 2) { const [qx, qz] = W(k * Math.min(6, f.a * 0.7), f.c + 4.2); lmBox(dest, 0.25, 3.5, 0.25, 0x30363a, qx, g0 + 1.75, qz, f.ry); }
+      const [sx, sz] = W(0, f.c + 0.15);
+      const sg = addMesh(new THREE.PlaneGeometry(6, 0.75), lmMat(0xffffff, { map: lmTex('dalmuir') }), dest);
+      sg.position.set(sx, g0 + 4.3, sz); sg.rotation.y = f.ry;
     } else if (lm.key === 'college') {
       const [px, pz] = W(f.a * 0.2, 0);
       lmBox(dest, 9, 2.6, 6, 0x6a6e72, px, top + 1.3, pz, f.ry);                              // rooftop plant
       const [ex, ez] = W(0, f.c + 0.9);
       lmBox(dest, 8, 4.4, 2, 0x5d86b4, ex, g0 + 2.2, ez, f.ry, { transparent: true, opacity: 0.85 });   // glazed entrance
     }
+  }
+
+  // ---- Dalmuir railway (world/gta-dalmuir.json from OSM): tracks, platforms with canopies, footbridges, overhead-line masts and wire ----
+  function dalLoad() {
+    if (G._dalP) return G._dalP;
+    G._dalP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-dalmuir.json')).then(r => r.ok ? r.json() : null).then(j => { G._dal = j; return j; }).catch(() => null);
+    return G._dalP;
+  }
+  function buildDalmuir(dest) {
+    G._geo = G._geo || {};
+    const D = G._dal; if (!D || typeof THREE === 'undefined') return;
+    const T3 = THREE, g = new T3.Group(), kit = kitMats(), dm = makeDetailMats(); g.name = 'DalmuirRail';
+    const P2 = f => { const o = []; for (let i = 0; i + 1 < f.length; i += 2) o.push({ x: f[i], z: f[i + 1] }); return o; };
+    const dens = (pts, st) => { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b.x - a.x, b.z - a.z), k = Math.max(1, Math.ceil(L / st)); for (let j = 1; j <= k; j++) o.push({ x: a.x + (b.x - a.x) * j / k, z: a.z + (b.z - a.z) * j / k }); } return o; };
+    const off = (pts, d) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let tx = b.x - a.x, tz = b.z - a.z; const L = Math.hypot(tx, tz) || 1; return { x: p.x - tz / L * d, z: p.z + tx / L * d }; });
+    const bP = [], bN = [], bU = [], bI = [], rP = [], rN = [], rU = [], rI = [], poles = [], wire = [];
+    for (const r of D.rail) {
+      const p = dens(P2(r), 5); if (p.length < 2) continue;
+      appendRibbon(bP, bN, bU, bI, p, p.map(() => 1.9), 0.1, 6, 1, 0);
+      for (const o of [-0.72, 0.72]) appendRibbon(rP, rN, rU, rI, off(p, o), p.map(() => 0.075), 0.22, 6, 1, 0);
+      let acc = 0;
+      for (let i = 1; i < p.length; i++) {
+        acc += Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z);
+        if (acc >= 48 && poles.length < 160) { acc = 0; const q = off([p[i - 1], p[i], p[Math.min(p.length - 1, i + 1)]], 3.2)[1]; poles.push({ x: q.x, y: heightAt(q.x, q.z) + 3.2, z: q.z, sx: 1, sy: 1, sz: 1 }); }
+      }
+      for (let i = 1; i < p.length; i += 1) { const a = off(p, 0)[i - 1]; wire.push(p[i - 1].x, heightAt(p[i - 1].x, p[i - 1].z) + 5.6, p[i - 1].z, p[i].x, heightAt(p[i].x, p[i].z) + 5.6, p[i].z); }
+    }
+    const bg = geoFromBuffers(bP, bN, bU, bI); if (bg) addMesh(bg, kit.roofFlat, g);
+    const rg = geoFromBuffers(rP, rN, rU, rI); if (rg) addMesh(rg, lmMat(0xb4b8bc), g);
+    if (poles.length) { if (!G._geo.dalPole) { G._geo.dalPole = new T3.BoxGeometry(0.22, 6.4, 0.22); G._geo.dalPole.userData.shared = 1; } addInstanced(G._geo.dalPole, lmMat(0x6a7076), poles, g, 160); }
+    if (wire.length) { const wg = new T3.BufferGeometry(); wg.setAttribute('position', new T3.Float32BufferAttribute(wire, 3)); g.add(new T3.LineSegments(wg, new T3.LineBasicMaterial({ color: 0x20242a }))); }
+    // platforms: raised slab (1 m above the rails) with side walls, plus a flat canopy on posts
+    const pP = [], pU = [];
+    for (const pl of D.platform) {
+      let ring = P2(pl.pts); if (ring.length < 2) continue;
+      if (!pl.closed) { const a = off(ring, 1.7), b = off(ring, -1.7).reverse(); ring = a.concat(b); }
+      else ring = ring.slice(0, -1);
+      if (ring.length < 3) continue;
+      let ym = 0; for (const q of ring) ym += heightAt(q.x, q.z); ym = ym / ring.length + 1.0;
+      const contour = ring.map(q => new T3.Vector2(q.x, q.z)); let faces = null;
+      try { faces = T3.ShapeUtils.triangulateShape(contour, []); } catch (_) {}
+      if (!faces) continue;
+      for (const f of faces) for (const k of f) pP.push(ring[k].x, ym, ring[k].z), pU.push(ring[k].x / 4, ring[k].z / 4);
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i], b = ring[(i + 1) % ring.length], ya = heightAt(a.x, a.z) - 0.3, yb = heightAt(b.x, b.z) - 0.3;
+        pP.push(a.x, ym, a.z, b.x, ym, b.z, b.x, yb, b.z, a.x, ym, a.z, b.x, yb, b.z, a.x, ya, a.z); pU.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+      }
+      const fr = lmFrame(contour.flatMap(q => [q.x, q.y]));                               // canopy + posts along the platform's long axis
+      if (fr.a > 12) {
+        lmBox(g, fr.a * 1.5, 0.25, Math.max(2.4, fr.c * 1.2), 0x3d5a4a, fr.cx, ym + 3.5, fr.cz, fr.ry);
+        for (let u = -fr.a * 0.7; u <= fr.a * 0.7; u += 7) for (const v of [-fr.c * 0.5, fr.c * 0.5]) lmBox(g, 0.22, 3.5, 0.22, 0x30363a, fr.cx + fr.ux * u - fr.uz * v, ym + 1.75, fr.cz + fr.uz * u + fr.ux * v, fr.ry);
+      }
+    }
+    if (pP.length) { const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.Float32BufferAttribute(pP, 3)); pg.setAttribute('uv', new T3.Float32BufferAttribute(pU, 2)); pg.computeVertexNormals(); addMesh(pg, dm.path, g).material.side = T3.DoubleSide; }
+    // footbridges: deck 5.2 m above the rails with a parapet and a stair enclosure at each end
+    for (const br of D.bridge) {
+      const p = P2(br); if (p.length < 2) continue; let hy = 0; for (const q of p) hy = Math.max(hy, heightAt(q.x, q.z)); hy += 5.2;
+      for (let i = 1; i < p.length; i++) {
+        const a = p[i - 1], b = p[i], L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.5) continue; const ry = Math.atan2(-(b.z - a.z), b.x - a.x), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
+        lmBox(g, L, 0.3, 2.2, 0x6a7078, mx, hy, mz, ry); lmBox(g, L, 1.1, 0.12, 0x4a5058, mx - Math.sin(ry) * 1.05, hy + 0.7, mz - Math.cos(ry) * 1.05, ry); lmBox(g, L, 1.1, 0.12, 0x4a5058, mx + Math.sin(ry) * 1.05, hy + 0.7, mz + Math.cos(ry) * 1.05, ry);
+      }
+      for (const e of [p[0], p[p.length - 1]]) { const gy = heightAt(e.x, e.z); lmBox(g, 2.6, hy - gy + 2.4, 2.6, 0x7a7e84, e.x, gy + (hy - gy + 2.4) / 2 - 0.1, e.z, 0); }
+    }
+    dest.add(g);
   }
 
   function buildTitanCrane(dest, C) {
@@ -120572,7 +120647,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
 
   // RT (or W / Up / on-screen Accel) accelerates; LT (or S / Down / Brake) brakes
   // or reverses; left stick X (or A/D / touch stick) steers. Stick Y is not throttle.
+  const DRV = { vmax: 54, power: 520, launch: 15, drag: 0.0034, lat: 15, gears: [11, 20, 30, 41, 54] };
   function drive(dt, mx, mz) {
+    dt = Math.min(dt, 0.05);
     const keysObj = (typeof keys !== 'undefined') ? keys : {};
     let th = 0, st = 0, brake = 0;
     if (keysObj.KeyW || keysObj.ArrowUp) th += 1;
@@ -120596,26 +120673,34 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (th > 1) th = 1; if (th < -1) th = -1;
     if (st > 1) st = 1; if (st < -1) st = -1;
     if (brake > 1) brake = 1;
-    const c = G.car;
+    const c = G.car, v = Math.abs(c.speed);
+    // Engine: power-limited pull (about 15 m/s2 off the line, fading as 520/v), five gears with a saw-toothed torque curve and a short cut at each shift,
+    // aero drag ~ v^2 so it keeps building toward ~190 km/h on a long straight while RT is held. LT brakes hard, then reverses.
+    const GT = DRV.gears, gi = Math.min(GT.length - 1, GT.findIndex(t => v < t) < 0 ? GT.length - 1 : GT.findIndex(t => v < t));
+    if (gi !== c.gear) { if (c.gear != null && gi > c.gear && th > 0.1) c.shiftT = 0.14; c.gear = gi; }
+    c.shiftT = Math.max(0, (c.shiftT || 0) - dt);
+    const gb = gi ? GT[gi - 1] : 0, gf = Math.min(1, (v - gb) / (GT[gi] - gb));
     if (brake > 0.05) {
-      if (c.speed > 1.2) {
-        c.speed -= 38 * brake * dt;
-        if (c.speed < 0) c.speed = 0;
-      } else if (c.speed < -0.4) {
-        c.speed += 38 * brake * dt;
-        if (c.speed > 0) c.speed = 0;
-      } else {
-        c.speed -= 12 * brake * dt;
-      }
+      if (c.speed > 1.2) { c.speed -= (22 + 30 * Math.min(1, v / 25)) * brake * dt; if (c.speed < 0) c.speed = 0; }
+      else if (c.speed < -0.4) { c.speed += 30 * brake * dt; if (c.speed > 0) c.speed = 0; }
+      else c.speed -= 11 * brake * dt;
     } else if (th > 0.02) {
-      c.speed += 18 * th * dt;
+      const pull = Math.min(DRV.launch, DRV.power / Math.max(v, 1)) * (1 - 0.34 * gf) * (c.shiftT > 0 ? 0.25 : 1);
+      c.speed += (pull * th - DRV.drag * v * v - 0.35) * dt * (c.speed < 0 ? 0 : 1) + (c.speed < 0 ? 18 * th * dt : 0);
     } else {
-      c.speed *= Math.pow(0.08, dt);
+      c.speed -= Math.sign(c.speed) * (DRV.drag * v * v + 0.9 + v * 0.12) * dt;
+      if (Math.abs(c.speed) < 0.15) c.speed = 0;
     }
-    c.speed = Math.max(-12, Math.min(28, c.speed));
-    const turn = st * Math.max(0.45, 1 - Math.abs(c.speed) / 42) * 1.7 * (c.speed === 0 ? (th ? 1 : 0) : Math.sign(c.speed));
-    c.yaw += turn * dt;
+    c.speed = Math.max(-12, Math.min(DRV.vmax, c.speed));
+    // grip: steering authority falls with speed and is capped by a lateral-acceleration limit (understeer at speed), yaw rate is smoothed
+    const want = st * 1.7 / Math.sqrt(1 + Math.pow(v / 16, 2)), cap = DRV.lat / Math.max(v, 8);
+    const tgt = Math.max(-cap, Math.min(cap, want)) * (c.speed === 0 ? (th ? 1 : 0) : Math.sign(c.speed));
+    c.yawRate = (c.yawRate || 0) + (tgt - (c.yawRate || 0)) * Math.min(1, dt * 9);
+    c.yaw += c.yawRate * dt;
     c.steer = st;
+    c.kmh = Math.abs(c.speed) * 3.6;
+    const sn = $('gtaHudSpeedN');
+    if (sn) { sn.textContent = Math.round(c.kmh); const g2 = $('gtaHudGear'); if (g2) g2.textContent = c.speed < -0.4 ? 'R' : (gi + 1); const bar = $('gtaHudSpeedBar'); if (bar) bar.style.width = Math.min(100, c.kmh / (DRV.vmax * 3.6) * 100) + '%'; const hd = $('gtaHudSpeed'); if (hd && hd.style.display !== 'block') hd.style.display = 'block'; }
     const nx = c.x + Math.sin(c.yaw) * c.speed * dt;
     const nz = c.z + Math.cos(c.yaw) * c.speed * dt;
     const gnd = heightAt(nx, nz);
@@ -120740,12 +120825,14 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function chaseCam() {
     if (typeof camera === 'undefined' || !camera) return;
     const c = G.car;
-    const back = 7.5, up = 3.2;
+    const sp = Math.min(1, Math.abs(c.speed) / DRV.vmax), back = 7.5 + 4.5 * sp, up = 3.2 + 0.7 * sp;
     const cx = c.x - Math.sin(c.yaw) * back;
     const cz = c.z - Math.cos(c.yaw) * back;
     const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5, heightAt(c.x - Math.sin(c.yaw) * back * 0.5, c.z - Math.cos(c.yaw) * back * 0.5) + 1.5);
     camera.position.set(cx, camY, cz);
-    camera.lookAt(c.x + Math.sin(c.yaw) * 6, c.y + 1.2, c.z + Math.cos(c.yaw) * 6);
+    camera.lookAt(c.x + Math.sin(c.yaw) * (6 + 6 * sp), c.y + 1.2, c.z + Math.cos(c.yaw) * (6 + 6 * sp));
+    if (G._fov0 == null) G._fov0 = camera.fov;
+    const fv = G._fov0 + 16 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(true);
   }
 
@@ -120753,6 +120840,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!G.active) return;
     if (G.inCar) {
       G.inCar = 0;
+      try { if (G._fov0 != null && camera) { camera.fov = G._fov0; camera.updateProjectionMatrix(); } G._fov0 = null; const hd = $('gtaHudSpeed'); if (hd) hd.style.display = 'none'; } catch (_) {}
       placePlayer(G.car.x + Math.cos(G.car.yaw) * 2.4, heightAt(G.car.x + Math.cos(G.car.yaw) * 2.4, G.car.z - Math.sin(G.car.yaw) * 2.4), G.car.z - Math.sin(G.car.yaw) * 2.4, G.car.yaw + Math.PI);
       try { if (typeof worldModel !== 'undefined' && worldModel) worldModel.visible = true; } catch (_) {}
       syncHint();
@@ -121134,6 +121222,14 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const pPos = [], pNor = [], pUv = [], pIdx = [];
     const mPos = [], mNor = [], mUv = [], mIdx = [];
     let nKerb = 0, nPave = 0, nMark = 0;
+    // point grid of every road so markings can stay out of junctions (no stacked dashes where two roads cross)
+    const rgrid = new Map();
+    for (let i = 0; i < dressed.length; i++) for (const q of dressed[i].pts) { const key = Math.floor(q.x / 8) + ',' + Math.floor(q.z / 8); let l = rgrid.get(key); if (!l) rgrid.set(key, l = []); l.push(i, q.x, q.z); }
+    const nearOther = (x, z, self, r) => {
+      const gx = Math.floor(x / 8), gz = Math.floor(z / 8);
+      for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = rgrid.get((gx + a) + ',' + (gz + b)); if (l) for (let k = 0; k < l.length; k += 3) if (l[k] !== self && Math.hypot(l[k + 1] - x, l[k + 2] - z) < r) return true; }
+      return false;
+    };
     for (let i = 0; i < dressed.length; i++) {
       const d = dressed[i];
       appendRibbon(rPos, rNor, rUv, rIdx, d.pts, d.hw, opt.yLift || 0.07, 8, 1, 0.15);
@@ -121151,29 +121247,29 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
           right.push({ x: pts[k].x - nx * off, z: pts[k].z - nz * off });
           lhw.push(0.16); rhw.push(0.16);
         }
-        appendRibbon(kPos, kNor, kUv, kIdx, left, lhw, (opt.yLift || 0.07) + 0.09, 2, 1, 0);
-        appendRibbon(kPos, kNor, kUv, kIdx, right, rhw, (opt.yLift || 0.07) + 0.09, 2, 1, 0);
-        nKerb += 2;
-        if (opt.pave !== false) {
-          const pl = [], pr = [], ph = [];
-          let okL = 0, okR = 0;
-          for (let k = 0; k < n; k++) {
-            const a = pts[Math.max(0, k - 1)], b = pts[Math.min(n - 1, k + 1)];
-            let tx = b.x - a.x, tz = b.z - a.z, L = Math.hypot(tx, tz) || 1;
-            tx /= L; tz /= L;
-            const nx = -tz, nz = tx, off = hw[k] + 1.0;
-            const lx = pts[k].x + nx * off, lz = pts[k].z + nz * off;
-            const rx = pts[k].x - nx * off, rz = pts[k].z - nz * off;
-            const ixL = Math.floor(lx / CELL), izL = Math.floor(lz / CELL);
-            const ixR = Math.floor(rx / CELL), izR = Math.floor(rz / CELL);
-            if (!cellBld(ixL, izL) && !cellWater(ixL, izL)) { pl.push({ x: lx, z: lz }); okL++; }
-            else if (pl.length) pl.push({ x: lx, z: lz });
-            if (!cellBld(ixR, izR) && !cellWater(ixR, izR)) { pr.push({ x: rx, z: rz }); okR++; }
-            else if (pr.length) pr.push({ x: rx, z: rz });
-            ph.push(0.85);
+        // kerb and pavement run only where the strip is clear of buildings, water and OTHER roads: the gaps are dropped kerbs at junction mouths
+        const clearAt = (x, z) => { const ix = Math.floor(x / CELL), iz = Math.floor(z / CELL); return !cellBld(ix, iz) && !cellWater(ix, iz) && !cellRoad(ix, iz); };
+        const runs = (pts2, wd, lift, uvs) => {
+          let cur = [], cw = [], any = 0;
+          const flush = () => { if (cur.length >= 3) { appendRibbon(uvs.p, uvs.n, uvs.u, uvs.i, cur, cw, lift, uvs.s, 1, 0); any++; } cur = []; cw = []; };
+          for (let k = 0; k < pts2.length; k++) { if (clearAt(pts2[k].x, pts2[k].z)) { cur.push(pts2[k]); cw.push(wd); } else flush(); }
+          flush(); return any;
+        };
+        const rawW = hw.reduce((m, v) => m + v, 0) / hw.length;
+        if (rawW >= 2.7) {                                       // narrow lanes and tracks get no pavement; residential and wider get both sides
+          nKerb += runs(left, 0.16, (opt.yLift || 0.07) + 0.10, { p: kPos, n: kNor, u: kUv, i: kIdx, s: 2 });
+          nKerb += runs(right, 0.16, (opt.yLift || 0.07) + 0.10, { p: kPos, n: kNor, u: kUv, i: kIdx, s: 2 });
+          if (opt.pave !== false) {
+            const pl = [], pr = [];
+            for (let k = 0; k < n; k++) {
+              const a2 = pts[Math.max(0, k - 1)], b2 = pts[Math.min(n - 1, k + 1)];
+              let tx = b2.x - a2.x, tz = b2.z - a2.z; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+              const nx = -tz, nz = tx, off = hw[k] + 1.1;
+              pl.push({ x: pts[k].x + nx * off, z: pts[k].z + nz * off }); pr.push({ x: pts[k].x - nx * off, z: pts[k].z - nz * off });
+            }
+            nPave += runs(pl, 0.85, (opt.yLift || 0.07) + 0.13, { p: pPos, n: pNor, u: pUv, i: pIdx, s: 4 });
+            nPave += runs(pr, 0.85, (opt.yLift || 0.07) + 0.13, { p: pPos, n: pNor, u: pUv, i: pIdx, s: 4 });
           }
-          if (okL > n * 0.4 && pl.length >= 2) { appendRibbon(pPos, pNor, pUv, pIdx, pl, ph, (opt.yLift || 0.07) + 0.02, 4, 1, 0); nPave++; }
-          if (okR > n * 0.4 && pr.length >= 2) { appendRibbon(pPos, pNor, pUv, pIdx, pr, ph, (opt.yLift || 0.07) + 0.02, 4, 1, 0); nPave++; }
         }
         if (opt.marks !== false && d.len >= 16) {
           // dashed centre line on roads wide enough for two lanes
@@ -121194,8 +121290,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
                 if (acc >= (on ? dash : gap) - 0.001) {
                   if (on) {
                     const p0 = { x: sx, z: sz }, p1 = { x: x, z: z };
-                    appendRibbon(mPos, mNor, mUv, mIdx, [p0, p1], [0.09, 0.09], (opt.yLift || 0.07) + 0.025, 4, 1, 0);
-                    nMark++;
+                    if (!nearOther((sx + x) / 2, (sz + z) / 2, i, 8 + midW)) { appendRibbon(mPos, mNor, mUv, mIdx, [p0, p1], [0.09, 0.09], (opt.yLift || 0.07) + 0.025, 4, 1, 0); nMark++; }
                   }
                   on = 1 - on; acc = 0; sx = x; sz = z;
                 }
@@ -121203,6 +121298,18 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             }
           }
         }
+      }
+    }
+    // give-way bars where a road ends at another road
+    if (opt.marks !== false) for (let i = 0; i < dressed.length; i++) {
+      const d = dressed[i], pts = d.pts, n = pts.length; if (d.len < 14) continue;
+      let wsum = 0; for (const v of d.hw) wsum += v; wsum /= d.hw.length; if (wsum < 3) continue;
+      for (const e of [0, 1]) {
+        const a = e ? pts[n - 1] : pts[0], b = e ? pts[n - 2] : pts[1];
+        let tx = b.x - a.x, tz = b.z - a.z; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
+        if (!nearOther(a.x, a.z, i, 11)) continue;
+        const cx = a.x + tx * 4.2, cz = a.z + tz * 4.2, w = Math.min(d.hw[e ? n - 1 : 0], 5) * 0.9, nx = -tz, nz = tx;
+        appendRibbon(mPos, mNor, mUv, mIdx, [{ x: cx - nx * w, z: cz - nz * w }, { x: cx + nx * w, z: cz + nz * w }], [0.17, 0.17], (opt.yLift || 0.07) + 0.025, 4, 1, 0); nMark++;
       }
     }
     // plaza slabs (car parks) — rectangular, mid-grey asphalt, slightly raised
@@ -121260,11 +121367,32 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }).catch(e => { console.warn('GTA buildings failed', e); G._bld = null; return null; });
     return G._bldP;
   }
+  // Real trees only (OSM natural=tree, tree rows, sparse trees inside mapped woods/forests/parks). Grounded on the same triangles as the terrain mesh.
+  function treeLoad() {
+    if (G._treeP) return G._treeP;
+    G._treeP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-trees.bin.gz')).then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
+      if (!ab) return null;
+      const buf = new Uint8Array(await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), hl = dv.getUint32(0, true), hdr = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + hl)));
+      const n = hdr.n, x = new Float32Array(n), z = new Float32Array(n), k = new Uint8Array(n), h = new Uint8Array(n);
+      for (let i = 0, o = 4 + hl; i < n; i++, o += 6) { x[i] = dv.getUint16(o, true) * hdr.unit; z[i] = dv.getUint16(o + 2, true) * hdr.unit; k[i] = dv.getUint8(o + 4); h[i] = dv.getUint8(o + 5); }
+      G._trees = { n, x, z, k, h }; return G._trees;
+    }).catch(() => null);
+    return G._treeP;
+  }
+  function treeAt(i, Ls) {
+    const TR = G._trees, px = TR.x[i], pz = TR.z[i], ix = Math.floor(px / CELL), iz = Math.floor(pz / CELL);
+    if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ) return null;
+    const ci = iz * NX + ix; if (bH[ci] || isRoad(Ls[ci]) || isWater(Ls[ci])) return null;
+    const y = heightAt(px, pz) - 0.25, hh = TR.h[i] ? TR.h[i] / 2 : 6 + hash01(ix, iz, 7) * 3, sc = Math.max(0.6, Math.min(2.2, hh / 7)), con = TR.k[i] === 1;
+    return { trunk: { x: px, y: y + 1.2 * sc, z: pz, sx: sc, sy: sc, sz: sc },
+             canopy: con ? { x: px, y: y + 4.6 * sc, z: pz, sx: sc * 0.7, sy: sc * 1.5, sz: sc * 0.7 } : { x: px, y: y + 3.9 * sc, z: pz, sx: sc, sy: sc, sz: sc } };
+  }
   // Optional real-photo facades (world/facades/index.json + atlasN.webp from tools/gta-facades/bake-facades.py). A 404 simply means none are baked.
-  const GTA_FACADES_BAKED = false;
+  const GTA_FACADES_BAKED = true;
   function facLoad() {
     if (G._facP) return G._facP;
-    // Off until tools/gta-facades/bake-facades.py output is committed (set true then, or W.__gtaFacades = 1 to try it); avoids a pointless 404 in the console.
+    // Set false if world/facades is ever removed (avoids a pointless 404 in the console).
     if (!GTA_FACADES_BAKED && !W.__gtaFacades) return (G._facP = Promise.resolve(null));
     const base = G.bldSource.replace(/[^/]*$/, 'facades/');
     G._facP = fetch(base + 'index.json').then(r => r.ok ? r.json() : null).then(j => { if (j && j.map) { j.base = base; G._fac = j; G.nFacadePhotos = Object.keys(j.map).length; } return G._fac || null; }).catch(() => null);
@@ -121482,7 +121610,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             const L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
             const nx = (bz - az) / L, nz = -(bx - ax) / L;
             const Hw = Math.max(1, wallTop - g0), stH = 12 / rows;
-            let nSt = Math.max(1, Math.round(Hw / stH)); if (nSt > rows && Hw <= 14.5) nSt = rows;
+            let nSt = Math.max(1, Math.round(Hw / (spec.storeyH || stH))); if (nSt > rows && Hw <= 14.5) nSt = rows;
             const v1 = nSt / rows, v0 = ((y0 - g0) / Hw) * v1;
             const nBay = Math.max(1, Math.round(L / (12 / bays)));
             u = Math.floor(hash01(b.id & 4095, i + r * 17, 61) * bays) / bays;
@@ -121499,7 +121627,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
               if (wallTop - yp > 0.3) quad(pk, [ax, yp, az], [bx, yp, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0 + (v1 - v0) * (yp - y0) / (wallTop - y0), u1, v0 + (v1 - v0) * (yp - y0) / (wallTop - y0), u1, v1, u, v1]);
             } else if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
             else quad(pk, [ax, y0, az], [bx, y0, bz], [bx, wallTop, bz], [ax, wallTop, az], [nx, 0, nz], col, [u, v0, u1, v0, u1, v1, u, v1]);
-            if (near && r === 0 && L > 4 && (b.cls === 0 || b.cls === 1 || b.cls === 4) && b.h >= 5.5) {
+            if (near && r === 0 && L > 4 && (b.cls === 0 || b.cls === 1 || b.cls === 4) && b.h >= 5.5 && !(near && r === 0 && G._fac && G._fac.map[b.id + ':' + i])) {
               const mx = (ax + bx) / 2, mz = (az + bz) / 2, cc0 = lmCen(p), outw = ((mx - cc0[0]) * nx + (mz - cc0[1]) * nz) > 0;
               let road = false;
               for (let d = 3; d <= 11 && !road; d += 4) {
@@ -121558,6 +121686,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
               tri(roofF, a.x, top, a.y, c.x, top, c.y, d.x, top, d.y, 0, 1, 0, rc[0], rc[1], rc[2]);
             }
           }
+        }
+        if (near && b.cls === 7 && b.rings.length === 1) {                       // 60s/70s block: lift motor room + stair head on the roof
+          const f2 = lmFrame(b.rings[0]), uu = f2.a * 0.3, vv = f2.c * 0.2;
+          lmBox(dest, Math.min(5, f2.a * 0.6), 2.7, Math.min(4, f2.c * 0.9), 0x77736c, f2.cx + f2.ux * uu - f2.uz * vv, top + 1.35, f2.cz + f2.uz * uu + f2.ux * vv, f2.ry);
+          lmBox(dest, Math.min(2.2, f2.a * 0.3), 1.6, Math.min(2.2, f2.c * 0.5), 0x60646a, f2.cx - f2.ux * uu + f2.uz * vv, top + 0.8, f2.cz - f2.uz * uu - f2.ux * vv, f2.ry);
         }
         if (near && lm && lm.pick && lm.key !== 'library') { try { lmExtras(lm, b, dest, g0, top) } catch (_) {} }
         if (near && r0hedge(b) && hedgeP.n < 1600) {
@@ -121740,11 +121873,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
           busP.push({ x: midX, y: midY + 1.6, z: midZ, ry: ry });
           busS.push({ x: midX + Math.sin(ry) * 0.2, y: midY + 2.4, z: midZ + Math.cos(ry) * 0.2, ry: ry });
         }
-        if (h > 0.32 && h < 0.5 && canopies.length < 900 && (x + z) % 10 === 3 && !cellBld(nx, nz) && !cellWater(nx, nz)) {
-          const tx = midX + dx * 1.4, tz = midZ + dz * 1.4, sc = 0.7 + h * 0.5;
-          trunks.push({ x: tx, y: midY + 1.2 * sc, z: tz, sy: sc, sx: sc, sz: sc });
-          canopies.push({ x: tx, y: midY + 3.6 * sc, z: tz, sx: sc, sy: sc, sz: sc });
-        }
         if (h > 0.10 && h < 0.28 && cars.length < 280 && (x + z) % 7 === 2 && !cellBld(nx, nz)) {
           const cx = wx + CELL * 0.5 + dx * 2.4, cz = wz + CELL * 0.5 + dz * 2.4;
           const col = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030][(x + z + d) % 6];
@@ -121877,19 +122005,14 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       }
     }
 
-    // Near trees from the OSM tree list
-    const trees = G._treeCells;
-    if (trees && trees.length) {
-      for (let i = 0; i + 1 < trees.length && canopies.length < 900; i += 2) {
-        const cx = trees[i], cz = trees[i + 1];
-        if (cx < x0 || cz < z0 || cx >= x1 || cz >= z1) continue;
-        if (bH[cz * NX + cx] || isRoad(Ls[cz * NX + cx]) || isWater(Ls[cz * NX + cx])) continue;
-        const y = ground[cz * NX + cx];
-        const jitter = hash01(cx, cz, 2);
-        const px = cx * CELL + 1.2 + jitter * 1.6, pz = cz * CELL + 1.2 + hash01(cx, cz, 3) * 1.6;
-        const sc = 0.75 + hash01(cx, cz, 4) * 0.55;
-        trunks.push({ x: px, y: y + 1.2 * sc, z: pz, sy: sc, sx: sc, sz: sc });
-        canopies.push({ x: px, y: y + 3.6 * sc, z: pz, sx: sc, sy: sc, sz: sc });
+    // Near trees: only the trees OSM maps (world/gta-trees.bin.gz, baked by tools/gta-bake/bake-trees.py)
+    const TR = G._trees;
+    if (TR) {
+      const wx0 = x0 * CELL, wz0 = z0 * CELL, wx1 = x1 * CELL, wz1 = z1 * CELL;
+      for (let i = 0; i < TR.n && canopies.length < 1400; i++) {
+        const px = TR.x[i], pz = TR.z[i];
+        if (px < wx0 || pz < wz0 || px >= wx1 || pz >= wz1) continue;
+        const t = treeAt(i, Ls); if (t) { trunks.push(t.trunk); canopies.push(t.canopy); }
       }
     }
 
@@ -121930,8 +122053,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     G.nChimney = addInstanced(G._geo.chimney, chimMat, chims, dest, 350);
     G.nParked = addInstanced(G._geo.carBody, carMat, cars, dest, 280);
     addInstanced(G._geo.carCabin, cabinMat, cabins, dest, 280);
-    addInstanced(G._geo.treeTrunk, trunkMat, trunks, dest, 900);
-    G.nTreeNear = addInstanced(G._geo.treeCanopy, leafMat, canopies, dest, 900);
+    addInstanced(G._geo.treeTrunk, trunkMat, trunks, dest, 1400);
+    G.nTreeNear = addInstanced(G._geo.treeCanopy, leafMat, canopies, dest, 1400);
     G.nShop = shops.length;
     if (!skipGridKerbs) { G.nKerb = kerbs.length; G.nMark = marks.length; }
   }
@@ -122031,44 +122154,19 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       addMesh(buildGeomBoxes(waterBoxes), new T3.MeshPhongMaterial({ color: 0x2a6a88, transparent: true, opacity: 0.82, shininess: 40 }), group);
     }
 
-    const trees = C.trees || [];
-    G._treeCells = trees;
     const treeGroup = new T3.Group(); treeGroup.name = 'gtaTrees';
     let tc = 0;
-    if (detailOn()) {
+    if (detailOn() && G._trees) {
       makeLampGeo();
-      const farTrunks = [], farCanopies = [];
-      for (let i = 0; i + 1 < trees.length && farCanopies.length < 350; i += 18) {
-        const x = trees[i], z = trees[i + 1];
-        if (x < 0 || z < 0 || x >= NX || z >= NZ) continue;
-        if (bH[z * NX + x] || isRoad(Ls[z * NX + x]) || isWater(Ls[z * NX + x])) continue;
-        const y = ground[z * NX + x], px = x * CELL + 2, pz = z * CELL + 2;
-        const sc = 1.15;
-        farTrunks.push({ x: px, y: y + 1.3, z: pz, sx: sc, sy: sc, sz: sc });
-        farCanopies.push({ x: px, y: y + 4.2, z: pz, sx: sc * 1.2, sy: sc * 1.2, sz: sc * 1.2 });
-      }
-      const trunkMat = new T3.MeshLambertMaterial({ color: 0x5a3a1c });
-      const leafMat = new T3.MeshLambertMaterial({ color: 0x2d5a28 });
-      addInstanced(G._geo.treeTrunk, trunkMat, farTrunks, treeGroup, 350);
-      tc = addInstanced(G._geo.treeCanopy, leafMat, farCanopies, treeGroup, 350);
-    } else {
-      const tMat = new T3.MeshLambertMaterial({ color: 0x3a7a34 });
-      const trMat = new T3.MeshLambertMaterial({ color: 0x5a3a1c });
-      const tGeo = new T3.ConeGeometry(2.2, 6.5, 6);
-      const trGeo = new T3.CylinderGeometry(0.28, 0.38, 2.2, 5);
-      for (let i = 0; i + 1 < trees.length && tc < 2200; i += 2) {
-        const x = trees[i], z = trees[i + 1];
-        if (x < 0 || z < 0 || x >= NX || z >= NZ) continue;
-        if (bH[z * NX + x] || isRoad(Ls[z * NX + x]) || isWater(Ls[z * NX + x])) continue;
-        const y = ground[z * NX + x];
-        const trunk = new T3.Mesh(trGeo, trMat); trunk.position.set(x * CELL + 2, y + 1.1, z * CELL + 2);
-        const cone = new T3.Mesh(tGeo, tMat); cone.position.set(x * CELL + 2, y + 5.2, z * CELL + 2);
-        treeGroup.add(trunk, cone); tc++;
-      }
+      const farTrunks = [], farCanopies = [], TR = G._trees, stp = Math.max(1, Math.ceil(TR.n / 700));
+      for (let i = 0; i < TR.n && farCanopies.length < 700; i += stp) { const t = treeAt(i, Ls); if (t) { farTrunks.push(t.trunk); farCanopies.push(t.canopy); } }
+      addInstanced(G._geo.treeTrunk, new T3.MeshLambertMaterial({ color: 0x5a3a1c }), farTrunks, treeGroup, 700);
+      tc = addInstanced(G._geo.treeCanopy, new T3.MeshLambertMaterial({ color: 0x2d5a28 }), farCanopies, treeGroup, 700);
     }
     G.nTree = tc;
     group.add(treeGroup);
     try { if (detailOn()) buildTitanCrane(group, C); } catch (_) {}
+    try { buildDalmuir(group); } catch (e) { console.warn('Dalmuir rail', e); }
 
     // No floating in-world location signs. Place names live on the HUD / map only.
     carMesh = makeCar();
@@ -122109,6 +122207,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const C = await gtaLoad();
       try { await bldLoad(); } catch (_) {}
       try { await facLoad(); } catch (_) {}
+      try { await treeLoad(); } catch (_) {}
+      try { await dalLoad(); } catch (_) {}
+      fetch(G.bldSource.replace(/[^/]*$/, 'gta-roadnames.json')).then(r => r.ok ? r.json() : null).then(j => { if (j && j.length) G._roadNames = j; }).catch(() => {});   // minimap road labels (OSM names)
       setLoad(35, 'Raising the streets');
       await new Promise(r => setTimeout(r, 20));
       if (!readyTHREE()) throw new Error('THREE not ready');
@@ -122326,7 +122427,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const px = sx + p.x * sc, py = sy + p.y * sc;
       ctx.save();
       ctx.translate(px, py);
-      ctx.rotate(P.yaw || 0);
+      ctx.rotate(-(P.yaw || 0));   // north-up map: forward = (-sin yaw, -cos yaw)
       ctx.beginPath();
       ctx.moveTo(0, -11); ctx.lineTo(8, 10); ctx.lineTo(0, 5); ctx.lineTo(-8, 10);
       ctx.closePath();
@@ -122338,37 +122439,79 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
   }
 
+  // GTA-style minimap: the pre-rendered map image is rotated with the camera heading (north marker on the rim), the arrow always points up,
+  // zoom pulls out with car speed, road names + landmark icons appear when zoomed in. Only the rotated image blit and a few labels are drawn per frame.
+  const MM_POI = [['Town Hall', 55.9010, -4.4077, 'H', '#e8c56a'], ['Titan Crane', 55.89741, -4.4086, 'C', '#e8803a'], ['Clydebank Stn', 55.900592, -4.404376, 'R', '#4a8ad8'],
+    ['Kilbowie Stn', 55.9029, -4.405, 'R', '#4a8ad8'], ['Dalmuir Stn', 55.9119433, -4.4268416, 'R', '#4a8ad8'], ['Clyde Shopping Centre', 55.9025, -4.4040, 'S', '#d85aa0']];
+  const MM_ROADS = [['Dumbarton Rd', 55.9007, -4.4066, 262], ['Kilbowie Rd', 55.9031, -4.4049, 355], ['Glasgow Rd', 55.9004, -4.4000, 280], ['Chalmers St', 55.9011, -4.4035, 270], ['Alexander St', 55.9013, -4.4047, 0]];
+  const _mmDir = { x: 0, y: 0, z: 0 };
+  function mmYaw() {
+    // camera forward = -Z column of its world matrix (works for any camera object; falls back to the player yaw)
+    try { if (typeof camera !== 'undefined' && camera && camera.matrixWorld) { const e = camera.matrixWorld.elements, dx = -e[8], dz = -e[10]; if (Math.hypot(dx, dz) > 0.01) return Math.atan2(-dx, -dz); } } catch (_) {}
+    return (typeof P !== 'undefined' && P) ? (P.yaw || 0) : 0;
+  }
+  function mmPoints() {
+    if (G._mmPts || !G._map || !G._map.bbox) return G._mmPts || null;
+    const o = [], bb = G._map.bbox;
+    const m = (lat, lon) => [((lon - bb[1]) / (bb[3] - bb[1]) * NX) / mapStep, ((bb[2] - lat) / (bb[2] - bb[0]) * NZ) / mapStep];
+    for (const q of MM_POI) o.push({ n: q[0], p: m(q[1], q[2]), g: q[3], c: q[4], poi: 1 });
+    for (const q of (G._roadNames || MM_ROADS)) o.push({ n: q[0], p: m(q[1], q[2]), ang: q[3], road: 1 });
+    return G._mmPts = o;
+  }
   function drawMiniMap() {
     const cv = $('gtaMiniCanvas');
     if (!cv || !mapImg || !G.active || G.paused) return;
-    const S = 148;
+    const S = 160, R = S / 2;
     if (cv.width !== S) { cv.width = S; cv.height = S; }
     const ctx = cv.getContext('2d');
-    ctx.fillStyle = '#0a1210';
-    ctx.fillRect(0, 0, S, S);
+    ctx.clearRect(0, 0, S, S);
     if (typeof P === 'undefined' || !P) return;
-    const p = worldToMap(P.x, P.z);
-    const mpp = 1.15; // px per map-pixel (~9 m at step 2) so nearby streets read clearly
+    const inCar = G.inCar, sp = inCar ? Math.min(1, Math.abs((G.car.speed || 0)) / DRV.vmax) : 0;
+    G._mmz = (G._mmz || 1.15) + ((1.15 - 0.62 * sp) - (G._mmz || 1.15)) * 0.06;            // pulls out with speed, eases back
+    const mpp = G._mmz, yaw = mmYaw(), cs = Math.cos(yaw), sn = Math.sin(yaw);
+    const pos = inCar ? { x: G.car.x, z: G.car.z } : { x: P.x, z: P.z }, p = worldToMap(pos.x, pos.z);
     ctx.save();
-    ctx.beginPath(); ctx.rect(0, 0, S, S); ctx.clip();
-    ctx.translate(S / 2, S / 2);
-    ctx.rotate(-(P.yaw || 0));
+    ctx.beginPath(); ctx.arc(R, R, R - 1, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = '#0a1210'; ctx.fillRect(0, 0, S, S);
+    ctx.save();
+    ctx.translate(R, R);
+    ctx.rotate(yaw);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(mapImg, -p.x * mpp, -p.y * mpp, mapW * mpp, mapH * mpp);
     ctx.restore();
-    ctx.save();
-    ctx.translate(S / 2, S / 2);
-    ctx.beginPath();
-    ctx.moveTo(0, -9); ctx.lineTo(6, 8); ctx.lineTo(0, 4); ctx.lineTo(-6, 8);
-    ctx.closePath();
-    ctx.fillStyle = '#e01818';
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1.6;
-    ctx.fill(); ctx.stroke();
+    const pts = mmPoints();
+    if (pts) {
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+      const shown = [];
+      for (let k = 0; k < pts.length; k++) {
+        const q = pts[k], dx = (q.p[0] - p.x) * mpp, dy = (q.p[1] - p.y) * mpp;
+        const sx = R + dx * cs - dy * sn, sy = R + dx * sn + dy * cs, d = Math.hypot(sx - R, sy - R);
+        if (q.road) {
+          if (mpp < 0.8 || d > R - 16) continue;
+          if (shown.some(o => o.n === q.n && Math.hypot(o.x - sx, o.y - sy) < 70)) continue;   // one label per road nearby
+          shown.push({ n: q.n, x: sx, y: sy });
+          let a = (q.ang * Math.PI / 180) - Math.PI / 2 + yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > Math.PI / 2) a += Math.PI;   // along the road, never upside down
+          ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); ctx.font = '600 9px system-ui,sans-serif'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,16,.85)'; ctx.fillStyle = '#f3ead0';
+          ctx.strokeText(q.n, 0, 0); ctx.fillText(q.n, 0, 0); ctx.restore();
+        } else {
+          const k2 = d > R - 11 ? (R - 11) / d : 1, ix = R + (sx - R) * k2, iy = R + (sy - R) * k2;     // off-map landmarks stick to the rim
+          ctx.globalAlpha = k2 < 1 ? 0.65 : 1; ctx.beginPath(); ctx.arc(ix, iy, 6, 0, Math.PI * 2); ctx.fillStyle = q.c; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+          ctx.fillStyle = '#10141a'; ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText(q.g, ix, iy + 0.5);
+          if (k2 === 1 && mpp >= 1.0) { ctx.font = '600 8px system-ui,sans-serif'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,16,.85)'; ctx.fillStyle = '#f3ead0'; ctx.strokeText(q.n, ix, iy + 11); ctx.fillText(q.n, ix, iy + 11); }
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
     ctx.restore();
-    ctx.strokeStyle = 'rgba(232,197,106,.7)';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(1, 1, S - 2, S - 2);
+    // player arrow: always up when the camera follows the player; it only tilts if the body faces away from the camera
+    const rel = yaw - (P.yaw || 0);
+    ctx.save(); ctx.translate(R, R); ctx.rotate(rel);
+    ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 8); ctx.lineTo(0, 4); ctx.lineTo(-6, 8); ctx.closePath();
+    ctx.fillStyle = '#e01818'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.fill(); ctx.stroke(); ctx.restore();
+    // north marker on the rim (rotates with the map)
+    const nx = R + Math.sin(yaw) * (R - 10), ny = R - Math.cos(yaw) * (R - 10);
+    ctx.beginPath(); ctx.arc(nx, ny, 7, 0, Math.PI * 2); ctx.fillStyle = '#c0281c'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = '800 9px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5);
   }
 
   function hookPauseMapInput() {
