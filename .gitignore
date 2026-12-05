@@ -20,3 +20,4 @@ roms/
 # bundled in-game clips (already shipped; must stay in this copy)
 !assets/tv/*.mp4
 !assets/video/*.mp4
+__pycache__/
