@@ -732,6 +732,7 @@ Built by `tools/audio-source/main-remix/` with open-source tools: **librosa** (I
 - Procedural facades, roofs and landmarks are original to Glencraft.
 
 ## GlenTheftAuto photo facades, rails and trees (v1.2.225)
+- Facade parameters (`world/gta-facades-params.bin.gz`, v1.2.229): same 8-byte format, now also measured from **Mapillary** street-level photographs (© Mapillary contributors, CC BY-SA 4.0, https://www.mapillary.com). No Mapillary pixels or tokens are shipped. Details in `world/FACADE-PARAMS-CREDITS.md`.
 - Facade parameters (`world/gta-facades-params.bin.gz`, v1.2.228): wall colour, window grid, shopfront and door per building, measured automatically from freely licensed Wikimedia Commons / Geograph photos (mostly CC BY-SA 2.0); no photo pixels are shipped. Per-photo authors and licences: `world/FACADE-PARAMS-CREDITS.md`. Other buildings are inferred from OpenStreetMap tags (ODbL) and Scottish LiDAR heights.
 - Trees, road names, Dalmuir rail, platforms and park outlines: © OpenStreetMap contributors (ODbL).
 - Clydebank/Dalmuir building heights and roof shapes: Scottish Public Sector LiDAR (DSM minus DTM), Crown copyright Scottish Government, SEPA and Fugro (2020), OGL v3.
