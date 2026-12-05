@@ -13924,7 +13924,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.229';
+const GAME_VERSION = '1.2.230';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65260,6 +65260,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.230", "d": "2026-12-05", "notes": "GlenTheftAuto: roads follow the hills instead of cutting through them, grass is sharper, and the car is a glossy boxy SUV good for 230 mph. First-person in the driver\u2019s seat is the default (C or RB for the chase camera). Y or F walks you to the door and into the seat. The player wears a black suit in GlenTheftAuto only. Close-up, the SUV shows panel gaps, door handles, lug nuts, tyre tread, stitched seats and a readable MPH gauge; farther away and for traffic it stays cheap so phones do not lag."},
 {"v": "v1.2.229", "d": "2026-12-05", "notes": "GlenTheftAuto: more accurate building fronts from Mapillary street photos (CC BY-SA). Where a free street photo lines up with a building, its windows, shopfront and wall colour are measured automatically; other buildings keep the previous inferred look. No photo pixels are added, so phones should run as before. Credits: world/FACADE-PARAMS-CREDITS.md."},
 {"v": "v1.2.228", "d": "2026-12-05", "notes": "GlenTheftAuto: every building now has its own look. Each of the 73,390 buildings carries 8 bytes of facade data (wall colour, windows per floor, window size, shopfront, door, storeys) and nearby buildings draw their windows, doors and shopfronts from it, so no two streets match. Values were measured from free Wikimedia Commons / Geograph photos where one lines up (246 buildings, 763 more copy a photo-measured neighbour) and otherwise inferred from OpenStreetMap tags, LiDAR height and shop listings. Tenements are 4 storeys, sandstone is large smooth ashlar blocks, shopfronts follow the real road network. The floating photo walls are gone. Add ?nogtafacades to turn it off."},
 {"v": "v1.2.227", "d": "2026-12-05", "notes": "GlenTheftAuto: real-photo facades on main streets (Kilbowie Rd, Dumbarton Rd, Glasgow Rd, Alexander St, Chalmers St) from freely licensed Wikimedia Commons / Geograph photos, credited per photo; roads rebuilt from the real OpenStreetMap road network (one smooth grey surface per drivable road, pavements and one dashed centre line only where they belong, tidy give-way lines, no streaks over car parks or open ground; service roads and car parks are no longer drawn as roads);  a much faster car with gears, a speedometer and speed FOV; a GTA-style rotating round minimap with an N marker, road names and landmark icons and a corrected arrow; Dalmuir station (platforms, canopy, footbridge, tracks, overhead line poles) and 14-storey flats with lift housing; the random trees are gone, only OpenStreetMap-mapped trees remain; building heights and roof shapes in Clydebank and Dalmuir come from Scottish public-sector LiDAR where it covers them. The optional Google 3D \"Real Clydebank\" mode, its key box and ?gkey are removed. New lobby: the game-select screen is now a tiny standalone page (no game code, no music, no loop) so it opens instantly instead of freezing for about a minute; Glencraft or GlenTheftAuto only start, with their own loading screen, when you pick one. The Glencraft menu tune is gone from the selector, GlenTheftAuto plays its own music (Glencraft's stops and vice versa), and the GTA loading screen now holds for at least 8 seconds with slow zooming artwork, crossfades and a smooth progress bar. Add ?nolobby for the old in-page selector."},
@@ -117965,9 +117966,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!$('gtaHud')) {
       const hud = document.createElement('div');
       hud.id = 'gtaHud';
-      hud.innerHTML = '<div id="gtaHudPlace">Clydebank</div><div id="gtaHudHint">WASD move · F or Y enter car · J jetpack · mouse look</div>';
+      hud.innerHTML = '<div id="gtaHudPlace">Clydebank</div><div id="gtaHudHint">WASD move · F or Y enter car · C camera once inside · J jetpack · mouse look</div>';
       document.body.appendChild(hud);
-      const spd = document.createElement('div'); spd.id = 'gtaHudSpeed'; spd.innerHTML = '<span id="gtaHudSpeedN">0</span><small>KM/H &middot; <span id="gtaHudGear">1</span></small><i id="gtaHudSpeedBar"></i>'; document.body.appendChild(spd);
+      const spd = document.createElement('div'); spd.id = 'gtaHudSpeed'; spd.innerHTML = '<span id="gtaHudSpeedN">0</span><small>MPH &middot; <span id="gtaHudGear">1</span></small><i id="gtaHudSpeedBar"></i>'; document.body.appendChild(spd);
       injectTouchDrive();
     }
   }
@@ -118508,8 +118509,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     restoreGlenPause();
     try { started = false; paused = false; menuOpen = false; dead = false; } catch (_) {}
     try { if (document.pointerLockElement) document.exitPointerLock(); } catch (_) {}
-    try { if (typeof worldModel !== 'undefined' && worldModel) worldModel.visible = true; } catch (_) {}
-    G.inCar = 0;
+    try { if (typeof worldModel !== 'undefined' && worldModel) { worldModel.visible = true; undressGtaSuit(worldModel); } } catch (_) {}
+    G.inCar = 0; G.enter = { phase: 'idle', t: 0 };
+    try { if (G._fov0 != null && typeof camera !== 'undefined' && camera) { camera.fov = G._fov0; camera.updateProjectionMatrix(); } G._fov0 = null; } catch (_) {}
   }
 
   function quitToGtaMenu() {
@@ -118557,22 +118559,26 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return true;
   }
 
-  let _yPrev = 0;
+  let _yPrev = 0, _rbPrev = 0;
   function pollPadCar() {
-    if (!G.active || G.paused) { _yPrev = 0; return; }
+    if (!G.active || G.paused) { _yPrev = 0; _rbPrev = 0; return; }
     try {
-      if (typeof paused !== 'undefined' && paused) { _yPrev = 0; return; }
+      if (typeof paused !== 'undefined' && paused) { _yPrev = 0; _rbPrev = 0; return; }
     } catch (_) {}
-    let pressed = 0;
+    let pressed = 0, rb = 0;
     try {
       if (typeof pickPad === 'function') {
         const gp = pickPad();
         const b = gp && gp.buttons && gp.buttons[3];
         pressed = !!(b && (b.pressed || b.value > 0.4));
+        const rbb = gp && gp.buttons && gp.buttons[5];
+        rb = !!(rbb && (rbb.pressed || rbb.value > 0.4));
       }
     } catch (_) {}
     if (pressed && !_yPrev) toggleCar();
     _yPrev = pressed;
+    if (rb && !_rbPrev && (G.inCar || (G.enter && G.enter.phase === 'driving'))) toggleCam();
+    _rbPrev = rb;
   }
 
   function hookShowScreen() {
@@ -119765,6 +119771,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       mark: new T3.MeshLambertMaterial({ color: 0xe8e0b0 }),
       markStop: new T3.MeshLambertMaterial({ color: 0xf2f2f0 })
     };
+    ['road','path','kerb','mark','markStop'].forEach(k => { const m = G._dm[k]; if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } });
     return G._dm;
   }
 
@@ -120050,13 +120057,15 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const pos = new Float32Array(NX * NZ * 3);
     const col = new Float32Array(NX * NZ * 3);
     const nor = new Float32Array(NX * NZ * 3);
-    let p = 0, c = 0;
+    const uv = new Float32Array(NX * NZ * 2);
+    let p = 0, c = 0, u = 0;
     for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
       const x = Math.min(gNX - 1, ix * step), z = Math.min(gNZ - 1, iz * step);
       const y = hAt(x, z) + (yLift || 0);
       pos[p++] = x * CELL; pos[p++] = y; pos[p++] = z * CELL;
       const rgb = colorAt(x, z);
       col[c++] = rgb[0] / 255; col[c++] = rgb[1] / 255; col[c++] = rgb[2] / 255;
+      uv[u++] = (x * CELL) / 5; uv[u++] = (z * CELL) / 5;
     }
     for (let iz = 0; iz < NZ; iz++) for (let ix = 0; ix < NX; ix++) {
       const i = iz * NX + ix;
@@ -120078,6 +120087,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     const ia = new THREE.BufferAttribute(idx, 1);
     ia.setUsage(THREE.DynamicDrawUsage);
     g.setIndex(ia);
@@ -120089,7 +120099,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   // hills closely, so under the car it used to poke through roads and the body. Same triangles as heightAt().
   function buildGridRegion(x0, z0, x1, z1, colorAt) {
     const w = x1 - x0 + 1, h = z1 - z0 + 1;
-    const pos = new Float32Array(w * h * 3), col = new Float32Array(w * h * 3), nor = new Float32Array(w * h * 3);
+    const pos = new Float32Array(w * h * 3), col = new Float32Array(w * h * 3), nor = new Float32Array(w * h * 3), uv = new Float32Array(w * h * 2);
     let p = 0;
     for (let iz = 0; iz < h; iz++) for (let ix = 0; ix < w; ix++) {
       const x = x0 + ix, z = z0 + iz, i = z * NX + x;
@@ -120103,6 +120113,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       pos[p] = x * CELL; pos[p + 1] = ground[i] - sink * 0.4; pos[p + 2] = z * CELL;
       const rgb = colorAt(x, z);
       col[p] = rgb[0] / 255; col[p + 1] = rgb[1] / 255; col[p + 2] = rgb[2] / 255;
+      uv[p / 3 * 2] = (x * CELL) / 5; uv[p / 3 * 2 + 1] = (z * CELL) / 5;
       const gx = ground[z * NX + Math.min(NX - 1, x + 1)] - ground[z * NX + Math.max(0, x - 1)];
       const gz = ground[Math.min(NZ - 1, z + 1) * NX + x] - ground[Math.max(0, z - 1) * NX + x];
       const nx = -gx / (2 * CELL), nz = -gz / (2 * CELL), l = Math.hypot(nx, 1, nz);
@@ -120120,6 +120131,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     return g;
   }
@@ -120252,7 +120264,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (typeof updatePlayer === 'function') {
       _updatePlayer = updatePlayer;
       const up = function (dt, mx, mz) {
-        if (G.active && G.inCar) { drive(dt, mx, mz); return 0; }
+        if (G.active && G.inCar) { try { if (typeof jumpReq !== 'undefined') jumpReq = false; } catch (_) {} drive(dt, mx, mz); return 0; }
+        if (G.active && G.enter && (G.enter.phase === 'approach' || G.enter.phase === 'enterAnim' || G.enter.phase === 'exitAnim')) return 0;
         if (G.active && jetpackActive()) return jetpackFly(dt, mx, mz);
         if (G.active) return gtaWalk(dt, mx, mz);
         return _updatePlayer.apply(this, arguments);
@@ -120370,7 +120383,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function placeCar(x, y, z, yaw) {
     G.car.x = x; G.car.y = y; G.car.z = z; G.car.yaw = yaw || 0; G.car.speed = 0; G.car.steer = 0;
-    G.car.pitch = 0; G.car.roll = 0;
+    G.car.pitch = 0; G.car.roll = 0; G.car.u = 0; G.car.v = 0; G.car.yawRate = 0; G.car.visRoll = 0; G.car.visPitch = 0; G.car.ax = 0; G.car.ay = 0;
     carPose(0, 1);
   }
   // Rest the body on four wheel points: height, pitch and roll follow the ground under the wheels (smoothed).
@@ -120599,9 +120612,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
 
   function syncHint() {
-    if (G.inCar) setHint('RT or W accelerate · LT brake / reverse · stick steers · F or Y exit');
+    if (G.inCar) setHint('RT or W accelerate · LT brake / reverse · Space handbrake · stick steers · C or RB camera · F or Y exit');
     else if (jetpackActive()) setHint('Jetpack on · A/RT or Space up · LT or C down · stick moves · J toggle · F or Y enter car');
-    else setHint('WASD move · F or Y enter car · J jetpack · mouse look');
+    else setHint('WASD move · F or Y enter car · C camera once inside · J jetpack · mouse look');
   }
 
   function chaseCam() {
@@ -120644,6 +120657,12 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (!G.active) return;
       if (e.code === 'KeyF' || e.code === 'KeyY') {
         if (!e.repeat) toggleCar();
+        e.stopImmediatePropagation();
+        e.preventDefault();
+        return;
+      }
+      if (e.code === 'KeyC' && (G.inCar || (G.enter && G.enter.phase === 'driving'))) {
+        if (!e.repeat) toggleCam();
         e.stopImmediatePropagation();
         e.preventDefault();
         return;
@@ -120702,7 +120721,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             camera.lookAt(L.lx, L.ly, L.lz);
             camera.updateMatrixWorld(true);
             hideViewmodel();
-          } else if (G.inCar) chaseCam();
+          } else if (G.inCar) { if (G.camMode === 'chase') chaseCam(); else fpCam(0); }
         } catch (_) {}
       }
     };
@@ -120843,7 +120862,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!R) return { boxes: boxes };
     const dm = makeDetailMats();
     const rx0 = x0c * CELL - 8, rz0 = z0c * CELL - 8, rx1 = x1c * CELL + 8, rz1 = z1c * CELL + 8;
-    const HF = ribbonH || heightAt, lift = opt.yLift || 0.07, S = near ? 4 : 10;
+    const HF = ribbonH || heightAt, lift = opt.yLift || ROAD_LIFT, S = near ? 2.5 : 4;
     const mk = s => ({ p: [], n: [], u: [], i: [], s: s });
     const road = mk(8), kerb = mk(2), pave = mk(4), mark = mk(4);
     kerb.along = pave.along = true;
@@ -120880,15 +120899,21 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     function strip(B, pts, hw, y, yFix) {
       const n = pts.length; if (n < 2) return;
       const f = frame(pts), base = B.p.length / 3; let d = 0;
+      const ACROSS = near ? 5 : 3;
       for (let i = 0; i < n; i++) {
         if (i) d += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
-        const w = (typeof hw === 'number' ? hw : hw[i]) * f.sc[i], x = pts[i].x, z = pts[i].z;
-        const lx = x + f.nx[i] * w, lz = z + f.nz[i] * w, rx = x - f.nx[i] * w, rz = z - f.nz[i] * w, yc = HF(x, z);
-        if (yFix) B.p.push(lx, yFix[i] + y, lz, rx, yFix[i] + y, rz);
-        else B.p.push(lx, Math.max(HF(lx, lz), yc - 0.6) + y, lz, rx, Math.max(HF(rx, rz), yc - 0.6) + y, rz);
-        B.n.push(0, 1, 0, 0, 1, 0);
-        if (B.along) B.u.push(d / B.s, 0, d / B.s, 1); else B.u.push(lx / B.s, lz / B.s, rx / B.s, rz / B.s);
-        if (i) { const a = base + (i - 1) * 2, c = base + i * 2; B.i.push(a, c, a + 1, a + 1, c, c + 1); }
+        const w = (typeof hw === 'number' ? hw : hw[i]) * f.sc[i], x = pts[i].x, z = pts[i].z, yc = HF(x, z);
+        for (let k = 0; k < ACROSS; k++) {
+          const side = ACROSS === 1 ? 0 : k / (ACROSS - 1) * 2 - 1;
+          const px = x + f.nx[i] * w * side, pz = z + f.nz[i] * w * side;
+          const yy = yFix ? yFix[i] + y : Math.max(HF(px, pz), yc - 0.6) + y;
+          B.p.push(px, yy, pz); B.n.push(0, 1, 0);
+          if (B.along) B.u.push(d / B.s, (side + 1) * 0.5); else B.u.push(px / B.s, pz / B.s);
+        }
+        if (i) {
+          const a0 = base + (i - 1) * ACROSS, a1 = base + i * ACROSS;
+          for (let k = 0; k < ACROSS - 1; k++) B.i.push(a0 + k, a1 + k, a0 + k + 1, a0 + k + 1, a1 + k, a1 + k + 1);
+        }
       }
     }
     function disc(B, x, z, r, y) {
@@ -121895,7 +121920,7 @@ float fGlass = 0.0;
     farRoadGroup.name = 'gtaFarRoads';
     const half = 640;
     ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
-    try { meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: 0.05 }); } finally { ribbonH = null; }
+    try { meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: ROAD_LIFT }); } finally { ribbonH = null; }
     group.add(farRoadGroup);
   }
 
@@ -121920,7 +121945,7 @@ float fGlass = 0.0;
 
     // whole-map terrain at 16 m, cheap enough for a 2 GB phone; streets stay 4 m in the near tiles
     const terr = buildGrid(NX, NZ, 4, (x, z) => ground[z * NX + x], (x, z) => terrCol(Ls, x, z), 0);
-    terrFineMat = new T3.MeshLambertMaterial({ vertexColors: true });
+    terrFineMat = new T3.MeshLambertMaterial({ map: mkGrassTex(), vertexColors: true });
     terrCoarse = addMesh(terr, terrFineMat, group);
     terrCoarse.name = 'gtaTerrainCoarse';
 
@@ -122054,6 +122079,7 @@ float fGlass = 0.0;
     try { if (typeof weather !== 'undefined' && weather) weather.type = 'clear'; } catch (_) {}
     hideVoxels();
     clearHands();
+    try { ensureGtaSuit(); } catch (_) {}
     setPlaceHud(G.spawn && G.spawn.place || 'Clydebank');
     try { if (typeof P !== 'undefined') W.P = P; } catch (_) {}
     try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
@@ -122077,6 +122103,12 @@ float fGlass = 0.0;
         try { if (typeof food !== 'undefined') food = 20; } catch (_) {}
         try { setPlaceHud(); } catch (_) {}
         try { pollPadCar(); } catch (_) {}
+        try {
+          const now = performance.now();
+          const dt230 = Math.min(0.05, (now - (G._t230 || now)) / 1000) || 0.016;
+          G._t230 = now;
+          tickGta230(dt230);
+        } catch (_) {}
         try { if (G.paused) drawPauseMap(); else drawMiniMap(); } catch (_) {}
         try { updateJetpackMesh(); } catch (_) {}
         try { syncTouchPad(); } catch (_) {}
@@ -122104,6 +122136,759 @@ float fGlass = 0.0;
         if (o.userData && (o.userData.fpArm1259 || o.userData.fpVm1259 || o.userData.fpGrip1259)) o.visible = false;
       });
     } catch (_) {}
+  }
+
+  // ---- v1.2.230: road lift, SUV, GTA4 weight, enter flow, 230 mph ----
+  const ROAD_LIFT = 0.12;
+  const MPH = 2.236936292; // 1 m/s in mph (1 unit = 1 m)
+  function onDriveableRoad(x, z) {
+    try { if (typeof cellRoad === 'function' && cellRoad(Math.floor(x / CELL), Math.floor(z / CELL))) return true; } catch (_) {}
+    const R = G._roads; if (!R || !R.ways) return false;
+    if (!R.cg) {
+      R.cg = new Map();
+      R.ways.forEach((w, wi) => { for (let a = Math.floor(w.bb[0] / 64); a <= Math.floor(w.bb[2] / 64); a++) for (let c = Math.floor(w.bb[1] / 64); c <= Math.floor(w.bb[3] / 64); c++) { const k = a + ',' + c; let l = R.cg.get(k); if (!l) R.cg.set(k, l = []); l.push(wi); } });
+    }
+    const l = R.cg.get(Math.floor(x / 64) + ',' + Math.floor(z / 64)); if (!l) return false;
+    for (const wi of l) {
+      const w = R.ways[wi], P = w.pts, lim = w.hw + 0.8;
+      if (x < w.bb[0] - lim || x > w.bb[2] + lim || z < w.bb[1] - lim || z > w.bb[3] + lim) continue;
+      for (let k = 0; k < w.n - 1; k++) {
+        const ax = P[k * 2], az = P[k * 2 + 1], ex = P[k * 2 + 2] - ax, ez = P[k * 2 + 3] - az, L2 = ex * ex + ez * ez || 1;
+        const t = Math.max(0, Math.min(1, ((x - ax) * ex + (z - az) * ez) / L2)), dx = x - ax - t * ex, dz = z - az - t * ez;
+        if (dx * dx + dz * dz < lim * lim) return true;
+      }
+    }
+    return false;
+  }
+  function roadHeightAt(x, z) { return heightAt(x, z) + (onDriveableRoad(x, z) ? ROAD_LIFT : 0); }
+
+  function mkGrassTex() {
+    if (G._grassTex) return G._grassTex;
+    const n = 512, c = document.createElement('canvas'); c.width = c.height = n;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#3e6a32'; ctx.fillRect(0, 0, n, n);
+    for (let i = 0; i < 12000; i++) {
+      const sh = 0.25 + Math.random() * 0.75, x = Math.random() * n, y = Math.random() * n;
+      ctx.fillStyle = 'rgb(' + (36 + sh * 70 | 0) + ',' + (70 + sh * 110 | 0) + ',' + (24 + sh * 50 | 0) + ')';
+      ctx.fillRect(x, y, 1 + Math.random() * 2, 2 + Math.random() * 6);
+    }
+    for (let i = 0; i < 400; i++) {
+      ctx.fillStyle = 'rgba(80,60,30,' + (0.15 + Math.random() * 0.25) + ')';
+      ctx.fillRect(Math.random() * n, Math.random() * n, 2 + Math.random() * 5, 1 + Math.random() * 3);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
+    try {
+      const maxA = (typeof renderer !== 'undefined' && renderer && renderer.capabilities) ? renderer.capabilities.getMaxAnisotropy() : 4;
+      const phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
+      t.anisotropy = Math.min(phone ? 4 : 8, maxA || 4);
+    } catch (_) { t.anisotropy = 4; }
+    if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+    return (G._grassTex = t);
+  }
+  function grassUvRepeat() { return 5; } // metres per tile
+
+  function carEnvMap() {
+    if (G._carEnv) return G._carEnv;
+    try {
+      if (typeof mkEnv === 'function') {
+        const e = mkEnv();
+        if (e && (e.isTexture || e.mapping != null)) return (G._carEnv = e);
+        if (e && e.map) return (G._carEnv = e.map);
+      }
+    } catch (_) {}
+    try {
+      if (typeof renderer === 'undefined' || !renderer) return null;
+      const sc = new THREE.Scene();
+      const g = new THREE.SphereGeometry(8, 16, 8), col = [];
+      const pa = g.attributes.position;
+      for (let i = 0; i < pa.count; i++) {
+        const k = (pa.getY(i) + 8) / 16, r = 0.45 + k * 0.4, b = 0.55 + k * 0.4;
+        col.push(r, r * 0.95 + 0.1, b);
+      }
+      g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      sc.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true })));
+      const pr = new THREE.PMREMGenerator(renderer);
+      const phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
+      G._carEnv = pr.fromScene(sc, 0.06, 20, phone ? 64 : 128).texture;
+      pr.dispose();
+      return G._carEnv;
+    } catch (_) { return null; }
+  }
+  function carMats() {
+    if (G._carMats) return G._carMats;
+    const env = carEnvMap(), phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
+    const std = (o) => {
+      const Ctor = (THREE.MeshPhysicalMaterial && !phone) ? THREE.MeshPhysicalMaterial : THREE.MeshStandardMaterial;
+      const init = Object.assign({ metalness: 0.15, roughness: 0.28, envMap: env, envMapIntensity: env ? 0.85 : 0 }, o);
+      if (!THREE.MeshPhysicalMaterial || Ctor !== THREE.MeshPhysicalMaterial) { delete init.clearcoat; delete init.clearcoatRoughness; }
+      const m = new Ctor(init);
+      if (m.clearcoat != null) { m.clearcoat = o.clearcoat != null ? o.clearcoat : 0.7; m.clearcoatRoughness = 0.18; }
+      return m;
+    };
+    G._carMats = {
+      paint: std({ color: 0x1a1e24, clearcoat: 0.85, roughness: 0.22 }),
+      paintTrim: std({ color: 0x0c0e10, roughness: 0.4, clearcoat: 0.3 }),
+      glass: (THREE.MeshPhysicalMaterial && !phone) ? new THREE.MeshPhysicalMaterial({ color: 0x8aa8b8, metalness: 0.1, roughness: 0.06, transparent: true, opacity: 0.42, envMap: env, envMapIntensity: env ? 1 : 0 }) : new THREE.MeshStandardMaterial({ color: 0x8aa8b8, metalness: 0.1, roughness: 0.08, transparent: true, opacity: 0.42, envMap: env, envMapIntensity: env ? 0.8 : 0 }),
+      black: new THREE.MeshLambertMaterial({ color: 0x111111 }),
+      tyre: new THREE.MeshLambertMaterial({ color: 0x1a1a1a }),
+      rim: std({ color: 0xb8bcc0, metalness: 0.85, roughness: 0.28, clearcoat: 0.2 }),
+      chrome: std({ color: 0xc5c8cc, metalness: 0.9, roughness: 0.2 }),
+      lightF: new THREE.MeshStandardMaterial({ color: 0xfff4d0, emissive: 0xffe8a0, emissiveIntensity: 0.85, roughness: 0.3 }),
+      lightR: new THREE.MeshStandardMaterial({ color: 0x7a1010, emissive: 0xff1a14, emissiveIntensity: 0.45, roughness: 0.4 }),
+      cabin: new THREE.MeshLambertMaterial({ color: 0x1c1c1e }),
+      dash: new THREE.MeshLambertMaterial({ color: 0x161618 }),
+      seat: new THREE.MeshLambertMaterial({ color: 0x1a1a1c }),
+      skin: new THREE.MeshLambertMaterial({ color: 0xd4a07a }),
+      sleeve: new THREE.MeshLambertMaterial({ color: 0x0a0a0c }),
+      cuff: new THREE.MeshLambertMaterial({ color: 0xf2efe8 }),
+      plate: null
+    };
+    try {
+      const cv = document.createElement('canvas'); cv.width = 256; cv.height = 80;
+      const x = cv.getContext('2d'); x.fillStyle = '#f4f1e6'; x.fillRect(0, 0, 256, 80);
+      x.strokeStyle = '#111'; x.lineWidth = 6; x.strokeRect(3, 3, 250, 74);
+      x.fillStyle = '#111'; x.font = 'bold 36px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText('SA07 GTA', 128, 42);
+      const t = new THREE.CanvasTexture(cv); if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+      G._carMats.plate = new THREE.MeshBasicMaterial({ map: t });
+    } catch (_) { G._carMats.plate = new THREE.MeshLambertMaterial({ color: 0xf0eee6 }); }
+    return G._carMats;
+  }
+
+  const CAR = {
+    wb: 3.15, track: 1.92, rTyre: 0.48, mass: 2100, iz: 4200,
+    a: 1.45, b: 1.70,  // cm to front/rear axle
+    vmax: 102.8, launch: 12.5, power: 1150, drag: 0.00102,
+    steerMax: 0.55, steerWheelMax: 7.85, // 35deg, 450deg
+    ratio: 13
+  };
+
+  // Tyre lateral force. Simplified Pacejka-style magic formula (our own compact form):
+  // F = D * sin(C * atan(B * slip)), with a load-sensitive D. Ideas: Pacejka; Marco Monster "Car Physics for Games".
+  function pacejkaFy(alpha, load, mu) {
+    const D = mu * Math.max(400, load), B = 8.5, C = 1.3;
+    return D * Math.sin(C * Math.atan(B * alpha));
+  }
+
+  function makeTreadNormal() {
+    if (G._treadN) return G._treadN;
+    const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'); g.fillStyle = '#8080ff'; g.fillRect(0, 0, n, n);
+    for (let y = 0; y < n; y++) {
+      const w = ((y / n * 14) % 1) < 0.55;
+      if (!w) continue;
+      g.fillStyle = '#9a9aff'; g.fillRect(0, y, n, 1);
+      g.fillStyle = '#6a6aff'; g.fillRect(0, y + 2, n, 1);
+    }
+    for (let x = 0; x < n; x += 32) { g.fillStyle = '#8888ff'; g.fillRect(x, 0, 3, n); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+    return (G._treadN = t);
+  }
+  function makeSeatTex() {
+    if (G._seatTex) return G._seatTex;
+    const n = 256, c = document.createElement('canvas'); c.width = c.height = n;
+    const g = c.getContext('2d'); g.fillStyle = '#1c1c20'; g.fillRect(0, 0, n, n);
+    g.strokeStyle = 'rgba(80,80,88,0.55)'; g.lineWidth = 1;
+    for (let y = 8; y < n; y += 14) { g.beginPath(); g.moveTo(0, y); for (let x = 0; x < n; x += 8) g.lineTo(x, y + ((x / 8) % 2 ? 2 : -2)); g.stroke(); }
+    for (let x = 10; x < n; x += 22) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, n); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true;
+    if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+    return (G._seatTex = t);
+  }
+  function makeGaugeTex() {
+    if (G._gaugeTex) return G._gaugeTex;
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const x = c.getContext('2d'); x.fillStyle = '#0a0a0c'; x.fillRect(0, 0, 256, 256);
+    x.translate(128, 128); x.strokeStyle = '#ddd'; x.fillStyle = '#eee';
+    x.font = '10px sans-serif'; x.textAlign = 'center';
+    for (let i = 0; i <= 23; i++) {
+      const a = Math.PI * 0.75 + i / 23 * Math.PI * 1.5;
+      x.beginPath(); x.moveTo(Math.cos(a) * 90, Math.sin(a) * 90); x.lineTo(Math.cos(a) * (i % 2 ? 100 : 108), Math.sin(a) * (i % 2 ? 100 : 108)); x.stroke();
+      if (i % 2 === 0) x.fillText(String(i * 10), Math.cos(a) * 72, Math.sin(a) * 72 + 3);
+    }
+    x.font = '9px sans-serif'; x.fillText('MPH', 0, 28);
+    const t = new THREE.CanvasTexture(c); t.needsUpdate = true;
+    if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+    return (G._gaugeTex = t);
+  }
+
+  function makeWheel(mats, high) {
+    const steer = new THREE.Group(); // Y pivot
+    const spin = new THREE.Group();  // Z (axle) spin; geometry centred so it does not orbit
+    steer.add(spin);
+    const segs = high ? 20 : 12;
+    const tyre = new THREE.Mesh(new THREE.CylinderGeometry(CAR.rTyre, CAR.rTyre, high ? 0.38 : 0.34, segs), mats.tyre);
+    tyre.rotation.x = Math.PI / 2; // axle along Z, wheel in X-Y, faces car-forward (+X)
+    if (high && mats.tyre.normalMap) tyre.material = mats.tyreHi || mats.tyre;
+    const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, high ? 0.22 : 0.2, segs), mats.rim);
+    rim.rotation.x = Math.PI / 2;
+    spin.add(tyre, rim);
+    if (high) {
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.24, 10), mats.chrome);
+      hub.rotation.x = Math.PI / 2; spin.add(hub);
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * Math.PI * 2;
+        const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.22, 0.03), mats.rim);
+        spoke.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0); spoke.rotation.z = a; spin.add(spoke);
+        const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.04, 6), mats.chrome);
+        nut.rotation.x = Math.PI / 2; nut.position.set(Math.cos(a) * 0.16, Math.sin(a) * 0.16, 0.12); spin.add(nut);
+      }
+    }
+    steer.userData.spin = spin;
+    return steer;
+  }
+
+  function makeCar(opts) {
+    opts = opts || {};
+    const high = opts.lod !== 'low';
+    const mats = carMats();
+    if (high && !mats.tyreHi) {
+      mats.tyreHi = mats.tyre.clone(); mats.tyreHi.normalMap = makeTreadNormal(); mats.tyreHi.normalScale = new THREE.Vector2(1.2, 1.2);
+      mats.seatHi = new THREE.MeshLambertMaterial({ map: makeSeatTex(), color: 0xffffff });
+    }
+    const g = new THREE.Group();
+    const m = new THREE.Group(); // nose along +X; later yaw -90 so nose leads +Z
+    const body = new THREE.Group(); // rolls/pitches visually, wheels stay in m
+    m.add(body);
+
+    const box = (w, h, d, mat, x, y, z, parent, rx, ry, rz) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, high ? 2 : 1, 1, high ? 2 : 1), mat);
+      mesh.position.set(x, y, z); if (rx) mesh.rotation.x = rx; if (ry) mesh.rotation.y = ry; if (rz) mesh.rotation.z = rz;
+      (parent || body).add(mesh); return mesh;
+    };
+    // Boxy military SUV: wide, tall, flat bonnet, upright screen, chunky arches
+    box(5.15, 1.05, 2.15, mats.paint, 0.05, 0.95, 0);           // body
+    box(2.05, 0.18, 2.15, mats.paint, 1.45, 1.42, 0);            // flat bonnet
+    box(2.4, 0.95, 2.12, mats.paint, -0.55, 1.85, 0);            // cabin
+    // upright windscreen
+    const ws = box(0.08, 0.95, 1.85, mats.glass, 0.68, 1.82, 0, body, 0, 0, -0.18);
+    box(2.05, 0.85, 0.06, mats.glass, -0.2, 1.88, 1.07);         // side glass (thin in Z, long in X)
+    box(2.05, 0.85, 0.06, mats.glass, -0.2, 1.88, -1.07);
+    box(0.06, 0.7, 1.7, mats.glass, -1.72, 1.82, 0);             // rear glass
+    // chunky arches
+    [[1.58, 0.72, 1.12], [1.58, 0.72, -1.12], [-1.55, 0.72, 1.12], [-1.55, 0.72, -1.12]].forEach(p => {
+      box(0.95, 0.55, 0.28, mats.paintTrim, p[0], p[1], p[2]);
+    });
+    // bull bar + vertical-slot grille (no brand marks)
+    box(0.16, 0.55, 2.05, mats.chrome, 2.62, 0.72, 0);
+    box(0.08, 0.7, 0.08, mats.chrome, 2.62, 1.05, 0.9);
+    box(0.08, 0.7, 0.08, mats.chrome, 2.62, 1.05, -0.9);
+    box(0.12, 0.55, 0.95, mats.paintTrim, 2.52, 1.15, 0);
+    for (let i = -3; i <= 3; i++) box(0.04, 0.48, 0.05, mats.chrome, 2.58, 1.15, i * 0.12);
+    // bumpers, roof rack / light bar
+    box(0.28, 0.22, 2.2, mats.paintTrim, 2.45, 0.48, 0);
+    box(0.28, 0.22, 2.2, mats.paintTrim, -2.45, 0.48, 0);
+    box(2.2, 0.06, 1.5, mats.chrome, -0.4, 2.38, 0);
+    box(0.08, 0.16, 1.4, mats.chrome, 0.5, 2.48, 0);
+    for (let i = -2; i <= 2; i++) box(0.1, 0.08, 0.1, mats.lightF, 0.5, 2.58, i * 0.28);
+    // lights with inner reflectors on high LOD
+    const lf = box(0.16, 0.22, 0.38, mats.lightF, 2.5, 1.12, 0.72);
+    const lfr = box(0.16, 0.22, 0.38, mats.lightF, 2.5, 1.12, -0.72);
+    const lr = box(0.1, 0.2, 0.35, mats.lightR, -2.55, 1.05, 0.78);
+    const lrr = box(0.1, 0.2, 0.35, mats.lightR, -2.55, 1.05, -0.78);
+    if (high) {
+      box(0.05, 0.14, 0.22, mats.chrome, 2.42, 1.12, 0.72);
+      box(0.05, 0.14, 0.22, mats.chrome, 2.42, 1.12, -0.72);
+    }
+    // mirrors, plate
+    box(0.18, 0.12, 0.28, mats.paintTrim, 0.85, 1.55, 1.22);
+    box(0.18, 0.12, 0.28, mats.paintTrim, 0.85, 1.55, -1.22);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.12), mats.plate);
+    plate.position.set(-2.62, 0.62, 0); plate.rotation.y = Math.PI; body.add(plate);
+
+    // high-only close-up detail (panel gaps, handles) — hidden beyond 15 m
+    const hi = new THREE.Group(); hi.name = 'lodHi'; body.add(hi);
+    if (high) {
+      // panel gaps
+      [[0.7, 1.0, 1.08, 0.01, 0.9, 0.02], [-1.3, 1.0, 1.08, 0.01, 0.9, 0.02],
+       [0.7, 1.0, -1.08, 0.01, 0.9, 0.02], [-1.3, 1.0, -1.08, 0.01, 0.9, 0.02]].forEach(p => {
+        const g2 = new THREE.Mesh(new THREE.BoxGeometry(p[3], p[4], p[5]), mats.paintTrim);
+        g2.position.set(p[0], p[1], p[2]); hi.add(g2);
+      });
+      // door handles
+      [[0.2, 1.2, 1.1], [0.2, 1.2, -1.1], [-1.0, 1.2, 1.1], [-1.0, 1.2, -1.1]].forEach(p => {
+        const hdl = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.05, 0.05), mats.chrome);
+        hdl.position.set(p[0], p[1], p[2]); hi.add(hdl);
+      });
+    }
+
+    // doors (UK RHD: driver on the right = -Z in model, +X in world after -90 yaw)
+    const mkDoor = (side) => {
+      const d = new THREE.Group(); d.position.set(0.35, 1.15, side * 1.08);
+      const sh = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.15, 0.1), mats.paint);
+      sh.position.set(-0.2, 0.1, side * 0.05); d.add(sh);
+      const gl = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.55, 0.04), mats.glass);
+      gl.position.set(-0.15, 0.55, side * 0.08); d.add(gl);
+      body.add(d); return d;
+    };
+    const doorL = mkDoor(1), doorR = mkDoor(-1); // R = driver (UK)
+
+    // wheels: [fl, fr, rl, rr] in model space (fr is UK driver side, z negative)
+    const wpos = [[1.55, CAR.rTyre, 0.96], [1.55, CAR.rTyre, -0.96], [-1.6, CAR.rTyre, 0.96], [-1.6, CAR.rTyre, -0.96]];
+    const wheels = wpos.map((p, i) => {
+      const w = makeWheel(mats, high);
+      w.position.set(p[0], p[1], p[2]);
+      m.add(w); // not on body, so roll is visual-only on the shell
+      w.userData.front = i < 2; w.userData.side = p[2] > 0 ? 1 : -1; // +Z = left
+      return w;
+    });
+
+    // Interior (player car only) — SUV cabin
+    const inter = new THREE.Group(); inter.name = 'interior';
+    if (!opts.traffic) {
+      const dash = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.2, 1.5), mats.dash);
+      dash.position.set(0.82, 1.30, 0); inter.add(dash);
+      const gauge = new THREE.Mesh(new THREE.CircleGeometry(0.11, 20), new THREE.MeshBasicMaterial({ map: makeGaugeTex() }));
+      gauge.position.set(0.62, 1.42, -0.38); gauge.rotation.y = -Math.PI / 2; inter.add(gauge);
+      const needle = new THREE.Mesh(new THREE.BoxGeometry(0.01, 0.09, 0.008), new THREE.MeshBasicMaterial({ color: 0xff2222 }));
+      needle.position.set(0.61, 1.42, -0.38); needle.rotation.z = 0; inter.add(needle);
+      // seats, stitched on high
+      const seatMat = (high && mats.seatHi) ? mats.seatHi : mats.seat;
+      [[0.05, 1.15, 0.38], [0.05, 1.15, -0.38]].forEach(p => {
+        const s = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.18, 0.5), seatMat); s.position.set(p[0], p[1], p[2]); inter.add(s);
+        const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.5), seatMat); b.position.set(p[0] - 0.22, p[1] + 0.3, p[2]); inter.add(b);
+      });
+      // A-pillars, windscreen frame, rear-view, door cards
+      box(0.08, 0.9, 0.08, mats.paintTrim, 0.7, 1.85, 0.92, inter);
+      box(0.08, 0.9, 0.08, mats.paintTrim, 0.7, 1.85, -0.92, inter);
+      box(0.08, 0.06, 1.9, mats.paintTrim, 0.72, 2.28, 0, inter);
+      const mir = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.32), mats.chrome);
+      mir.position.set(0.55, 2.15, 0); inter.add(mir);
+      box(1.1, 0.5, 0.06, mats.cabin, 0.1, 1.2, 0.95, inter);
+      box(1.1, 0.5, 0.06, mats.cabin, 0.1, 1.2, -0.95, inter);
+      // steering wheel (UK right, z negative) + hands (black sleeve, white cuff)
+      const wheelG = new THREE.Group(); wheelG.position.set(0.48, 1.40, -0.38);
+      const rimW = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.018, 8, 24), mats.black);
+      rimW.rotation.x = Math.PI / 2 * 0.15; wheelG.add(rimW);
+      const hubW = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.04, 10), mats.black);
+      hubW.rotation.x = Math.PI / 2; wheelG.add(hubW);
+      inter.add(wheelG);
+      const hand = (side) => {
+        const h = new THREE.Group();
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.22), mats.sleeve);
+        sl.position.set(-0.12, 0, 0); h.add(sl);
+        const cu = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.05), mats.cuff);
+        cu.position.set(-0.02, 0, 0); h.add(cu);
+        const pal = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.04, 0.08), mats.skin);
+        pal.position.set(0.04, 0, 0); h.add(pal);
+        h.position.set(0, 0, side * 0.15); wheelG.add(h); return h;
+      };
+      hand(1); hand(-1);
+      body.add(inter);
+      g.userData.steerWheel = wheelG; g.userData.needle = needle; g.userData.interior = inter;
+    }
+
+    m.rotation.y = -Math.PI / 2;
+    g.add(m);
+    g.rotation.order = 'YXZ';
+    g.userData.isCar = 1;
+    g.userData.body = body; g.userData.wheels = wheels;
+    g.userData.doorL = doorL; g.userData.doorR = doorR;
+    g.userData.tail = [lr, lrr]; g.userData.head = [lf, lfr];
+    g.userData.lodHi = hi; g.userData.high = high;
+    return g;
+  }
+
+  // Driving feel (our own compact arcade model). Ideas only, no copied code:
+  //   Marco Monster, "Car Physics for Games" — bicycle model, slip angles, weight transfer
+  //   Simplified Pacejka magic formula — tyre lateral grip vs slip angle
+  //   cannon-es RaycastVehicle (MIT) — concept of per-wheel spring-damper (reimplemented)
+  //   TORCS / Speed Dreams (GPL) — weight-transfer ideas only
+  function drive(dt, mx, mz) {
+    dt = Math.min(dt, 0.05);
+    const keysObj = (typeof keys !== 'undefined') ? keys : {};
+    let th = 0, st = 0, brake = 0, hb = 0;
+    if (keysObj.KeyW || keysObj.ArrowUp) th += 1;
+    if (keysObj.KeyS || keysObj.ArrowDown) brake = Math.max(brake, 1);
+    if (keysObj.Space || keysObj.ShiftLeft || keysObj.ShiftRight) hb = 1;
+    if (G.padUI && G.padUI.accel) th += 1;
+    if (G.padUI && G.padUI.brake) brake = Math.max(brake, 1);
+    let gp = null;
+    try { if (typeof pickPad === 'function') gp = pickPad(); } catch (_) {}
+    if (gp) {
+      th += padTrigger(gp, 1);
+      brake = Math.max(brake, padTrigger(gp, 0));
+      if (padBtn(gp, 1)) hb = 1;
+    }
+    if (mx != null && Math.abs(mx) > 0.12) st = -mx;
+    else {
+      if (keysObj.KeyA || keysObj.ArrowLeft) st += 1;
+      if (keysObj.KeyD || keysObj.ArrowRight) st -= 1;
+      try { if (gp && Math.abs(gp.axes[0] || 0) > 0.15) st += -(gp.axes[0] || 0); } catch (_) {}
+    }
+    if (th > 1) th = 1; if (st > 1) st = 1; if (st < -1) st = -1; if (brake > 1) brake = 1;
+    const c = G.car;
+    if (c.u == null) { c.u = c.speed || 0; c.v = 0; c.yawRate = c.yawRate || 0; }
+    c.hb = hb; c.th = th;
+    const nSub = Math.max(1, Math.ceil(Math.abs(c.u || c.speed || 0) * dt / 0.85));
+    const h = dt / nSub;
+    for (let s = 0; s < nSub; s++) driveSub(h, th, st, brake, hb);
+    // gears / HUD
+    const v = Math.abs(c.u), GT = [16, 32, 52, 75, 102.8];
+    const gi = Math.min(GT.length - 1, GT.findIndex(t => v < t) < 0 ? GT.length - 1 : GT.findIndex(t => v < t));
+    c.gear = gi; c.speed = c.u; c.mph = v * MPH; c.kmh = v * 3.6;
+    const sn = $('gtaHudSpeedN');
+    if (sn) {
+      sn.textContent = Math.round(c.mph);
+      const g2 = $('gtaHudGear'); if (g2) g2.textContent = c.u < -0.4 ? 'R' : String(gi + 1);
+      const bar = $('gtaHudSpeedBar'); if (bar) bar.style.width = Math.min(100, c.mph / 230 * 100) + '%';
+    }
+    try { P.x = c.x; P.y = c.y + 0.9; P.z = c.z; P.yaw = c.yaw + Math.PI; P.vy = 0; P.onGround = true; } catch (_) {}
+    carPose(dt, 0);
+    updateCarVisuals(dt);
+    if (G.camMode !== 'chase') fpCam(dt); else chaseCam();
+  }
+  function driveSub(dt, th, stIn, brake, hb) {
+    const c = G.car, C = CAR;
+    // smooth steer (eases to centre), then bicycle angle
+    const want = stIn * C.steerMax / Math.sqrt(1 + Math.pow(Math.abs(c.u) / 28, 2));
+    c.steerAng = (c.steerAng || 0) + (want - (c.steerAng || 0)) * Math.min(1, dt * 7);
+    c.steer = stIn;
+    let u = c.u || 0, vlat = c.v || 0, r = c.yawRate || 0;
+    const signU = u >= 0 ? 1 : -1;
+    // engine / brakes / drag (power-limited, ~12 s to 230 mph on a flat)
+    const GT = [16, 32, 52, 75, 102.8], av = Math.abs(u);
+    const gi = Math.min(4, GT.findIndex(t => av < t) < 0 ? 4 : GT.findIndex(t => av < t));
+    const gb = gi ? GT[gi - 1] : 0, gf = Math.min(1, (av - gb) / (GT[gi] - gb || 1));
+    let Fx = 0;
+    if (brake > 0.05) {
+      Fx = -Math.sign(u || 1) * (22 + 34 * Math.min(1, av / 30)) * brake * C.mass * 0.25;
+      if (hb) Fx *= 0.55;
+    } else if (th > 0.02) {
+      const pull = Math.min(C.launch, C.power / Math.max(av, 8)) * (1 - 0.22 * gf);
+      Fx = pull * th * C.mass;
+      if (u < 0) Fx += 18 * th * C.mass;
+    }
+    Fx -= (C.drag * av * av + 0.45) * C.mass * signU;
+    // slip angles (Monster bicycle). Small-u guard avoids blow-ups when parked.
+    const uSafe = Math.max(Math.abs(u), 1.2) * (u >= 0 ? 1 : -1);
+    const alphaF = Math.atan((vlat + r * C.a) / uSafe) - c.steerAng;
+    const alphaR = Math.atan((vlat - r * C.b) / uSafe);
+    // weight transfer (longitudinal + lateral) feeds both grip and the visual roll/pitch
+    const ax = Fx / C.mass, ay = (c.ay || 0);
+    const dFzX = C.mass * 9.81 * 0.35 * (-ax) / (C.wb * 9.81) * C.mass * 9.81 * 0.15;
+    const FzF = Math.max(800, C.mass * 9.81 * C.b / C.wb - C.mass * ax * 0.45);
+    const FzR = Math.max(800, C.mass * 9.81 * C.a / C.wb + C.mass * ax * 0.45);
+    const muF = 1.15, muR = hb ? 0.22 : 1.05; // handbrake cuts rear grip → drift
+    const FyF = -pacejkaFy(alphaF, FzF, muF);
+    const FyR = -pacejkaFy(alphaR, FzR, muR);
+    // integrate in car frame
+    const du = (Fx / C.mass) + vlat * r;
+    const dv = ((FyF + FyR) / C.mass) - u * r;
+    const dr = (C.a * FyF - C.b * FyR) / C.iz;
+    u += du * dt; vlat += dv * dt; r += dr * dt;
+    u = Math.max(-16, Math.min(C.vmax, u));
+    c.ax = du; c.ay = dv + u * r;
+    c.u = u; c.v = vlat; c.yawRate = r; c.speed = u;
+    c.FzF = FzF; c.FzR = FzR; c.alphaF = alphaF; c.alphaR = alphaR;
+    // yaw + move, substepped to avoid tunnelling at 230 mph
+    c.yaw += r * dt;
+    const nx = c.x + (Math.sin(c.yaw) * u + Math.cos(c.yaw) * vlat) * dt;
+    const nz = c.z + (Math.cos(c.yaw) * u - Math.sin(c.yaw) * vlat) * dt;
+    const hit = sample(nx, heightAt(nx, nz) + 0.8, nz) === 1 && bH[Math.max(0, Math.min(NZ - 1, Math.floor(nz / CELL))) * NX + Math.max(0, Math.min(NX - 1, Math.floor(nx / CELL)))];
+    const dirS = u >= 0 ? 1 : -1;
+    const steep = Math.abs(u) > 0.3 && (heightAt(c.x + Math.sin(c.yaw) * 2.6 * dirS, c.z + Math.cos(c.yaw) * 2.6 * dirS) - heightAt(c.x, c.z)) / 2.6 > 1.05;
+    if (!hit && !steep && nx > 8 && nz > 8 && nx < NX * CELL - 8 && nz < NZ * CELL - 8) { c.x = nx; c.z = nz; }
+    else { c.u *= 0.35; c.v *= 0.3; }
+    // gentle slope assist
+    c.u -= 7 * Math.sin(c.pitch || 0) * dt;
+  }
+
+  function carPose(dt, snap) {
+    const c = G.car; if (!ground) return;
+    const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw);
+    const H = (a, b) => roadHeightAt(c.x + sy * a + cy * b, c.z + cy * a - sy * b);
+    const fl = H(CAR.a, CAR.track / 2), fr = H(CAR.a, -CAR.track / 2), rl = H(-CAR.b, CAR.track / 2), rr = H(-CAR.b, -CAR.track / 2), mid = H(0, 0);
+    // spring-damper visual travel vs rest length (ray-to-ground idea)
+    const rest = [fl, fr, rl, rr];
+    c.wh = c.wh || [0, 0, 0, 0]; c.whv = c.whv || [0, 0, 0, 0];
+    const avg = (fl + fr + rl + rr) * 0.25;
+    const k = snap ? 1 : 1 - Math.exp(-14 * dt);
+    const pT = Math.atan2((fl + fr) * 0.5 - (rl + rr) * 0.5, CAR.wb);
+    const rT = Math.atan2((fl + rl) * 0.5 - (fr + rr) * 0.5, CAR.track);
+    c.pitchG = (c.pitchG || 0) + (pT - (c.pitchG || 0)) * k;
+    c.rollG = (c.rollG || 0) + (rT - (c.rollG || 0)) * k;
+    c.y = snap ? avg : c.y + (avg - c.y) * k;
+    // GTA4-style weight-transfer visuals: roll from lateral g, dive/squat from long g; stiffen at speed
+    const vN = Math.min(1, Math.abs(c.u || 0) / CAR.vmax);
+    const stiff = 1 + 1.8 * vN;
+    const rollT = Math.max(-0.28, Math.min(0.28, -(c.ay || 0) * 0.016 / stiff));
+    const pitchT = Math.max(-0.12, Math.min(0.12, -(c.ax || 0) * 0.012));
+    c.rollVel = (c.rollVel || 0) + (rollT - (c.visRoll || 0)) * 22 * dt - (c.rollVel || 0) * 11 * dt;
+    c.pitchVel = (c.pitchVel || 0) + (pitchT - (c.visPitch || 0)) * 20 * dt - (c.pitchVel || 0) * 11 * dt;
+    c.visRoll = (c.visRoll || 0) + c.rollVel * dt;
+    c.visPitch = (c.visPitch || 0) + c.pitchVel * dt;
+    c.pitch = c.pitchG + c.visPitch;
+    c.roll = c.rollG + c.visRoll;
+    const tp = Math.tan(c.pitchG), tr = Math.tan(c.rollG);
+    let lift = Math.max(0, fl - (c.y + CAR.a * tp + CAR.track / 2 * tr), fr - (c.y + CAR.a * tp - CAR.track / 2 * tr),
+      rl - (c.y - CAR.b * tp + CAR.track / 2 * tr), rr - (c.y - CAR.b * tp - CAR.track / 2 * tr), mid - c.y) + 0.02;
+    if (lift > 0.02) c.y += lift;
+    // per-wheel spring travel for visuals
+    const hits = [fl, fr, rl, rr];
+    for (let i = 0; i < 4; i++) {
+      const t = hits[i] - c.y;
+      c.whv[i] += ((t - c.wh[i]) * 80 - c.whv[i] * 12) * dt;
+      c.wh[i] += c.whv[i] * dt;
+    }
+    if (carMesh) {
+      carMesh.position.set(c.x, c.y, c.z);
+      carMesh.rotation.set(-c.pitch, c.yaw, c.roll);
+    }
+  }
+
+  function ackermann(delta, side) {
+    // side +1 = left wheel (model +Z). Inner wheel turns more.
+    if (Math.abs(delta) < 1e-4) return 0;
+    const R = CAR.wb / Math.tan(delta);
+    return Math.atan(CAR.wb / (R + side * CAR.track * 0.5));
+  }
+  function updateCarVisuals(dt) {
+    const c = G.car, u = carMesh && carMesh.userData; if (!u || !u.wheels) return;
+    const dlt = c.steerAng || 0;
+    // KeyA (st>0) increases yaw → right turn in this world's yaw; wheels follow yawRate sign
+    const steerSign = -1;
+    u.wheels.forEach((w, i) => {
+      const front = w.userData.front, side = w.userData.side; // +1 left
+      if (front) w.rotation.y = ackermann(steerSign * dlt, side);
+      else w.rotation.y = 0;
+      const spin = w.userData.spin;
+      const vWheel = (c.u || 0);
+      let omega = vWheel / CAR.rTyre;
+      if (front === false && c.hb) omega = 0; // rear lock-up on handbrake
+      else if (front === false && (c.th || 0) > 0.7 && Math.abs(vWheel) < 14 && !c.hb) omega *= 1.7; // launch wheelspin
+      w.userData.ang = (w.userData.ang || 0) + omega * dt;
+      if (spin) spin.rotation.z = w.userData.ang;
+      // suspension travel along Y
+      if (c.wh) w.position.y = CAR.rTyre + Math.max(-0.14, Math.min(0.12, c.wh[i] || 0));
+    });
+    if (u.steerWheel) u.steerWheel.rotation.z = (c.steerAng || 0) * CAR.ratio * steerSign;
+    if (u.needle) u.needle.rotation.z = Math.PI * 0.75 + Math.min(1, (c.mph || 0) / 230) * Math.PI * 1.5;
+    if (u.tail) u.tail.forEach(m => { if (m && m.material) m.material.emissiveIntensity = (c.hb || (c.ax || 0) < -4) ? 1.8 : 0.45; });
+    // LOD: high-detail bits within 15 m or in first person
+    if (u.lodHi) {
+      const cam = (typeof camera !== 'undefined') && camera;
+      let d = 99;
+      try { if (cam) d = Math.hypot(cam.position.x - c.x, cam.position.z - c.z); } catch (_) {}
+      u.lodHi.visible = !!(G.camMode !== 'chase' || d < 15);
+    }
+    if (u.interior) u.interior.visible = !!(G.inCar);
+  }
+
+  function chaseCam() {
+    if (typeof camera === 'undefined' || !camera) return;
+    const c = G.car;
+    const sp = Math.min(1, Math.abs(c.u || c.speed || 0) / CAR.vmax), back = 8.2 + 5 * sp, up = 3.6 + 0.8 * sp;
+    const cx = c.x - Math.sin(c.yaw) * back, cz = c.z - Math.cos(c.yaw) * back;
+    const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5);
+    camera.position.set(cx, camY, cz);
+    camera.lookAt(c.x + Math.sin(c.yaw) * (6 + 6 * sp), c.y + 1.3, c.z + Math.cos(c.yaw) * (6 + 6 * sp));
+    if (G._fov0 == null) G._fov0 = camera.fov;
+    const fv = G._fov0 + 16 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld(true);
+  }
+  function fpCam(dt) {
+    if (typeof camera === 'undefined' || !camera) return;
+    const c = G.car;
+    // UK RHD: driver on the right. At yaw=0 forward=+Z, right=+X
+    const fwd = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) }, right = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
+    const bob = Math.sin((G._bobT = (G._bobT || 0) + dt * (8 + Math.min(10, Math.abs(c.u || 0) * 0.2))) ) * 0.012;
+    const lean = Math.max(-0.08, Math.min(0.08, (c.visRoll || 0) * 0.65));
+    const nod = Math.max(-0.06, Math.min(0.06, (c.visPitch || 0) * 0.7));
+    const hx = c.x + right.x * 0.38 + fwd.x * -0.12, hz = c.z + right.z * 0.38 + fwd.z * -0.12;
+    const hy = c.y + 1.70 + bob + nod * 0.2;
+    camera.position.set(hx, hy, hz);
+    const look = 8, lx = c.x + fwd.x * look + right.x * lean * 6, lz = c.z + fwd.z * look + right.z * lean * 6;
+    camera.lookAt(lx, hy - 0.05 + nod, lz);
+    if (G._fov0 == null) G._fov0 = camera.fov;
+    const sp = Math.min(1, Math.abs(c.u || 0) / CAR.vmax);
+    const fv = (G._fov0 || 70) - 4 + 10 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
+    camera.updateMatrixWorld(true);
+    try { hideViewmodel(); } catch (_) {}
+  }
+  function toggleCam() {
+    G.camMode = (G.camMode === 'chase') ? 'fp' : 'chase';
+    if (G.camMode === 'fp') { try { if (typeof worldModel !== 'undefined' && worldModel && G.inCar) worldModel.visible = false; } catch (_) {} }
+  }
+
+  // Y-enter root cause (1.2.229): toggleCar only entered if hypot(P, car centre) < 5 and otherwise
+  // did nothing (no prompt, silent fail). 5 m is tight vs placeCar's ~6 m spawn offset and vs the
+  // doors of a long/wide SUV. No door scoring, no walk-up. Rebuild: 8 m door-aware latch, prompt,
+  // auto-walk, 1–1.5 s skippable enter, Y during walk does not cancel, second Y skips to seated.
+  function doorWorld(which) {
+    const c = G.car;
+    const fwd = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) }, right = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
+    // UK RHD driver door is on the right
+    const lat = which === 'R' ? 1.35 : -1.35, along = 0.35;
+    return { x: c.x + right.x * lat + fwd.x * along, z: c.z + right.z * lat + fwd.z * along, y: c.y, right, fwd, which };
+  }
+  function enterScore() {
+    if (!G.car) return null;
+    const dR = doorWorld('R'), dL = doorWorld('L');
+    const sR = Math.hypot(P.x - dR.x, P.z - dR.z), sL = Math.hypot(P.x - dL.x, P.z - dL.z);
+    const best = sR <= sL ? dR : dL; best.dist = Math.min(sR, sL);
+    // prefer the driver door slightly when both are close
+    if (sR < 8 && sR <= sL + 0.6) { dR.dist = sR; return dR; }
+    if (best.dist < 8) return best;
+    return null;
+  }
+  function showEnterPrompt(on) {
+    let el = document.getElementById('gtaEnterHint');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'gtaEnterHint';
+      el.style.cssText = 'position:fixed;left:50%;bottom:18%;transform:translateX(-50%);padding:8px 14px;background:rgba(0,0,0,.55);color:#fff;font:600 14px/1.2 system-ui,sans-serif;border-radius:8px;letter-spacing:.04em;z-index:80;pointer-events:none;display:none';
+      el.textContent = 'Y  Enter';
+      document.body.appendChild(el);
+    }
+    el.style.display = on ? 'block' : 'none';
+  }
+  function startEnter() {
+    if (G.inCar || (G.enter && G.enter.phase && G.enter.phase !== 'idle')) return;
+    const hit = enterScore();
+    if (!hit) return; // in range only; otherwise nothing
+    G.enter = { phase: 'approach', t: 0, door: hit.which, tx: hit.x, tz: hit.z, skipped: 0 };
+    showEnterPrompt(false);
+  }
+  function skipToSeated() {
+    G.enter = { phase: 'driving', t: 0 };
+    G.inCar = true; G.camMode = G.camMode || 'fp';
+    finishEnterSeated();
+  }
+  function finishEnterSeated() {
+    const c = G.car;
+    G.inCar = true; if (!G.camMode) G.camMode = 'fp';
+    G.enter = { phase: 'driving', t: 0 };
+    if (carMesh && carMesh.userData.doorR) carMesh.userData.doorR.rotation.y = 0;
+    if (carMesh && carMesh.userData.doorL) carMesh.userData.doorL.rotation.y = 0;
+    try { if (typeof worldModel !== 'undefined' && worldModel) worldModel.visible = false; } catch (_) {}
+    try { hideViewmodel(); } catch (_) {}
+    P.x = c.x; P.z = c.z; P.y = c.y + 0.9; P.yaw = c.yaw + Math.PI;
+    showEnterPrompt(false);
+  }
+  function startExit() {
+    if (!G.inCar && !(G.enter && G.enter.phase === 'driving')) return;
+    G.inCar = false; G.camMode = 'fp';
+    const d = doorWorld('R');
+    G.enter = { phase: 'exitAnim', t: 0, tx: d.x, tz: d.z, px: d.x + d.right.x * 0.7, pz: d.z + d.right.z * 0.7 };
+    if (carMesh && carMesh.userData.doorR) carMesh.userData.doorR.rotation.y = 1.2;
+    try { if (typeof worldModel !== 'undefined' && worldModel) { worldModel.visible = true; } } catch (_) {}
+  }
+  function finishExit() {
+    const d = G.enter || {}, c = G.car;
+    const px = d.px != null ? d.px : c.x + Math.cos(c.yaw) * 1.8;
+    const pz = d.pz != null ? d.pz : c.z - Math.sin(c.yaw) * 1.8;
+    P.x = px; P.z = pz; P.y = heightAt(px, pz); P.yaw = c.yaw + Math.PI;
+    P.onGround = true;
+    if (carMesh && carMesh.userData.doorR) carMesh.userData.doorR.rotation.y = 0;
+    G.enter = { phase: 'idle', t: 0 }; G.inCar = false;
+    try { if (typeof worldModel !== 'undefined' && worldModel) worldModel.visible = true; } catch (_) {}
+  }
+  function tickEnter(dt) {
+    const e = G.enter; if (!e || !e.phase || e.phase === 'idle' || e.phase === 'driving') return;
+    e.t += dt;
+    if (e.phase === 'approach') {
+      const dx = e.tx - P.x, dz = e.tz - P.z, dist = Math.hypot(dx, dz);
+      if (dist > 0.18) {
+        const sp = Math.min(5.2, 3.2 + dist * 1.4);
+        const step = Math.min(dist, sp * dt);
+        P.x += dx / dist * step; P.z += dz / dist * step;
+        P.y = heightAt(P.x, P.z); P.yaw = Math.atan2(dx, dz);
+        P.onGround = true;
+      }
+      if (dist <= 0.22 || e.t > 3.5) { e.phase = 'enterAnim'; e.t = 0; }
+    } else if (e.phase === 'enterAnim') {
+      const door = (e.door === 'L') ? (carMesh && carMesh.userData.doorL) : (carMesh && carMesh.userData.doorR);
+      const t = Math.min(1, e.t / 1.25);
+      if (door) {
+        const ang = t < 0.35 ? (t / 0.35) * 1.25 : t < 0.7 ? 1.25 : (1 - (t - 0.7) / 0.3) * 1.25;
+        door.rotation.y = (e.door === 'L' ? -1 : 1) * Math.max(0, ang);
+      }
+      // slide into seat
+      const c = G.car;
+      const right = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) }, fwd = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) };
+      const sx = c.x + right.x * 0.42 + fwd.x * 0.2, sz = c.z + right.z * 0.42 + fwd.z * 0.2;
+      const k = Math.max(0, (t - 0.25) / 0.55);
+      if (k > 0) { P.x += (sx - P.x) * Math.min(1, k * 3); P.z += (sz - P.z) * Math.min(1, k * 3); P.y = c.y + 0.5 + k * 0.4; }
+      if (t >= 1) finishEnterSeated();
+    } else if (e.phase === 'exitAnim') {
+      const t = Math.min(1, e.t / 1.15);
+      const door = carMesh && carMesh.userData.doorR;
+      if (door) door.rotation.y = (t < 0.35 ? t / 0.35 : t < 0.7 ? 1 : 1 - (t - 0.7) / 0.3) * 1.2;
+      if (t > 0.3 && e.px != null) {
+        P.x += (e.px - P.x) * Math.min(1, dt * 5); P.z += (e.pz - P.z) * Math.min(1, dt * 5);
+        P.y = heightAt(P.x, P.z);
+      }
+      try { if (typeof worldModel !== 'undefined' && worldModel) { worldModel.visible = true; worldModel.position.set(P.x, P.y, P.z); } } catch (_) {}
+      if (t >= 1) finishExit();
+    }
+  }
+  function latchEnter() {
+    const e = G.enter || {};
+    if (G.inCar || e.phase === 'driving') { startExit(); return; }
+    if (e.phase === 'approach' || e.phase === 'enterAnim') { skipToSeated(); return; }
+    startEnter();
+  }
+  function toggleCar() { latchEnter(); }
+
+  function dressGtaSuit(root) {
+    if (!root || root.userData._gtaSuit) return;
+    const saved = [];
+    const jacket = 0x0a0a0c, lapel = 0x050506, trouser = 0x0c0c10, shirt = 0xf2f2f0, tie = 0x4a0c12, shoe = 0x090909, shade = 0x111114;
+    const set = (mesh, col, shine) => {
+      if (!mesh || !mesh.material) return;
+      saved.push([mesh, mesh.material]);
+      const m = mesh.material.clone ? mesh.material.clone() : mesh.material;
+      if (m.color) m.color.setHex(col);
+      if ('roughness' in m) m.roughness = shine ? 0.38 : 0.62;
+      if ('metalness' in m) m.metalness = shine ? 0.12 : 0.04;
+      mesh.material = m;
+    };
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      const n = (o.name || '').toLowerCase(), mn = (o.material && o.material.name || '').toLowerCase();
+      const tag = n + ' ' + mn;
+      if (/shoe|boot|foot/.test(tag)) set(o, shoe, true);
+      else if (/tie/.test(tag)) set(o, tie, true);
+      else if (/collar|shirt/.test(tag) && !/jacket|coat/.test(tag)) set(o, shirt, false);
+      else if (/lapel/.test(tag)) set(o, lapel, true);
+      else if (/jacket|coat|torso|chest|arm|sleeve|hand|body/.test(tag)) set(o, jacket, true);
+      else if (/pant|leg|trouser|hip/.test(tag)) set(o, trouser, true);
+      else if (/glass|sunglass|shade/.test(tag)) set(o, shade, true);
+      else if (/head|face|skin|hair/.test(tag)) return;
+      else set(o, jacket, true);
+    });
+    root.userData._gtaSuitSaved = saved;
+    root.userData._gtaSuit = 1;
+  }
+  function undressGtaSuit(root) {
+    if (!root || !root.userData._gtaSuitSaved) return;
+    try { root.userData._gtaSuitSaved.forEach(p => { if (p[0]) p[0].material = p[1]; }); } catch (_) {}
+    root.userData._gtaSuit = 0; root.userData._gtaSuitSaved = null;
+  }
+  function ensureGtaSuit() {
+    try {
+      if (typeof worldModel === 'undefined' || !worldModel) return;
+      if (!worldModel.userData._gtaSuit) dressGtaSuit(worldModel);
+    } catch (_) {}
+  }
+
+  // Shared hook: prompt when near a door, tick enter, LOD
+  function tickGta230(dt) {
+    if (!G || !G.gta) return;
+    try { ensureGtaSuit(); } catch (_) {}
+    const e = G.enter || {};
+    const busy = e.phase === 'approach' || e.phase === 'enterAnim' || e.phase === 'exitAnim';
+    if (!G.inCar && !busy) showEnterPrompt(!!enterScore());
+    else if (e.phase !== 'approach') showEnterPrompt(false);
+    tickEnter(dt);
+    if (carMesh && G.car && !G.inCar) {
+      const cam = (typeof camera !== 'undefined') && camera;
+      let d = 99; try { if (cam) d = Math.hypot(cam.position.x - G.car.x, cam.position.z - G.car.z); } catch (_) {}
+      if (carMesh.userData.lodHi) carMesh.userData.lodHi.visible = d < 15;
+    }
+    if (G.inCar && G.camMode === 'fp') { try { hideViewmodel(); } catch (_) {} }
   }
 
   G.player = function () { try { return P; } catch (_) { return null; } };
