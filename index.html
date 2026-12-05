@@ -118205,6 +118205,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       '<div class="gtaSetRow"><span>Graphics</span><div class="gtaSeg" id="gtaQSeg">' +
       '<button type="button" class="gtaBtn" data-q="phone" data-testid="gta-settings-quality-phone">Phone</button>' +
       '<button type="button" class="gtaBtn" data-q="4k" data-testid="gta-settings-quality-4k">4K UHD</button></div></div>' +
+      '<div class="gtaSetRow"><span>FSR upscaling</span><div class="gtaSeg" id="gtaFsrSeg">' +
+      '<button type="button" class="gtaBtn" data-fsr="1" data-testid="gta-settings-fsr-on">On</button>' +
+      '<button type="button" class="gtaBtn" data-fsr="0" data-testid="gta-settings-fsr-off">Off</button></div></div>' +
+      '<label class="gtaSetRow" data-k="rscale"><span>Render scale<b id="gtaRsV"></b></span>' +
+      '<input type="range" id="gtaRs" min="0.5" max="1" step="0.05" data-testid="gta-settings-render-scale"></label>' +
       '</div>' +
       '<p class="gtaHint" id="gtaPauseHint" data-testid="gta-pause-hint">Start or B resumes. D-pad moves, A selects, left/right adjusts sliders. Y or F enter the car. RT accelerates, LT brakes. A, RT or Space for the jetpack.</p>' +
       '</div>';
@@ -118256,6 +118261,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     let q = '4k';
     try { if (typeof QUALITY !== 'undefined' && QUALITY) q = QUALITY; } catch (_) {}
     document.querySelectorAll('#gtaQSeg .gtaBtn').forEach(b => b.classList.toggle('on', b.dataset.q === q));
+    try {
+      if (!G._fsrHooked && typeof fsrLoad === 'function') fsrLoad();
+      document.querySelectorAll('#gtaFsrSeg .gtaBtn').forEach(b => b.classList.toggle('on', Number(b.dataset.fsr) === FSR.on));
+      const rs = $('gtaRs'), rv = $('gtaRsV');
+      if (rs) { rs.value = FSR.scale; rs.disabled = !FSR.on; }
+      if (rv) rv.textContent = Math.round(FSR.scale * 100) + '%';
+    } catch (_) {}
     gtaShowTab(gtaSetTab);
   }
 
@@ -118307,6 +118319,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         gtaSyncSettings();
       });
     });
+    document.querySelectorAll('#gtaFsrSeg .gtaBtn').forEach(b => {
+      if (b.__gtaSet) return;
+      b.__gtaSet = 1;
+      b.addEventListener('click', () => { FSR.on = Number(b.dataset.fsr) ? 1 : 0; fsrSave(); gtaSyncSettings(); });
+    });
+    const rsIn = $('gtaRs');
+    if (rsIn && !rsIn.__gtaSet) {
+      rsIn.__gtaSet = 1;
+      rsIn.addEventListener('input', () => { FSR.scale = Math.max(0.5, Math.min(1, Number(rsIn.value) || 0.67)); fsrSave(); gtaSyncSettings(); });
+    }
     document.querySelectorAll('#gtaQSeg .gtaBtn').forEach(b => {
       if (b.__gtaSet) return;
       b.__gtaSet = 1;
@@ -118987,6 +119009,135 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     } catch (_) {}
   }
 
+
+  /* ---------- FSR 1 style upscaler (EASU + RCAS) ----------
+     FSR4 is AMD's ML upscaler for Radeon hardware and cannot run in a browser. This is the open FidelityFX FSR 1
+     algorithm (MIT): render the scene smaller, edge-adaptive upsample (EASU), then contrast-adaptive sharpen (RCAS). */
+  const FSR = { on: 0, scale: 0.67, rt1: null, rt2: null, easu: null, rcas: null, scn: null, cam: null, quad: null, v2: null, ready: 0, sharp: 0.2 };
+  G.fsr = FSR;
+  function fsrLoad() {
+    let def = 1;
+    try { def = (typeof QUALITY !== 'undefined' && QUALITY === 'phone') ? 1 : 0; } catch (_) {}
+    FSR.on = def; FSR.scale = 0.67;
+    try {
+      const j = JSON.parse(localStorage.getItem('glen_gta_fsr') || 'null');
+      if (j) { FSR.on = j.on ? 1 : 0; FSR.scale = Math.max(0.5, Math.min(1, Number(j.scale) || 0.67)); }
+    } catch (_) {}
+  }
+  function fsrSave() { try { localStorage.setItem('glen_gta_fsr', JSON.stringify({ on: FSR.on, scale: FSR.scale })); } catch (_) {} }
+  const FSR_VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const FSR_EASU = [
+    'precision highp float; uniform sampler2D tIn; uniform vec2 inSize; uniform vec2 outSize; varying vec2 vUv;',
+    'vec3 T(vec2 fp, float ox, float oy){ return texture2D(tIn, (fp + vec2(ox, oy) + 0.5) / inSize).rgb; }',
+    'float LU(vec3 c){ return c.b * 0.5 + (c.r * 0.5 + c.g); }',
+    'void setF(inout vec2 dir, inout float len, float w, float lA, float lB, float lC, float lD, float lE){',
+    '  float lenX = max(abs(lD - lC), abs(lC - lB)); lenX = 1.0 / max(lenX, 1e-5);',
+    '  float dirX = lD - lB; dir.x += dirX * w; lenX = clamp(abs(dirX) * lenX, 0.0, 1.0); lenX *= lenX; len += lenX * w;',
+    '  float lenY = max(abs(lE - lC), abs(lC - lA)); lenY = 1.0 / max(lenY, 1e-5);',
+    '  float dirY = lE - lA; dir.y += dirY * w; lenY = clamp(abs(dirY) * lenY, 0.0, 1.0); lenY *= lenY; len += lenY * w; }',
+    'void tap(inout vec3 aC, inout float aW, vec2 off, vec2 dir, vec2 len, float lob, float clp, vec3 c){',
+    '  vec2 v = vec2(off.x * dir.x + off.y * dir.y, off.x * (-dir.y) + off.y * dir.x); v *= len;',
+    '  float d2 = min(v.x * v.x + v.y * v.y, clp);',
+    '  float wB = 0.4 * d2 - 1.0; float wA = lob * d2 - 1.0; wB *= wB; wA *= wA; wB = 1.5625 * wB - 0.5625;',
+    '  float w = wB * wA; aC += c * w; aW += w; }',
+    'void main(){',
+    '  vec2 pp = gl_FragCoord.xy * (inSize / outSize) - 0.5; vec2 fp = floor(pp); pp -= fp;',
+    '  vec3 bC = T(fp, 0.0, -1.0), cC = T(fp, 1.0, -1.0), eC = T(fp, -1.0, 0.0), fC = T(fp, 0.0, 0.0), gC = T(fp, 1.0, 0.0), hC = T(fp, 2.0, 0.0);',
+    '  vec3 iC = T(fp, -1.0, 1.0), jC = T(fp, 0.0, 1.0), kC = T(fp, 1.0, 1.0), lC = T(fp, 2.0, 1.0), nC = T(fp, 0.0, 2.0), oC = T(fp, 1.0, 2.0);',
+    '  float bL = LU(bC), cL = LU(cC), eL = LU(eC), fL = LU(fC), gL = LU(gC), hL = LU(hC), iL = LU(iC), jL = LU(jC), kL = LU(kC), lL = LU(lC), nL = LU(nC), oL = LU(oC);',
+    '  vec2 dir = vec2(0.0); float len = 0.0;',
+    '  setF(dir, len, (1.0 - pp.x) * (1.0 - pp.y), bL, eL, fL, gL, jL);',
+    '  setF(dir, len, pp.x * (1.0 - pp.y), cL, fL, gL, hL, kL);',
+    '  setF(dir, len, (1.0 - pp.x) * pp.y, fL, iL, jL, kL, nL);',
+    '  setF(dir, len, pp.x * pp.y, gL, jL, kL, lL, oL);',
+    '  vec2 dir2 = dir * dir; float dirR = dir2.x + dir2.y; bool zro = dirR < (1.0 / 32768.0);',
+    '  dirR = inversesqrt(max(dirR, 1e-9)); dirR = zro ? 1.0 : dirR; dir.x = zro ? 1.0 : dir.x; dir *= vec2(dirR);',
+    '  len = len * 0.5; len *= len;',
+    '  float stretch = (dir.x * dir.x + dir.y * dir.y) / max(abs(dir.x), abs(dir.y));',
+    '  vec2 len2 = vec2(1.0 + (stretch - 1.0) * len, 1.0 - 0.5 * len);',
+    '  float lob = 0.5 + ((1.0 / 4.0 - 0.04) - 0.5) * len; float clp = 1.0 / lob;',
+    '  vec3 min4 = min(min(fC, gC), min(jC, kC)); vec3 max4 = max(max(fC, gC), max(jC, kC));',
+    '  vec3 aC = vec3(0.0); float aW = 0.0;',
+    '  tap(aC, aW, vec2(0.0, -1.0) - pp, dir, len2, lob, clp, bC); tap(aC, aW, vec2(1.0, -1.0) - pp, dir, len2, lob, clp, cC);',
+    '  tap(aC, aW, vec2(-1.0, 1.0) - pp, dir, len2, lob, clp, iC); tap(aC, aW, vec2(0.0, 1.0) - pp, dir, len2, lob, clp, jC);',
+    '  tap(aC, aW, vec2(0.0, 0.0) - pp, dir, len2, lob, clp, fC); tap(aC, aW, vec2(-1.0, 0.0) - pp, dir, len2, lob, clp, eC);',
+    '  tap(aC, aW, vec2(1.0, 1.0) - pp, dir, len2, lob, clp, kC); tap(aC, aW, vec2(2.0, 1.0) - pp, dir, len2, lob, clp, lC);',
+    '  tap(aC, aW, vec2(2.0, 0.0) - pp, dir, len2, lob, clp, hC); tap(aC, aW, vec2(1.0, 0.0) - pp, dir, len2, lob, clp, gC);',
+    '  tap(aC, aW, vec2(1.0, 2.0) - pp, dir, len2, lob, clp, oC); tap(aC, aW, vec2(0.0, 2.0) - pp, dir, len2, lob, clp, nC);',
+    '  gl_FragColor = vec4(min(max4, max(min4, aC / aW)), 1.0); }'
+  ].join('\n');
+  const FSR_RCAS = [
+    'precision highp float; uniform sampler2D tIn; uniform vec2 outSize; uniform float sharp; varying vec2 vUv;',
+    'vec3 P(float ox, float oy){ return texture2D(tIn, (gl_FragCoord.xy + vec2(ox, oy)) / outSize).rgb; }',
+    'float LU(vec3 c){ return c.b * 0.5 + (c.r * 0.5 + c.g); }',
+    'void main(){',
+    '  vec3 b = P(0.0, -1.0), d = P(-1.0, 0.0), e = P(0.0, 0.0), f = P(1.0, 0.0), h = P(0.0, 1.0);',
+    '  float bL = LU(b), dL = LU(d), eL = LU(e), fL = LU(f), hL = LU(h);',
+    '  float nz = 0.25 * (bL + dL + fL + hL) - eL;',
+    '  nz = clamp(abs(nz) / max(max(max(bL, dL), max(eL, max(fL, hL))) - min(min(bL, dL), min(eL, min(fL, hL))), 1e-5), 0.0, 1.0); nz = -0.5 * nz + 1.0;',
+    '  vec3 mn4 = min(min(b, d), min(f, h)); vec3 mx4 = max(max(b, d), max(f, h));',
+    '  vec3 hitMin = min(mn4, e) / (4.0 * max(mx4, vec3(1e-4)));',
+    '  vec3 hitMax = (vec3(0.1875) - max(mx4, e)) / (4.0 * mn4 - 4.0);',
+    '  vec3 lobeRGB = max(-hitMin, hitMax);',
+    '  float lobe = max(-0.1875, min(max(lobeRGB.r, max(lobeRGB.g, lobeRGB.b)), 0.0)) * sharp * nz;',
+    '  gl_FragColor = vec4((lobe * (b + d + h + f) + e) / (4.0 * lobe + 1.0), 1.0); }'
+  ].join('\n');
+  function fsrInit() {
+    if (FSR.ready) return true;
+    const T3 = THREE;
+    FSR.v2 = new T3.Vector2();
+    const mkMat = (fs, uni) => new T3.ShaderMaterial({ vertexShader: FSR_VS, fragmentShader: fs, uniforms: uni, depthTest: false, depthWrite: false, toneMapped: false });
+    FSR.easu = mkMat(FSR_EASU, { tIn: { value: null }, inSize: { value: new T3.Vector2(1, 1) }, outSize: { value: new T3.Vector2(1, 1) } });
+    FSR.rcas = mkMat(FSR_RCAS, { tIn: { value: null }, outSize: { value: new T3.Vector2(1, 1) }, sharp: { value: 1 } });
+    FSR.scn = new T3.Scene();
+    FSR.cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    FSR.quad = new T3.Mesh(new T3.PlaneGeometry(2, 2), FSR.easu);
+    FSR.quad.frustumCulled = false;
+    FSR.scn.add(FSR.quad);
+    FSR.ready = 1;
+    return true;
+  }
+  function fsrTarget(old, w, h, linear) {
+    if (old && old.width === w && old.height === h) return old;
+    if (old) old.dispose();
+    const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, depthBuffer: !linear, stencilBuffer: false });
+    rt.texture.generateMipmaps = false;
+    if (linear) { rt.texture.minFilter = THREE.LinearFilter; rt.texture.magFilter = THREE.LinearFilter; }
+    return rt;
+  }
+  function fsrRender(pr, r, sc, cam) {
+    fsrInit();
+    r.getDrawingBufferSize(FSR.v2);
+    const W = Math.max(2, Math.floor(FSR.v2.x)), H = Math.max(2, Math.floor(FSR.v2.y));
+    const iw = Math.max(64, Math.round(W * FSR.scale)), ih = Math.max(64, Math.round(H * FSR.scale));
+    FSR.rt1 = fsrTarget(FSR.rt1, iw, ih, 0);
+    FSR.rt2 = fsrTarget(FSR.rt2, W, H, 1);
+    const prev = r.getRenderTarget(), raw = THREE.WebGLRenderer.prototype.render;
+    r.setRenderTarget(FSR.rt1);
+    try { pr.call(r, sc, cam); } finally { r.setRenderTarget(prev); }
+    FSR.quad.material = FSR.easu;
+    FSR.easu.uniforms.tIn.value = FSR.rt1.texture;
+    FSR.easu.uniforms.inSize.value.set(iw, ih); FSR.easu.uniforms.outSize.value.set(W, H);
+    r.setRenderTarget(FSR.rt2); raw.call(r, FSR.scn, FSR.cam);
+    FSR.quad.material = FSR.rcas;
+    FSR.rcas.uniforms.tIn.value = FSR.rt2.texture;
+    FSR.rcas.uniforms.outSize.value.set(W, H);
+    FSR.rcas.uniforms.sharp.value = Math.pow(2, -FSR.sharp * 2);
+    r.setRenderTarget(prev); raw.call(r, FSR.scn, FSR.cam);
+  }
+  function hookFsr() {
+    if (G._fsrHooked || typeof renderer === 'undefined' || !renderer || typeof renderer.render !== 'function') return;
+    G._fsrHooked = 1;
+    fsrLoad();
+    const pr = renderer.render;
+    const w = function (sc, cam) {
+      if (!G.active || !FSR.on || FSR.scale >= 0.99 || sc !== scene || cam !== camera || renderer.getRenderTarget()) return pr.apply(this, arguments);
+      return fsrRender(pr, this, sc, cam);
+    };
+    for (const k in pr) { try { w[k] = pr[k]; } catch (_) {} }
+    renderer.render = w;
+  }
+
   function hookLateFog() {
     if (typeof renderer === 'undefined' || !renderer || typeof renderer.render !== 'function') return;
     if (renderer.render.__gtaFogLate) return;
@@ -119385,7 +119536,14 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     let p = 0;
     for (let iz = 0; iz < h; iz++) for (let ix = 0; ix < w; ix++) {
       const x = x0 + ix, z = z0 + iz, i = z * NX + x;
-      pos[p] = x * CELL; pos[p + 1] = ground[i]; pos[p + 2] = z * CELL;
+      let sink = 0;
+      for (let k = 0; k < 4 && !sink; k++) {
+        const cx = x - (k & 1), cz = z - (k >> 1);
+        if (cx < 0 || cz < 0 || cx >= NX || cz >= NZ) continue;
+        const sv = surf[cz * NX + cx];
+        if ((isRoad(sv) || isPath(sv)) && !bH[cz * NX + cx]) sink = 1;
+      }
+      pos[p] = x * CELL; pos[p + 1] = ground[i] - sink * 0.4; pos[p + 2] = z * CELL;
       const rgb = colorAt(x, z);
       col[p] = rgb[0] / 255; col[p + 1] = rgb[1] / 255; col[p + 2] = rgb[2] / 255;
       const gx = ground[z * NX + Math.min(NX - 1, x + 1)] - ground[z * NX + Math.max(0, x - 1)];
@@ -120225,8 +120383,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (i) dist += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
       const w = Math.max(0.08, hw[i] * sc + add);
       const nx = -tz[i], nz = tx[i];
-      const y = (ribbonH ? ribbonH(pts[i].x, pts[i].z) : heightAt(pts[i].x, pts[i].z)) + yLift;
-      pos.push(pts[i].x + nx * w, y, pts[i].z + nz * w, pts[i].x - nx * w, y, pts[i].z - nz * w);
+      // each edge follows the ground under it, so a road on a side slope is not half buried
+      const HF = ribbonH || heightAt;
+      const lx = pts[i].x + nx * w, lz = pts[i].z + nz * w, rx = pts[i].x - nx * w, rz = pts[i].z - nz * w;
+      const yc = HF(pts[i].x, pts[i].z);
+      pos.push(lx, Math.max(HF(lx, lz), yc - 0.6) + yLift, lz, rx, Math.max(HF(rx, rz), yc - 0.6) + yLift, rz);
       nor.push(0, 1, 0, 0, 1, 0);
       const u = dist / (uvS || 8);
       uv.push(u, 0, u, 1);
@@ -121205,7 +121366,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     clearHands();
     setPlaceHud(G.spawn && G.spawn.place || 'Clydebank');
     try { if (typeof P !== 'undefined') W.P = P; } catch (_) {}
-    try { hookUpdateSky(); hookLateFog(); applyGtaFog(); } catch (_) {}
+    try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
     giveJetpack();
     syncHint();
     syncTouchPad();
@@ -121229,7 +121390,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         try { if (G.paused) drawPauseMap(); else drawMiniMap(); } catch (_) {}
         try { updateJetpackMesh(); } catch (_) {}
         try { syncTouchPad(); } catch (_) {}
-        try { hookUpdateSky(); hookLateFog(); applyGtaFog(); } catch (_) {}
+        try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
       }
       return pr.apply(this, arguments);
     };
