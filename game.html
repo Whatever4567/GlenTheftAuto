@@ -65346,7 +65346,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v": "v1.2.234", "d": "2026-12-05", "notes": "GlenTheftAuto road fix and Kilbowie Road accuracy: the road ribbons were being culled from above, so the asphalt and its markings were invisible and the pale ground showed through; roads and markings now draw. Kilbowie Road (A8014) uses its OpenStreetMap lane data: a darker asphalt, solid edge lines, dashed lane lines and a solid centre line on the 3-lane sections (world/gta-road-lanes.json, tools/gta-bake/bake-road-lanes.py, © OpenStreetMap contributors, ODbL)."},
+{"v": "v1.2.234", "d": "2026-12-05", "notes": "GlenTheftAuto road fix and Kilbowie Road accuracy: the road ribbons were wound face-down and culled from above, so the asphalt and its markings were invisible and the pale ground showed through; roads, markings and junction patches now face up and draw. Kilbowie Road (A8014) uses its OpenStreetMap lane data: a darker asphalt, solid edge lines, dashed lane lines and a solid centre line on the 3-lane sections (world/gta-road-lanes.json, tools/gta-bake/bake-road-lanes.py, © OpenStreetMap contributors, ODbL)."},
 {"v": "v1.2.233", "d": "2026-12-05", "notes": "GlenTheftAuto ground and roads (Dalmuir, Duntocher, Hardgate, Kilbowie Road, Clyde Shopping Centre): the 4 m height steps are smoothed out so hills are smooth with no terraces or crack seams, and the grass, dirt and gravel now blend by slope with worn verges along roads, darker bases at walls and in hollows, and two-scale detail so it does not tile. Roads follow the OpenStreetMap nodes on a smooth spline with rounder junctions, and kerbs are raised 15 cm with a bevelled edge. The Pilot no longer wears a jetpack model. Map accuracy: heights rebuilt from the LiDAR data within its own rounding error, and road centrelines pass through every OSM node."},
 {"v": "v1.2.232", "d": "2026-12-05", "notes": "GlenTheftAuto: the player is the Pilot model in a black suit (jacket and trousers black, a white collar and shirt, a thin black tie, black shoes). The steering wheel faces the driver on a column tilted 22°, turns around that column, and the hands sit at 10 and 2. Map accuracy: five OpenStreetMap traffic-signal pedestrian crossings on Dumbarton Road at Dalmuir are now painted on the road."},
 {"v": "v1.2.231", "d": "2026-12-05", "notes": "GlenTheftAuto: real town-centre street furniture (lights, signs, traffic lights, benches, bins and the like) from Mapillary map features, and more accurate building fronts from a fresh pass over Mapillary and KartaView photos. No photo pixels are shipped. Credits: world/FACADE-PARAMS-CREDITS.md. Off: ?nogtaprops."},
@@ -121152,7 +121152,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const R = G._roads;
     if (!R) return { boxes: boxes };
     const dm = makeDetailMats();
-    for (const k of ['road', 'roadK', 'mark']) if (dm[k]) dm[k].side = THREE.DoubleSide;   // v1.2.234: the ribbons were wound face-down and culled from above (invisible asphalt, pale terrain showing)
     const rx0 = x0c * CELL - 8, rz0 = z0c * CELL - 8, rx1 = x1c * CELL + 8, rz1 = z1c * CELL + 8;
     const HF = ribbonH || heightAt, lift = opt.yLift || ROAD_LIFT, S = near ? 2 : 4;
     const mk = s => ({ p: [], n: [], u: [], i: [], s: s });
@@ -121218,7 +121217,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         }
         if (i) {
           const a0 = base + (i - 1) * ACROSS, a1 = base + i * ACROSS;
-          for (let k = 0; k < ACROSS - 1; k++) B.i.push(a0 + k, a1 + k, a0 + k + 1, a0 + k + 1, a1 + k, a1 + k + 1);
+          // v1.2.234: plain ribbons (road, markings) were wound face-down and back-face culled from above; the kerb profile keeps its own winding
+          if (prof) for (let k = 0; k < ACROSS - 1; k++) B.i.push(a0 + k, a1 + k, a0 + k + 1, a0 + k + 1, a1 + k, a1 + k + 1);
+          else for (let k = 0; k < ACROSS - 1; k++) B.i.push(a0 + k, a0 + k + 1, a1 + k, a0 + k + 1, a1 + k + 1, a1 + k);
         }
       }
     }
@@ -121228,7 +121229,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       for (let k = 0; k < 24; k++) {
         const a = k / 24 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         B.p.push(px, Math.max(HF(px, pz), yc - 0.6) + y, pz); B.n.push(0, 1, 0); B.u.push(px / B.s, pz / B.s);
-        B.i.push(base, base + 1 + k, base + 1 + (k + 1) % 24);
+        B.i.push(base, base + 1 + (k + 1) % 24, base + 1 + k);
       }
     }
     const clearAt = (x, z) => !cellBld(Math.floor(x / CELL), Math.floor(z / CELL)) && !cellWater(Math.floor(x / CELL), Math.floor(z / CELL)) && !jq(x, z, 2.6);
