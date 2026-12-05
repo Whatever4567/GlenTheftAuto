@@ -248,3 +248,7 @@ Building facade parameters (wall colour, window grid, shopfront, door) in world/
 - Woodland alongside the Forth and Clyde Canal in Clydebank - geograph.org.uk - 745278.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Woodland_alongside_the_Forth_and_Clyde_Canal_in_Clydebank_-_geograph.org.uk_-_745278.jpg
 - Woodland beside the Forth and Clyde Canal - geograph.org.uk - 737810.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Woodland_beside_the_Forth_and_Clyde_Canal_-_geograph.org.uk_-_737810.jpg
 - Woodland by canal in Clydebank - geograph.org.uk - 737752.jpg - Stephen Sweeney, CC BY-SA 2.0 https://commons.wikimedia.org/wiki/File:Woodland_by_canal_in_Clydebank_-_geograph.org.uk_-_737752.jpg
+
+## Mapillary (v1.2.229)
+
+Additional parameters were measured from **Mapillary** street-level photographs (© Mapillary contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), https://www.mapillary.com). 319 unique 1024 px thumbnails were used, giving Mapillary-derived parameters for 93 buildings (70 that had no photo measurement before, 23 replacing a weaker earlier measurement). Individual image pages follow the form https://www.mapillary.com/app/?pKey={id}. No Mapillary pixels or tokens are shipped.
