@@ -1,7 +1,38 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-<script>/* the game boots only from the lobby (index.html) with ?gta=1 or ?glen=1; a bare visit goes back to it before anything heavy runs (?nolobby keeps the old in-page selector for QA) */if(!/[?&](gta|glen)=(1|true)\b/.test(location.search)&&!/[?&]nolobby\b/.test(location.search))location.replace("./"+location.search);</script>
+<script>/* Lobby gate: decide the game before any menu DOM, audio or Glencraft boot. */
+(function(){
+  var s=(typeof location!=='undefined'&&location.search)||'';
+  var gta=/[?&]gta=(1|true)\b/.test(s), glen=/[?&]glen=(1|true)\b/.test(s), nolobby=/[?&]nolobby\b/.test(s);
+  if(!gta&&!glen&&!nolobby){location.replace('./'+s);return;}
+  window.__lobbyGta=gta?1:0; window.__lobbyGlen=glen?1:0;
+  window.__music=(function(){
+    var id='', el=null;
+    function stopEl(a){if(!a)return;try{a.pause();}catch(e){}try{a.volume=0;}catch(e){}try{if(a.currentTime)a.currentTime=0;}catch(e){}}
+    function stopAll(){stopEl(el);id='';el=null;}
+    function play(name,a,vol){if(!a)return;if(el&&el!==a)stopEl(el);id=name;el=a;try{a.volume=vol!=null?vol:1;}catch(e){}var p=a.play();if(p&&p.catch)p.catch(function(){});}
+    return {play:play,stopAll:stopAll,current:function(){return id;}};
+  })();
+  if(gta){
+    window.__noMainOst=1; window.__noMainOstLaunch=1; window.__noMenu1377=1;
+    window.__mainOstOff=1; window.__mainOstWill=0;
+    window.__noSandNightOst=1; window.__noPickOst=1;
+    window.__glenOff=1;
+    document.documentElement.classList.add('lobby-gta');
+    var css=document.createElement('style'); css.id='lobby-gta-css';
+    css.textContent='html.lobby-gta #menu,html.lobby-gta #scr-title,html.lobby-gta #scr-boot,html.lobby-gta #scr-pick,html.lobby-gta #scr-worlds,html.lobby-gta #scr-create,html.lobby-gta #scr-loading,html.lobby-gta #glenBg,html.lobby-gta #glenRotate,html.lobby-gta #hotbar,html.lobby-gta #pause{display:none!important;visibility:hidden!important;pointer-events:none!important}html.lobby-gta body{background:#05060a}';
+    (document.head||document.documentElement).appendChild(css);
+  }
+  if(glen){
+    window.__noGTA1524=1;
+    document.documentElement.classList.add('lobby-glen','noGTA1524');
+    var css2=document.createElement('style');
+    css2.textContent='html.lobby-glen #scr-pick{display:none!important}';
+    (document.head||document.documentElement).appendChild(css2);
+  }
+})();
+</script>
 <script id="glx-mainost-early">
 /* GLX-MAINOST early flag (v1.2.161). Decides, before any other script, whether the Glencraft main soundtrack owns the launch.
    If it does, GLX-MENU1377 is switched off with its own documented switch (window.__noMenu1377), because song 1 of the main
@@ -20,7 +51,7 @@
 </script>
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>if(window.__noLogo1376)document.documentElement.classList.add('noLogo1376');</script>
-<link rel="preload" as="image" href="assets/ui/logo-glencraft-blocky-gold.webp">
+<script>if(!window.__lobbyGta){var _pl=document.createElement("link");_pl.rel="preload";_pl.as="image";_pl.href="assets/ui/logo-glencraft-blocky-gold.webp";document.head.appendChild(_pl);}</script>
 <link rel="icon" type="image/png" sizes="32x32" href="assets/ui/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="assets/ui/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/ui/apple-touch-icon.png">
@@ -16523,10 +16554,12 @@ function toggleCamera() {
   toast(camMode ? 'Third person view' : 'First person view');
 }
 function updateWorldModel(dt, moved) {
-  hand.visible = camMode === 0 && !window.__swimHide;
+  hand.visible = camMode === 0 && !window.__swimHide && !window.__lobbyGta;
   if (!worldModel) return;
-  worldModel.visible = camMode !== 0;
-  if (!camMode) return;
+  const Gqa = window.__gta1524;
+  const qaShow = !!(Gqa && Gqa.active && !Gqa.inCar && (Gqa.lockCam || Gqa._qaShow));
+  worldModel.visible = camMode !== 0 || qaShow;
+  if (!camMode && !qaShow) return;
   const u = worldModel.userData;
   worldModel.position.set(P.x, P.y, P.z);
   worldModel.rotation.y = P.yaw + Math.PI;
@@ -18306,10 +18339,12 @@ function updateHand(dt, moving) {
   if (Math.abs(camera.fov - target) > 0.05) { camera.fov += (target - camera.fov) * Math.min(1, dt * 8); camera.updateProjectionMatrix(); }
 }
 function updateWorldModel(dt, moved) {
-  hand.visible = camMode === 0 && !window.__swimHide;
+  hand.visible = camMode === 0 && !window.__swimHide && !window.__lobbyGta;
   if (!worldModel) return;
-  worldModel.visible = camMode !== 0;
-  if (!camMode) return;
+  const Gqa = window.__gta1524;
+  const qaShow = !!(Gqa && Gqa.active && !Gqa.inCar && (Gqa.lockCam || Gqa._qaShow));
+  worldModel.visible = camMode !== 0 || qaShow;
+  if (!camMode && !qaShow) return;
   const u = worldModel.userData;
   worldModel.position.set(P.x, P.y, P.z);
   worldModel.rotation.y = P.yaw + Math.PI;
@@ -18856,9 +18891,9 @@ function installCreative() {
 
 /* ---------- boot, title (Xbox 360 style), worlds, saving ---------- */
 const MUSIC_SRC = 'music/highland_mist.mp3';   // v0.9.51: new atmospheric main theme (the old embedded track was removed)
-const music = new Audio(); music.loop = true; music.preload = 'auto';
-music.src = MUSIC_SRC;
-let musicWanted = true, musicFade = null;
+const music = window.__lobbyGta ? {src:'',loop:true,preload:'none',paused:true,volume:0,currentTime:0,pause:function(){},play:function(){return Promise.resolve();},addEventListener:function(){},removeAttribute:function(){},load:function(){}} : new Audio();
+if (!window.__lobbyGta) { music.loop = true; music.preload = 'auto'; music.src = MUSIC_SRC; }
+let musicWanted = !window.__lobbyGta, musicFade = null;
 // GLX-B3: music runs through its own gain node (separate from the SFX 'master' gain)
 let musicGain = null, musicLvl = 0, musicProbe = null;
 function hookMusic() {
@@ -18878,7 +18913,9 @@ function probeMusic() {
 }
 music.addEventListener('error', () => { if (music.src.indexOf('menu-theme') >= 0 && MUSIC_SRC.indexOf('data:') === 0) { music.src = MUSIC_SRC; if (musicWanted) playMusic(); } });
 function playMusic() {
+  if (window.__lobbyGta) return;
   if (!musicWanted) return;
+  try { if (window.__music) window.__music.play('glen-menu', music); } catch (_) {}
   probeMusic().then(() => {
     if (!musicWanted || !music.src) return;
     hookMusic();
@@ -18892,7 +18929,7 @@ function fadeMusic() {
   musicFade = setInterval(() => { musicLvl = Math.max(0, musicLvl - 0.05); applyMusicVol(); if (musicLvl <= 0.01) { music.pause(); clearInterval(musicFade); musicFade = null; } }, 80);
 }
 // browsers only allow sound after the first tap / key / button
-['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { initAudio(); if (!started) playMusic(); }, {passive: true}));
+['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { if (window.__lobbyGta) return; initAudio(); if (!started) playMusic(); }, {passive: true}));
 
 const WORLD_INDEX = 'glen_worlds';
 // GLX-B3: worlds live in IndexedDB under a fixed name (same for every build / URL path on this site), localStorage is only a backup
@@ -19049,6 +19086,7 @@ function saveAndQuit() {
 /* menu screens */
 let screen = 'boot', bootT0 = performance.now();
 function showScreen(name) {
+  if (window.__lobbyGta && name !== 'none' && name !== 'gta' && name !== 'gta-load') return;
   screen = name;
   if (name === 'worlds' && !worldCache) worldsReady.then(() => { if (screen === 'worlds') renderWorlds(); });
   document.querySelectorAll('#menu .scr').forEach(s => s.classList.toggle('on', s.id === 'scr-' + name));
@@ -19093,6 +19131,7 @@ function loadStep(st) {
 }
 function loadErr(where, e) { try { window.__loadErrTxt = (where + ': ' + (e && e.message || e)).slice(0, 160); console.error('load: ' + where, e); loadStep(window.__loadStepName || '?'); } catch (_) {} }
 function enterWorld(save) {
+  if (window.__lobbyGta || window.__glenOff) return;
   showScreen('loading');
   try { let el = document.getElementById('loadDbg'); const host = document.getElementById('loadPct');
     if (!el && host && host.parentNode) { el = document.createElement('div'); el.id = 'loadDbg'; el.style.cssText = 'font:11px/1.3 system-ui,sans-serif;opacity:.75;margin-top:6px;max-width:90vw;word-break:break-word'; host.parentNode.insertBefore(el, host.nextSibling); }
@@ -19180,11 +19219,18 @@ function enterWorld(save) {
   }, 80);
 }
 function finishBoot() {
+  if (window.__lobbyGta) {
+    try {
+      const G = window.__gta1524;
+      if (G && typeof G.start === 'function' && !G.active && !G._starting) { G.choice = 'gta'; G.start(); }
+    } catch (_) {}
+    return;
+  }
   if (screen !== 'boot') return;
   if (texDone < texTotal || performance.now() - bootT0 < 2200) return;
-  const lobbyGta = /[?&]gta=(1|true)\b/.test(location.search), lobbyGlen = /[?&]glen=(1|true)\b/.test(location.search);
-  if (!window.__noGTA1524 && !lobbyGta && !lobbyGlen && document.getElementById('scr-pick')) { showScreen('pick'); return; }
-  showScreen('title'); if (!lobbyGta) playMusic();   // GlenTheftAuto has its own loading theme; Glencraft music is Glencraft only
+  const lobbyGlen = /[?&]glen=(1|true)\b/.test(location.search);
+  if (!window.__noGTA1524 && !lobbyGlen && document.getElementById('scr-pick')) { showScreen('pick'); return; }
+  showScreen('title'); playMusic();
 }
 setInterval(finishBoot, 200);
 
@@ -19335,6 +19381,35 @@ function render() {
   renderChar();
 }
 requestAnimationFrame(frame);
+if (window.__lobbyGta) {
+  // GlenTheftAuto is a separate game: do not tick or render any Glencraft system.
+  // Shared: renderer, input (keys/pad), audio manager, player rig (P / worldModel).
+  window.__glenOff = 1;
+  frame = function (now) {
+    requestAnimationFrame(frame);
+    const _dt = Math.min(0.05, (now - (frame._t || now)) / 1000);
+    frame._t = now;
+    const G = window.__gta1524;
+    if (!G || !G.active) return;
+    if (!G.paused) {
+      try {
+        const g = readPad();
+        let mx = 0, mz = 0;
+        if (keys.KeyW || keys.ArrowUp) mz += 1;
+        if (keys.KeyS || keys.ArrowDown) mz -= 1;
+        if (keys.KeyD || keys.ArrowRight) mx += 1;
+        if (keys.KeyA || keys.ArrowLeft) mx -= 1;
+        mx = clamp(mx + g.lx + (typeof tjx !== 'undefined' ? tjx : 0), -1, 1);
+        mz = clamp(mz - g.ly - (typeof tjy !== 'undefined' ? tjy : 0), -1, 1);
+        P.yaw -= g.rx * 1.7 * SET.pad * _dt;
+        P.pitch = clamp(P.pitch - g.ry * 1.3 * SET.pad * _dt, -1.55, 1.55);
+        updatePlayer(_dt, mx, mz);
+      } catch (_) {}
+      try { updateWorldModel(_dt, 0); } catch (_) {}
+    }
+    try { renderer.render(scene, camera); } catch (_) {}
+  };
+}
 
 // small read-only hook for automated checks
 window.GLEN = {P, inv, mobs, prog, drops, crops, cauldrons, SET, get hp() { return hp; }, get hunger() { return food; }, get food() { return food; },
@@ -118585,10 +118660,10 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (typeof showScreen !== 'function' || showScreen.__gta1524) return false;
     const orig = showScreen;
     const wrapped = function (name) {
-      if (!W.__noGTA1524 && !G.choice && (name === 'title' || name === 'boot')) {
+      if (!W.__noGTA1524 && !G.active && (name === 'title' || name === 'boot')) {
         if (autoGta) { G.choice = 'gta'; startCity(); return; }
         if (autoGlen) { G.choice = 'glen'; return orig.call(this, name); }
-        name = 'pick';
+        if (!G.choice) name = 'pick';
       }
       return orig.call(this, name);
     };
@@ -120074,6 +120149,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const dx = pos[i1 * 3] - pos[i0 * 3], dy = pos[i1 * 3 + 1] - pos[i0 * 3 + 1], dz = pos[i1 * 3 + 2] - pos[i0 * 3 + 2];
       const ex = pos[j1 * 3] - pos[j0 * 3], ey = pos[j1 * 3 + 1] - pos[j0 * 3 + 1], ez = pos[j1 * 3 + 2] - pos[j0 * 3 + 2];
       let nx = dy * ez - dz * ey, ny = dz * ex - dx * ez, nz = dx * ey - dy * ex;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
       const len = Math.hypot(nx, ny, nz) || 1;
       nor[i * 3] = nx / len; nor[i * 3 + 1] = ny / len; nor[i * 3 + 2] = nz / len;
     }
@@ -120117,8 +120193,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const gx = ground[z * NX + Math.min(NX - 1, x + 1)] - ground[z * NX + Math.max(0, x - 1)];
       const gz = ground[Math.min(NZ - 1, z + 1) * NX + x] - ground[Math.max(0, z - 1) * NX + x];
       const nx = -gx / (2 * CELL), nz = -gz / (2 * CELL), l = Math.hypot(nx, 1, nz);
-      // same (downward) normal convention as the coarse mesh, so lighting and seam match exactly
-      nor[p] = -nx / l; nor[p + 1] = -1 / l; nor[p + 2] = -nz / l;
+      // upward smooth normals (the previous downward convention made near grass almost black)
+      nor[p] = nx / l; nor[p + 1] = 1 / l; nor[p + 2] = nz / l;
       p += 3;
     }
     const idx = new Uint32Array((w - 1) * (h - 1) * 6);
@@ -120274,7 +120350,22 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
   }
 
-  function heightAt(x, z) { return heightAtInterp(x, z); }
+  function cr1(p0, p1, p2, p3, tt) {
+    const t2 = tt * tt, t3 = t2 * tt;
+    return 0.5 * ((2 * p1) + (-p0 + p2) * tt + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+  }
+  function heightAtSmooth(x, z) {
+    if (!ground) return 0;
+    const gx = x / CELL, gz = z / CELL;
+    const x1 = Math.floor(gx), z1 = Math.floor(gz);
+    const fx = gx - x1, fz = gz - z1;
+    const c0 = cr1(heightAtCell(x1 - 1, z1 - 1), heightAtCell(x1 - 1, z1), heightAtCell(x1 - 1, z1 + 1), heightAtCell(x1 - 1, z1 + 2), fz);
+    const c1 = cr1(heightAtCell(x1,     z1 - 1), heightAtCell(x1,     z1), heightAtCell(x1,     z1 + 1), heightAtCell(x1,     z1 + 2), fz);
+    const c2 = cr1(heightAtCell(x1 + 1, z1 - 1), heightAtCell(x1 + 1, z1), heightAtCell(x1 + 1, z1 + 1), heightAtCell(x1 + 1, z1 + 2), fz);
+    const c3 = cr1(heightAtCell(x1 + 2, z1 - 1), heightAtCell(x1 + 2, z1), heightAtCell(x1 + 2, z1 + 1), heightAtCell(x1 + 2, z1 + 2), fz);
+    return cr1(c0, c1, c2, c3, fx);
+  }
+  function heightAt(x, z) { return heightAtSmooth(x, z); }
   function heightAtCell(ix, iz) {
     if (!ground) return 0;
     ix = Math.max(0, Math.min(NX - 1, ix | 0));
@@ -120293,7 +120384,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function terrainBlocked(x, z, y) {
     if (x < 8 || z < 8 || x >= NX * CELL - 8 || z >= NZ * CELL - 8) return true;
-    const g = heightAtInterp(x, z);
+    const g = heightAt(x, z);
     if (g - y > 4.2) return true;
     const ix = Math.max(0, Math.min(NX - 1, Math.floor(x / CELL)));
     const iz = Math.max(0, Math.min(NZ - 1, Math.floor(z / CELL)));
@@ -120319,7 +120410,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       else { tx = P.x; tz = P.z; }
     }
     P.x = tx; P.z = tz;
-    const gnd = heightAtInterp(P.x, P.z);
+    const gnd = heightAt(P.x, P.z);
     P.vy = (P.vy || 0) - 24 * dt;
     if (P.vy < -42) P.vy = -42;
     P.y += P.vy * dt;
@@ -120599,7 +120690,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       else { tx = P.x; tz = P.z; }
     }
     P.x = tx; P.z = tz;
-    const gnd = heightAtInterp(P.x, P.z);
+    const gnd = heightAt(P.x, P.z);
     if (up > 0.05) P.vy = 14 * up;
     else if (up < -0.05) P.vy = 14 * up;
     else P.vy = (P.vy || 0) * Math.pow(0.25, dt) - 1.6 * dt;
@@ -120617,6 +120708,28 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     else setHint('WASD move · F or Y enter car · C camera once inside · J jetpack · mouse look');
   }
 
+  function syncSpeedFx(sp) {
+    let el = document.getElementById('gtaSpeedFx');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'gtaSpeedFx';
+      el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:radial-gradient(circle at 50% 55%,transparent 40%,rgba(8,10,14,0) 55%,rgba(20,24,30,0.35) 100%);transition:opacity .08s linear';
+      document.body.appendChild(el);
+    }
+    el.style.opacity = String(Math.max(0, (sp - 0.45) / 0.55) * 0.55);
+    try {
+      if (typeof AC === 'undefined' || !AC) return;
+      if (!G._wind) {
+        const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+        o.type = 'sawtooth'; o.frequency.value = 40; f.type = 'lowpass'; f.frequency.value = 400;
+        g.gain.value = 0; o.connect(f); f.connect(g); g.connect(AC.destination); o.start();
+        G._wind = { o: o, f: f, g: g };
+      }
+      const w = G._wind;
+      w.o.frequency.setTargetAtTime(45 + 140 * sp, AC.currentTime, 0.08);
+      w.f.frequency.setTargetAtTime(350 + 1800 * sp, AC.currentTime, 0.08);
+      w.g.gain.setTargetAtTime(sp * 0.035, AC.currentTime, 0.08);
+    } catch (_) {}
+  }
   function chaseCam() {
     if (typeof camera === 'undefined' || !camera) return;
     const c = G.car;
@@ -120831,6 +120944,37 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   // Only drivable OSM roads get a surface, pavements and markings (motorway .. residential). Service roads, parking aisles, car parks,
   // footways, paths and tracks are not drawn at all, so no streaks over car parks, building footprints or open ground.
   G.roadSource = 'world/gta-roads.json.gz';
+  function applyRoadWidths(list) {
+    if (!G._roads || !list || !list.length) return;
+    const cell = 20, idx = new Map();
+    G._roads.ways.forEach((w, wi) => {
+      for (let i = 0; i < w.n; i++) {
+        const k = (Math.floor(w.pts[i * 2] / cell)) + ',' + (Math.floor(w.pts[i * 2 + 1] / cell));
+        let l = idx.get(k); if (!l) idx.set(k, l = []); l.push(wi);
+      }
+    });
+    let n = 0;
+    list.forEach(b => {
+      const P = b.pts, seen = new Set();
+      if (!P || !P.length || !b.hw) return;
+      for (let i = 0; i < P.length; i += 2) {
+        const cx = Math.floor(P[i] / cell), cz = Math.floor(P[i + 1] / cell);
+        for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) {
+          const l = idx.get((cx + a) + ',' + (cz + c)); if (!l) continue;
+          l.forEach(wi => {
+            if (seen.has(wi)) return;
+            const w = G._roads.ways[wi];
+            for (let k = 0; k < w.n; k++) {
+              if (Math.hypot(w.pts[k * 2] - P[i], w.pts[k * 2 + 1] - P[i + 1]) < 12) {
+                seen.add(wi); w.hw = b.hw; if (b.name) w.name = b.name; n++; break;
+              }
+            }
+          });
+        }
+      }
+    });
+    G.nRoadWidth = n;
+  }
   function roadsLoad() {
     if (G._roadP) return G._roadP;
     G._roadP = fetch(G.roadSource).then(r => { if (!r.ok) throw new Error('roads ' + r.status); return r.arrayBuffer(); }).then(async ab => {
@@ -120849,6 +120993,10 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const jg = new Map();
       for (const q of j.j) { const k = Math.floor(q[0] / 16) + ',' + Math.floor(q[1] / 16); let l = jg.get(k); if (!l) jg.set(k, l = []); l.push(q); }
       G._roads = { ways: ways, jg: jg };
+      try {
+        const wr = await fetch('world/gta-road-widths.json');
+        if (wr.ok) applyRoadWidths(await wr.json());
+      } catch (_) {}
       return G._roads;
     }).catch(e => { console.warn('GTA roads failed', e); G._roads = null; });
     return G._roadP;
@@ -121866,14 +122014,58 @@ float fGlass = 0.0;
     if (!skipGridKerbs) { G.nKerb = kerbs.length; G.nMark = marks.length; }
   }
 
+  function buildSmoothNear(x0, z0, x1, z1, stepM, colorAt) {
+    stepM = stepM || 2;
+    x0 = Math.max(0, x0); z0 = Math.max(0, z0);
+    x1 = Math.min(NX * CELL, x1); z1 = Math.min(NZ * CELL, z1);
+    const NX2 = Math.max(2, Math.floor((x1 - x0) / stepM) + 1), NZ2 = Math.max(2, Math.floor((z1 - z0) / stepM) + 1);
+    const pos = new Float32Array(NX2 * NZ2 * 3), col = new Float32Array(NX2 * NZ2 * 3), nor = new Float32Array(NX2 * NZ2 * 3), uv = new Float32Array(NX2 * NZ2 * 2);
+    let p = 0, c = 0, u = 0;
+    for (let iz = 0; iz < NZ2; iz++) for (let ix = 0; ix < NX2; ix++) {
+      const x = x0 + ix * stepM, z = z0 + iz * stepM, y = heightAt(x, z);
+      pos[p++] = x; pos[p++] = y; pos[p++] = z;
+      const rgb = colorAt(x, z);
+      col[c++] = rgb[0] / 255; col[c++] = rgb[1] / 255; col[c++] = rgb[2] / 255;
+      uv[u++] = x / 5; uv[u++] = z / 5;
+    }
+    for (let iz = 0; iz < NZ2; iz++) for (let ix = 0; ix < NX2; ix++) {
+      const i = iz * NX2 + ix;
+      const i0 = Math.max(0, ix - 1) + iz * NX2, i1 = Math.min(NX2 - 1, ix + 1) + iz * NX2;
+      const j0 = ix + Math.max(0, iz - 1) * NX2, j1 = ix + Math.min(NZ2 - 1, iz + 1) * NX2;
+      const dx = pos[i1 * 3] - pos[i0 * 3], dy = pos[i1 * 3 + 1] - pos[i0 * 3 + 1], dz = pos[i1 * 3 + 2] - pos[i0 * 3 + 2];
+      const ex = pos[j1 * 3] - pos[j0 * 3], ey = pos[j1 * 3 + 1] - pos[j0 * 3 + 1], ez = pos[j1 * 3 + 2] - pos[j0 * 3 + 2];
+      let nx = dy * ez - dz * ey, ny = dz * ex - dx * ez, nz = dx * ey - dy * ex;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nor[i * 3] = nx / len; nor[i * 3 + 1] = ny / len; nor[i * 3 + 2] = nz / len;
+    }
+    const idx = new Uint32Array((NX2 - 1) * (NZ2 - 1) * 6); let q = 0;
+    for (let iz = 0; iz < NZ2 - 1; iz++) for (let ix = 0; ix < NX2 - 1; ix++) {
+      const a = iz * NX2 + ix, b = a + 1, c2 = a + NX2, d = c2 + 1;
+      idx[q++] = a; idx[q++] = c2; idx[q++] = b; idx[q++] = b; idx[q++] = c2; idx[q++] = d;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    return g;
+  }
   function refreshNear() {
     if (!G.active || !mapL || !group) return;
-    const px = (typeof P !== 'undefined' && P) ? P.x : 0;
-    const pz = (typeof P !== 'undefined' && P) ? P.z : 0;
+    const cvel = G.car || {};
+    const look = 80;
+    const px = ((typeof P !== 'undefined' && P) ? P.x : 0) + (cvel.u ? Math.sin(cvel.yaw || 0) * Math.min(look, Math.abs(cvel.u) * 0.6) : 0);
+    const pz = ((typeof P !== 'undefined' && P) ? P.z : 0) + (cvel.u ? Math.cos(cvel.yaw || 0) * Math.min(look, Math.abs(cvel.u) * 0.6) : 0);
     const tx = Math.floor(px / (CELL * TS));
     const tz = Math.floor(pz / (CELL * TS));
     const key = tx + ',' + tz;
-    if (key === lastTile) return;
+    // Amortise: at most one full near rebuild every 80 ms, and skip if the tile and speed-lookahead have not changed.
+    const nowR = performance.now();
+    if (key === lastTile && nowR - (G._nearAt || 0) < 80) return;
+    if (nowR - (G._nearAt || 0) < 80) return;
+    G._nearAt = nowR;
     lastTile = key;
     if (nearGroup) {
       group.remove(nearGroup);
@@ -121888,12 +122080,17 @@ float fGlass = 0.0;
     const x1 = Math.min(NX, (tx + TILER + 1) * TS);
     const z1 = Math.min(NZ, (tz + TILER + 1) * TS);
     G.nBuild = 0; G.nRoad = 0; G.nKerb = 0; G.nMark = 0;
-    // full-res terrain only for the 3x3 tiles round the player (the car and walker never leave it for long)
+    // 2 m near patch (smooth heightAt) under the player, 4 m mid around it, 16 m far. Phone cap ~96 m.
+    const phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
+    const nearM = phone ? 96 : 144;
     const fa = Math.max(0, (tx - 1) * TS), fb = Math.max(0, (tz - 1) * TS), fc = Math.min(NX - 1, (tx + 2) * TS), fd = Math.min(NZ - 1, (tz + 2) * TS);
     fineRect = [fa * CELL, fb * CELL, fc * CELL, fd * CELL];
     try {
       const fine = addMesh(buildGridRegion(fa, fb, fc, fd, (x, z) => terrCol(surf, x, z)), terrFineMat, nearGroup);
       fine.name = 'gtaTerrainFine';
+      const pxw = px, pzw = pz, half = nearM * 0.5;
+      const hi = buildSmoothNear(pxw - half, pzw - half, pxw + half, pzw + half, 2, (x, z) => terrCol(surf, Math.floor(x / CELL), Math.floor(z / CELL)));
+      const him = addMesh(hi, terrFineMat, nearGroup); him.name = 'gtaTerrainHi';
       carveCoarse(fa, fb, fc, fd);
     } catch (e) { console.warn('GTA fine terrain', e); }
     // outside the fine patch the drawn ground is the 16 m mesh, so lift roads onto it
@@ -122007,7 +122204,11 @@ float fGlass = 0.0;
         return;
       }
       if (G.active) { enterPlay(); return; }
+      if (G._starting) return;
+      G._starting = 1;
       G.choice = 'gta';
+      try { if (window.__music) window.__music.stopAll(); } catch (_) {}
+      if (typeof fadeMusic === 'function') try { fadeMusic(); } catch (_) {}
       if (typeof showScreen === 'function') showScreen('gta-load');
       setLoad(8, 'Loading Clydebank and Glasgow');
       await new Promise(r => setTimeout(r, 40));
@@ -122125,7 +122326,7 @@ float fGlass = 0.0;
 
   function hideViewmodel() {
     try { heldId = -1; selId = 0; } catch (_) {}
-    try { if (typeof worldModel !== 'undefined' && worldModel) worldModel.visible = false; } catch (_) {}
+    try { if (typeof worldModel !== 'undefined' && worldModel && G.inCar && !G._qaShow) worldModel.visible = false; } catch (_) {}
     try {
       if (typeof camera !== 'undefined' && camera && camera.children) {
         for (let i = 0; i < camera.children.length; i++) camera.children[i].visible = false;
@@ -122166,10 +122367,10 @@ float fGlass = 0.0;
     if (G._grassTex) return G._grassTex;
     const n = 512, c = document.createElement('canvas'); c.width = c.height = n;
     const ctx = c.getContext('2d');
-    ctx.fillStyle = '#3e6a32'; ctx.fillRect(0, 0, n, n);
+    ctx.fillStyle = '#8fbc5c'; ctx.fillRect(0, 0, n, n);
     for (let i = 0; i < 12000; i++) {
-      const sh = 0.25 + Math.random() * 0.75, x = Math.random() * n, y = Math.random() * n;
-      ctx.fillStyle = 'rgb(' + (36 + sh * 70 | 0) + ',' + (70 + sh * 110 | 0) + ',' + (24 + sh * 50 | 0) + ')';
+      const sh = 0.35 + Math.random() * 0.65, x = Math.random() * n, y = Math.random() * n;
+      ctx.fillStyle = 'rgb(' + (90 + sh * 90 | 0) + ',' + (140 + sh * 80 | 0) + ',' + (50 + sh * 50 | 0) + ')';
       ctx.fillRect(x, y, 1 + Math.random() * 2, 2 + Math.random() * 6);
     }
     for (let i = 0; i < 400; i++) {
@@ -122260,7 +122461,7 @@ float fGlass = 0.0;
   const CAR = {
     wb: 3.15, track: 1.92, rTyre: 0.48, mass: 2100, iz: 4200,
     a: 1.45, b: 1.70,  // cm to front/rear axle
-    vmax: 102.8, launch: 12.5, power: 1150, drag: 0.00102,
+    vmax: 102.8, launch: 16.5, power: 2100, drag: 0.00055,
     steerMax: 0.55, steerWheelMax: 7.85, // 35deg, 450deg
     ratio: 13
   };
@@ -122361,7 +122562,10 @@ float fGlass = 0.0;
     // Boxy military SUV: wide, tall, flat bonnet, upright screen, chunky arches
     box(5.15, 1.05, 2.15, mats.paint, 0.05, 0.95, 0);           // body
     box(2.05, 0.18, 2.15, mats.paint, 1.45, 1.42, 0);            // flat bonnet
-    box(2.4, 0.95, 2.12, mats.paint, -0.55, 1.85, 0);            // cabin
+    // Hollow cabin: roof + waist only (a solid cabin box sat in the FP camera and read as a centre pillar).
+    box(2.4, 0.08, 2.12, mats.paint, -0.55, 2.34, 0);            // roof
+    box(2.4, 0.22, 2.12, mats.paintTrim, -0.55, 1.38, 0);         // black lower cladding / waist
+    box(2.2, 0.08, 2.28, mats.paintTrim, -0.4, 0.72, 0);          // side steps
     // upright windscreen
     const ws = box(0.08, 0.95, 1.85, mats.glass, 0.68, 1.82, 0, body, 0, 0, -0.18);
     box(2.05, 0.85, 0.06, mats.glass, -0.2, 1.88, 1.07);         // side glass (thin in Z, long in X)
@@ -122522,7 +122726,7 @@ float fGlass = 0.0;
     const c = G.car;
     if (c.u == null) { c.u = c.speed || 0; c.v = 0; c.yawRate = c.yawRate || 0; }
     c.hb = hb; c.th = th;
-    const nSub = Math.max(1, Math.ceil(Math.abs(c.u || c.speed || 0) * dt / 0.85));
+    const nSub = Math.max(1, Math.min(8, Math.ceil(Math.abs(c.u || c.speed || 0) * dt / 1.2)));
     const h = dt / nSub;
     for (let s = 0; s < nSub; s++) driveSub(h, th, st, brake, hb);
     // gears / HUD
@@ -122548,7 +122752,7 @@ float fGlass = 0.0;
     c.steer = stIn;
     let u = c.u || 0, vlat = c.v || 0, r = c.yawRate || 0;
     const signU = u >= 0 ? 1 : -1;
-    // engine / brakes / drag (power-limited, ~12 s to 230 mph on a flat)
+    // engine / brakes / drag (power-limited, ~4 s to 100 mph and ~10 s to 230 on a flat)
     const GT = [16, 32, 52, 75, 102.8], av = Math.abs(u);
     const gi = Math.min(4, GT.findIndex(t => av < t) < 0 ? 4 : GT.findIndex(t => av < t));
     const gb = gi ? GT[gi - 1] : 0, gf = Math.min(1, (av - gb) / (GT[gi] - gb || 1));
@@ -122677,16 +122881,39 @@ float fGlass = 0.0;
     if (u.interior) u.interior.visible = !!(G.inCar);
   }
 
+  function syncSpeedFx(sp) {
+    let el = document.getElementById('gtaSpeedFx');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'gtaSpeedFx';
+      el.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;opacity:0;background:radial-gradient(circle at 50% 55%,transparent 40%,rgba(8,10,14,0) 55%,rgba(20,24,30,0.35) 100%);transition:opacity .08s linear';
+      document.body.appendChild(el);
+    }
+    el.style.opacity = String(Math.max(0, (sp - 0.45) / 0.55) * 0.55);
+    try {
+      if (typeof AC === 'undefined' || !AC) return;
+      if (!G._wind) {
+        const o = AC.createOscillator(), f = AC.createBiquadFilter(), g = AC.createGain();
+        o.type = 'sawtooth'; o.frequency.value = 40; f.type = 'lowpass'; f.frequency.value = 400;
+        g.gain.value = 0; o.connect(f); f.connect(g); g.connect(AC.destination); o.start();
+        G._wind = { o: o, f: f, g: g };
+      }
+      const w = G._wind;
+      w.o.frequency.setTargetAtTime(45 + 140 * sp, AC.currentTime, 0.08);
+      w.f.frequency.setTargetAtTime(350 + 1800 * sp, AC.currentTime, 0.08);
+      w.g.gain.setTargetAtTime(sp * 0.035, AC.currentTime, 0.08);
+    } catch (_) {}
+  }
   function chaseCam() {
     if (typeof camera === 'undefined' || !camera) return;
     const c = G.car;
     const sp = Math.min(1, Math.abs(c.u || c.speed || 0) / CAR.vmax), back = 8.2 + 5 * sp, up = 3.6 + 0.8 * sp;
     const cx = c.x - Math.sin(c.yaw) * back, cz = c.z - Math.cos(c.yaw) * back;
-    const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5);
+    const sh = (Math.random() - 0.5) * 0.04 * sp * sp;
+    const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5) + sh;
     camera.position.set(cx, camY, cz);
     camera.lookAt(c.x + Math.sin(c.yaw) * (6 + 6 * sp), c.y + 1.3, c.z + Math.cos(c.yaw) * (6 + 6 * sp));
-    if (G._fov0 == null) G._fov0 = camera.fov;
-    const fv = G._fov0 + 16 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
+    const fv = 70 + 13 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
+    try { if (typeof QUALITY === 'undefined' || QUALITY !== 'phone') syncSpeedFx(sp); } catch (_) {}
     camera.updateMatrixWorld(true);
   }
   function fpCam(dt) {
@@ -122697,15 +122924,18 @@ float fGlass = 0.0;
     const bob = Math.sin((G._bobT = (G._bobT || 0) + dt * (8 + Math.min(10, Math.abs(c.u || 0) * 0.2))) ) * 0.012;
     const lean = Math.max(-0.08, Math.min(0.08, (c.visRoll || 0) * 0.65));
     const nod = Math.max(-0.06, Math.min(0.06, (c.visPitch || 0) * 0.7));
-    const hx = c.x + right.x * 0.38 + fwd.x * -0.12, hz = c.z + right.z * 0.38 + fwd.z * -0.12;
-    const hy = c.y + 1.70 + bob + nod * 0.2;
-    camera.position.set(hx, hy, hz);
-    const look = 8, lx = c.x + fwd.x * look + right.x * lean * 6, lz = c.z + fwd.z * look + right.z * lean * 6;
-    camera.lookAt(lx, hy - 0.05 + nod, lz);
-    if (G._fov0 == null) G._fov0 = camera.fov;
     const sp = Math.min(1, Math.abs(c.u || 0) / CAR.vmax);
-    const fv = (G._fov0 || 70) - 4 + 10 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
+    const sh = (Math.random() - 0.5) * 0.018 * sp * sp;
+    // Eye ~1.55 m above the road (H-point ~1.15 on this tall SUV), slightly behind the wheel, UK right seat.
+    const hx = c.x + right.x * 0.42 + fwd.x * -0.32, hz = c.z + right.z * 0.42 + fwd.z * -0.32;
+    const hy = c.y + 1.55 + bob + nod * 0.2 + sh * 0.4;
+    camera.position.set(hx, hy, hz);
+    camera.near = 0.05;
+    const look = 8, lx = c.x + fwd.x * look + right.x * (lean * 6 + sh), lz = c.z + fwd.z * look + right.z * (lean * 6 + sh);
+    camera.lookAt(lx, hy - 0.08 + nod, lz);
+    const fv = 72 + 13 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
     camera.updateMatrixWorld(true);
+    try { if (typeof QUALITY === 'undefined' || QUALITY !== 'phone') syncSpeedFx(sp); } catch (_) {}
     try { hideViewmodel(); } catch (_) {}
   }
   function toggleCam() {
@@ -122891,7 +123121,56 @@ float fGlass = 0.0;
     if (G.inCar && G.camMode === 'fp') { try { hideViewmodel(); } catch (_) {} }
   }
 
+  function ensurePlayerMesh() {
+    try {
+      if (typeof buildPlayerModel !== 'function') return null;
+      if (typeof worldModel === 'undefined' || !worldModel) {
+        worldModel = buildPlayerModel(false);
+        try { if (typeof scene !== 'undefined' && scene) scene.add(worldModel); } catch (_) {}
+        try { if (typeof dressModel === 'function') dressModel(worldModel); } catch (_) {}
+      }
+      if (worldModel && !worldModel.userData._gtaSuit) dressGtaSuit(worldModel);
+      return worldModel || null;
+    } catch (_) { return null; }
+  }
   G.player = function () { try { return P; } catch (_) { return null; } };
+  G.playerMesh = function () { return ensurePlayerMesh(); };
+  G.showPlayer = function (on) {
+    const m = ensurePlayerMesh();
+    G._qaShow = on ? 1 : 0;
+    if (m) {
+      m.visible = !!on && !G.inCar;
+      try { if (on && typeof P !== 'undefined' && P) { m.position.set(P.x, P.y, P.z); m.rotation.y = P.yaw + Math.PI; } } catch (_) {}
+    }
+    return m;
+  };
+  G.qaAudit = function () {
+    const glenOn = !window.__glenOff && !window.__lobbyGta;
+    const mus = (typeof music !== 'undefined' && music && music.src) ? String(music.src) : '';
+    const playing = [];
+    try { document.querySelectorAll('audio').forEach(a => { if (!a.paused && a.src) playing.push(a.id || a.src); }); } catch (_) {}
+    return {
+      lobbyGta: !!window.__lobbyGta, glenOff: !!window.__glenOff, gtaActive: !!G.active,
+      glenFrameReplaced: !!(frame && frame._t !== undefined && window.__lobbyGta),
+      blockGroupVisible: (function(){ try { return !!(typeof blockGroup !== 'undefined' && blockGroup && blockGroup.visible); } catch (_) { return null; } })(),
+      highlandCreated: !!(mus && /highland/i.test(mus)),
+      highlandPlaying: !!(typeof music !== 'undefined' && music && !music.paused && mus && /highland/i.test(mus)),
+      mainOstOn: !!(window.__mainOst && window.__mainOst.on),
+      sandNightEl: !!document.getElementById('sandNightOstAudio'),
+      audioPlaying: playing,
+      scrTitleOn: !!(document.getElementById('scr-title') && document.getElementById('scr-title').classList.contains('on') && document.getElementById('scr-title').offsetParent),
+      menuShown: (function(){ const m = document.getElementById('menu'); if (!m) return false; const r = m.getBoundingClientRect(); return r.width > 2 && r.height > 2 && getComputedStyle(m).visibility !== 'hidden' && getComputedStyle(m).display !== 'none'; })(),
+      dirtyChunks: (function(){ try { return (typeof dirtyCh !== 'undefined' && dirtyCh && dirtyCh.size) || 0; } catch (_) { return 0; } })(),
+      glenSystemsExpectedOff: !glenOn
+    };
+  };
+  try {
+    if (/[?&]qa=(1|true)\b/.test((W.location && W.location.search) || '')) {
+      Object.defineProperty(W, '__qaPlayer', { get: ensurePlayerMesh, configurable: true });
+      W.__qaGtaAudit = G.qaAudit;
+      G._qaShow = 1;
+    }
+  } catch (_) {}
   G.detailOn = detailOn;
   G.dressStats = function () {
     return { nBuild: G.nBuild, nRoad: G.nRoad, nLamp: G.nLamp || 0, nParked: G.nParked || 0, nTreeNear: G.nTreeNear || 0, nKerb: G.nKerb || 0, nShop: G.nShop || 0, nMark: G.nMark || 0, nChimney: G.nChimney || 0, nBin: G.nBin || 0, titan: G.titan || null };
@@ -123134,9 +123413,11 @@ float fGlass = 0.0;
     hookKeys(); hookOpenMenu(); hookTouchY();
     hookLandscapeForPick();
     catchTitleIfWaiting();
-    if (autoGta && typeof showScreen === 'function' && typeof screen !== 'undefined' && (screen === 'title' || screen === 'pick' || screen === 'boot')) {
-      G.choice = 'gta'; startCity();
-    }
+    // Do not read the identifier `screen` here: this IIFE is in a later script tag
+    // than the game's `let screen`, so that name is the browser window.screen API
+    // and `screen === 'title'` never matches (GTA would never start after finishBoot
+    // had already left 'boot'). If the lobby asked for GTA, always start it.
+    if (autoGta && !G.active) { G.choice = 'gta'; startCity(); }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { boot(); } catch (e) { G.err = String(e); } });
