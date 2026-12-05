@@ -730,3 +730,8 @@ Built by `tools/audio-source/main-remix/` with open-source tools: **librosa** (I
 
 ## GlenTheftAuto Clydebank look (v1.2.224)
 - Procedural facades, roofs and landmarks are original to Glencraft. Optional street-level facade atlases are baked from Mapillary imagery (CC-BY-SA 4.0, © Mapillary contributors) with `tools/gta-facades/bake-facades.py`; contributor names are listed in `world/facades/index.json`. Landmark coordinates were read from Wikimedia Commons / Geograph geotags. No Google imagery is used.
+
+## GlenTheftAuto photo facades, rails and trees (v1.2.225)
+- Facade atlases are rectified crops of Wikimedia Commons / Geograph (mostly CC BY-SA 2.0) and KartaView (CC BY-SA 4.0) photos; per-photo authors and licences are in `world/facades/index.json` and `world/facades/CREDITS.md`. No Google imagery.
+- Trees, road names, Dalmuir rail, platforms and park outlines: © OpenStreetMap contributors (ODbL).
+- Clydebank/Dalmuir building heights and roof shapes: Scottish Public Sector LiDAR (DSM minus DTM), Crown copyright Scottish Government, SEPA and Fugro (2020), OGL v3.
