@@ -65259,7 +65259,6 @@ try {
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
 {"v": "v1.2.227", "d": "2026-12-05", "notes": "GlenTheftAuto: real-photo facades on main streets (Kilbowie Rd, Dumbarton Rd, Glasgow Rd, Alexander St, Chalmers St) from freely licensed Wikimedia Commons / Geograph photos, credited per photo; cleaner junctions with raised grey pavements, kerbs, give-way lines and one centre line; a much faster car with gears, a speedometer and speed FOV; a GTA-style rotating round minimap with an N marker, road names and landmark icons and a corrected arrow; Dalmuir station (platforms, canopy, footbridge, tracks, overhead line poles) and 14-storey flats with lift housing; the random trees are gone, only OpenStreetMap-mapped trees remain."},
-{"v": "v1.2.226", "d": "2026-12-05", "notes": "GlenTheftAuto: new optional Real Clydebank mode (pause menu, Graphics tab). It streams Google's photorealistic 3D city into the game live, so you drive, walk and jetpack through the real Clydebank. Needs your own Google Maps key, pasted into the Google Maps key box (or added to the link as ?gkey=). Off by default and heavy on phones, best on the TV. Google's logo and data credits show while it is on."},
 {"v": "v1.2.224", "d": "2026-12-05", "notes": "GlenTheftAuto: Clydebank look pass. Fourteen building families (red and buff sandstone tenements with brown sashes and shopfronts, orange brick flats, harled houses, retail, sheds, civic, college, towers) with per-building colour, window phase and whole storeys; slate and tile roofs; hedges; Town Hall clock tower, Clyde Shopping Centre, college and Singer station details; a better Titan Crane at its real spot; fewer wall gaps and flickering roofs and pavements. Optional real-photo facades load from world/facades when present."},
 {"v": "v1.2.223", "d": "2026-12-05", "notes": "GlenTheftAuto: the car now sits on the ground under all four wheels, tilts up and down hills, and faces the way it drives (it was turned sideways); hills no longer poke through the car or roads because the ground under you is now drawn at full detail. New FSR upscaler (Graphics tab: FSR on/off and render scale, on by default for Phone) renders smaller and sharpens back up. New materials: cracked, patched tarmac with wheel wear and wet sheen, paving slabs, sandstone, brick, render and concrete walls with windows, sills and reflections, slate roof tiles, and soft shadowing at wall bases, corners and eaves. Phone quality uses lighter maps. Off: ?nofsr via the Graphics tab, window.__noGtaFullMats = 1, window.__noGtaAO = 1."},
 {"v": "v1.2.222", "d": "2026-12-01", "notes": "GlenTheftAuto buildings are now sculpted from the real OpenStreetMap footprints: every building has its true outline, courtyards and size instead of 4 m blocks, with real heights where OpenStreetMap has them (height or storey count) and sensible heights by building type elsewhere. Tenements, houses and churches get gabled or hipped slate roofs and chimney stacks, shops get ground-floor fronts on the street side, and each building is tinted from one shared facade kit so streets read less uniform. Walking and jetpack landings follow the same footprints. Off: window.__noGtaSculpt = 1 (or ?nogtasculpt)."},
@@ -118216,11 +118215,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       '<button type="button" class="gtaBtn" data-fsr="0" data-testid="gta-settings-fsr-off">Off</button></div></div>' +
       '<label class="gtaSetRow" data-k="rscale"><span>Render scale<b id="gtaRsV"></b></span>' +
       '<input type="range" id="gtaRs" min="0.5" max="1" step="0.05" data-testid="gta-settings-render-scale"></label>' +
-      '<div class="gtaSetRow"><span>Real Clydebank (Google 3D)<b id="gtaRealV" data-testid="gta-settings-real-status"></b></span><div class="gtaSeg" id="gtaRealSeg">' +
-      '<button type="button" class="gtaBtn" data-real="1" data-testid="gta-settings-real-on">On</button>' +
-      '<button type="button" class="gtaBtn" data-real="0" data-testid="gta-settings-real-off">Off</button></div></div>' +
-      '<label class="gtaSetRow" data-k="gkey"><span>Google Maps key</span>' +
-      '<input type="password" id="gtaGKey" autocomplete="off" spellcheck="false" placeholder="Paste key (AIza\u2026)" style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;border:1px solid rgba(255,220,160,.35);background:rgba(0,0,0,.35);color:#f4efe6;font:inherit" data-testid="gta-settings-google-key"></label>' +
       '</div>' +
       '<p class="gtaHint" id="gtaPauseHint" data-testid="gta-pause-hint">Start or B resumes. D-pad moves, A selects, left/right adjusts sliders. Y or F enter the car. RT accelerates, LT brakes. A, RT or Space for the jetpack.</p>' +
       '</div>';
@@ -118279,7 +118273,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (rs) { rs.value = FSR.scale; rs.disabled = !FSR.on; }
       if (rv) rv.textContent = Math.round(FSR.scale * 100) + '%';
     } catch (_) {}
-    try { realSyncUI(); } catch (_) {}
     gtaShowTab(gtaSetTab);
   }
 
@@ -118358,7 +118351,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       b.__gtaSet = 1;
       b.addEventListener('click', ev => { ev.preventDefault(); gtaShowTab(b.dataset.tab); gtaRefocus(); });
     });
-    try { bindRealUI(); } catch (_) {}
     gtaSyncSettings();
   }
 
@@ -118497,7 +118489,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
 
   function leaveGtaVisuals() {
-    try { realStop(); } catch (_) {}
     G.active = 0;
     G.paused = 0;
     try { restoreGlenSky(); } catch (_) {}
@@ -120222,262 +120213,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
   }
 
-  // ---- Real Clydebank (Google Photorealistic 3D Tiles) ----
-  // Optional mode: streams Google's live 3D city into the GTA scene at runtime (nothing is cached or copied into the repo).
-  // Library: assets/gta/real3d.js = 3d-tiles-renderer 0.3.33 + three r128 GLTF/Draco loaders, built against this page's THREE r128.
-  // Placement: ECEF -> local ENU at REAL_ORIGIN, then into the OSM map's x=east / y=up / z=south metres.
-  const REAL_ORIGIN = { lat: 55.9010, lon: -4.4077 };  // Clydebank Town Hall
-  const REAL_GEOID = 53.6;  // ~EGM96 undulation at Clydebank (ellipsoid minus sea level); refined on roads at runtime
-  const REAL_LIB = 'assets/gta/real3d.js?v=1';
-  const REAL_DRACO = 'https://www.gstatic.com/draco/versioned/decoders/1.5.6/';
-  const REAL_LOGO = 'https://maps.gstatic.com/mapfiles/api-3/images/google_white5_hdpi.png';
-  const REAL = G.real = { want: 0, on: 0, state: 'off', tiles: null, hc: new Map(), budget: 0, refY: 0, dy: 0, cal: 0, calTry: 0, frame: 0, nModels: 0, test: '' };
-  REAL.test = qs.get('gtatiles') || '';  // QA only: any public 3D Tiles tileset URL instead of Google
-  try { const k = qs.get('gkey'); if (k) localStorage.setItem('glen_gta_gkey', k.trim()); } catch (_) {}
-  try { REAL.want = localStorage.getItem('glen_gta_real') === '1' ? 1 : 0; } catch (_) {}
-  if (REAL.test) REAL.want = 1;
-  function realKey() { try { return (localStorage.getItem('glen_gta_gkey') || '').trim(); } catch (_) { return ''; } }
-  function realPhone() { try { return QUALITY === 'phone'; } catch (_) { return false; } }
-  function realLoadLib() {
-    if (W.GTAReal3D) return Promise.resolve(W.GTAReal3D);
-    if (REAL._libP) return REAL._libP;
-    REAL._libP = new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = REAL_LIB; s.async = true;
-      s.onload = () => W.GTAReal3D ? res(W.GTAReal3D) : rej(new Error('lib'));
-      s.onerror = () => { REAL._libP = null; rej(new Error('lib load')); };
-      document.head.appendChild(s);
-    });
-    return REAL._libP;
-  }
-  function realStatus(state, msg) {
-    REAL.state = state; REAL.msg = msg || '';
-    try { realSyncUI(); } catch (_) {}
-  }
-  // group matrix: game = T(origin, -geoid+dy) * S(map stretch) * Rx(-90) * inverse(ENU frame at origin)
-  function realPlace() {
-    const t = REAL.tiles, L = W.GTAReal3D, C = G._map;
-    if (!t || !L || !C || !C.bbox) return;
-    const T3 = THREE, bb = C.bbox, lat = REAL_ORIGIN.lat, la = lat * Math.PI / 180, lo = REAL_ORIGIN.lon * Math.PI / 180;
-    const enu = L.WGS84_ELLIPSOID.constructLatLonFrame(la, lo, new T3.Matrix4());
-    const a = 6378137, e2 = 0.00669437999014, s2 = Math.sin(la) * Math.sin(la), d = 1 - e2 * s2;
-    const mLon = Math.PI / 180 * a * Math.cos(la) / Math.sqrt(d), mLat = Math.PI / 180 * a * (1 - e2) / Math.pow(d, 1.5);
-    const sx = (NX * CELL / (bb[3] - bb[1])) / mLon, sz = (NZ * CELL / (bb[2] - bb[0])) / mLat;
-    const ox = (REAL_ORIGIN.lon - bb[1]) / (bb[3] - bb[1]) * NX * CELL, oz = (bb[2] - lat) / (bb[2] - bb[0]) * NZ * CELL;
-    const m = new T3.Matrix4().makeTranslation(ox, -REAL_GEOID + REAL.dy, oz)
-      .multiply(new T3.Matrix4().makeScale(sx, 1, sz))
-      .multiply(new T3.Matrix4().makeRotationX(-Math.PI / 2))
-      .multiply(enu.clone().invert());
-    const g = t.group;
-    g.matrixAutoUpdate = false;
-    g.matrix.copy(m);
-    g.updateMatrixWorld(true);
-    REAL.hc.clear();
-  }
-  function realStart() {
-    if (REAL.on || REAL._starting) return;
-    const key = realKey();
-    if (!key && !REAL.test) { REAL.want = 0; realStatus('nokey', 'Needs a Google key'); return; }
-    if (!G.active || !G._map || typeof scene === 'undefined' || !scene) { realStatus('wait', 'Starts in GTA'); return; }
-    REAL._starting = 1;
-    realStatus('loading', 'Loading Google 3D\u2026');
-    realLoadLib().then(L => {
-      REAL._starting = 0;
-      if (!REAL.want || !G.active) return;
-      const phone = realPhone();
-      const t = REAL.test ? new L.TilesRenderer(REAL.test) : new L.GoogleTilesRenderer(key);
-      // phone: coarse + tiny cache; TV/4K: sharper + bigger cache (LRU counts are tiles, ~0.3-1 MB GPU each)
-      t.errorTarget = phone ? 48 : 18;
-      t.lruCache.minSize = phone ? 60 : 300;
-      t.lruCache.maxSize = phone ? 140 : 600;
-      t.downloadQueue.maxJobs = phone ? 6 : 16;
-      t.parseQueue.maxJobs = phone ? 2 : 4;
-      t.loadSiblings = !phone;
-      const draco = new L.DRACOLoader(t.manager); draco.setDecoderPath(REAL_DRACO);
-      const gl = new L.GLTFLoader(t.manager); gl.setDRACOLoader(draco);
-      t.manager.addHandler(/\.(gltf|glb)$/i, gl);
-      REAL._draco = draco;
-      // a bad key fails the root fetch: report the status, never echo the URL (it carries the key)
-      const ft = t.fetchTileSet.bind(t);
-      t.fetchTileSet = (url, o, p) => ft(url, o, p).catch(err => {
-        if (!p) { const m = /status (\d+)/.exec(String(err && err.message)); realFail(m ? m[1] : 'net'); }
-        throw err;
-      });
-      // photogrammetry already has its lighting baked in: unlit is right and cheapest
-      t.addEventListener('load-model', ev => {
-        REAL.nModels++; REAL.hc.clear();
-        ev.scene.traverse(o => {
-          if (!o.isMesh) return;
-          const om = o.material;
-          o.material = new THREE.MeshBasicMaterial({ map: om && om.map || null, color: om && om.map ? 0xffffff : (om && om.color ? om.color.getHex() : 0xbbbbbb), fog: true });
-          if (om && om.dispose) om.dispose();
-        });
-      });
-      t.addEventListener('dispose-model', () => { REAL.nModels = Math.max(0, REAL.nModels - 1); REAL.hc.clear(); });
-      t.setCamera(camera);
-      t.setResolutionFromRenderer(camera, renderer);
-      REAL.tiles = t; REAL.on = 1; REAL.cal = 0; REAL.calTry = 0; REAL.dy = 0;
-      t.group.name = 'gtaRealTiles';
-      realPlace();
-      scene.add(t.group);
-      realCredit(true);
-      lastTile = '';
-      realStatus('on', REAL.test ? 'Test tileset' : 'On');
-    }).catch(e => { REAL._starting = 0; console.warn('GTA real', e); realFail('lib'); });
-  }
-  function realFail(code) {
-    const txt = code === 'lib' ? 'Couldn\u2019t load 3D library' : code === 'net' ? 'Network error' : (code === '400' || code === '403') ? 'Google key rejected (' + code + ')' : code === '429' ? 'Google quota hit (429)' : 'Google error ' + code;
-    REAL.want = 0;
-    realStop();
-    realStatus('error', txt);
-  }
-  function realStop() {
-    const t = REAL.tiles;
-    REAL.on = 0; REAL.tiles = null; REAL.hc.clear();
-    if (t) { try { scene.remove(t.group); } catch (_) {} try { t.dispose(); } catch (_) {} }
-    try { if (REAL._draco) REAL._draco.dispose(); } catch (_) {}
-    REAL._draco = null;
-    realShowCity(true);
-    realCredit(false);
-    lastTile = ''; lastFarKey = '';
-    if (REAL.state === 'on' || REAL.state === 'loading') realStatus('off', '');
-  }
-  function realShowCity(show) {
-    if (!group) return;
-    for (const c of group.children) {
-      if (show) { if (c.userData.__realHid) { c.visible = true; delete c.userData.__realHid; } continue; }
-      if (c === carMesh || c === jpMesh || c.isLight) continue;
-      if (c.visible) { c.visible = false; c.userData.__realHid = 1; }
-    }
-  }
-  function realCredit(on) {
-    let el = $('gtaRealCredit');
-    if (!on) { if (el) el.remove(); return; }
-    if (!el) {
-      el = document.createElement('div');
-      el.id = 'gtaRealCredit';
-      el.setAttribute('data-testid', 'gta-real-attribution');
-      el.style.cssText = 'position:fixed;left:50%;bottom:4px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:8px;max-width:92vw;padding:2px 8px;border-radius:6px;background:rgba(0,0,0,.42);color:#fff;font:11px/1.3 Roboto,Arial,sans-serif;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
-      const logo = REAL.test ? '<b>Test tileset</b>' : '<img alt="Google" src="' + REAL_LOGO + '" style="height:16px;width:auto" onerror="this.outerHTML=\'<b style=&quot;font:700 14px Arial&quot;>Google</b>\'">';
-      el.innerHTML = logo + '<span id="gtaRealCreditTxt" style="overflow:hidden;text-overflow:ellipsis"></span>';
-      (document.body || document.documentElement).appendChild(el);
-    }
-  }
-  function realCreditText() {
-    const el = $('gtaRealCreditTxt'), t = REAL.tiles;
-    if (!el || !t) return;
-    const s = t.getCreditsString ? t.getCreditsString() : '';
-    if (s !== REAL._credit) { REAL._credit = s; el.textContent = s; }
-  }
-  // ground on the real city: 2 m grid of downward tile raycasts (cached, a few per frame), bilinear; OSM height until a sample lands
-  const _rv = { o: null, d: null };
-  function realSample(ix, iz) {
-    const k = ix * 65536 + iz;
-    const c = REAL.hc.get(k);
-    if (c !== undefined) return c;
-    const x = ix * 2, z = iz * 2, osm = osmHeightAt(x, z);
-    if (REAL.budget <= 0 || !REAL.tiles) return osm;
-    REAL.budget--;
-    if (!REAL.ray) { REAL.ray = new THREE.Raycaster(); REAL.ray.firstHitOnly = true; _rv.o = new THREE.Vector3(); _rv.d = new THREE.Vector3(0, -1, 0); }
-    const top = Math.max(REAL.refY, osm) + 2.2;
-    _rv.o.set(x, top, z);
-    REAL.ray.set(_rv.o, _rv.d); REAL.ray.near = 0; REAL.ray.far = top - osm + 40;
-    const hits = [];
-    try { REAL.tiles.raycast(REAL.ray, hits); } catch (_) {}
-    const v = hits.length ? hits[0].point.y : osm;
-    if (REAL.hc.size > 6000) REAL.hc.clear();
-    REAL.hc.set(k, v);
-    return v;
-  }
-  function realHeightAt(x, z) {
-    const gx = x / 2, gz = z / 2, x0 = Math.floor(gx), z0 = Math.floor(gz), fx = gx - x0, fz = gz - z0;
-    const a = realSample(x0, z0), b = realSample(x0 + 1, z0), c = realSample(x0, z0 + 1), d = realSample(x0 + 1, z0 + 1);
-    return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz;
-  }
-  // once tiles are under the player, line the real road surface up with the OSM road height (median of road cells)
-  function realCalibrate() {
-    if (REAL.cal || !REAL.tiles || REAL.nModels < 1 || typeof P === 'undefined' || !P) return;
-    if ((REAL.frame % 20) !== 0) return;
-    if (++REAL.calTry > 60) { REAL.cal = 1; return; }
-    const ray = REAL.ray || (REAL.ray = new THREE.Raycaster());
-    ray.firstHitOnly = true;
-    const o = new THREE.Vector3(), dn = new THREE.Vector3(0, -1, 0), diffs = [];
-    for (let r = 4; r <= 120 && diffs.length < 15; r += 4) for (let i = 0; i < 8 && diffs.length < 15; i++) {
-      const a = i * Math.PI / 4 + r * 0.37, x = P.x + Math.cos(a) * r, z = P.z + Math.sin(a) * r;
-      const ix = Math.floor(x / CELL), iz = Math.floor(z / CELL);
-      if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ || !isRoad(surf[iz * NX + ix]) || bH[iz * NX + ix]) continue;
-      const osm = osmHeightAt(x, z);
-      o.set(x, osm + 160, z); ray.set(o, dn); ray.near = 0; ray.far = 320;
-      const h = []; try { REAL.tiles.raycast(ray, h); } catch (_) {}
-      if (h.length) diffs.push(h[0].point.y - osm);
-    }
-    if (diffs.length < 7) return;
-    diffs.sort((p, q) => p - q);
-    const med = diffs[diffs.length >> 1];
-    if (Math.abs(med) > 150) return;
-    REAL.dy -= med; REAL.cal = 1;
-    realPlace();
-  }
-  function realTick() {
-    if (!G.active) return;
-    if (REAL.want && !REAL.on && !REAL._starting && (REAL.state === 'off' || REAL.state === 'wait')) realStart();
-    if (!REAL.on || !REAL.tiles) return;
-    REAL.frame++;
-    realShowCity(false);
-    REAL.budget = realPhone() ? 6 : 12;
-    try { REAL.refY = G.inCar ? G.car.y : (typeof P !== 'undefined' && P ? P.y : 0); } catch (_) {}
-    const t = REAL.tiles;
-    try {
-      camera.updateMatrixWorld();
-      if ((REAL.frame % 30) === 1) t.setResolutionFromRenderer(camera, renderer);
-      t.update();
-    } catch (e) { if (!REAL._warned) { REAL._warned = 1; console.warn('GTA real update', e); } }
-    try { realCalibrate(); } catch (_) {}
-    if ((REAL.frame % 30) === 2) realCreditText();
-  }
-  function realSyncUI() {
-    const v = $('gtaRealV'), key = realKey();
-    document.querySelectorAll('#gtaRealSeg .gtaBtn').forEach(b => b.classList.toggle('on', Number(b.dataset.real) === (REAL.want ? 1 : 0)));
-    let s = REAL.msg;
-    if (!key && !REAL.test && REAL.state !== 'error') s = 'Needs a Google key';
-    else if (!s && realPhone()) s = 'Heavy on phones';
-    if (v) v.textContent = s ? ' \u00b7 ' + s : '';
-    const ki = $('gtaGKey');
-    if (ki && document.activeElement !== ki) ki.value = key;
-  }
-  function realSet(on) {
-    REAL.want = on ? 1 : 0;
-    try { localStorage.setItem('glen_gta_real', REAL.want ? '1' : '0'); } catch (_) {}
-    if (REAL.want) {
-      if (!realKey() && !REAL.test) { REAL.want = 0; try { localStorage.setItem('glen_gta_real', '0'); } catch (_) {} realStatus('nokey', 'Needs a Google key'); try { $('gtaGKey').focus(); } catch (_) {} return; }
-      realStatus('off', ''); realStart();
-    } else { realStop(); realStatus('off', ''); }
-  }
-  function bindRealUI() {
-    document.querySelectorAll('#gtaRealSeg .gtaBtn').forEach(b => {
-      if (b.__gtaSet) return;
-      b.__gtaSet = 1;
-      b.addEventListener('click', () => realSet(Number(b.dataset.real) === 1));
-    });
-    const ki = $('gtaGKey');
-    if (ki && !ki.__gtaSet) {
-      ki.__gtaSet = 1;
-      ['keydown', 'keyup', 'keypress'].forEach(ev => ki.addEventListener(ev, e => e.stopPropagation()));
-      ki.addEventListener('change', () => {
-        const k = (ki.value || '').trim();
-        try { if (k) localStorage.setItem('glen_gta_gkey', k); else localStorage.removeItem('glen_gta_gkey'); } catch (_) {}
-        if (REAL.state === 'nokey' || REAL.state === 'error') realStatus('off', '');
-        if (REAL.on) { realStop(); REAL.want = k ? 1 : 0; }
-        if (REAL.want || (k && localStorage.getItem('glen_gta_real') === '1')) realSet(!!k);
-        realSyncUI();
-      });
-    }
-    realSyncUI();
-  }
-  G.realSet = realSet;
-  G.osmHeightAt = (x, z) => osmHeightAt(x, z);
-  G.placeCar = (x, y, z, yaw) => placeCar(x, y, z, yaw);
-
   function heightAt(x, z) { return heightAtInterp(x, z); }
   function heightAtCell(ix, iz) {
     if (!ground) return 0;
@@ -120485,8 +120220,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     iz = Math.max(0, Math.min(NZ - 1, iz | 0));
     return ground[iz * NX + ix];
   }
-  function heightAtInterp(x, z) { return (REAL.on && REAL.tiles) ? realHeightAt(x, z) : osmHeightAt(x, z); }
-  function osmHeightAt(x, z) {
+  function heightAtInterp(x, z) {
     if (!ground) return 0;
     const gx = x / CELL, gz = z / CELL;
     const x0 = Math.floor(gx), z0 = Math.floor(gz);
@@ -122060,7 +121794,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
 
   function refreshNear() {
-    if (!G.active || !mapL || !group || REAL.on) return;
+    if (!G.active || !mapL || !group) return;
     const px = (typeof P !== 'undefined' && P) ? P.x : 0;
     const pz = (typeof P !== 'undefined' && P) ? P.z : 0;
     const tx = Math.floor(px / (CELL * TS));
@@ -122297,7 +122031,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         try { updateJetpackMesh(); } catch (_) {}
         try { syncTouchPad(); } catch (_) {}
         try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
-        try { realTick(); } catch (_) {}
       }
       return pr.apply(this, arguments);
     };
