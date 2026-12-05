@@ -117860,6 +117860,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (qs.get('nogtadetail') === '1' || qs.get('nogtadetail') === 'true') W.__noGtaDetail = 1;
   if (qs.get('nogtasculpt') === '1' || qs.get('nogtasculpt') === 'true') W.__noGtaSculpt = 1;
   if (qs.get('nogtafacades') === '1' || qs.get('nogtafacades') === 'true') W.__noGtaFacades = 1;
+  if (qs.get('nogtaprops') === '1' || qs.get('nogtaprops') === 'true') W.__noGtaProps = 1;
 
   function $(id) { return document.getElementById(id); }
   function readyTHREE() { return typeof THREE !== 'undefined' && typeof scene !== 'undefined' && scene; }
@@ -121050,6 +121051,82 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     return false;
   }
+  // ---- v1.2.231: real street furniture from Mapillary map features (world/gta-props.json.gz, tools/gta-bake/bake-props.py) ----
+  // {kind, x, z, bearing} per prop, already snapped to the pavement of the nearest OSM road. Drawn as one InstancedMesh per kind from shared
+  // low-poly kit meshes (vertex colours, one shared material), standing on heightAt(x, z). The procedural lamps / bins / signals are skipped
+  // within a few metres of a real one. Off: ?nogtaprops
+  const PROP_KINDS = ['light', 'pole', 'tlight', 'sign', 'bench', 'bin', 'jbox', 'rack'];
+  function propsOn() { return !W.__noGtaProps && !!G._props; }
+  function propsLoad() {
+    if (G._propsP) return G._propsP;
+    if (W.__noGtaProps) return (G._propsP = Promise.resolve(null));
+    G._propsP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-props.json.gz')).then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
+      if (!ab) return null;
+      let buf = new Uint8Array(ab);
+      if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const j = JSON.parse(new TextDecoder().decode(buf)), n = j.p.length >> 2, grid = new Map();
+      const P = { n, k: new Uint8Array(n), x: new Float32Array(n), z: new Float32Array(n), h: new Uint16Array(n), grid };
+      for (let i = 0; i < n; i++) {
+        P.k[i] = j.p[i * 4]; P.x[i] = j.p[i * 4 + 1] * j.unit; P.z[i] = j.p[i * 4 + 2] * j.unit; P.h[i] = j.p[i * 4 + 3];
+        const key = Math.floor(P.x[i] / 32) + ',' + Math.floor(P.z[i] / 32); let l = grid.get(key); if (!l) grid.set(key, l = []); l.push(i);
+      }
+      G._props = P; G.nPropsReal = n; return P;
+    }).catch(() => null);
+    return G._propsP;
+  }
+  // true when a real prop of this kind index lies within r metres of (x, z)
+  function realNear(kind, x, z, r) {
+    const P = G._props; if (!P) return false;
+    for (let gx = Math.floor((x - r) / 32); gx <= Math.floor((x + r) / 32); gx++) for (let gz = Math.floor((z - r) / 32); gz <= Math.floor((z + r) / 32); gz++) {
+      const l = P.grid.get(gx + ',' + gz); if (!l) continue;
+      for (const i of l) if (P.k[i] === kind && Math.abs(P.x[i] - x) < r && Math.abs(P.z[i] - z) < r) return true;
+    }
+    return false;
+  }
+  // kit: each kind is a few boxes / cylinders merged into one geometry with vertex colours; origin on the ground, front = +z
+  function propKit() {
+    if (G._propKit) return G._propKit;
+    const T3 = THREE, kit = {};
+    const box = (w, h, d, x, y, z, c) => ({ g: new T3.BoxGeometry(w, h, d), x, y, z, c });
+    const cyl = (r0, r1, h, s, x, y, z, c) => ({ g: new T3.CylinderGeometry(r0, r1, h, s), x, y, z, c });
+    const merge = parts => {
+      const pos = [], nor = [], col = [], c = new T3.Color();
+      for (const p of parts) {
+        const g = p.g.toNonIndexed(); g.translate(p.x, p.y, p.z); c.setHex(p.c);
+        const a = g.attributes.position.array, b = g.attributes.normal.array;
+        for (let i = 0; i < a.length; i += 3) { pos.push(a[i], a[i + 1], a[i + 2]); nor.push(b[i], b[i + 1], b[i + 2]); col.push(c.r, c.g, c.b); }
+        g.dispose(); p.g.dispose();
+      }
+      const g = new T3.BufferGeometry();
+      g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new T3.Float32BufferAttribute(col, 3));
+      g.userData.shared = 1; return g;
+    };
+    kit.light = merge([cyl(0.09, 0.13, 7, 6, 0, 3.5, 0, 0x5d6368), box(0.08, 0.08, 1.4, 0, 6.9, 0.6, 0x5d6368), box(0.5, 0.16, 0.3, 0, 6.82, 1.25, 0xfff0c0)]);
+    kit.pole = merge([cyl(0.12, 0.16, 9, 6, 0, 4.5, 0, 0x6b4f33), box(1.6, 0.1, 0.1, 0, 8.4, 0, 0x5a4128)]);
+    kit.tlight = merge([cyl(0.06, 0.07, 3.2, 6, 0, 1.6, 0, 0x2b2e31), box(0.3, 0.9, 0.25, 0, 3.5, 0.08, 0x151618), box(0.16, 0.16, 0.04, 0, 3.8, 0.22, 0xc0302a), box(0.16, 0.16, 0.04, 0, 3.5, 0.22, 0xd8a030), box(0.16, 0.16, 0.04, 0, 3.2, 0.22, 0x38b060)]);
+    kit.sign = merge([cyl(0.04, 0.04, 2.4, 5, 0, 1.2, 0, 0x7d8388), box(0.62, 0.62, 0.04, 0, 2.2, 0.05, 0xe4e4e8), box(0.62, 0.14, 0.05, 0, 2.47, 0.05, 0xb83a30)]);
+    kit.bench = merge([box(1.6, 0.06, 0.45, 0, 0.45, 0, 0x7a5a36), box(1.6, 0.4, 0.05, 0, 0.75, -0.22, 0x7a5a36), box(0.06, 0.45, 0.4, -0.7, 0.22, 0, 0x2b2e31), box(0.06, 0.45, 0.4, 0.7, 0.22, 0, 0x2b2e31)]);
+    kit.bin = merge([cyl(0.25, 0.22, 0.9, 6, 0, 0.45, 0, 0x2c4a38), cyl(0.27, 0.27, 0.06, 6, 0, 0.93, 0, 0x1e3326)]);
+    kit.jbox = merge([box(0.5, 1.1, 0.35, 0, 0.55, 0, 0x6f7a6a)]);
+    kit.rack = merge([box(1.2, 0.05, 0.05, 0, 0.8, 0, 0x7d8388), box(0.05, 0.8, 0.05, -0.55, 0.4, 0, 0x7d8388), box(0.05, 0.8, 0.05, 0.55, 0.4, 0, 0x7d8388)]);
+    G._propMat = new T3.MeshLambertMaterial({ vertexColors: true });
+    return (G._propKit = kit);
+  }
+  // add the real props inside cell rect [x0,x1) x [z0,z1) to dest (called from dressRegion)
+  function propsEmit(x0, z0, x1, z1, dest) {
+    const P = G._props; if (!P || W.__noGtaProps) return;
+    const kit = propKit(), by = PROP_KINDS.map(() => []), mx0 = x0 * CELL, mx1 = x1 * CELL, mz0 = z0 * CELL, mz1 = z1 * CELL;
+    for (let gx = Math.floor(mx0 / 32); gx <= Math.floor(mx1 / 32); gx++) for (let gz = Math.floor(mz0 / 32); gz <= Math.floor(mz1 / 32); gz++) {
+      const l = P.grid.get(gx + ',' + gz); if (!l) continue;
+      for (const i of l) {
+        const x = P.x[i], z = P.z[i]; if (x < mx0 || x >= mx1 || z < mz0 || z >= mz1) continue;
+        by[P.k[i]].push({ x: x, y: heightAt(x, z) + 0.06, z: z, ry: Math.PI - P.h[i] * Math.PI / 180 });
+      }
+    }
+    let n = 0;
+    PROP_KINDS.forEach((k, ki) => { if (by[ki].length) { n += addInstanced(kit[k], G._propMat, by[ki], dest, 800); const m = dest.children[dest.children.length - 1]; if (m && m.isInstancedMesh) m.frustumCulled = false; } });
+    G.nProps = n;
+  }
   function fpOn() { return !W.__noGtaFacades && !!G._fp; }
   function fpLoad() {
     if (G._fpP) return G._fpP;
@@ -121646,10 +121723,10 @@ float fGlass = 0.0;
         if (cellRoad(nx, nz)) continue;
         const h = hash01(x, z, 11 + d);
         const midX = wx + CELL * 0.5 + dx * 1.7, midZ = wz + CELL * 0.5 + dz * 1.7, midY = y;
-        if (h > 0.72 && lamps.length < 500 && (x + z) % 6 === 0) {
+        if (h > 0.72 && lamps.length < 500 && (x + z) % 6 === 0 && !realNear(0, midX, midZ, 22)) {
           lamps.push({ x: midX, y: midY + 2.2, z: midZ, ry: ry });
           lampHeads.push({ x: midX + Math.sin(ry) * 0.15, y: midY + 4.35, z: midZ + Math.cos(ry) * 0.15, ry: ry });
-        } else if (h > 0.64 && h <= 0.72 && bins.length < 160 && (x + z) % 6 === 1) {
+        } else if (h > 0.64 && h <= 0.72 && bins.length < 160 && (x + z) % 6 === 1 && !realNear(5, midX, midZ, 15)) {
           bins.push({ x: midX, y: midY + 0.4, z: midZ, ry: ry });
         } else if (h > 0.965 && busP.length < 28 && (x % 16 === 0)) {
           busP.push({ x: midX, y: midY + 1.6, z: midZ, ry: ry });
@@ -121665,7 +121742,7 @@ float fGlass = 0.0;
       // traffic light at a T or cross junction
       let arms = 0;
       for (let d = 0; d < 4; d++) if (cellRoad(x + dirs[d][0], z + dirs[d][1])) arms++;
-      if (arms >= 3 && lights.length < 80 && hash01(x, z, 44) > 0.55 && (x + z) % 3 === 0) {
+      if (arms >= 3 && lights.length < 80 && hash01(x, z, 44) > 0.55 && (x + z) % 3 === 0 && !realNear(2, wx + 1.2, wz + 1.2, 25)) {
         lights.push({ x: wx + 1.2, y: y + 1.8, z: wz + 1.2 });
         lightH.push({ x: wx + 1.2, y: y + 3.9, z: wz + 1.2 });
       }
@@ -121838,6 +121915,7 @@ float fGlass = 0.0;
     addInstanced(G._geo.treeTrunk, trunkMat, trunks, dest, 1400);
     G.nTreeNear = addInstanced(G._geo.treeCanopy, leafMat, canopies, dest, 1400);
     G.nShop = shops.length;
+    propsEmit(x0, z0, x1, z1, dest);
     if (!skipGridKerbs) { G.nKerb = kerbs.length; G.nMark = marks.length; }
   }
 
@@ -121989,6 +122067,7 @@ float fGlass = 0.0;
       const C = await gtaLoad();
       try { await bldLoad(); } catch (_) {}
       try { await fpLoad(); } catch (_) {}
+      try { await propsLoad(); } catch (_) {}
       try { await treeLoad(); } catch (_) {}
       try { await roadsLoad(); } catch (_) {}
       try { await dalLoad(); } catch (_) {}
@@ -122109,7 +122188,7 @@ float fGlass = 0.0;
   G.player = function () { try { return P; } catch (_) { return null; } };
   G.detailOn = detailOn;
   G.dressStats = function () {
-    return { nBuild: G.nBuild, nRoad: G.nRoad, nLamp: G.nLamp || 0, nParked: G.nParked || 0, nTreeNear: G.nTreeNear || 0, nKerb: G.nKerb || 0, nShop: G.nShop || 0, nMark: G.nMark || 0, nChimney: G.nChimney || 0, nBin: G.nBin || 0, titan: G.titan || null };
+    return { nBuild: G.nBuild, nRoad: G.nRoad, nLamp: G.nLamp || 0, nParked: G.nParked || 0, nTreeNear: G.nTreeNear || 0, nKerb: G.nKerb || 0, nShop: G.nShop || 0, nMark: G.nMark || 0, nChimney: G.nChimney || 0, nBin: G.nBin || 0, nProps: G.nProps || 0, nPropsReal: G.nPropsReal || 0, titan: G.titan || null };
   };
   G.start = startCity;
   G.gotoPlace = gotoPlace;

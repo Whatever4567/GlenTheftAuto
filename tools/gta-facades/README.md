@@ -13,3 +13,11 @@ Record layout is documented at the top of bake_params.py; palettes live in facad
 `python3 tools/gta-facades/bake_mapillary.py --cache /path/outside/repo --out-dir world`
 
 Reads the client token at runtime from `MAPILLARY_TOKEN` or the file `MAPILLARY_TOKEN_FILE` (a local file, not in the repo). Never commit the token. Thumbs and metadata stay in the cache folder; only `world/gta-facades-params.bin.gz` and credit text go in the repo. Stages (`meta,match,download,parse,bake`) are resumable.
+
+## Open-photo town-centre re-bake (v1.2.231)
+
+`python3 tools/gta-facades/bake_open_photos.py --cache <streetphotos cache> --work <scratch> --tags osm-tags.json --pois osm-pois.json --base-parsed merged-parsed.json`
+
+Cache layout (outside the repo): `mapillary/images-meta.json` + `mapillary/img_2048/<id>.jpg`, `kartaview/images-meta.json` + `kartaview/img_2048/<id>.jpg`. Re-matches every photo to OSM walls (town-centre box), re-parses, merges over `--base-parsed` (Commons / Geograph walls, which have no camera heading) and rewrites `world/gta-facades-params.bin.gz` in the same format.
+
+Street furniture: `python3 tools/gta-bake/bake-props.py --fetch features.json` then `--features features.json` writes `world/gta-props.json.gz` (type, x, z, heading; snapped to OSM roads, outside buildings). The game stands each prop on `heightAt(x, z)`; `?nogtaprops` turns them off.

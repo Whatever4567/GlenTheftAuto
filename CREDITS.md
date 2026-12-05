@@ -728,6 +728,10 @@ Built by `tools/audio-source/main-remix/` with open-source tools: **librosa** (I
 ## Afterheat (GLX-SANDNIGHTOST, v1.2.214)
 - `music/sand/afterheat.ogg`: an original 3-minute eerie night bed for Sand Island (night only) and the Choose a game screen, synthesised for Glencraft (slow drones and pads, sparse high chimes, a low pulse and a short dissonant motif). No third-party samples or soundfonts. Built by `tools/audio-source/sand-night/compose_afterheat.py` (numpy / scipy, seeded). Mastered to about -18 LUFS, under -1 dBTP, encoded as Opus in OGG. Daytime sand keeps the existing desert tune (`assets/music/desert2.ogg`). Off: `window.__noSandNightOst` (night) and `window.__noPickOst` (Choose a game).
 
+## GlenTheftAuto open-photo props and facades (v1.2.231)
+- Street furniture (`world/gta-props.json.gz`, `tools/gta-bake/bake-props.py`): positions of street lights, poles, traffic lights, signs, benches, bins, junction boxes and bike racks come from **Mapillary** map features (© Mapillary contributors, CC BY-SA 4.0, https://www.mapillary.com), snapped to OpenStreetMap roads and buildings (© OpenStreetMap contributors, ODbL). Only type, x, z and heading are stored; the low-poly meshes are original to Glencraft.
+- Facade parameters (`world/gta-facades-params.bin.gz`, v1.2.231): town-centre buildings re-measured from all open **Mapillary** and **KartaView** photos in the box (both CC BY-SA 4.0, © their contributors) plus the earlier Commons / Geograph measurements (CC BY-SA 2.0 / 4.0, CC BY, CC0). No photo pixels are shipped. Details in `world/FACADE-PARAMS-CREDITS.md`.
+
 ## GlenTheftAuto Clydebank look (v1.2.224)
 - Procedural facades, roofs and landmarks are original to Glencraft.
 
