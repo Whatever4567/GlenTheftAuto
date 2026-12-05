@@ -252,3 +252,7 @@ Building facade parameters (wall colour, window grid, shopfront, door) in world/
 ## Mapillary (v1.2.229)
 
 Additional parameters were measured from **Mapillary** street-level photographs (© Mapillary contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), https://www.mapillary.com). 319 unique 1024 px thumbnails were used, giving Mapillary-derived parameters for 93 buildings (70 that had no photo measurement before, 23 replacing a weaker earlier measurement). Individual image pages follow the form https://www.mapillary.com/app/?pKey={id}. No Mapillary pixels or tokens are shipped.
+
+## Mapillary and KartaView, town-centre re-bake (v1.2.231)
+
+All **1,467 Mapillary** street-level images (2048 px, © Mapillary contributors, [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), https://www.mapillary.com) and all **303 KartaView** images (© KartaView contributors, CC BY-SA 4.0, https://kartaview.org) inside the Clydebank town-centre box (55.895 N to 55.910 N, 4.415 W to 4.385 W) were re-matched to OSM walls. 130 of them (123 Mapillary, 7 KartaView) produced a usable wall measurement; the parameters of 10 more buildings are now photo-measured and 62 were re-measured at the higher resolution (98 Mapillary + 6 KartaView + 222 Commons / Geograph buildings in total). Image pages: `https://www.mapillary.com/app/?pKey={id}` and `https://kartaview.org/details/{sequence}/{index}`. No photo pixels, tokens or image files are shipped; the images stay in a cache outside the repo.
