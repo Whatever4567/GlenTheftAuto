@@ -1,5 +1,9 @@
 # Credits
 
+## v1.2.232 GlenTheftAuto Pilot suit, steering wheel, Dalmuir crossings
+
+The GTA player uses the approved Pilot GLB, recoloured as a black suit after it loads. Pedestrian crossing marks on Dumbarton Road at Dalmuir are from OpenStreetMap (`world/gta-dalmuir-crossings.json`, © OpenStreetMap contributors, ODbL).
+
 ## v1.2.231 GlenTheftAuto open-photo props and facades
 
 See the v1.2.231 entries below: street furniture from Mapillary map features (`world/gta-props.json.gz`) and a town-centre facade re-bake from Mapillary and KartaView photos. No photo pixels or tokens are shipped.
