@@ -16356,6 +16356,7 @@ function armourMat(m, pbr) {
 // armour pieces are sized just over each body part so they sit like a tailored fit
 function dressModel(model) {
   if (!model) return;
+  if (window.__lobbyGta && model.userData && model.userData._gtaSuitKit) return;
   const u = model.userData;
   u.armourParts.forEach(p => p.parent && p.parent.remove(p)); u.armourParts = [];
   const add = (parent, w, h, d, x, y, z, m) => { const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d, 2, 2, 2), m); mesh.position.set(x, y, z); mesh.castShadow = true; parent.add(mesh); u.armourParts.push(mesh); return mesh; };
@@ -16370,7 +16371,7 @@ function dressModel(model) {
   });
 }
 let worldModel = null;
-function refreshArmour() { dressModel(charModel); dressModel(worldModel); updateArmourSlots(); }
+function refreshArmour() { if (window.__lobbyGta) return; dressModel(charModel); dressModel(worldModel); updateArmourSlots(); }
 function updateArmourSlots() {
   ['helmet', 'chest', 'legs', 'boots'].forEach((n, s) => {
     const el = document.querySelector('[data-testid="armour-slot-' + n + '"]'); if (!el) return;
@@ -68274,7 +68275,7 @@ html body #pause .panel > div:not(#z9){color:#9fd2ff!important}html body .keys b
     function descendant(o,p){for(;o;o=o.parent)if(o===p)return true;return false;}
     function clearOld(model) {
       const p=model.userData.pilot, remove=[];
-      model.traverse(o=>{if(o.isMesh&&!descendant(o,p.container)&&!o.userData.jetFlame)remove.push(o);});
+      model.traverse(o=>{if(o.isMesh&&!descendant(o,p.container)&&!o.userData.jetFlame&&!o.userData._gtaSuitPart)remove.push(o);});
       for(const o of remove)if(o.parent)o.parent.remove(o);
       // The old distance/blink pass must never reinsert procedural geometry.
       model.userData.lod=[];
@@ -68528,6 +68529,7 @@ html body #pause .panel > div:not(#z9){color:#9fd2ff!important}html body .keys b
 
 /* Install after the final production animation/equipment wrappers. */
 (function installApprovedPilotV1(){
+  if (window.__lobbyGta) return; /* GTA: own suit; Pilot clearOld strips kit meshes */
   const ensureLibrary=()=>new Promise((resolve,reject)=>{
     if(THREE.GLTFLoader&&THREE.SkeletonUtils){resolve();return;}
     const path='assets/models/lib.js?v1018';let script=Array.from(document.scripts).find(s=>s.getAttribute('src')===path);
@@ -119856,7 +119858,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       mark: new T3.MeshLambertMaterial({ color: 0xe8e0b0 }),
       markStop: new T3.MeshLambertMaterial({ color: 0xf2f2f0 })
     };
-    ['road','path','kerb','mark','markStop'].forEach(k => { const m = G._dm[k]; if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -2; m.polygonOffsetUnits = -2; } });
+    ['road','path','kerb','mark','markStop'].forEach(k => { const m = G._dm[k]; if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; m.depthWrite = true; } });
     return G._dm;
   }
 
@@ -120194,7 +120196,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         const cx = x - (k & 1), cz = z - (k >> 1);
         if (cx < 0 || cz < 0 || cx >= NX || cz >= NZ) continue;
         const sv = surf[cz * NX + cx];
-        if (isPath(sv) && !bH[cz * NX + cx]) sink = 1;
+        if ((isPath(sv) || isRoad(sv)) && !bH[cz * NX + cx]) sink = 1;
       }
       pos[p] = x * CELL; pos[p + 1] = ground[i] - sink * 0.4; pos[p + 2] = z * CELL;
       const rgb = colorAt(x, z);
@@ -121064,7 +121066,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         for (let k = 0; k < ACROSS; k++) {
           const side = ACROSS === 1 ? 0 : k / (ACROSS - 1) * 2 - 1;
           const px = x + f.nx[i] * w * side, pz = z + f.nz[i] * w * side;
-          const yy = yFix ? yFix[i] + y : Math.max(HF(px, pz), yc - 0.6) + y;
+          const yy = yFix ? yFix[i] + y : Math.max(HF(px, pz), HF(px + 0.9, pz), HF(px - 0.9, pz), HF(px, pz + 0.9), HF(px, pz - 0.9), yc - 0.4) + y;
           B.p.push(px, yy, pz); B.n.push(0, 1, 0);
           if (B.along) B.u.push(d / B.s, (side + 1) * 0.5); else B.u.push(px / B.s, pz / B.s);
         }
@@ -121713,7 +121715,7 @@ float fGlass = 0.0;
       }, x0, z0, x1, z1);
       return boxes;
     }
-    const roadPack = fancy ? meshRoadRibbons(x0, z0, x1, z1, 1, dest, { kerbs: true, pave: true, marks: true, yLift: 0.11 }) : null;
+    const roadPack = fancy ? meshRoadRibbons(x0, z0, x1, z1, 1, dest, { kerbs: true, pave: true, marks: true, yLift: 0.18 }) : null;
     const roadBoxes = roadPack ? roadPack.boxes.map(b => ({ x: b.x * CELL, z: b.z * CELL, w: b.w * CELL, d: b.d * CELL, y: heightAt((b.x + b.w * 0.5) * CELL, (b.z + b.d * 0.5) * CELL) + 0.08 })) : surfaceBoxes(isRoad, 0.06, 0.08);
     if (!fancy) {
       G.nRoad += roadBoxes.length;
@@ -122032,7 +122034,15 @@ float fGlass = 0.0;
     const pos = new Float32Array(NX2 * NZ2 * 3), col = new Float32Array(NX2 * NZ2 * 3), nor = new Float32Array(NX2 * NZ2 * 3), uv = new Float32Array(NX2 * NZ2 * 2);
     let p = 0, c = 0, u = 0;
     for (let iz = 0; iz < NZ2; iz++) for (let ix = 0; ix < NX2; ix++) {
-      const x = x0 + ix * stepM, z = z0 + iz * stepM, y = heightAt(x, z);
+      const x = x0 + ix * stepM, z = z0 + iz * stepM;
+      let y = heightAt(x, z);
+      try {
+        const ixr = Math.floor(x / CELL), izr = Math.floor(z / CELL);
+        if (ixr >= 0 && izr >= 0 && ixr < NX && izr < NZ) {
+          const sv = surf[izr * NX + ixr];
+          if ((isRoad(sv) || isPath(sv)) && !bH[izr * NX + ixr]) y -= 0.4;
+        }
+      } catch (_) {}
       pos[p++] = x; pos[p++] = y; pos[p++] = z;
       const rgb = colorAt(x, z);
       col[c++] = rgb[0] / 255; col[c++] = rgb[1] / 255; col[c++] = rgb[2] / 255;
@@ -122062,51 +122072,100 @@ float fGlass = 0.0;
     g.setIndex(new THREE.BufferAttribute(idx, 1));
     return g;
   }
+  const tileMeshes = new Map();
+  let hiMesh = null, fineMesh = null, lastHiKey = '', lastFineKey = '';
+  function disposeGroup(grp) {
+    if (!grp) return;
+    try { group.remove(grp); } catch (_) {}
+    grp.traverse(o => {
+      if (o.geometry && !o.geometry.userData.shared && !o.userData.sharedGeo) try { o.geometry.dispose(); } catch (_) {}
+    });
+  }
+  function refreshHi(px, pz) {
+    if (!nearGroup || !mapL) return;
+    const phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
+    const nearM = phone ? 96 : 144;
+    const key = Math.round(px / 12) + ',' + Math.round(pz / 12);
+    if (key === lastHiKey && hiMesh) return;
+    lastHiKey = key;
+    const half = nearM * 0.5;
+    let geo;
+    try { geo = buildSmoothNear(px - half, pz - half, px + half, pz + half, 2, (x, z) => terrCol(surf, Math.floor(x / CELL), Math.floor(z / CELL))); } catch (e) { return; }
+    if (hiMesh && hiMesh.geometry && hiMesh.geometry.getAttribute('position') && geo.getAttribute('position') && hiMesh.geometry.getAttribute('position').count === geo.getAttribute('position').count) {
+      const dst = hiMesh.geometry, src = geo;
+      ['position', 'normal', 'color', 'uv'].forEach(n => { if (src.getAttribute(n)) dst.setAttribute(n, src.getAttribute(n)); });
+      dst.attributes.position.needsUpdate = true;
+      if (dst.attributes.normal) dst.attributes.normal.needsUpdate = true;
+      if (dst.attributes.color) dst.attributes.color.needsUpdate = true;
+      try { src.dispose(); } catch (_) {}
+    } else {
+      if (hiMesh) { try { nearGroup.remove(hiMesh); hiMesh.geometry && hiMesh.geometry.dispose(); } catch (_) {} }
+      hiMesh = addMesh(geo, terrFineMat, nearGroup); hiMesh.name = 'gtaTerrainHi';
+    }
+  }
+  function refreshFine(px, pz) {
+    if (!nearGroup || !mapL) return;
+    const key = Math.round(px / 16) + ',' + Math.round(pz / 16);
+    if (key === lastFineKey && fineMesh) return;
+    lastFineKey = key;
+    const midM = 160;
+    const x0 = Math.max(0, Math.floor((px - midM * 0.5) / CELL));
+    const z0 = Math.max(0, Math.floor((pz - midM * 0.5) / CELL));
+    const x1 = Math.min(NX - 1, Math.ceil((px + midM * 0.5) / CELL));
+    const z1 = Math.min(NZ - 1, Math.ceil((pz + midM * 0.5) / CELL));
+    fineRect = [x0 * CELL, z0 * CELL, x1 * CELL, z1 * CELL];
+    try {
+      const geo = buildGridRegion(x0, z0, x1, z1, (x, z) => terrCol(surf, x, z));
+      if (fineMesh) { try { nearGroup.remove(fineMesh); fineMesh.geometry && fineMesh.geometry.dispose(); } catch (_) {} }
+      fineMesh = addMesh(geo, terrFineMat, nearGroup); fineMesh.name = 'gtaTerrainFine';
+      carveCoarse(x0, z0, x1, z1);
+    } catch (e) { console.warn('GTA fine terrain', e); }
+  }
+  function refreshTiles(px, pz, tx, tz) {
+    const want = [];
+    for (let iz = tz - TILER; iz <= tz + TILER; iz++)
+      for (let ix = tx - TILER; ix <= tx + TILER; ix++)
+        want.push(ix + ',' + iz);
+    want.sort((a, b) => {
+      const pa = a.split(','), pb = b.split(',');
+      const da = Math.abs(+pa[0] - tx) + Math.abs(+pa[1] - tz);
+      const db = Math.abs(+pb[0] - tx) + Math.abs(+pb[1] - tz);
+      return da - db;
+    });
+    const wantSet = new Set(want);
+    for (const [k, grp] of Array.from(tileMeshes.entries())) {
+      if (!wantSet.has(k)) { disposeGroup(grp); tileMeshes.delete(k); }
+    }
+    const t0 = performance.now();
+    const BUDGET = 3.5;
+    let built = 0;
+    for (const k of want) {
+      if (tileMeshes.has(k)) continue;
+      const parts = k.split(','), ix = +parts[0], iz = +parts[1];
+      const x0 = Math.max(0, ix * TS), z0 = Math.max(0, iz * TS);
+      const x1 = Math.min(NX, (ix + 1) * TS), z1 = Math.min(NZ, (iz + 1) * TS);
+      const dest = new THREE.Group(); dest.name = 'gtaTile_' + k;
+      ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
+      try { meshRegion(x0, z0, x1, z1, dest); } finally { ribbonH = null; }
+      group.add(dest);
+      tileMeshes.set(k, dest);
+      built++;
+      if (built >= 1 || performance.now() - t0 > BUDGET) break;
+    }
+    G.nTiles = tileMeshes.size;
+  }
   function refreshNear() {
     if (!G.active || !mapL || !group) return;
     const cvel = G.car || {};
-    const look = 80;
+    const look = 220;
     const px = ((typeof P !== 'undefined' && P) ? P.x : 0) + (cvel.u ? Math.sin(cvel.yaw || 0) * Math.min(look, Math.abs(cvel.u) * 0.6) : 0);
     const pz = ((typeof P !== 'undefined' && P) ? P.z : 0) + (cvel.u ? Math.cos(cvel.yaw || 0) * Math.min(look, Math.abs(cvel.u) * 0.6) : 0);
     const tx = Math.floor(px / (CELL * TS));
     const tz = Math.floor(pz / (CELL * TS));
-    const key = tx + ',' + tz;
-    // Amortise: at most one full near rebuild every 80 ms, and skip if the tile and speed-lookahead have not changed.
-    const nowR = performance.now();
-    if (key === lastTile && nowR - (G._nearAt || 0) < 80) return;
-    if (nowR - (G._nearAt || 0) < 80) return;
-    G._nearAt = nowR;
-    lastTile = key;
-    if (nearGroup) {
-      group.remove(nearGroup);
-      nearGroup.traverse(o => {
-        if (o.geometry && !o.geometry.userData.shared && !o.userData.sharedGeo) o.geometry.dispose();
-      });
-    }
-    nearGroup = new THREE.Group();
-    nearGroup.name = 'gtaNear';
-    const x0 = Math.max(0, (tx - TILER) * TS);
-    const z0 = Math.max(0, (tz - TILER) * TS);
-    const x1 = Math.min(NX, (tx + TILER + 1) * TS);
-    const z1 = Math.min(NZ, (tz + TILER + 1) * TS);
-    G.nBuild = 0; G.nRoad = 0; G.nKerb = 0; G.nMark = 0;
-    // 2 m near patch (smooth heightAt) under the player, 4 m mid around it, 16 m far. Phone cap ~96 m.
-    const phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
-    const nearM = phone ? 96 : 144;
-    const fa = Math.max(0, (tx - 1) * TS), fb = Math.max(0, (tz - 1) * TS), fc = Math.min(NX - 1, (tx + 2) * TS), fd = Math.min(NZ - 1, (tz + 2) * TS);
-    fineRect = [fa * CELL, fb * CELL, fc * CELL, fd * CELL];
-    try {
-      const fine = addMesh(buildGridRegion(fa, fb, fc, fd, (x, z) => terrCol(surf, x, z)), terrFineMat, nearGroup);
-      fine.name = 'gtaTerrainFine';
-      const pxw = px, pzw = pz, half = nearM * 0.5;
-      const hi = buildSmoothNear(pxw - half, pzw - half, pxw + half, pzw + half, 2, (x, z) => terrCol(surf, Math.floor(x / CELL), Math.floor(z / CELL)));
-      const him = addMesh(hi, terrFineMat, nearGroup); him.name = 'gtaTerrainHi';
-      carveCoarse(fa, fb, fc, fd);
-    } catch (e) { console.warn('GTA fine terrain', e); }
-    // outside the fine patch the drawn ground is the 16 m mesh, so lift roads onto it
-    ribbonH = (x, z) => (x >= fineRect[0] && x <= fineRect[2] && z >= fineRect[1] && z <= fineRect[3]) ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));
-    try { meshRegion(x0, z0, x1, z1, nearGroup); } finally { ribbonH = null; }
-    group.add(nearGroup);
+    if (!nearGroup) { nearGroup = new THREE.Group(); nearGroup.name = 'gtaNear'; group.add(nearGroup); }
+    refreshTiles(px, pz, tx, tz);
+    refreshFine(px, pz);
+    refreshHi(px, pz);
     try { refreshFarRoads(px, pz); } catch (_) {}
   }
 
@@ -122276,7 +122335,8 @@ float fGlass = 0.0;
       }
     } catch (_) {}
     try {
-      if (typeof scene !== 'undefined' && scene) scene.traverse(o => {
+      /* do not walk the whole city; only camera-held viewmodels */
+      if (typeof camera !== 'undefined' && camera) camera.traverse(o => {
         if (o.userData && (o.userData.fpArm1259 || o.userData.fpVm1259 || o.userData.fpGrip1259)) o.visible = false;
       });
     } catch (_) {}
@@ -122350,7 +122410,7 @@ float fGlass = 0.0;
   }
 
   // ---- v1.2.230: road lift, SUV, GTA4 weight, enter flow, 230 mph ----
-  const ROAD_LIFT = 0.12;
+  const ROAD_LIFT = 0.22;
   const MPH = 2.236936292; // 1 m/s in mph (1 unit = 1 m)
   function onDriveableRoad(x, z) {
     try { if (typeof cellRoad === 'function' && cellRoad(Math.floor(x / CELL), Math.floor(z / CELL))) return true; } catch (_) {}
@@ -122696,8 +122756,8 @@ float fGlass = 0.0;
         const b = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.55, 0.5), seatMat); b.position.set(p[0] - 0.22, p[1] + 0.3, p[2]); inter.add(b);
       });
       // A-pillars, windscreen frame, rear-view, door cards
-      box(0.08, 0.9, 0.08, mats.paintTrim, 0.7, 1.85, 0.92, inter);
-      box(0.08, 0.9, 0.08, mats.paintTrim, 0.7, 1.85, -0.92, inter);
+      box(0.035, 0.88, 0.035, mats.paintTrim, 0.78, 1.86, 1.08, inter); /* left A-pillar, out of the driver's view */
+      box(0.045, 0.88, 0.045, mats.paintTrim, 0.74, 1.86, -1.00, inter);
       box(0.08, 0.06, 1.9, mats.paintTrim, 0.72, 2.28, 0, inter);
       const mir = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.32), mats.chrome);
       mir.position.set(0.55, 2.15, 0); inter.add(mir);
@@ -122712,13 +122772,17 @@ float fGlass = 0.0;
       inter.add(wheelG);
       const hand = (side) => {
         const h = new THREE.Group();
-        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 0.28), mats.sleeve);
-        sl.position.set(-0.16, 0, 0); h.add(sl);
-        const cu = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.05), mats.cuff);
-        cu.position.set(-0.03, 0, 0); h.add(cu);
-        const pal = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.045, 0.09), mats.skin);
-        pal.position.set(0.05, 0, 0); h.add(pal);
-        h.position.set(0.02, -0.01, side * 0.14); h.rotation.z = -0.15; wheelG.add(h); return h;
+        const sl = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.11, 0.28), mats.sleeve);
+        sl.position.set(0, -0.16, 0); h.add(sl);
+        const cu = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.10, 0.06), mats.cuff);
+        cu.position.set(0, -0.02, 0); h.add(cu);
+        const pal = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.09), mats.skin);
+        pal.position.set(0, 0.05, 0); h.add(pal);
+        const th = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 0.06), mats.skin);
+        th.position.set(side * 0.05, 0.07, 0.02); h.add(th);
+        h.position.set(0.02, 0.11, side * 0.10);
+        h.rotation.x = side * 0.15;
+        wheelG.add(h); return h;
       };
       hand(1); hand(-1);
       body.add(inter);
@@ -122982,9 +123046,9 @@ float fGlass = 0.0;
       const w = carMesh && carMesh.userData && carMesh.userData.steerWheel;
       if (w) {
         const wp = new THREE.Vector3(); w.updateMatrixWorld(true); w.getWorldPosition(wp);
-        hx = wp.x - fwd.x * 0.42 + right.x * 0.00;
-        hz = wp.z - fwd.z * 0.42 + right.z * 0.00;
-        hy = wp.y + 0.22;
+        hx = wp.x - fwd.x * 0.50 + right.x * 0.02;
+        hz = wp.z - fwd.z * 0.50 + right.z * 0.02;
+        hy = wp.y + 0.18;
       }
     } catch (_) {}
     hy += bob + nod * 0.2 + sh * 0.4;
@@ -123213,8 +123277,13 @@ float fGlass = 0.0;
     if (u.kilts) u.kilts.forEach(k => { k.visible = false; });
     root.traverse(o => { if (o.userData && o.userData._gtaSuitPart) o.visible = true; });
     if (u._gtaSuitKit && u._gtaSuitKit.parent === root) {
-      u._gtaSuitKit.traverse(o => { o.visible = true; });
-      return;
+      let meshes = 0; u._gtaSuitKit.traverse(o => { if (o.isMesh) meshes++; });
+      if (meshes >= 4) {
+        u._gtaSuitKit.traverse(o => { o.visible = true; });
+        return;
+      }
+      try { u._gtaSuitKit.parent.remove(u._gtaSuitKit); } catch (_) {}
+      u._gtaSuitKit = null;
     }
     if (u._gtaSuitKit && u._gtaSuitKit.parent) u._gtaSuitKit.parent.remove(u._gtaSuitKit);
     const kit = new THREE.Group(); kit.name = 'gtaSuitKit'; kit.userData._gtaSuitPart = 1;
@@ -123223,13 +123292,13 @@ float fGlass = 0.0;
     add(new THREE.CylinderGeometry(0.22, 0.26, 0.70, 14), jacketM, kit, 0, 1.08, 0);
     add(new THREE.BoxGeometry(0.09, 0.44, 0.045), jacketM, kit, 0.07, 1.18, 0.21).rotation.y = 0.15;
     add(new THREE.BoxGeometry(0.09, 0.44, 0.045), jacketM, kit, -0.07, 1.18, 0.21).rotation.y = -0.15;
-    add(new THREE.TorusGeometry(0.09, 0.024, 6, 16, Math.PI * 1.5), shirtM, kit, 0, 1.43, 0.03).rotation.set(Math.PI / 2, 0, 0);
-    add(new THREE.BoxGeometry(0.09, 0.13, 0.035), shirtM, kit, 0, 1.34, 0.19);
+    add(new THREE.TorusGeometry(0.11, 0.03, 6, 16, Math.PI * 1.6), shirtM, kit, 0, 1.46, 0.06).rotation.set(Math.PI / 2, 0, 0);
+    add(new THREE.BoxGeometry(0.11, 0.14, 0.05), shirtM, kit, 0, 1.36, 0.22);
     add(new THREE.BoxGeometry(0.03, 0.11, 0.02), new THREE.MeshLambertMaterial({ color: 0x4a0c12 }), kit, 0, 1.30, 0.21);
     add(new THREE.CylinderGeometry(0.075, 0.08, 0.36, 10), jacketM, kit, 0.34, 1.20, 0);
     add(new THREE.CylinderGeometry(0.075, 0.08, 0.36, 10), jacketM, kit, -0.34, 1.20, 0);
-    add(new THREE.CylinderGeometry(0.06, 0.065, 0.24, 10), jacketM, kit, 0.34, 0.90, 0);
-    add(new THREE.CylinderGeometry(0.06, 0.065, 0.24, 10), jacketM, kit, -0.34, 0.90, 0);
+    add(new THREE.CylinderGeometry(0.06, 0.065, 0.38, 10), jacketM, kit, 0.34, 0.82, 0);
+    add(new THREE.CylinderGeometry(0.06, 0.065, 0.38, 10), jacketM, kit, -0.34, 0.82, 0);
     add(new THREE.CylinderGeometry(0.115, 0.10, 0.48, 12), trouserM, kit, 0.12, 0.48, 0);
     add(new THREE.CylinderGeometry(0.115, 0.10, 0.48, 12), trouserM, kit, -0.12, 0.48, 0);
     add(new THREE.CylinderGeometry(0.095, 0.08, 0.36, 12), trouserM, kit, 0.12, 0.16, 0);
@@ -123273,7 +123342,10 @@ float fGlass = 0.0;
   function ensureGtaSuit() {
     try {
       if (typeof worldModel === 'undefined' || !worldModel) return;
-      dressGtaSuit(worldModel);
+      const u = worldModel.userData || {};
+      let n = 0; if (u._gtaSuitKit) u._gtaSuitKit.traverse(o => { if (o.isMesh) n++; });
+      if (n < 4) dressGtaSuit(worldModel);
+      else { u._gtaSuitKit.visible = true; u._gtaSuitKit.traverse(o => { o.visible = true; }); }
       hookPilotSuit();
     } catch (_) {}
   }
@@ -123333,20 +123405,68 @@ float fGlass = 0.0;
     const goUp = (dir !== 'down') ? (s.h1 >= s.h0) : (s.h1 < s.h0);
     const x0 = goUp ? s.x0 : s.x1, z0 = goUp ? s.z0 : s.z1, x1 = goUp ? s.x1 : s.x0, z1 = goUp ? s.z1 : s.z0;
     const t = 0.45;
-    const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
+    let x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t;
     c.yaw = Math.atan2(x1 - x0, z1 - z0);
-    // OSM centreline can sit in a median; snap onto the nearest driveable road cell.
+    // UK drives on the left: park in the left-hand lane, not the OSM centreline / median.
+    const right = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
+    const lane = Math.max(1.55, Math.min(2.2, (s.hw || 3.2) * 0.45));
+    x -= right.x * lane; z -= right.z * lane;
     try {
-      const right = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
-      const cell = (typeof CELL === 'number' && CELL) ? CELL : 1;
+      const cell = (typeof CELL === 'number' && CELL) ? CELL : 4;
       let best = null, bestD = 99;
-      for (let s = -10; s <= 10; s += 0.5) {
-        const rx = x + right.x * s, rz = z + right.z * s;
+      for (let sft = -8; sft <= 8; sft += 0.4) {
+        const rx = x + right.x * sft, rz = z + right.z * sft;
         const ix = Math.floor(rx / cell), iz = Math.floor(rz / cell);
         const on = (typeof cellRoad === 'function') && cellRoad(ix, iz);
-        if (on && Math.abs(s) < bestD) { bestD = Math.abs(s); best = {x: rx, z: rz, s}; }
+        // Prefer a snap that stays on the left of the centreline (sft close to 0 after the lane offset).
+        if (on && Math.abs(sft) < bestD) { bestD = Math.abs(sft); best = {x: rx, z: rz}; }
       }
       if (best) { x = best.x; z = best.z; }
+    } catch (_) {}
+    // Prefer the widest carriageway within 14 m (the drawn ribbon), not a named centreline that sits in a median/park.
+    try {
+      const score = (w, d) => {
+        const named = /kilbowie road/i.test(w.name || '') ? 1 : 0;
+        const hw = w.hw || 0;
+        return (hw >= 2.6 ? 8 : 0) + named * 2 + hw - d * 0.15;
+      };
+      let best = null, bestS = -1e9;
+      for (const w of R.ways) {
+        const P = w.pts, nn = w.n || (P.length / 2);
+        for (let i = 0; i < nn - 1; i++) {
+          const ax = P[i * 2], az = P[i * 2 + 1], cx2 = P[(i + 1) * 2], cz2 = P[(i + 1) * 2 + 1];
+          const ldx = cx2 - ax, ldz = cz2 - az, L = Math.hypot(ldx, ldz) || 1;
+          if (L < 3) continue;
+          let tt = ((x - ax) * ldx + (z - az) * ldz) / (L * L); tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+          const px = ax + ldx * tt, pz = az + ldz * tt, d = Math.hypot(x - px, z - pz);
+          if (d > 14) continue;
+          const sc = score(w, d);
+          if (sc > bestS) { bestS = sc; best = {x: px, z: pz, fx: ldx / L, fz: ldz / L, hw: w.hw || 0, d, name: w.name || ''}; }
+        }
+      }
+      if (best) {
+        // Dual carriageway: if another road runs parallel 3–10 m away, that is the lane, not the median centreline.
+        const heading = (fx, fz) => Math.abs(fx * best.fx + fz * best.fz);
+        let side = null, sideD = 1e9;
+        for (const w of R.ways) {
+          const P = w.pts, nn = w.n || (P.length / 2);
+          for (let i = 0; i < nn - 1; i++) {
+            const ax = P[i * 2], az = P[i * 2 + 1], cx2 = P[(i + 1) * 2], cz2 = P[(i + 1) * 2 + 1];
+            const ldx = cx2 - ax, ldz = cz2 - az, L = Math.hypot(ldx, ldz) || 1;
+            if (L < 3 || heading(ldx / L, ldz / L) < 0.9) continue;
+            let tt = ((best.x - ax) * ldx + (best.z - az) * ldz) / (L * L); tt = tt < 0 ? 0 : tt > 1 ? 1 : tt;
+            const px = ax + ldx * tt, pz = az + ldz * tt, d = Math.hypot(best.x - px, best.z - pz);
+            if (d < 3.2 || d > 18) continue;
+            if (d < sideD) { sideD = d; side = {x: px, z: pz, fx: ldx / L, fz: ldz / L, hw: w.hw || 0, d, name: w.name || ''}; }
+          }
+        }
+        const use = side || best;
+        const rx = use.fz, rz = -use.fx;
+        const lane = (use.hw >= 2.6 && !side) ? Math.min(1.4, Math.max(0.8, use.hw * 0.28)) : 0;
+        x = use.x - rx * lane; z = use.z - rz * lane;
+        c.yaw = Math.atan2(use.fx, use.fz);
+        c._placeRoad = Object.assign({median: !!side}, use);
+      }
     } catch (_) {}
     c.x = x; c.z = z; c.y = heightAt(x, z) + 0.55;
     c.u = c.speed = 8; c.v = 0; c.yawRate = 0; c.steerAng = 0;
@@ -123354,6 +123474,28 @@ float fGlass = 0.0;
     try { if (typeof carMesh !== 'undefined' && carMesh) { carMesh.position.set(c.x, c.y, c.z); carMesh.rotation.y = c.yaw; } } catch (_) {}
     return {ok: 1, x, y: c.y, z, yaw: c.yaw, grade: goUp ? s.grade : -s.grade, ground: heightAt(x, z), n: segs.length, up: up.length};
   };
+  G.cellRoad = function (x, z) {
+    try {
+      const cell = (typeof CELL === 'number' && CELL) ? CELL : 4;
+      return !!(typeof cellRoad === 'function' && cellRoad(Math.floor(x / cell), Math.floor(z / cell)));
+    } catch (_) { return false; }
+  };
+  G.tileReady = function (x, z) {
+    try {
+      const tx = Math.floor(x / (CELL * TS)), tz = Math.floor(z / (CELL * TS));
+      return tileMeshes.has(tx + ',' + tz);
+    } catch (_) { return false; }
+  };
+  G.forceTile = function (x, z) {
+    try {
+      const tx = Math.floor(x / (CELL * TS)), tz = Math.floor(z / (CELL * TS));
+      refreshTiles(x, z, tx, tz);
+      // keep calling until the current tile exists, up to a few tiles this call
+      for (let n = 0; n < 4 && !tileMeshes.has(tx + ',' + tz); n++) refreshTiles(x, z, tx, tz);
+      return tileMeshes.has(tx + ',' + tz);
+    } catch (_) { return false; }
+  };
+  G.setCarVisible = function (on) { try { if (carMesh) carMesh.visible = !!on; } catch (_) {} };
   G.player = function () { try { return P; } catch (_) { return null; } };
   G.playerMesh = function () { return ensurePlayerMesh(); };
   G.showPlayer = function (on) {
@@ -123383,13 +123525,13 @@ float fGlass = 0.0;
     else { box.getCenter(ctr); box.getSize(sz); }
     const yaw = (typeof P !== 'undefined' && P) ? P.yaw : 0;
     const fwd = {x: Math.sin(yaw), z: Math.cos(yaw)}, right = {x: Math.cos(yaw), z: -Math.sin(yaw)};
-    // worldModel is rotated yaw+PI, so the face looks along -fwd
-    const face = {x: -fwd.x, z: -fwd.z};
-    const dist = Math.max(3.2, Math.max(sz.x, sz.z, sz.y * 0.55) * 2.25);
+    // worldModel.rotation.y is yaw+PI, but the visible face in practice looks along fwd
+    const face = {x: fwd.x, z: fwd.z};
+    const dist = Math.max(3.8, Math.max(sz.x, sz.z, sz.y * 0.55) * 2.5);
     let cx, cz;
     if (mode === 'back') { cx = ctr.x - face.x * dist + right.x * dist * 0.18; cz = ctr.z - face.z * dist + right.z * dist * 0.18; }
     else { cx = ctr.x + face.x * dist * 0.72 + right.x * dist * 0.58; cz = ctr.z + face.z * dist * 0.72 + right.z * dist * 0.58; }
-    G.setCam(cx, ctr.y + sz.y * 0.08, cz, ctr.x, ctr.y, ctr.z);
+    G.setCam(cx, ctr.y + sz.y * 0.22, cz, ctr.x, ctr.y + sz.y * 0.05, ctr.z);
     m.visible = true;
     return {ok: 1, pos: [pos.x, pos.y, pos.z], ctr: [ctr.x, ctr.y, ctr.z], size: [sz.x, sz.y, sz.z], dist: dist};
   };
