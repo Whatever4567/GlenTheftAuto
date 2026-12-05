@@ -13955,7 +13955,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.232';
+const GAME_VERSION = '1.2.233';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65346,6 +65346,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.233", "d": "2026-12-05", "notes": "GlenTheftAuto ground and roads (Dalmuir, Duntocher, Hardgate, Kilbowie Road, Clyde Shopping Centre): the 4 m height steps are smoothed out so hills are smooth with no terraces or crack seams, and the grass, dirt and gravel now blend by slope with worn verges along roads, darker bases at walls and in hollows, and two-scale detail so it does not tile. Roads follow the OpenStreetMap nodes on a smooth spline with rounder junctions, and kerbs are raised 15 cm with a bevelled edge. The Pilot no longer wears a jetpack model. Map accuracy: heights rebuilt from the LiDAR data within its own rounding error, and road centrelines pass through every OSM node."},
 {"v": "v1.2.232", "d": "2026-12-05", "notes": "GlenTheftAuto: the player is the Pilot model in a black suit (jacket and trousers black, a white collar and shirt, a thin black tie, black shoes). The steering wheel faces the driver on a column tilted 22°, turns around that column, and the hands sit at 10 and 2. Map accuracy: five OpenStreetMap traffic-signal pedestrian crossings on Dumbarton Road at Dalmuir are now painted on the road."},
 {"v": "v1.2.231", "d": "2026-12-05", "notes": "GlenTheftAuto: real town-centre street furniture (lights, signs, traffic lights, benches, bins and the like) from Mapillary map features, and more accurate building fronts from a fresh pass over Mapillary and KartaView photos. No photo pixels are shipped. Credits: world/FACADE-PARAMS-CREDITS.md. Off: ?nogtaprops."},
 {"v": "v1.2.230", "d": "2026-12-05", "notes": "GlenTheftAuto: roads follow the hills instead of cutting through them, grass is sharper, and the car is a glossy boxy SUV good for 230 mph. First-person in the driver\u2019s seat is the default (C or RB for the chase camera). Y or F walks you to the door and into the seat. The player wears a black suit in GlenTheftAuto only. Close-up, the SUV shows panel gaps, door handles, lug nuts, tyre tread, stitched seats and a readable MPH gauge; farther away and for traffic it stays cheap so phones do not lag."},
@@ -120200,12 +120201,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         const sv = surf[cz * NX + cx];
         if ((isPath(sv) || isRoad(sv)) && !bH[cz * NX + cx]) sink = 1;
       }
-      pos[p] = x * CELL; pos[p + 1] = ground[i] - sink * 0.4; pos[p + 2] = z * CELL;
+      const eg = Math.min(ix, w - 1 - ix, iz, h - 1 - iz), tr = eg >= 3 ? 0 : (1 - eg / 3), hc = heightAtCell(x, z) - sink * 0.4;
+      pos[p] = x * CELL; pos[p + 1] = (hc - 0.06) * (1 - tr) + (coarseHeightAt(x * CELL, z * CELL) - 0.03) * tr; pos[p + 2] = z * CELL;
       const rgb = colorAt(x, z);
       col[p] = rgb[0] / 255; col[p + 1] = rgb[1] / 255; col[p + 2] = rgb[2] / 255;
       uv[p / 3 * 2] = (x * CELL) / 5; uv[p / 3 * 2 + 1] = (z * CELL) / 5;
-      const gx = ground[z * NX + Math.min(NX - 1, x + 1)] - ground[z * NX + Math.max(0, x - 1)];
-      const gz = ground[Math.min(NZ - 1, z + 1) * NX + x] - ground[Math.max(0, z - 1) * NX + x];
+      const gx = heightAtCell(x + 1, z) - heightAtCell(x - 1, z);
+      const gz = heightAtCell(x, z + 1) - heightAtCell(x, z - 1);
       const nx = -gx / (2 * CELL), nz = -gz / (2 * CELL), l = Math.hypot(nx, 1, nz);
       // upward smooth normals (the previous downward convention made near grass almost black)
       nor[p] = nx / l; nor[p + 1] = 1 / l; nor[p + 2] = nz / l;
@@ -120384,7 +120386,112 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!ground) return 0;
     ix = Math.max(0, Math.min(NX - 1, ix | 0));
     iz = Math.max(0, Math.min(NZ - 1, iz | 0));
+    if (gBox && ix >= gBox.x0 && ix <= gBox.x1 && iz >= gBox.z0 && iz <= gBox.z1) return gBox.h[(iz - gBox.z0) * gBox.W + (ix - gBox.x0)];
     return ground[iz * NX + ix];
+  }
+  // v1.2.233: the height data is stored in 4 m steps, which draws terraces. Over the focus area (Dalmuir, Duntocher, Hardgate, Kilbowie Rd,
+  // Clyde Shopping Centre) the heights are re-built as a wide smooth blur kept within the data's own rounding error, so hills are smooth
+  // and the surface splat (slope, verge along roads, AO at wall bases and in hollows) is baked once per cell.
+  let gBox = null;
+  function boxBlur(a, W, H, R) {
+    const t = new Float32Array(a.length), n = 2 * R + 1;
+    for (let z = 0; z < H; z++) {
+      const o = z * W; let sum = 0;
+      for (let k = -R; k <= R; k++) sum += a[o + Math.max(0, Math.min(W - 1, k))];
+      for (let x = 0; x < W; x++) {
+        t[o + x] = sum / n;
+        sum += a[o + Math.min(W - 1, x + R + 1)] - a[o + Math.max(0, x - R)];
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      let sum = 0;
+      for (let k = -R; k <= R; k++) sum += t[Math.max(0, Math.min(H - 1, k)) * W + x];
+      for (let z = 0; z < H; z++) {
+        a[z * W + x] = sum / n;
+        sum += t[Math.min(H - 1, z + R + 1) * W + x] - t[Math.max(0, z - R) * W + x];
+      }
+    }
+  }
+  function chamfer(mask, W, H) {
+    const d = new Uint8Array(W * H), INF = 200;
+    for (let i = 0; i < d.length; i++) d[i] = mask[i] ? 0 : INF;
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
+      const i = z * W + x; let v = d[i];
+      if (x > 0) v = Math.min(v, d[i - 1] + 2);
+      if (z > 0) { v = Math.min(v, d[i - W] + 2); if (x > 0) v = Math.min(v, d[i - W - 1] + 3); if (x < W - 1) v = Math.min(v, d[i - W + 1] + 3); }
+      d[i] = Math.min(v, INF);
+    }
+    for (let z = H - 1; z >= 0; z--) for (let x = W - 1; x >= 0; x--) {
+      const i = z * W + x; let v = d[i];
+      if (x < W - 1) v = Math.min(v, d[i + 1] + 2);
+      if (z < H - 1) { v = Math.min(v, d[i + W] + 2); if (x < W - 1) v = Math.min(v, d[i + W + 1] + 3); if (x > 0) v = Math.min(v, d[i + W - 1] + 3); }
+      d[i] = Math.min(v, INF);
+    }
+    return d;   // 2 units per cell
+  }
+  function sstep(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
+  function buildGroundSmooth() {
+    gBox = null;
+    const a = llToXZ(55.893, -4.455), b = llToXZ(55.935, -4.392);
+    if (!a || !b || !ground) return;
+    const x0 = Math.max(0, Math.floor(Math.min(a[0], b[0]) / CELL)), x1 = Math.min(NX - 1, Math.ceil(Math.max(a[0], b[0]) / CELL));
+    const z0 = Math.max(0, Math.floor(Math.min(a[1], b[1]) / CELL)), z1 = Math.min(NZ - 1, Math.ceil(Math.max(a[1], b[1]) / CELL));
+    const W = x1 - x0 + 1, H = z1 - z0 + 1; if (W < 40 || H < 40) return;
+    const raw = new Float32Array(W * H), sm = new Float32Array(W * H);
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) raw[z * W + x] = sm[z * W + x] = ground[(z0 + z) * NX + x0 + x];
+    for (let k = 0; k < 3; k++) boxBlur(sm, W, H, 5);
+    const M = 24, h = new Float32Array(W * H), wtA = new Float32Array(W * H);
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
+      const i = z * W + x, r = raw[i], tol = r <= 140 ? 2 : 4;
+      const wt = sstep(0, M, Math.min(x, W - 1 - x, z, H - 1 - z));
+      wtA[i] = wt;
+      h[i] = r + (Math.max(r - tol, Math.min(r + tol, sm[i])) - r) * wt;
+    }
+    // surface colour per cell: grass / dirt / gravel by slope, worn verge near roads, AO at wall bases and in hollows
+    const road = new Uint8Array(W * H), bld = new Uint8Array(W * H);
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) { const j = (z0 + z) * NX + x0 + x; road[z * W + x] = (isRoad(surf[j]) && !bH[j]) ? 1 : 0; bld[z * W + x] = bH[j] ? 1 : 0; }
+    const dR = chamfer(road, W, H), dB = chamfer(bld, W, H);
+    const col = new Uint8Array(W * H * 3);
+    const hh = (x, z) => h[Math.max(0, Math.min(H - 1, z)) * W + Math.max(0, Math.min(W - 1, x))];
+    const mix = (c, t, k) => [c[0] + (t[0] - c[0]) * k, c[1] + (t[1] - c[1]) * k, c[2] + (t[2] - c[2]) * k];
+    const DIRT = [0x6a, 0x54, 0x38], GRAV = [0x72, 0x6e, 0x64], VERGE = [0x62, 0x7c, 0x3c];
+    for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) {
+      const i = z * W + x, base = terrCol(surf, x0 + x, z0 + z);
+      let c = base.slice();
+      const grass = base[1] > base[0] + 8 && base[1] > base[2] + 8;
+      const dm = dR[i], db = dB[i];                     // 2 units per cell -> metres
+      if (grass) {
+        const gx = (hh(x + 1, z) - hh(x - 1, z)) / (2 * CELL), gz = (hh(x, z + 1) - hh(x, z - 1)) / (2 * CELL), sl = Math.hypot(gx, gz);
+        c = mix(c, DIRT, 0.8 * sstep(0.28, 0.62, sl));
+        c = mix(c, GRAV, 0.7 * sstep(0.75, 1.15, sl));
+        c = mix(c, VERGE, 0.6 * (1 - sstep(1.5, 9, dm * 2)));
+        c = mix(c, DIRT, 0.18 * (1 - sstep(0, 3, dm * 2)));
+        const hol = Math.max(0, Math.min(1, ((hh(x - 3, z) + hh(x + 3, z) + hh(x, z - 3) + hh(x, z + 3)) / 4 - hh(x, z)) / 3));
+        const ao = (0.72 + 0.28 * sstep(0, 6, db * 2)) * (1 - 0.2 * hol);
+        c = [c[0] * ao, c[1] * ao, c[2] * ao];
+      } else {
+        const ao = 0.78 + 0.22 * sstep(0, 5, db * 2);
+        c = [c[0] * ao, c[1] * ao, c[2] * ao];
+      }
+      const wt = wtA[i];
+      col[i * 3] = base[0] + (c[0] - base[0]) * wt; col[i * 3 + 1] = base[1] + (c[1] - base[1]) * wt; col[i * 3 + 2] = base[2] + (c[2] - base[2]) * wt;
+    }
+    gBox = { x0: x0, x1: x1, z0: z0, z1: z1, W: W, H: H, h: h, col: col };
+    G.groundBox = [x0, z0, x1, z1];
+  }
+  // vertex colour of a cell vertex / of a world position (bilinear), with the splat inside the focus box
+  function terrColV(sf, x, z) {
+    const B = gBox;
+    if (B && x >= B.x0 && x <= B.x1 && z >= B.z0 && z <= B.z1) { const o = ((z - B.z0) * B.W + (x - B.x0)) * 3; return [B.col[o], B.col[o + 1], B.col[o + 2]]; }
+    return terrCol(sf, x, z);
+  }
+  function terrColW(sf, wx, wz) {
+    const gx = wx / CELL, gz = wz / CELL, x = Math.floor(gx), z = Math.floor(gz);
+    if (!gBox || x < gBox.x0 || x + 1 > gBox.x1 || z < gBox.z0 || z + 1 > gBox.z1) return terrCol(sf, Math.max(0, Math.min(NX - 1, x)), Math.max(0, Math.min(NZ - 1, z)));
+    const fx = gx - x, fz = gz - z, a = terrColV(sf, x, z), b = terrColV(sf, x + 1, z), c = terrColV(sf, x, z + 1), d = terrColV(sf, x + 1, z + 1);
+    const o = [0, 0, 0];
+    for (let k = 0; k < 3; k++) o[k] = (a[k] * (1 - fx) + b[k] * fx) * (1 - fz) + (c[k] * (1 - fx) + d[k] * fx) * fz;
+    return o;
   }
   function heightAtInterp(x, z) {
     if (!ground) return 0;
@@ -120664,7 +120771,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!jetpackAllowed()) { G.jetpack.has = 0; G.jetpack.on = 0; return; }
     G.jetpack.has = 1;
     G.jetpack.on = 1;
-    try { makeJetpackMesh(); } catch (_) {}
   }
 
   function toggleJetpack() {
@@ -120673,39 +120779,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     G.jetpack.on = G.jetpack.on ? 0 : 1;
     syncHint();
     syncTouchPad();
-  }
-
-  let jpMesh = null;
-  function makeJetpackMesh() {
-    if (jpMesh || typeof THREE === 'undefined') return;
-    const g = new THREE.Group();
-    const pack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.55, 0.18), new THREE.MeshLambertMaterial({ color: 0x2a2e36 }));
-    pack.position.set(0, 0.15, 0.28);
-    const c1 = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.28, 8), new THREE.MeshLambertMaterial({ color: 0x1a1c22 }));
-    const c2 = c1.clone();
-    c1.position.set(-0.1, -0.2, 0.28); c2.position.set(0.1, -0.2, 0.28);
-    const glow = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0xffa060 }));
-    const glow2 = glow.clone();
-    glow.position.set(-0.1, -0.38, 0.28); glow2.position.set(0.1, -0.38, 0.28);
-    g.add(pack, c1, c2, glow, glow2);
-    g.userData.isJetpack = 1;
-    g.visible = false;
-    jpMesh = g;
-    try { if (group) group.add(jpMesh); else if (typeof scene !== 'undefined' && scene) scene.add(jpMesh); } catch (_) {}
-  }
-
-  function updateJetpackMesh() {
-    if (!jpMesh || typeof P === 'undefined' || !P) return;
-    const on = jetpackActive();
-    jpMesh.visible = !!(on && !G.inCar && !G.lockCam);
-    if (!jpMesh.visible) return;
-    const back = 0.28, yaw = P.yaw || 0;
-    jpMesh.position.set(P.x + Math.sin(yaw) * back, P.y + 1.15, P.z + Math.cos(yaw) * back);
-    jpMesh.rotation.y = yaw;
-    const flame = jpMesh.children[3], flame2 = jpMesh.children[4];
-    const thrusting = !!(G.padUI && G.padUI.up) || (typeof keys !== 'undefined' && (keys.Space || keys.KeyQ));
-    if (flame) flame.visible = thrusting || (P.vy || 0) > 1;
-    if (flame2) flame2.visible = flame ? flame.visible : false;
   }
 
   function jetpackFly(dt, mx, mz) {
@@ -120747,7 +120820,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (P.y > gnd + 420) { P.y = gnd + 420; P.vy = 0; }
     if (P.y <= gnd + 0.02) { P.y = gnd + 0.02; P.vy = 0; P.onGround = true; }
     else P.onGround = false;
-    updateJetpackMesh();
     return Math.hypot(dx, dz) * step;
   }
 
@@ -121066,7 +121138,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!R) return { boxes: boxes };
     const dm = makeDetailMats();
     const rx0 = x0c * CELL - 8, rz0 = z0c * CELL - 8, rx1 = x1c * CELL + 8, rz1 = z1c * CELL + 8;
-    const HF = ribbonH || heightAt, lift = opt.yLift || ROAD_LIFT, S = near ? 2.5 : 4;
+    const HF = ribbonH || heightAt, lift = opt.yLift || ROAD_LIFT, S = near ? 2 : 4;
     const mk = s => ({ p: [], n: [], u: [], i: [], s: s });
     const road = mk(8), kerb = mk(2), pave = mk(4), mark = mk(4);
     kerb.along = pave.along = true;
@@ -121078,13 +121150,26 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       return null;
     };
     function resample(w) {
-      const P = w.pts, out = [{ x: P[0], z: P[1], s: 0 }]; let s = 0;
-      for (let k = 1; k < w.n; k++) {
-        const ax = P[k * 2 - 2], az = P[k * 2 - 1], bx = P[k * 2], bz = P[k * 2 + 1], L = Math.hypot(bx - ax, bz - az);
+      const P = w.pts, n = w.n, out = [{ x: P[0], z: P[1], s: 0 }]; let s = 0;
+      const q = k => k < 0 ? [2 * P[0] - P[2], 2 * P[1] - P[3]] : k >= n ? [2 * P[n * 2 - 2] - P[n * 2 - 4], 2 * P[n * 2 - 1] - P[n * 2 - 3]] : [P[k * 2], P[k * 2 + 1]];
+      for (let k = 1; k < n; k++) {
+        const p1 = q(k - 1), p2 = q(k), L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
         if (L < 0.05) continue;
-        const m = Math.max(1, Math.ceil(L / S));
-        for (let t = 1; t <= m; t++) out.push({ x: ax + (bx - ax) * t / m, z: az + (bz - az) * t / m, s: s + L * t / m });
-        s += L;
+        const p0 = n > 2 ? q(k - 2) : p1, p3 = n > 2 ? q(k + 1) : p2, m = Math.max(1, Math.ceil(L / S));
+        const d01 = Math.max(0.05, Math.sqrt(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]))), d12 = Math.sqrt(L), d23 = Math.max(0.05, Math.sqrt(Math.hypot(p3[0] - p2[0], p3[1] - p2[1])));
+        // tangents of a centripetal Catmull-Rom segment (Hermite form), no overshoot
+        const T1 = [0, 0], T2 = [0, 0];
+        for (let c = 0; c < 2; c++) {
+          T1[c] = (d12 * ((p1[c] - p0[c]) / d01 - (p2[c] - p0[c]) / (d01 + d12) + (p2[c] - p1[c]) / d12));
+          T2[c] = (d12 * ((p2[c] - p1[c]) / d12 - (p3[c] - p1[c]) / (d12 + d23) + (p3[c] - p2[c]) / d23));
+        }
+        for (let t = 1; t <= m; t++) {
+          const u = t / m, u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+          const x = h00 * p1[0] + h10 * T1[0] + h01 * p2[0] + h11 * T2[0], z = h00 * p1[1] + h10 * T1[1] + h01 * p2[1] + h11 * T2[1];
+          const pr = out[out.length - 1];
+          s += Math.hypot(x - pr.x, z - pr.z);
+          out.push({ x: x, z: z, s: s });
+        }
       }
       return out;
     }
@@ -121100,18 +121185,19 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       return { nx: nx, nz: nz, sc: sc };
     }
     // one ribbon of half-width hw (number or array) along pts; yFix = fixed deck heights for bridges
-    function strip(B, pts, hw, y, yFix) {
+    function strip(B, pts, hw, y, yFix, prof) {
       const n = pts.length; if (n < 2) return;
       const f = frame(pts), base = B.p.length / 3; let d = 0;
-      const ACROSS = near ? 5 : 3;
+      const ACROSS = prof ? prof.length : (near ? 5 : 3);
       for (let i = 0; i < n; i++) {
         if (i) d += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].z - pts[i - 1].z);
         const w = (typeof hw === 'number' ? hw : hw[i]) * f.sc[i], x = pts[i].x, z = pts[i].z, yc = HF(x, z);
         for (let k = 0; k < ACROSS; k++) {
-          const side = ACROSS === 1 ? 0 : k / (ACROSS - 1) * 2 - 1;
+          const side = prof ? prof[k][0] : ACROSS === 1 ? 0 : k / (ACROSS - 1) * 2 - 1;
           const px = x + f.nx[i] * w * side, pz = z + f.nz[i] * w * side;
-          const yy = yFix ? yFix[i] + y : Math.max(HF(px, pz), HF(px + 0.9, pz), HF(px - 0.9, pz), HF(px, pz + 0.9), HF(px, pz - 0.9), yc - 0.4) + y;
-          B.p.push(px, yy, pz); B.n.push(0, 1, 0);
+          const yy = (yFix ? yFix[i] + y : Math.max(HF(px, pz), HF(px + 0.9, pz), HF(px - 0.9, pz), HF(px, pz + 0.9), HF(px, pz - 0.9), yc - 0.4) + y) + (prof ? prof[k][1] : 0);
+          B.p.push(px, yy, pz);
+          if (prof) { const ln = prof[k][2], nl = Math.hypot(ln, prof[k][3]); B.n.push(f.nx[i] * ln / nl, prof[k][3] / nl, f.nz[i] * ln / nl); } else B.n.push(0, 1, 0);
           if (B.along) B.u.push(d / B.s, (side + 1) * 0.5); else B.u.push(px / B.s, pz / B.s);
         }
         if (i) {
@@ -121123,14 +121209,17 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     function disc(B, x, z, r, y) {
       const base = B.p.length / 3, yc = HF(x, z);
       B.p.push(x, yc + y, z); B.n.push(0, 1, 0); B.u.push(x / B.s, z / B.s);
-      for (let k = 0; k < 10; k++) {
-        const a = k / 10 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
+      for (let k = 0; k < 24; k++) {
+        const a = k / 24 * Math.PI * 2, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r;
         B.p.push(px, Math.max(HF(px, pz), yc - 0.6) + y, pz); B.n.push(0, 1, 0); B.u.push(px / B.s, pz / B.s);
-        B.i.push(base, base + 1 + k, base + 1 + (k + 1) % 10);
+        B.i.push(base, base + 1 + k, base + 1 + (k + 1) % 24);
       }
     }
     const clearAt = (x, z) => !cellBld(Math.floor(x / CELL), Math.floor(z / CELL)) && !cellWater(Math.floor(x / CELL), Math.floor(z / CELL)) && !jq(x, z, 2.6);
     let nKerb = 0, nPave = 0, nMark = 0;
+    // kerb cross-section, road side first: stone face (15 cm), bevelled top edge, flat top that runs under the pavement slabs
+    const KP = [[-1, 0.01, -0.9, 0.45], [-0.8, 0.12, -0.9, 0.45], [-0.55, 0.15, -0.3, 1], [1, 0.15, 0, 1]];
+    const KPm = KP.slice().reverse().map(q => [-q[0], q[1], -q[2], q[3]]);
     for (const w of vis) {
       const rs0 = resample(w); if (rs0.length < 2) continue;
       const total = rs0[rs0.length - 1].s, rs = rs0.filter((q, i) => inR(q.x, q.z) || (i && inR(rs0[i - 1].x, rs0[i - 1].z)) || (i < rs0.length - 1 && inR(rs0[i + 1].x, rs0[i + 1].z)));
@@ -121145,13 +121234,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         const f = frame(rs);
         for (const sg of [1, -1]) {
           const side = o => rs.map((q, i) => ({ x: q.x + sg * f.nx[i] * (w.hw + o) * f.sc[i], z: q.z + sg * f.nz[i] * (w.hw + o) * f.sc[i] }));
-          const runs = (pts, hwr, y, B, cnt) => {
+          const runs = (pts, hwr, y, B, cnt, prof) => {
             let cur = [];
-            const flush = () => { if (cur.length >= 3) { strip(B, cur, hwr, y); cnt++; } cur = []; };
+            const flush = () => { if (cur.length >= 3) { strip(B, cur, hwr, y, null, prof); cnt++; } cur = []; };
             for (const q of pts) { if (clearAt(q.x, q.z)) cur.push(q); else flush(); }
             flush(); return cnt;
           };
-          nKerb = runs(side(0.12), 0.16, lift + 0.10, kerb, nKerb);
+          nKerb = runs(side(0.12), 0.16, lift, kerb, nKerb, sg > 0 ? KP : KPm);
           if (opt.pave !== false) nPave = runs(side(1.2), 1.0, lift + 0.13, pave, nPave);
         }
       }
@@ -122183,6 +122272,7 @@ float fGlass = 0.0;
     for (let iz = 0; iz < NZ2; iz++) for (let ix = 0; ix < NX2; ix++) {
       const x = x0 + ix * stepM, z = z0 + iz * stepM;
       let y = heightAt(x, z);
+      { const e = Math.min(x - x0, x1 - x, z - z0, z1 - z); if (e < 8) { const t = 1 - sstep(0, 8, e); y = y * (1 - t) + (heightAtInterp(x, z) - 0.06) * t; } }
       try {
         const ixr = Math.floor(x / CELL), izr = Math.floor(z / CELL);
         if (ixr >= 0 && izr >= 0 && ixr < NX && izr < NZ) {
@@ -122237,7 +122327,7 @@ float fGlass = 0.0;
     lastHiKey = key;
     const half = nearM * 0.5;
     let geo;
-    try { geo = buildSmoothNear(px - half, pz - half, px + half, pz + half, 2, (x, z) => terrCol(surf, Math.floor(x / CELL), Math.floor(z / CELL))); } catch (e) { return; }
+    try { geo = buildSmoothNear(px - half, pz - half, px + half, pz + half, 2, (x, z) => terrColW(surf, x, z)); } catch (e) { return; }
     if (hiMesh && hiMesh.geometry && hiMesh.geometry.getAttribute('position') && geo.getAttribute('position') && hiMesh.geometry.getAttribute('position').count === geo.getAttribute('position').count) {
       const dst = hiMesh.geometry, src = geo;
       ['position', 'normal', 'color', 'uv'].forEach(n => { if (src.getAttribute(n)) dst.setAttribute(n, src.getAttribute(n)); });
@@ -122262,7 +122352,7 @@ float fGlass = 0.0;
     const z1 = Math.min(NZ - 1, Math.ceil((pz + midM * 0.5) / CELL));
     fineRect = [x0 * CELL, z0 * CELL, x1 * CELL, z1 * CELL];
     try {
-      const geo = buildGridRegion(x0, z0, x1, z1, (x, z) => terrCol(surf, x, z));
+      const geo = buildGridRegion(x0, z0, x1, z1, (x, z) => terrColV(surf, x, z));
       if (fineMesh) { try { nearGroup.remove(fineMesh); fineMesh.geometry && fineMesh.geometry.dispose(); } catch (_) {} }
       fineMesh = addMesh(geo, terrFineMat, nearGroup); fineMesh.name = 'gtaTerrainFine';
       carveCoarse(x0, z0, x1, z1);
@@ -122357,8 +122447,24 @@ float fGlass = 0.0;
     group.name = 'GlenTheftAutoCity';
 
     // whole-map terrain at 16 m, cheap enough for a 2 GB phone; streets stay 4 m in the near tiles
-    const terr = buildGrid(NX, NZ, 4, (x, z) => ground[z * NX + x], (x, z) => terrCol(Ls, x, z), 0);
+    try { buildGroundSmooth(); } catch (e) { gBox = null; console.warn('GTA ground smooth', e); }
+    const terr = buildGrid(NX, NZ, 4, (x, z) => heightAtCell(x, z), (x, z) => terrColV(Ls, x, z), 0);
     terrFineMat = new T3.MeshLambertMaterial({ map: mkGrassTex(), vertexColors: true });
+    terrFineMat.onBeforeCompile = function (sh) {
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGW = transformed;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vGW;
+float gh2(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float gvn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(gh2(i), gh2(i + vec2(1.0, 0.0)), f.x), mix(gh2(i + vec2(0.0, 1.0)), gh2(i + vec2(1.0, 1.0)), f.x), f.y); }`)
+        .replace('#include <map_fragment>', `
+vec4 t1 = texture2D(map, vUv), t2 = texture2D(map, vUv * 0.231 + vec2(0.41, 0.17));
+float l1 = dot(t1.rgb, vec3(0.299, 0.587, 0.114)), l2 = dot(t2.rgb, vec3(0.299, 0.587, 0.114));
+float mac = gvn(vGW.xz * 0.019) * 0.55 + gvn(vGW.xz * 0.071 + 9.0) * 0.45;
+float gw = smoothstep(0.03, 0.14, vColor.g - vColor.r);
+vec3 tx = mix(vec3(l1 * 0.85), t1.rgb, gw);
+tx *= mix(1.0, clamp(l2 / 0.3, 0.55, 1.5), 0.6) * (0.76 + 0.4 * mac);
+diffuseColor.rgb *= tx;`);
+    };
     terrCoarse = addMesh(terr, terrFineMat, group);
     terrCoarse.name = 'gtaTerrainCoarse';
 
@@ -122391,7 +122497,6 @@ float fGlass = 0.0;
     // No floating in-world location signs. Place names live on the HUD / map only.
     carMesh = makeCar();
     group.add(carMesh);
-    try { if (jpMesh && jpMesh.parent !== group) group.add(jpMesh); } catch (_) {}
     const hemi = new T3.HemisphereLight(0xf2f4f6, 0x6e7074, 0.95);
     const sun = new T3.DirectionalLight(0xfff6ee, 0.7);
     sun.position.set(80, 220, 40);
@@ -122539,7 +122644,6 @@ float fGlass = 0.0;
           tickGta230(dt230);
         } catch (_) {}
         try { if (G.paused) drawPauseMap(); else drawMiniMap(); } catch (_) {}
-        try { updateJetpackMesh(); } catch (_) {}
         try { syncTouchPad(); } catch (_) {}
         try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
       }
