@@ -13955,7 +13955,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.230';
+const GAME_VERSION = '1.2.231';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65346,6 +65346,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.231", "d": "2026-12-05", "notes": "GlenTheftAuto: real town-centre street furniture (lights, signs, traffic lights, benches, bins and the like) from Mapillary map features, and more accurate building fronts from a fresh pass over Mapillary and KartaView photos. No photo pixels are shipped. Credits: world/FACADE-PARAMS-CREDITS.md. Off: ?nogtaprops."},
 {"v": "v1.2.230", "d": "2026-12-05", "notes": "GlenTheftAuto: roads follow the hills instead of cutting through them, grass is sharper, and the car is a glossy boxy SUV good for 230 mph. First-person in the driver\u2019s seat is the default (C or RB for the chase camera). Y or F walks you to the door and into the seat. The player wears a black suit in GlenTheftAuto only. Close-up, the SUV shows panel gaps, door handles, lug nuts, tyre tread, stitched seats and a readable MPH gauge; farther away and for traffic it stays cheap so phones do not lag."},
 {"v": "v1.2.229", "d": "2026-12-05", "notes": "GlenTheftAuto: more accurate building fronts from Mapillary street photos (CC BY-SA). Where a free street photo lines up with a building, its windows, shopfront and wall colour are measured automatically; other buildings keep the previous inferred look. No photo pixels are added, so phones should run as before. Credits: world/FACADE-PARAMS-CREDITS.md."},
 {"v": "v1.2.228", "d": "2026-12-05", "notes": "GlenTheftAuto: every building now has its own look. Each of the 73,390 buildings carries 8 bytes of facade data (wall colour, windows per floor, window size, shopfront, door, storeys) and nearby buildings draw their windows, doors and shopfronts from it, so no two streets match. Values were measured from free Wikimedia Commons / Geograph photos where one lines up (246 buildings, 763 more copy a photo-measured neighbour) and otherwise inferred from OpenStreetMap tags, LiDAR height and shop listings. Tenements are 4 storeys, sandstone is large smooth ashlar blocks, shopfronts follow the real road network. The floating photo walls are gone. Add ?nogtafacades to turn it off."},

@@ -1,5 +1,9 @@
 # Credits
 
+## v1.2.231 GlenTheftAuto open-photo props and facades
+
+See the v1.2.231 entries below: street furniture from Mapillary map features (`world/gta-props.json.gz`) and a town-centre facade re-bake from Mapillary and KartaView photos. No photo pixels or tokens are shipped.
+
 ## v1.2.230 GlenTheftAuto driving feel and SUV (ideas only; our own compact code)
 
 Driving uses an original arcade-leaning implementation written for GlenTheftAuto. No proprietary or leaked game code was used. The following public sources informed the *ideas* (bicycle model, slip angles, weight transfer, a simplified magic-formula tyre curve, and spring-damper wheel travel). None of their source was copied into the game:
