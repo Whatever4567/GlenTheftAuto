@@ -1,5 +1,18 @@
 # Credits
 
+## v1.2.230 GlenTheftAuto driving feel and SUV (ideas only; our own compact code)
+
+Driving uses an original arcade-leaning implementation written for GlenTheftAuto. No proprietary or leaked game code was used. The following public sources informed the *ideas* (bicycle model, slip angles, weight transfer, a simplified magic-formula tyre curve, and spring-damper wheel travel). None of their source was copied into the game:
+
+- Marco Monster, “Car Physics for Games” — bicycle model, slip angles, weight transfer.
+- Pacejka “magic formula” (public literature) — simplified as `F = D * sin(C * atan(B * slip))` with a load-sensitive D.
+- cannon-es `RaycastVehicle` (MIT) — the *idea* of a per-wheel spring-damper against a ground ray; reimplemented, no cannon-es source is included, so no MIT licence text is required for this version.
+- TORCS / Speed Dreams (GPL) — weight-transfer ideas only; no GPL code was copied.
+
+The player SUV, interior, tyre tread, stitched-seat and gauge textures are procedural (canvas-drawn) originals.
+
+
+
 ## v1.2.195 photo surfaces (GLX-USERTEX1478)
 
 User-supplied photos by Frankie Maxwell (project owner), processed with the same wrap-around tiling and a light Lab grade toward each block's current in-game colours (see `tools/tex-polish-source/make_usertex1478.py` and `SOURCES.md`).
