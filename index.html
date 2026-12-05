@@ -65258,7 +65258,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v": "v1.2.227", "d": "2026-12-05", "notes": "GlenTheftAuto: real-photo facades on main streets (Kilbowie Rd, Dumbarton Rd, Glasgow Rd, Alexander St, Chalmers St) from freely licensed Wikimedia Commons / Geograph photos, credited per photo; cleaner junctions with raised grey pavements, kerbs, give-way lines and one centre line; a much faster car with gears, a speedometer and speed FOV; a GTA-style rotating round minimap with an N marker, road names and landmark icons and a corrected arrow; Dalmuir station (platforms, canopy, footbridge, tracks, overhead line poles) and 14-storey flats with lift housing; the random trees are gone, only OpenStreetMap-mapped trees remain."},
+{"v": "v1.2.227", "d": "2026-12-05", "notes": "GlenTheftAuto: real-photo facades on main streets (Kilbowie Rd, Dumbarton Rd, Glasgow Rd, Alexander St, Chalmers St) from freely licensed Wikimedia Commons / Geograph photos, credited per photo; cleaner junctions with raised grey pavements, kerbs, give-way lines and one centre line; a much faster car with gears, a speedometer and speed FOV; a GTA-style rotating round minimap with an N marker, road names and landmark icons and a corrected arrow; Dalmuir station (platforms, canopy, footbridge, tracks, overhead line poles) and 14-storey flats with lift housing; the random trees are gone, only OpenStreetMap-mapped trees remain; building heights and roof shapes in Clydebank and Dalmuir come from Scottish public-sector LiDAR where it covers them. The optional Google 3D \"Real Clydebank\" mode, its key box and ?gkey are removed."},
 {"v": "v1.2.224", "d": "2026-12-05", "notes": "GlenTheftAuto: Clydebank look pass. Fourteen building families (red and buff sandstone tenements with brown sashes and shopfronts, orange brick flats, harled houses, retail, sheds, civic, college, towers) with per-building colour, window phase and whole storeys; slate and tile roofs; hedges; Town Hall clock tower, Clyde Shopping Centre, college and Singer station details; a better Titan Crane at its real spot; fewer wall gaps and flickering roofs and pavements. Optional real-photo facades load from world/facades when present."},
 {"v": "v1.2.223", "d": "2026-12-05", "notes": "GlenTheftAuto: the car now sits on the ground under all four wheels, tilts up and down hills, and faces the way it drives (it was turned sideways); hills no longer poke through the car or roads because the ground under you is now drawn at full detail. New FSR upscaler (Graphics tab: FSR on/off and render scale, on by default for Phone) renders smaller and sharpens back up. New materials: cracked, patched tarmac with wheel wear and wet sheen, paving slabs, sandstone, brick, render and concrete walls with windows, sills and reflections, slate roof tiles, and soft shadowing at wall bases, corners and eaves. Phone quality uses lighter maps. Off: ?nofsr via the Graphics tab, window.__noGtaFullMats = 1, window.__noGtaAO = 1."},
 {"v": "v1.2.222", "d": "2026-12-01", "notes": "GlenTheftAuto buildings are now sculpted from the real OpenStreetMap footprints: every building has its true outline, courtyards and size instead of 4 m blocks, with real heights where OpenStreetMap has them (height or storey count) and sensible heights by building type elsewhere. Tenements, houses and churches get gabled or hipped slate roofs and chimney stacks, shops get ground-floor fronts on the street side, and each building is tinted from one shared facade kit so streets read less uniform. Walking and jetpack landings follow the same footprints. Off: window.__noGtaSculpt = 1 (or ?nogtasculpt)."},
@@ -120982,7 +120982,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
           lhw.push(0.16); rhw.push(0.16);
         }
         // kerb and pavement run only where the strip is clear of buildings, water and OTHER roads: the gaps are dropped kerbs at junction mouths
-        const clearAt = (x, z) => { const ix = Math.floor(x / CELL), iz = Math.floor(z / CELL); return !cellBld(ix, iz) && !cellWater(ix, iz) && !cellRoad(ix, iz); };
+        const clearAt = (x, z) => { const ix = Math.floor(x / CELL), iz = Math.floor(z / CELL); return !cellBld(ix, iz) && !cellWater(ix, iz) && !nearOther(x, z, i, 7.5); };   // other roads are tested by their centre lines (the raster road cells include this road's own strip)
         const runs = (pts2, wd, lift, uvs) => {
           let cur = [], cw = [], any = 0;
           const flush = () => { if (cur.length >= 3) { appendRibbon(uvs.p, uvs.n, uvs.u, uvs.i, cur, cw, lift, uvs.s, 1, 0); any++; } cur = []; cw = []; };
@@ -120998,11 +120998,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             for (let k = 0; k < n; k++) {
               const a2 = pts[Math.max(0, k - 1)], b2 = pts[Math.min(n - 1, k + 1)];
               let tx = b2.x - a2.x, tz = b2.z - a2.z; const L = Math.hypot(tx, tz) || 1; tx /= L; tz /= L;
-              const nx = -tz, nz = tx, off = hw[k] + 1.1;
+              const nx = -tz, nz = tx, off = hw[k] + 1.2;
               pl.push({ x: pts[k].x + nx * off, z: pts[k].z + nz * off }); pr.push({ x: pts[k].x - nx * off, z: pts[k].z - nz * off });
             }
-            nPave += runs(pl, 0.85, (opt.yLift || 0.07) + 0.13, { p: pPos, n: pNor, u: pUv, i: pIdx, s: 4 });
-            nPave += runs(pr, 0.85, (opt.yLift || 0.07) + 0.13, { p: pPos, n: pNor, u: pUv, i: pIdx, s: 4 });
+            nPave += runs(pl, 1.0, (opt.yLift || 0.07) + 0.13, { p: pPos, n: pNor, u: pUv, i: pIdx, s: 4 });
+            nPave += runs(pr, 1.0, (opt.yLift || 0.07) + 0.13, { p: pPos, n: pNor, u: pUv, i: pIdx, s: 4 });
           }
         }
         if (opt.marks !== false && d.len >= 16) {
