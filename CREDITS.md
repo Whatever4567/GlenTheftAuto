@@ -763,3 +763,4 @@ Built by `tools/audio-source/main-remix/` with open-source tools: **librosa** (I
 - Clydebank/Dalmuir building heights and roof shapes: Scottish Public Sector LiDAR (DSM minus DTM), Crown copyright Scottish Government, SEPA and Fugro (2020), OGL v3.
 
 - Kilbowie Road lanes (`world/gta-road-lanes.json`, `tools/gta-bake/bake-road-lanes.py`): lane counts and one-way flags of the A8014 are from OpenStreetMap (© OpenStreetMap contributors, ODbL).
+- Clyde Shopping Centre walk-in (`world/gta-mall.json`, `tools/gta-bake/bake-mall.py`): corridor lines are the OpenStreetMap indoor pedestrian ways (Sylvannia Way, Carinthia Way, Britannia Way, cross passage) and door positions are the OSM `entrance=*` nodes on the centre's footprint (© OpenStreetMap contributors, ODbL). Shopfronts, signs, benches and planters are original generic kit pieces; no brand logos.

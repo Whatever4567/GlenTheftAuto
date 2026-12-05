@@ -13955,7 +13955,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.234';
+const GAME_VERSION = '1.2.235';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65346,6 +65346,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.235", "d": "2026-12-05", "notes": "GlenTheftAuto: walk into the Clyde Shopping Centre. The concourses follow the real indoor pedestrian ways from OpenStreetMap (Sylvannia Way, Carinthia Way, Britannia Way and the cross passage) and the doors sit on the real entrance nodes (three ground-floor entrances: Sylvannia Way south, Carinthia Way east, Britannia Way). Inside: tiled floor, shopfronts with generic signs on both sides, glass roof strips, benches, planters and ceiling lights. Walls and shop units are solid, cars cannot drive in, and the whole thing is only built when you are within 60 m and removed beyond 110 m, so it costs nothing elsewhere (world/gta-mall.json, tools/gta-bake/bake-mall.py, © OpenStreetMap contributors, ODbL). Off: ?nogtamall."},
 {"v": "v1.2.234", "d": "2026-12-05", "notes": "GlenTheftAuto road fix and Kilbowie Road accuracy: the road ribbons were wound face-down and culled from above, so the asphalt and its markings were invisible and the pale ground showed through; roads, markings and junction patches now face up and draw. Kilbowie Road (A8014) uses its OpenStreetMap lane data: a darker asphalt, solid edge lines, dashed lane lines and a solid centre line on the 3-lane sections (world/gta-road-lanes.json, tools/gta-bake/bake-road-lanes.py, © OpenStreetMap contributors, ODbL)."},
 {"v": "v1.2.233", "d": "2026-12-05", "notes": "GlenTheftAuto ground and roads (Dalmuir, Duntocher, Hardgate, Kilbowie Road, Clyde Shopping Centre): the 4 m height steps are smoothed out so hills are smooth with no terraces or crack seams, and the grass, dirt and gravel now blend by slope with worn verges along roads, darker bases at walls and in hollows, and two-scale detail so it does not tile. Roads follow the OpenStreetMap nodes on a smooth spline with rounder junctions, and kerbs are raised 15 cm with a bevelled edge. The Pilot no longer wears a jetpack model. Map accuracy: heights rebuilt from the LiDAR data within its own rounding error, and road centrelines pass through every OSM node."},
 {"v": "v1.2.232", "d": "2026-12-05", "notes": "GlenTheftAuto: the player is the Pilot model in a black suit (jacket and trousers black, a white collar and shirt, a thin black tie, black shoes). The steering wheel faces the driver on a column tilted 22°, turns around that column, and the hands sit at 10 and 2. Map accuracy: five OpenStreetMap traffic-signal pedestrian crossings on Dumbarton Road at Dalmuir are now painted on the road."},
@@ -120506,6 +120507,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return hd + (hc - hd) * (1 - fx) + (hb - hd) * (1 - fz);
   }
   function terrainBlocked(x, z, y) {
+    if (MALL.grp && mallAt(x, z) !== null) return false;                  // v1.2.235: inside the Clyde Shopping Centre corridors / doors
     if (x < 8 || z < 8 || x >= NX * CELL - 8 || z >= NZ * CELL - 8) return true;
     const g = heightAt(x, z);
     if (g - y > 4.2) return true;
@@ -120533,7 +120535,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       else { tx = P.x; tz = P.z; }
     }
     P.x = tx; P.z = tz;
-    const gnd = heightAt(P.x, P.z);
+    let gnd = heightAt(P.x, P.z);
+    if (MALL.grp) { const my = mallAt(P.x, P.z); if (my !== null) gnd = my; }
     P.vy = (P.vy || 0) - 24 * dt;
     if (P.vy < -42) P.vy = -42;
     P.y += P.vy * dt;
@@ -122422,6 +122425,223 @@ float fGlass = 0.0;
     }
     G.nTiles = tileMeshes.size;
   }
+  // ---- v1.2.235: walk-in Clyde Shopping Centre (world/gta-mall.json, tools/gta-bake/bake-mall.py) ----
+  // Concourses follow the real OSM indoor pedestrian ways (Sylvannia Way, Carinthia Way, Britannia Way + passage); doors are the real
+  // entrance=* nodes. Streamed: nothing is fetched or built until the player is within ~400 m / 60 m, and it is disposed beyond ~110 m.
+  // One shared kit: tiled floor (one canvas texture), shopfront bays (colour + glass + door + generic sign atlas), glass roof strips,
+  // benches, planters and light panels, merged into 3 meshes with baked vertex shading (no lights). Cars stay blocked by the footprint's
+  // building cells; only the player walks through the corridors (terrainBlocked / gtaWalk hooks). Off: ?nogtamall
+  const MALL = G.mall = { net: null, grp: null, busy: 0, last: 0, CH: 5.6, loading: 0, ms: 0, tris: 0 };
+  if (qs.get('nogtamall') === '1') MALL.off = 1;
+  const MALL_LABELS = ['SHOES', 'CAFE', 'PHARMACY', 'BOOKS', 'MOBILES', 'FASHION', 'TOYS', 'GIFTS', 'BAKERY', 'OPTICIAN', 'CARDS', 'JEWELLERY', 'PETS', 'SPORTS', 'HOMEWARE', 'MENSWEAR', 'SHOPPING CENTRE'];
+  const MALL_WALLS = [[0.82, 0.74, 0.62], [0.62, 0.7, 0.74], [0.78, 0.6, 0.58], [0.7, 0.76, 0.62], [0.84, 0.82, 0.76], [0.6, 0.62, 0.72], [0.8, 0.7, 0.5], [0.72, 0.66, 0.74]];
+  function mallHash(n) { n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return ((n ^ (n >>> 16)) >>> 0) / 4294967296; }
+  function mallLoad() {
+    if (MALL.loading || MALL.off) return;
+    MALL.loading = 1;
+    fetch(G.bldSource.replace(/[^/]*$/, 'gta-mall.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) mallPrep(j); }).catch(() => {});
+  }
+  function mallPrep(j) {
+    const segs = [], verts = [], ents = j.ents || [];
+    j.cors.forEach((c, ci) => {
+      const V = []; for (let i = 0; i < c.pts.length; i += 2) V.push({ x: c.pts[i], z: c.pts[i + 1], hw: c.hw, ci: ci });
+      for (const end of [0, 1]) {                       // door ends narrow to door width over the last ~7 m
+        const e = V[end ? V.length - 1 : 0], en = ents.find(q => Math.hypot(q.x - e.x, q.z - e.z) < 1.5); if (!en) continue;
+        e.hw = 1.7; e.ent = en;
+        const o = V[end ? V.length - 2 : 1], L = Math.hypot(o.x - e.x, o.z - e.z);
+        if (L > 9) V.splice(end ? V.length - 1 : 1, 0, { x: e.x + (o.x - e.x) * 7 / L, z: e.z + (o.z - e.z) * 7 / L, hw: c.hw, ci: ci });
+      }
+      for (const v of V) verts.push(v);
+      for (let i = 0; i < V.length - 1; i++) {
+        const a = V[i], b = V[i + 1], L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.5) continue;
+        segs.push({ a: a, b: b, L: L, dx: (b.x - a.x) / L, dz: (b.z - a.z) / L, ci: ci });
+      }
+    });
+    let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+    for (const v of verts) { x0 = Math.min(x0, v.x); z0 = Math.min(z0, v.z); x1 = Math.max(x1, v.x); z1 = Math.max(z1, v.z); }
+    const stubs = ents.map(e => ({ e: e, a: { x: e.x, z: e.z, hw: 1.7 }, b: { x: e.x + e.nx * 5, z: e.z + e.nz * 5, hw: 1.7 }, L: 5, dx: e.nx, dz: e.nz, ci: -1, stub: 1 }));
+    MALL.net = { segs: segs, verts: verts, stubs: stubs, ents: ents, bb: [x0 - 9, z0 - 9, x1 + 9, z1 + 9] };
+  }
+  // walkable test (capsule-ish union of the corridor trapezoids + joint discs + door stubs); returns floor y or null. Only valid while built.
+  function mallAt(x, z) {
+    const N = MALL.net; if (!N || !MALL.grp) return null;
+    const bb = N.bb; if (x < bb[0] || z < bb[1] || x > bb[2] || z > bb[3]) return null;
+    const M = 0.25;
+    for (let k = 0; k < 2; k++) {
+      const arr = k ? N.stubs : N.segs;
+      for (let i = 0; i < arr.length; i++) {
+        const s = arr[i], rx = x - s.a.x, rz = z - s.a.z, t = rx * s.dx + rz * s.dz;
+        if (t < -0.2 || t > s.L + 0.2) continue;
+        const u = Math.max(0, Math.min(1, t / s.L)), hw = s.a.hw + (s.b.hw - s.a.hw) * u;
+        if (Math.abs(rx * s.dz - rz * s.dx) < hw - M) return s.a.y + (s.b.y - s.a.y) * u;
+      }
+    }
+    for (const v of N.verts) if (Math.hypot(x - v.x, z - v.z) < v.hw - M) return v.y;
+    return null;
+  }
+  function mallInsideOther(ci, x, z) {
+    for (const s of MALL.net.segs) {
+      if (s.ci === ci) continue;
+      const rx = x - s.a.x, rz = z - s.a.z, t = rx * s.dx + rz * s.dz; if (t < 0 || t > s.L) continue;
+      const hw = s.a.hw + (s.b.hw - s.a.hw) * (t / s.L);
+      if (Math.abs(rx * s.dz - rz * s.dx) < hw - 0.3) return true;
+    }
+    return false;
+  }
+  function mallDist(px, pz) {
+    const N = MALL.net; let best = 1e9;
+    for (const s of N.segs) {
+      const t = Math.max(0, Math.min(s.L, (px - s.a.x) * s.dx + (pz - s.a.z) * s.dz));
+      best = Math.min(best, Math.hypot(px - s.a.x - s.dx * t, pz - s.a.z - s.dz * t) - s.a.hw);
+    }
+    return Math.max(0, best);
+  }
+  function mallQuad(B, P, C, U, h) {
+    let o = [0, 1, 2, 3];
+    const e1x = P[1][0] - P[0][0], e1y = P[1][1] - P[0][1], e1z = P[1][2] - P[0][2], e2x = P[2][0] - P[0][0], e2y = P[2][1] - P[0][1], e2z = P[2][2] - P[0][2];
+    if ((e1y * e2z - e1z * e2y) * h[0] + (e1z * e2x - e1x * e2z) * h[1] + (e1x * e2y - e1y * e2x) * h[2] < 0) o = [0, 3, 2, 1];
+    for (const k of [o[0], o[1], o[2], o[0], o[2], o[3]]) {
+      B.p.push(P[k][0], P[k][1], P[k][2]); const c = C[k]; B.c.push(c[0], c[1], c[2]);
+      if (U) B.u.push(U[k][0], U[k][1]);
+    }
+  }
+  const mallC = c => [c, c, c, c];
+  function mallBox(B, cx, y0, cz, sx, sy, sz, a, col) {
+    const c = Math.cos(a), s = Math.sin(a), X = (lx, lz) => cx + lx * c - lz * s, Z = (lx, lz) => cz + lx * s + lz * c, hx = sx / 2, hz = sz / 2, y1 = y0 + sy;
+    const cs = [[-hx, -hz], [hx, -hz], [hx, hz], [-hx, hz]], sh = [0.8, 0.7, 0.85, 0.7];
+    for (let i = 0; i < 4; i++) {
+      const p = cs[i], q = cs[(i + 1) % 4], mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2, k = sh[i];
+      mallQuad(B, [[X(p[0], p[1]), y0, Z(p[0], p[1])], [X(q[0], q[1]), y0, Z(q[0], q[1])], [X(q[0], q[1]), y1, Z(q[0], q[1])], [X(p[0], p[1]), y1, Z(p[0], p[1])]], mallC([col[0] * k, col[1] * k, col[2] * k]), null, [X(mx, mz) - cx, 0, Z(mx, mz) - cz]);
+    }
+    mallQuad(B, [[X(-hx, -hz), y1, Z(-hx, -hz)], [X(hx, -hz), y1, Z(hx, -hz)], [X(hx, hz), y1, Z(hx, hz)], [X(-hx, hz), y1, Z(-hx, hz)]], mallC(col), null, [0, 1, 0]);
+  }
+  function mallTexFloor() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+    for (let i = 0; i < 4; i++) { const x = (i & 1) * 64, y = (i >> 1) * 64, v = (i === 0 || i === 3) ? 226 : 205, w = Math.round(v - 6 + mallHash(i) * 12); g.fillStyle = 'rgb(' + w + ',' + (w - 4) + ',' + (w - 14) + ')'; g.fillRect(x, y, 64, 64); }
+    g.fillStyle = 'rgba(120,112,100,0.55)'; g.fillRect(0, 0, 128, 2); g.fillRect(0, 62, 128, 4); g.fillRect(0, 126, 128, 2); g.fillRect(0, 0, 2, 128); g.fillRect(62, 0, 4, 128); g.fillRect(126, 0, 2, 128);
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  function mallTexSigns() {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let i = 0; i < 32; i++) {
+      const col = i % 4, row = Math.floor(i / 4), w = MALL_WALLS[i % MALL_WALLS.length], last = i === 16;
+      g.fillStyle = last ? '#1f3a5c' : 'rgb(' + Math.round(w[0] * 150) + ',' + Math.round(w[1] * 150) + ',' + Math.round(w[2] * 150) + ')';
+      g.fillRect(col * 256, row * 64, 256, 64); g.fillStyle = 'rgba(255,255,255,0.18)'; g.fillRect(col * 256, row * 64, 256, 4);
+      g.fillStyle = '#fff'; g.font = 'bold ' + (last ? 30 : 38) + 'px sans-serif'; g.fillText(MALL_LABELS[i % MALL_LABELS.length], col * 256 + 128, row * 64 + 34, 244);
+    }
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+  }
+  function mallBuild() {
+    const N = MALL.net, CH = MALL.CH, t0 = performance.now();
+    const hy = (x, z) => Math.max(heightAt(x, z), (typeof coarseHeightAt === 'function' ? coarseHeightAt(x, z) : 0));
+    const ym = new Map(), key = v => v.x.toFixed(1) + ',' + v.z.toFixed(1);
+    for (const v of N.verts) {                          // floor y per vertex: above the terrain across the strip (+ shared by joined corridors)
+      const sg = N.segs.find(s => s.a === v || s.b === v); let dx = sg ? sg.dx : 1, dz = sg ? sg.dz : 0, m = -1e9;
+      for (let k = -2; k <= 2; k++) m = Math.max(m, hy(v.x - dz * v.hw * k / 2, v.z + dx * v.hw * k / 2));
+      if (v.ent) for (const d of [2, 4]) for (let k = -1; k <= 1; k++) m = Math.max(m, hy(v.ent.x + v.ent.nx * d - v.ent.nz * 1.7 * k, v.ent.z + v.ent.nz * d + v.ent.nx * 1.7 * k));   // threshold meets the pavement
+      v.y = m + 0.06; const k0 = key(v); ym.set(k0, Math.max(ym.get(k0) || -1e9, v.y));
+    }
+    for (const v of N.verts) v.y = ym.get(key(v));
+    for (const s of N.stubs) { s.a.y = (N.verts.find(v => Math.hypot(v.x - s.e.x, v.z - s.e.z) < 1.5) || s.a).y; s.b.y = Math.min(s.a.y, hy(s.b.x, s.b.z) + 0.02); s.a.y = Math.max(s.a.y, s.b.y); }
+    const F = { p: [], c: [], u: [] }, B = { p: [], c: [], u: [] }, S = { p: [], c: [], u: [] };
+    const white = [1, 1, 1], UP = [0, 1, 0], DN = [0, -1, 0];
+    const cl = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+    for (const s of N.segs) {
+      const a = s.a, b = s.b, nx = -s.dz, nz = s.dx, L = s.L;
+      const at = (t, lat) => { const u = t / L, hw = a.hw + (b.hw - a.hw) * u; return [a.x + s.dx * t + nx * lat * hw, a.y + (b.y - a.y) * u, a.z + s.dz * t + nz * lat * hw]; };   // lat in [-1,1]
+      const up = (p, d) => [p[0], p[1] + d, p[2]];
+      // floor (uv = metres / 4)
+      const fp = [at(0, -1), at(L, -1), at(L, 1), at(0, 1)];
+      mallQuad(F, fp, mallC([0.96, 0.96, 0.96]), fp.map(p => [p[0] / 4, p[2] / 4]), UP);
+      // ceiling with glass roof strips (4 m skylight every 12 m), light panels in the solid parts, mullions across the glass
+      for (let t = 0; t < L - 0.01; t += 12) {
+        const sa = t, sb = Math.min(L, t + 8), ga = sb, gb = Math.min(L, t + 12);
+        if (sb - sa > 0.3) {
+          const q = [up(at(sa, -1), CH), up(at(sb, -1), CH), up(at(sb, 1), CH), up(at(sa, 1), CH)]; mallQuad(B, q, mallC([0.86, 0.85, 0.82]), null, DN);
+          if (sb - sa > 4) { const tm = (sa + sb) / 2; for (const lt of [-0.5, 0.5]) { const pp = [at(tm - 1.1, lt), at(tm + 1.1, lt)]; const cx = pp[0][0], cz = pp[0][2], ex = pp[1][0] - cx, ez = pp[1][2] - cz, ln = Math.hypot(ex, ez) || 1, px = -ez / ln * 0.45, pz = ex / ln * 0.45;
+            mallQuad(B, [[cx + px, pp[0][1] + CH - 0.03, cz + pz], [pp[1][0] + px, pp[1][1] + CH - 0.03, pp[1][2] + pz], [pp[1][0] - px, pp[1][1] + CH - 0.03, pp[1][2] - pz], [cx - px, pp[0][1] + CH - 0.03, cz - pz]], mallC([1, 0.98, 0.86]), null, DN); } }
+        }
+        if (gb - ga > 1.5) {
+          for (const sd of [-1, 1]) mallQuad(B, [up(at(ga, sd), CH), up(at(gb, sd), CH), up(at(gb, sd * 0.45), CH), up(at(ga, sd * 0.45), CH)], mallC([0.86, 0.85, 0.82]), null, DN);
+          for (const tt of [ga, (ga + gb) / 2, gb]) { const p = at(tt, 0), hw = a.hw + (b.hw - a.hw) * (tt / L) * 1; mallBox(B, p[0], p[1] + CH - 0.2, p[2], 0.14, 0.2, hw * 0.9, Math.atan2(s.dz, s.dx) + Math.PI / 2 * 0, [0.28, 0.3, 0.33]); }
+        }
+      }
+      // shopfront bays on both walls
+      const nb = Math.max(1, Math.round(L / 6));
+      for (const sd of [-1, 1]) for (let k = 0; k < nb; k++) {
+        const ta = L * k / nb, tb = L * (k + 1) / nb, A = at(ta, sd), Bp = at(tb, sd), tm = (ta + tb) / 2, pm = at(tm, sd);
+        if (mallInsideOther(s.ci, pm[0], pm[2])) continue;
+        const f = [-sd * nx, 0, -sd * nz], wl = Math.hypot(Bp[0] - A[0], Bp[2] - A[2]) || 1;
+        const W = (u, v, o) => [A[0] + (Bp[0] - A[0]) * u + f[0] * (o || 0), A[1] + (Bp[1] - A[1]) * u + v, A[2] + (Bp[2] - A[2]) * u + f[2] * (o || 0)];
+        const id = (Math.round(s.a.x) * 31 + Math.round(s.a.z) * 17 + k * 7 + (sd > 0 ? 3 : 0)) | 0, r = mallHash(id), wc = MALL_WALLS[Math.floor(r * MALL_WALLS.length)];
+        mallQuad(B, [W(0, 0), W(1, 0), W(1, CH), W(0, CH)], [cl(wc, 0.7), cl(wc, 0.7), cl(wc, 1), cl(wc, 1)], null, f);
+        const hwm = a.hw + (b.hw - a.hw) * (tm / L); if (hwm < 3.2) continue;
+        const sh = mallHash(id + 99) > 0.88;
+        if (sh) mallQuad(B, [W(0.08, 0, 0.04), W(0.92, 0, 0.04), W(0.92, 3.1, 0.04), W(0.08, 3.1, 0.04)], [[0.5, 0.52, 0.55], [0.5, 0.52, 0.55], [0.62, 0.64, 0.68], [0.62, 0.64, 0.68]], null, f);
+        else {
+          mallQuad(B, [W(0.08, 0.4, 0.04), W(0.6, 0.4, 0.04), W(0.6, 3.0, 0.04), W(0.08, 3.0, 0.04)], [[0.2, 0.3, 0.34], [0.2, 0.3, 0.34], [0.36, 0.48, 0.56], [0.36, 0.48, 0.56]], null, f);
+          mallQuad(B, [W(0.1, 0.45, 0.07), W(0.58, 0.45, 0.07), W(0.58, 1.0, 0.07), W(0.1, 1.0, 0.07)], mallC([0.86, 0.7, 0.46]), null, f);
+          mallQuad(B, [W(0.68, 0, 0.04), W(0.92, 0, 0.04), W(0.92, 2.5, 0.04), W(0.68, 2.5, 0.04)], [[0.3, 0.26, 0.22], [0.3, 0.26, 0.22], [0.12, 0.11, 0.1], [0.12, 0.11, 0.1]], null, f);
+        }
+        const ci = Math.floor(mallHash(id + 5) * 16), c0 = (ci % 4) / 4, r0 = 1 - (Math.floor(ci / 4) + 1) / 8, vr = [r, f];
+        const rx = f[2], rz = -f[0];                       // f points wall -> room, so the viewer (facing the wall) has right = (f.z, -f.x)
+        const flip = ((Bp[0] - A[0]) * rx + (Bp[2] - A[2]) * rz) < 0;
+        const U = flip ? [[c0 + 0.25, r0], [c0, r0], [c0, r0 + 0.125], [c0 + 0.25, r0 + 0.125]] : [[c0, r0], [c0 + 0.25, r0], [c0 + 0.25, r0 + 0.125], [c0, r0 + 0.125]];
+        mallQuad(S, [W(0.06, 3.3, 0.06), W(0.94, 3.3, 0.06), W(0.94, 4.4, 0.06), W(0.06, 4.4, 0.06)], mallC(white), U, f);
+        const pw = 0.45 / wl; mallQuad(B, [W(0, 0, 0.18), W(pw, 0, 0.18), W(pw, CH, 0.18), W(0, CH, 0.18)], mallC([0.78, 0.77, 0.74]), null, f);
+      }
+      // benches + planters near the walls
+      if (a.hw >= 3.2 && b.hw >= 3.2) for (let t = 6; t < L - 3; t += 13) {
+        const sd = (Math.round(t / 13) & 1) ? 1 : -1, p = at(t, sd * 0.78), p2 = at(t + 4.5, -sd * 0.78), ang = Math.atan2(s.dz, s.dx);
+        if (!mallInsideOther(s.ci, p[0], p[2])) { mallBox(B, p[0], p[1], p[2], 1.8, 0.45, 0.5, ang, [0.52, 0.38, 0.24]); mallBox(B, p[0] + sd * nx * 0.2, p[1] + 0.45, p[2] + sd * nz * 0.2, 1.8, 0.45, 0.08, ang, [0.52, 0.38, 0.24]); }
+        if (!mallInsideOther(s.ci, p2[0], p2[2])) { mallBox(B, p2[0], p2[1], p2[2], 1.3, 0.6, 1.3, ang, [0.34, 0.3, 0.28]); mallBox(B, p2[0], p2[1] + 0.6, p2[2], 1.0, 0.8, 1.0, ang + 0.4, [0.22, 0.46, 0.24]); }
+      }
+    }
+    // joint wedges (floor) so bends have no gaps
+    for (const v of N.verts) { const ss = N.segs.filter(s => s.a === v || s.b === v); if (ss.length < 2) continue;
+      const fl = []; for (const s of ss) { const nx = -s.dz, nz = s.dx; fl.push([v.x + nx * v.hw, v.y, v.z + nz * v.hw], [v.x - nx * v.hw, v.y, v.z - nz * v.hw]); }
+      for (let i = 0; i < fl.length; i++) for (let j = i + 1; j < fl.length; j++) { const q = [[v.x, v.y, v.z], fl[i], fl[j], [v.x, v.y, v.z]]; if (Math.hypot(fl[i][0] - fl[j][0], fl[i][2] - fl[j][2]) < v.hw * 1.2) mallQuad(F, [q[0], q[1], q[2], [(q[1][0] + q[2][0]) / 2, v.y, (q[1][2] + q[2][2]) / 2]], mallC([0.96, 0.96, 0.96]), [q[0], q[1], q[2], q[0]].map(p => [p[0] / 4, p[2] / 4]), UP); } }
+    // entrances: door frame + lit opening + canopy + sign painted on the outside of the real wall, lintel inside
+    for (const e of N.ents) {
+      const v = N.verts.find(q => Math.hypot(q.x - e.x, q.z - e.z) < 1.5); if (!v) continue;
+      const y = v.y, tx = -e.nz, tz = e.nx, P = (l, h, o) => [e.x + tx * l + e.nx * o, y + h, e.z + tz * l + e.nz * o], fo = [e.nx, 0, e.nz];
+      mallQuad(B, [P(-2, 0, 0.05), P(2, 0, 0.05), P(2, 3.5, 0.05), P(-2, 3.5, 0.05)], mallC([0.22, 0.23, 0.25]), null, fo);
+      mallQuad(B, [P(-1.7, 0, 0.08), P(1.7, 0, 0.08), P(1.7, 3.2, 0.08), P(-1.7, 3.2, 0.08)], [[0.78, 0.7, 0.55], [0.78, 0.7, 0.55], [0.2, 0.3, 0.36], [0.2, 0.3, 0.36]], null, fo);
+      for (const l of [-0.85, 0.85]) mallQuad(B, [P(l - 0.05, 0, 0.1), P(l + 0.05, 0, 0.1), P(l + 0.05, 3.2, 0.1), P(l - 0.05, 3.2, 0.1)], mallC([0.62, 0.64, 0.68]), null, fo);
+      mallQuad(B, [P(-0.06, 0, 0.1), P(0.06, 0, 0.1), P(0.06, 3.2, 0.1), P(-0.06, 3.2, 0.1)], mallC([0.25, 0.26, 0.28]), null, fo);
+      mallBox(B, e.x + e.nx * 1.0, y + 3.3, e.z + e.nz * 1.0, 5.2, 0.3, 2.0, Math.atan2(tz, tx), [0.56, 0.58, 0.62]);
+      const rx = -(-fo[2]), rz = -fo[0], c0 = 0, r0 = 1 - 5 / 8, flipE = ((tx * 1) * rx + (tz * 1) * rz) < 0;     // viewer (outside, facing the wall) right vector
+      const Ue = flipE ? [[0.25, r0], [0, r0], [0, r0 + 0.125], [0.25, r0 + 0.125]] : [[0, r0], [0.25, r0], [0.25, r0 + 0.125], [0, r0 + 0.125]];
+      mallQuad(S, [P(-2, 3.8, 0.1), P(2, 3.8, 0.1), P(2, 4.8, 0.1), P(-2, 4.8, 0.1)], mallC(white), Ue, fo);
+      mallQuad(B, [P(-1.7, 3.2, -0.02), P(1.7, 3.2, -0.02), P(1.7, CH, -0.02), P(-1.7, CH, -0.02)], mallC([0.8, 0.79, 0.76]), null, [-e.nx, 0, -e.nz]);
+    }
+    const grp = new THREE.Group(); grp.name = 'gtaMall'; const mk = (D, mat, nm) => {
+      if (!D.p.length) return null; const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(D.c, 3));
+      if (D.u.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(D.u, 2));
+      g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = nm; m.matrixAutoUpdate = false; m.updateMatrix(); grp.add(m); MALL.tris += D.p.length / 9; return m;
+    };
+    MALL.tris = 0; MALL.tex = [mallTexFloor(), mallTexSigns()];
+    MALL.mats = [new THREE.MeshBasicMaterial({ vertexColors: true }), new THREE.MeshBasicMaterial({ vertexColors: true, map: MALL.tex[0] }), new THREE.MeshBasicMaterial({ vertexColors: true, map: MALL.tex[1] })];
+    mk(B, MALL.mats[0], 'mallShell'); mk(F, MALL.mats[1], 'mallFloor'); mk(S, MALL.mats[2], 'mallSigns');
+    group.add(grp); MALL.grp = grp; MALL.ms = performance.now() - t0;
+  }
+  function mallDispose() {
+    if (!MALL.grp) return;
+    try { group.remove(MALL.grp); MALL.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); (MALL.mats || []).forEach(m => m.dispose()); (MALL.tex || []).forEach(t => t.dispose()); } catch (_) {}
+    MALL.grp = null; MALL.mats = null; MALL.tex = null;
+  }
+  function mallTick(px, pz) {
+    if (MALL.off || !group) return;
+    const now = performance.now(); if (now - MALL.last < 300) return; MALL.last = now;
+    if (!MALL.net) { if (!MALL.loading && Math.hypot(px - 3400, pz - 3440) < 400) mallLoad(); return; }
+    const d = mallDist(px, pz);
+    if (!MALL.grp && d < 60) mallBuild();
+    else if (MALL.grp && d > 110) mallDispose();
+  }
+  G.mallTick = mallTick; G.mallAt = mallAt;
+
   function refreshNear() {
     if (!G.active || !mapL || !group) return;
     const cvel = G.car || {};
@@ -122433,6 +122653,7 @@ float fGlass = 0.0;
     if (!nearGroup) { nearGroup = new THREE.Group(); nearGroup.name = 'gtaNear'; group.add(nearGroup); }
     refreshTiles(px, pz, tx, tz);
     refreshFine(px, pz);
+    try { mallTick(P.x, P.z); } catch (_) {}
     refreshHi(px, pz);
     try { refreshFarRoads(px, pz); } catch (_) {}
   }
