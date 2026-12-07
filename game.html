@@ -13960,7 +13960,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.252';
+const GAME_VERSION = '1.2.253';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65377,6 +65377,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.253", "d": "2026-12-07", "notes": "GlenTheftAuto city and car sound (GLX-GTAAUD1). The city now has a distant traffic hum, wind between the buildings, far sirens, car horns, passing cars, bus air brakes and pigeons, and by the Clyde you hear water lapping at the quay and gulls. Footsteps change with the ground: road and pavement, grass, gravel, or splashing in water. The car has a real engine sound that revs with speed and throttle and dips on each gear change, an idle rumble, a starter whirr when you get in, tyre and road roar, wind rush at speed, tyre squeal on slides, handbrake turns and hard braking, and doors that open and shut. The city is muffled while you sit in the car, more so in the first-person view. The jetpack roars when it lifts. All sound is made live in the game, so there are no new files to download. Off: ?nogtaaudio or window.__noGtaAudio = 1 (all), ?nogtacity, ?nogtaengine, ?nogtasteps (one part each)."},
 {"v": "v1.2.252", "d": "2026-12-07", "notes": "GlenTheftAuto runs much smoother on phones: the city now fades into Clyde haze at about 800 m instead of drawing 2.5 km of streets, fewer far tiles are kept in memory, and the minimap and place name update less often. Your car now waits a few steps ahead of you at the start instead of blocking the left of the view."},
 {"v": "v1.2.240", "d": "2026-12-07", "notes": "GlenTheftAuto no longer loads into a white screen: the camera now follows you into the city. On foot it sits about 5.5 m behind (a bit further in portrait) and in the car it uses the third-person chase, further back, instead of the close first-person view. The loading screen uses Frankie's six pictures, in order: the piper, the Land Rover by the Clyde arc, the red jacket at the pub, the Titan crane, the two men at the table, and the bubblegum. They change at a slow GTA pace, about 9 seconds each, with a gentle drift and a soft crossfade, and the whole picture stays on screen so people are not cut off in portrait or landscape. The previous slides stay behind ?gtaoldslides. Off for the camera follow: ?nogtacam1565. Off for the pulled-back camera: ?nogtazoom1568."},
 {"v": "v1.2.238", "d": "2026-12-07", "notes": "GlenTheftAuto now boots on its own slideshow loading screen with its theme music (Firth in Grey), then into the city. A race at start had been skipping that screen, so a half-built Glencraft view showed instead and the theme did not play. Off: ?nogtaslideshow238 or window.__noGtaSlideshow238 = 1."},
@@ -125657,4 +125658,6 @@ diffuseColor.rgb *= tx;`);
   try { tickGive(); } catch (_) {}
 })(typeof window !== 'undefined' ? window : this);
 </script>
+<!-- GLX-GTAAUD1 (v1.2.253): GlenTheftAuto city and car sound, all synthesised live. Off: ?nogtaaudio or window.__noGtaAudio = 1. -->
+<script src="audio/gta-audio.js?v=1.2.253"></script>
 </html>
