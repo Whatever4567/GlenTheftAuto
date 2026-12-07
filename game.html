@@ -21,7 +21,12 @@
     window.__glenOff=1;
     document.documentElement.classList.add('lobby-gta');
     var css=document.createElement('style'); css.id='lobby-gta-css';
-    css.textContent='html.lobby-gta #menu,html.lobby-gta #scr-title,html.lobby-gta #scr-boot,html.lobby-gta #scr-pick,html.lobby-gta #scr-worlds,html.lobby-gta #scr-create,html.lobby-gta #scr-loading,html.lobby-gta #glenBg,html.lobby-gta #glenRotate,html.lobby-gta #hotbar,html.lobby-gta #pause{display:none!important;visibility:hidden!important;pointer-events:none!important}html.lobby-gta body{background:#05060a}';
+    /* v1.2.238: do not hide #menu — #scr-gta-load (the GTA slideshow) lives inside it. Still hide Glencraft-only screens. Off: window.__noGtaSlideshow238 = 1 or ?nogtaslideshow238 restores the old hide-#menu CSS. */
+    if(window.__noGtaSlideshow238||/[?&]nogtaslideshow238\b/.test(s)){
+      css.textContent='html.lobby-gta #menu,html.lobby-gta #scr-title,html.lobby-gta #scr-boot,html.lobby-gta #scr-pick,html.lobby-gta #scr-worlds,html.lobby-gta #scr-create,html.lobby-gta #scr-loading,html.lobby-gta #glenBg,html.lobby-gta #glenRotate,html.lobby-gta #hotbar,html.lobby-gta #pause{display:none!important;visibility:hidden!important;pointer-events:none!important}html.lobby-gta body{background:#05060a}';
+    } else {
+      css.textContent='html.lobby-gta #scr-title,html.lobby-gta #scr-boot,html.lobby-gta #scr-pick,html.lobby-gta #scr-worlds,html.lobby-gta #scr-create,html.lobby-gta #scr-loading,html.lobby-gta #glenBg,html.lobby-gta #glenRotate,html.lobby-gta #hotbar,html.lobby-gta #pause{display:none!important;visibility:hidden!important;pointer-events:none!important}html.lobby-gta body{background:#05060a}';
+    }
     (document.head||document.documentElement).appendChild(css);
   }
   if(glen){
@@ -13955,7 +13960,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.237';
+const GAME_VERSION = '1.2.238';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65346,6 +65351,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.238", "d": "2026-12-07", "notes": "GlenTheftAuto now boots on its own slideshow loading screen with its theme music (Firth in Grey), then into the city. A race at start had been skipping that screen, so a half-built Glencraft view showed instead and the theme did not play. Off: ?nogtaslideshow238 or window.__noGtaSlideshow238 = 1."},
 {"v": "v1.2.237", "d": "2026-12-07", "notes": "Removed the ad-supported map from the menu; the game is back on the main Glencraft site."},
 {"v": "v1.2.236", "d": "2026-12-07", "notes": "Choose a game no longer loads a MapChannels Google Maps panel or its ads. The Clydebank-Glasgow OpenStreetMap credit stays. The old map can still be turned on with ?mapchannels."},
 {"v": "v1.2.235", "d": "2026-12-05", "notes": "GlenTheftAuto: walk into the Clyde Shopping Centre. The concourses follow the real indoor pedestrian ways from OpenStreetMap (Sylvannia Way, Carinthia Way, Britannia Way and the cross passage) and the doors sit on the real entrance nodes (three ground-floor entrances: Sylvannia Way south, Carinthia Way east, Britannia Way). Inside: tiled floor, shopfronts with generic signs on both sides, glass roof strips, benches, planters and ceiling lights. Walls and shop units are solid, cars cannot drive in, and the whole thing is only built when you are within 60 m and removed beyond 110 m, so it costs nothing elsewhere (world/gta-mall.json, tools/gta-bake/bake-mall.py, © OpenStreetMap contributors, ODbL). Off: ?nogtamall."},
@@ -122782,9 +122788,24 @@ diffuseColor.rgb *= tx;`);
       if (G._starting) return;
       G._starting = 1;
       G.choice = 'gta';
+      /* v1.2.238: inject the GTA slideshow (#scr-gta-load) before showScreen. finishBoot can call G.start() before boot()/injectUI(), which skipped the slideshow and left the half-built Glencraft world on screen, with no theme. Off: window.__noGtaSlideshow238 = 1 or ?nogtaslideshow238. */
+      if (!(W.__noGtaSlideshow238 || /[?&]nogtaslideshow238\b/.test((W.location && W.location.search) || ''))) {
+        try { injectGtaScreens(); } catch (_) {}
+      }
       try { if (window.__music) window.__music.stopAll(); } catch (_) {}
       if (typeof fadeMusic === 'function') try { fadeMusic(); } catch (_) {}
       if (typeof showScreen === 'function') showScreen('gta-load');
+      if (!(W.__noGtaSlideshow238 || /[?&]nogtaslideshow238\b/.test((W.location && W.location.search) || ''))) {
+        try {
+          const load = $('scr-gta-load'), menu = $('menu');
+          if (load) {
+            document.querySelectorAll('#menu .scr').forEach(function (s) { s.classList.toggle('on', s.id === 'scr-gta-load'); });
+            if (menu) menu.classList.remove('hidden');
+            document.body.classList.add('inmenu');
+          }
+        } catch (_) {}
+      }
+      try { if (W.__gtaLoadOst && typeof W.__gtaLoadOst.start === 'function') W.__gtaLoadOst.start(); } catch (_) {}
       setLoad(8, 'Loading Clydebank and Glasgow');
       await new Promise(r => setTimeout(r, 40));
       const C = await gtaLoad();
@@ -124518,8 +124539,11 @@ diffuseColor.rgb *= tx;`);
   function loadScreenOn() {
     try {
       const el = document.getElementById('scr-gta-load');
-      return !!(el && el.classList && el.classList.contains('on'));
-    } catch (_) { return false; }
+      if (el && el.classList && el.classList.contains('on')) return true;
+      const G = WIN.__gta1524;
+      if (G && G._starting && !G.active) return true;
+    } catch (_) {}
+    return false;
   }
 
   function sync(name) {
