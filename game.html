@@ -122350,19 +122350,21 @@ float fGlass = 0.0;
     }
     if (shops.length) addMesh(buildGeomBoxes(shops, { u: 8, v: 3.2 }), dm.shop, dest);
 
-    const steel = new THREE.MeshLambertMaterial({ color: 0x6a7076 });
-    const black = new THREE.MeshLambertMaterial({ color: 0x222226 });
-    const lampMat = new THREE.MeshLambertMaterial({ color: 0xfff4d0, emissive: 0x665522 });
-    const binMat = new THREE.MeshLambertMaterial({ color: 0x2c4a38 });
-    const busMat = new THREE.MeshLambertMaterial({ color: 0xc0b8a0 });
-    const reds = new THREE.MeshLambertMaterial({ color: 0x8a2a1c, emissive: 0x3a0808 });
-    const railMat = new THREE.MeshLambertMaterial({ color: 0x7a8088 });
-    const chimMat = new THREE.MeshLambertMaterial({ color: 0x8a5a48 });
-    const trunkMat = new THREE.MeshLambertMaterial({ color: 0x5a3a1c });
-    const leafMat = new THREE.MeshLambertMaterial({ color: 0x3a7a34 });
+    const DM1575 = perf1575() ? (G._dm1575 || (G._dm1575 = {})) : null;   // GLX-GTAPERF1575: one shared set of street-furniture materials instead of 12 new ones per tile (they were never disposed)
+    const mk1575 = (k, o) => DM1575 ? (DM1575[k] || (DM1575[k] = new THREE.MeshLambertMaterial(o))) : new THREE.MeshLambertMaterial(o);
+    const steel = mk1575('steel', { color: 0x6a7076 });
+    const black = mk1575('black', { color: 0x222226 });
+    const lampMat = mk1575('lampMat', { color: 0xfff4d0, emissive: 0x665522 });
+    const binMat = mk1575('binMat', { color: 0x2c4a38 });
+    const busMat = mk1575('busMat', { color: 0xc0b8a0 });
+    const reds = mk1575('reds', { color: 0x8a2a1c, emissive: 0x3a0808 });
+    const railMat = mk1575('railMat', { color: 0x7a8088 });
+    const chimMat = mk1575('chimMat', { color: 0x8a5a48 });
+    const trunkMat = mk1575('trunkMat', { color: 0x5a3a1c });
+    const leafMat = mk1575('leafMat', { color: 0x3a7a34 });
     const carCols = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030];
-    const carMat = new THREE.MeshLambertMaterial({ color: 0x3a4a5a });
-    const cabinMat = new THREE.MeshLambertMaterial({ color: 0x1c1c22 });
+    const carMat = mk1575('carMat', { color: 0x3a4a5a });
+    const cabinMat = mk1575('cabinMat', { color: 0x1c1c22 });
 
     G.nLamp = addInstanced(G._geo.lamp, steel, lamps, dest, 700);
     addInstanced(G._geo.lampHead, lampMat, lampHeads, dest, 700);
@@ -122478,6 +122480,36 @@ float fGlass = 0.0;
       fineMesh = addMesh(geo, terrFineMat, nearGroup); fineMesh.name = 'gtaTerrainFine';
       carveCoarse(x0, z0, x1, z1);
     } catch (e) { console.warn('GTA fine terrain', e); }
+  }
+  // GLX-GTAPERF1575: per-tile culling. r128 InstancedMesh culls against its base geometry at the world origin, so street furniture
+  // popped in and out with the view direction; instanced children are now culled per 256 m tile against the camera frustum, and
+  // small furniture is only drawn in the player's tile ring (phone: 1 ring, desktop: 2).
+  let _fr1575 = null, _pm1575 = null, _bx1575 = null;
+  function cull1575() {
+    const pf = perf1575();
+    if (!pf || typeof camera === 'undefined' || !camera || typeof P === 'undefined' || !P) return;
+    if (!_fr1575) { _fr1575 = new THREE.Frustum(); _pm1575 = new THREE.Matrix4(); _bx1575 = new THREE.Box3(); }
+    camera.updateMatrixWorld();
+    _pm1575.copy(camera.matrixWorld).invert();
+    _pm1575.premultiply(camera.projectionMatrix);
+    _fr1575.setFromProjectionMatrix(_pm1575);
+    const ts = CELL * TS, ring = pf === 2 ? 1 : 2;
+    const ptx = Math.floor(P.x / ts), ptz = Math.floor(P.z / ts);
+    let shown = 0, hidden = 0;
+    for (const [k, grp] of tileMeshes) {
+      const c = k.indexOf(','), ix = +k.slice(0, c), iz = +k.slice(c + 1);
+      _bx1575.min.set(ix * ts - 24, -120, iz * ts - 24); _bx1575.max.set((ix + 1) * ts + 24, 420, (iz + 1) * ts + 24);
+      const inF = _fr1575.intersectsBox(_bx1575);
+      const near = Math.max(Math.abs(ix - ptx), Math.abs(iz - ptz)) <= ring;
+      const ch = grp.children;
+      for (let i = 0; i < ch.length; i++) {
+        const o = ch[i];
+        if (!o.isInstancedMesh) continue;
+        if (!o.userData.c1575) { o.userData.c1575 = 1; o.frustumCulled = false; }
+        const v = inF && near; o.visible = v; if (v) shown++; else hidden++;
+      }
+    }
+    G.cull1575 = { shown: shown, hidden: hidden };
   }
   function refreshTiles(px, pz, tx, tz) {
     const want = [];
@@ -123019,6 +123051,7 @@ diffuseColor.rgb *= tx;`);
           G._t230 = now;
           tickGta230(dt230);
         } catch (_) {}
+        try { cull1575(); } catch (_) {}
         try {
           if (G.paused) drawPauseMap();
           else if (perf1575()) { const tn = performance.now(); if (tn - (G._mm1575 || 0) > 66) { G._mm1575 = tn; drawMiniMap(); } }   // GLX-GTAPERF1575: minimap at ~15 fps
