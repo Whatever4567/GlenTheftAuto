@@ -13955,7 +13955,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.237';
+const GAME_VERSION = '1.2.240';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65346,6 +65346,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.240", "d": "2026-12-07", "notes": "Sheep, pigs and haggis are sculpted on top of their own textures: woolly fleece clumps on sheep, shaggy fur locks on haggis, soft skin folds on pigs, and natural shading in the creases."},
 {"v": "v1.2.237", "d": "2026-12-07", "notes": "Removed the ad-supported map from the menu; the game is back on the main Glencraft site."},
 {"v": "v1.2.236", "d": "2026-12-07", "notes": "Choose a game no longer loads a MapChannels Google Maps panel or its ads. The Clydebank-Glasgow OpenStreetMap credit stays. The old map can still be turned on with ?mapchannels."},
 {"v": "v1.2.235", "d": "2026-12-05", "notes": "GlenTheftAuto: walk into the Clyde Shopping Centre. The concourses follow the real indoor pedestrian ways from OpenStreetMap (Sylvannia Way, Carinthia Way, Britannia Way and the cross passage) and the doors sit on the real entrance nodes (three ground-floor entrances: Sylvannia Way south, Carinthia Way east, Britannia Way). Inside: tiled floor, shopfronts with generic signs on both sides, glass roof strips, benches, planters and ceiling lights. Walls and shop units are solid, cars cannot drive in, and the whole thing is only built when you are within 60 m and removed beyond 110 m, so it costs nothing elsewhere (world/gta-mall.json, tools/gta-bake/bake-mall.py, © OpenStreetMap contributors, ODbL). Off: ?nogtamall."},
@@ -125466,6 +125467,197 @@ diffuseColor.rgb *= tx;`);
     try { WIN.setTimeout(tickGive, 250); } catch (_) { setTimeout(tickGive, 250); }
   };
   try { tickGive(); } catch (_) {}
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="glx-sculptMobs1548">
+/* GLX-SCULPTMOBS1548 (t1548): the armour/player sculpt method on the live HD sheep, pig and haggis, built ON their current textures.
+   Upgrades the EXISTING skinned glTF meshes in place (same skeleton, bones, UVs, animations and textures; no rebuild):
+   - form: small sculpted pieces merged into the same mesh (sheep wool clumps, haggis fur locks) that take their colour from the
+     texture right under them, plus gentle surface sculpt on the existing vertices (wool lumps, fur clumping, pig skin folds);
+   - shading tricks baked once per model: crease/cavity AO from neighbour normals, top-lit gradient, darker belly and feet,
+     soft edge highlights on convex forms, and a lit rim term (it only brightens what light already hits, so nights stay dark).
+   One geometry per model is shared by every mob of that kind (no extra draw calls; the pig gets no extra triangles).
+   Sheared sheep fall back to the original mesh. Off: window.__noSculptMobs1548 = 1 or ?nosculptmobs (original geometry restored live). */
+(function (WIN) {
+  const U = WIN.__sculptMobs1548 = {err: null, built: {}, applied: 0, tris: {}, on: () => !WIN.__noSculptMobs1548};
+  try { if (/[?&]nosculptmobs\b/.test(location.search)) WIN.__noSculptMobs1548 = 1; } catch (_) {}
+  const KINDS = {sheep2: 'sheep', pig3: 'pig', haggis2: 'haggis'};
+  // ---------- helpers ----------
+  const rd = (a, i, c) => { let v; if (a.isInterleavedBufferAttribute) v = a.data.array[i * a.data.stride + a.offset + c]; else v = a.array[i * a.itemSize + c];
+    if (!a.normalized) return v; const A = a.isInterleavedBufferAttribute ? a.data.array : a.array;
+    const mx = A instanceof Int8Array ? 127 : A instanceof Uint8Array ? 255 : A instanceof Int16Array ? 32767 : A instanceof Uint16Array ? 65535 : 1; return Math.max(v / mx, -1); };
+  let seed = 1; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
+  function vnoise(x, y, z) { const ix = Math.floor(x), iy = Math.floor(y), iz = Math.floor(z), fx = x - ix, fy = y - iy, fz = z - iz;
+    const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), w = fz * fz * (3 - 2 * fz); let r = 0;
+    for (let k = 0; k < 8; k++) { const a = k & 1, b = (k >> 1) & 1, c = (k >> 2) & 1; r += hash(ix + a, iy + b, iz + c) * (a ? u : 1 - u) * (b ? v : 1 - v) * (c ? w : 1 - w); } return r * 2 - 1; }
+  function texSampler(map) { // CPU read of the model's own built-in texture (once per model) to tell wool/fur from face, eyes, horns, hooves
+    try { const im = map && map.image; if (!im || !im.width) return null; const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'); g.drawImage(im, 0, 0, S, S);
+      const d = g.getImageData(0, 0, S, S).data, fy = map.flipY !== false;
+      return (u, v) => { u = u - Math.floor(u); v = v - Math.floor(v); const x = Math.min(S - 1, (u * S) | 0), y = Math.min(S - 1, ((fy ? 1 - v : v) * S) | 0), k = (y * S + x) * 4; return [d[k] / 255, d[k + 1] / 255, d[k + 2] / 255]; };
+    } catch (e) { return null; } }
+  // ---------- the per-model sculpt (runs once per model file, result shared by every clone) ----------
+  function build(f, mesh) {
+    seed = f === 'sheep2' ? 1548 : f === 'pig3' ? 2548 : 3548;
+    const G = mesh.geometry, A = G.attributes, N = A.position.count, B = mesh.bindMatrix.clone(), BI = mesh.bindMatrixInverse.clone();
+    const NM = new THREE.Matrix3().getNormalMatrix(B), NMI = new THREE.Matrix3().getNormalMatrix(BI);
+    const bones = mesh.skeleton.bones.map(b => b.name || ''), V = new THREE.Vector3();
+    const P = new Float32Array(N * 3), Nn = new Float32Array(N * 3), UV = new Float32Array(N * 2), SI = new Uint16Array(N * 4), SW = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) { V.set(rd(A.position, i, 0), rd(A.position, i, 1), rd(A.position, i, 2)).applyMatrix4(B); P[i * 3] = V.x; P[i * 3 + 1] = V.y; P[i * 3 + 2] = V.z;
+      V.set(rd(A.normal, i, 0), rd(A.normal, i, 1), rd(A.normal, i, 2)).applyMatrix3(NM).normalize(); Nn[i * 3] = V.x; Nn[i * 3 + 1] = V.y; Nn[i * 3 + 2] = V.z;
+      UV[i * 2] = rd(A.uv, i, 0); UV[i * 2 + 1] = rd(A.uv, i, 1);
+      for (let k = 0; k < 4; k++) { SI[i * 4 + k] = A.skinIndex.isInterleavedBufferAttribute ? A.skinIndex.data.array[i * A.skinIndex.data.stride + A.skinIndex.offset + k] : A.skinIndex.array[i * 4 + k]; SW[i * 4 + k] = rd(A.skinWeight, i, k); } }
+    const idx = G.index ? Array.from(G.index.array) : Array.from({length: N}, (_, i) => i), T = idx.length / 3;
+    let mn = [1e9, 1e9, 1e9], mxv = [-1e9, -1e9, -1e9]; for (let i = 0; i < N; i++) for (let c = 0; c < 3; c++) { mn[c] = Math.min(mn[c], P[i * 3 + c]); mxv[c] = Math.max(mxv[c], P[i * 3 + c]); }
+    const L = Math.max(mxv[0] - mn[0], mxv[1] - mn[1], mxv[2] - mn[2]), Hh = mxv[1] - mn[1];
+    // weld co-located vertices (UV seams) so sculpt and shading never crack a seam
+    const q = 1e-4 * L, wmap = new Map(), W = new Int32Array(N); let nw = 0;
+    for (let i = 0; i < N; i++) { const key = Math.round(P[i * 3] / q) + ',' + Math.round(P[i * 3 + 1] / q) + ',' + Math.round(P[i * 3 + 2] / q); let w = wmap.get(key); if (w === undefined) { w = nw++; wmap.set(key, w); } W[i] = w; }
+    const wp = new Float32Array(nw * 3), wn = new Float32Array(nw * 3), wc = new Float32Array(nw);
+    for (let i = 0; i < N; i++) { const w = W[i]; for (let c = 0; c < 3; c++) { wp[w * 3 + c] = P[i * 3 + c]; wn[w * 3 + c] += Nn[i * 3 + c]; } wc[w]++; }
+    for (let w = 0; w < nw; w++) { const l = Math.hypot(wn[w * 3], wn[w * 3 + 1], wn[w * 3 + 2]) || 1; wn[w * 3] /= l; wn[w * 3 + 1] /= l; wn[w * 3 + 2] /= l; }
+    const nb = Array.from({length: nw}, () => new Set());
+    for (let t = 0; t < T; t++) { const a = W[idx[t * 3]], b = W[idx[t * 3 + 1]], c = W[idx[t * 3 + 2]]; nb[a].add(b).add(c); nb[b].add(a).add(c); nb[c].add(a).add(b); }
+    // region of each vertex from its strongest bone; texture colour from the model's own map
+    const dom = i => { let bk = 0, bw = -1; for (let k = 0; k < 4; k++) if (SW[i * 4 + k] > bw) { bw = SW[i * 4 + k]; bk = SI[i * 4 + k]; } return bones[bk] || ''; };
+    const samp = texSampler([].concat(mesh.material)[0] && [].concat(mesh.material)[0].map);
+    const col = i => samp ? samp(UV[i * 2], UV[i * 2 + 1]) : [0.8, 0.8, 0.8];
+    const lum = c => 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2];
+    const isFur = new Uint8Array(N);
+    for (let i = 0; i < N; i++) { const b = dom(i), c = col(i), y = (P[i * 3 + 1] - mn[1]) / Hh;
+      if (f === 'sheep2') isFur[i] = /Back|Torso|^Body|Neck1|Neck2|Tail|Shoulder|UpperLeg/.test(b) && lum(c) > 0.55 && y > 0.3 ? 1 : 0;
+      else if (f === 'haggis2') isFur[i] = /Body/.test(b) && !(Nn[i * 3 + 1] < -0.55) && y > 0.22 ? 1 : (/Head/.test(b) && Nn[i * 3 + 1] > 0.2 && lum(c) < 0.62 ? 1 : 0); }
+    // 1) gentle sculpt on the existing vertices (welded, along the welded normal)
+    const disp = new Float32Array(nw), wfur = new Uint8Array(nw), wbone = new Array(nw);
+    for (let i = 0; i < N; i++) { if (isFur[i]) wfur[W[i]] = 1; wbone[W[i]] = dom(i); }
+    const s = 1 / L;
+    for (let w = 0; w < nw; w++) { const x = wp[w * 3] * s, y = wp[w * 3 + 1] * s, z = wp[w * 3 + 2] * s; let d = 0;
+      if (f === 'sheep2' && wfur[w]) d = L * (0.011 * Math.max(0, vnoise(x * 14, y * 14, z * 14)) + 0.004 * vnoise(x * 31, y * 31, z * 31));
+      else if (f === 'haggis2' && wfur[w]) d = L * (0.012 * vnoise(x * 11, y * 11 + 3, z * 11) + 0.005 * vnoise(x * 27, y * 27, z * 27));
+      else if (f === 'pig3') { const b = wbone[w];
+        d = L * 0.0022 * vnoise(x * 18, y * 18, z * 18);                                  // soft flesh variation
+        if (/Head|Snout/.test(b)) d += L * 0.0016 * vnoise(x * 70, y * 70, z * 70);       // fine wrinkles on the face and snout
+        if (/Body/.test(b) || /Head/.test(b)) { const rz = (z - (mn[2] * s)) / ((mxv[2] - mn[2]) * s); // two soft neck folds behind the head
+          for (const c0 of [0.24, 0.31, 0.69, 0.76]) { const e = (rz - c0) / 0.018; d -= L * 0.0032 * Math.exp(-e * e) * Math.max(0, wn[w * 3 + 1] * 0.5 + 0.5); } } }
+      disp[w] = d; }
+    const np = new Float32Array(N * 3); for (let i = 0; i < N; i++) { const w = W[i]; for (let c = 0; c < 3; c++) np[i * 3 + c] = P[i * 3 + c] + wn[w * 3 + c] * disp[w]; }
+    // 2) shading bake: cavity from neighbour normals (concave creases darker, convex edges a touch lighter), gradients, feet contact
+    const wpos2 = new Float32Array(nw * 3); for (let w = 0; w < nw; w++) for (let c = 0; c < 3; c++) wpos2[w * 3 + c] = wp[w * 3 + c] + wn[w * 3 + c] * disp[w];
+    let cav = new Float32Array(nw);
+    for (let w = 0; w < nw; w++) { let acc = 0, n = 0; for (const j of nb[w]) { const dx = wpos2[j * 3] - wpos2[w * 3], dy = wpos2[j * 3 + 1] - wpos2[w * 3 + 1], dz = wpos2[j * 3 + 2] - wpos2[w * 3 + 2], l = Math.hypot(dx, dy, dz) || 1;
+      acc += (dx * wn[w * 3] + dy * wn[w * 3 + 1] + dz * wn[w * 3 + 2]) / l; n++; } cav[w] = n ? acc / n : 0; }
+    for (let it = 0; it < 2; it++) { const c2 = new Float32Array(nw); for (let w = 0; w < nw; w++) { let a = cav[w] * 2, n = 2; for (const j of nb[w]) { a += cav[j]; n++; } c2[w] = a / n; } cav = c2; }
+    const sorted = Array.from(cav, Math.abs).sort((a, b) => a - b), p95 = sorted[Math.floor(sorted.length * 0.95)] || 1;
+    const shade = (x, y, z, nx, ny, nz, cv, fur) => { const yy = (y - mn[1]) / Hh; let k = 1;
+      const conc = Math.max(0, cv) / p95, conv = Math.max(0, -cv) / p95;
+      k *= 1 - Math.min(0.42, 0.34 * conc);                          // crease AO
+      k *= 1 + Math.min(0.07, 0.06 * conv);                          // edge highlight
+      k *= 0.86 + 0.18 * Math.min(1, yy * 1.3);                      // top-lit gradient
+      if (ny < -0.2) k *= 1 - 0.16 * Math.min(1, (-ny - 0.2) / 0.6); // belly in shade
+      if (yy < 0.12) k *= 0.8 + 0.2 * yy / 0.12;                     // feet contact
+      if (fur) k *= 0.96 + 0.08 * (vnoise(x * 40 / L, y * 40 / L, z * 40 / L) * 0.5 + 0.5);
+      const warm = 1 - k; return [Math.min(1.12, k + warm * 0.10), Math.min(1.12, k), Math.min(1.12, k - warm * 0.06)]; };
+    // 3) extra sculpted pieces (sheep wool clumps, haggis fur locks) merged into the same mesh
+    const XP = [], XN = [], XUV = [], XSI = [], XSW = [], XC = [], XI = []; let xv = N;
+    const tri = t => [idx[t * 3], idx[t * 3 + 1], idx[t * 3 + 2]];
+    const fur = [], areas = []; let tot = 0;
+    if (f !== 'pig3') for (let t = 0; t < T; t++) { const [a, b, c] = tri(t); if (!(isFur[a] && isFur[b] && isFur[c])) continue;
+      const e1 = [np[b * 3] - np[a * 3], np[b * 3 + 1] - np[a * 3 + 1], np[b * 3 + 2] - np[a * 3 + 2]], e2 = [np[c * 3] - np[a * 3], np[c * 3 + 1] - np[a * 3 + 1], np[c * 3 + 2] - np[a * 3 + 2]];
+      const ar = 0.5 * Math.hypot(e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]); if (ar <= 0) continue; tot += ar; fur.push(t); areas.push(tot); }
+    const pick = () => { const r = rnd() * tot; let lo = 0, hi = areas.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; if (areas[m] < r) lo = m + 1; else hi = m; } return fur[lo]; };
+    function surf(t) { const [a, b, c] = tri(t); let u = rnd(), v = rnd(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w0 = 1 - u - v, ws = [w0, u, v], vs = [a, b, c];
+      const p = [0, 0, 0], n = [0, 0, 0], uv = [0, 0]; for (let k = 0; k < 3; k++) { for (let c2 = 0; c2 < 3; c2++) { p[c2] += np[vs[k] * 3 + c2] * ws[k]; n[c2] += wn[W[vs[k]] * 3 + c2] * ws[k]; } uv[0] += UV[vs[k] * 2] * ws[k]; uv[1] += UV[vs[k] * 2 + 1] * ws[k]; }
+      const l = Math.hypot(n[0], n[1], n[2]) || 1; n[0] /= l; n[1] /= l; n[2] /= l; const near = vs[ws.indexOf(Math.max(w0, u, v))];
+      // UV gradient of the triangle so a piece's texture continues the texture under it
+      const P0 = [np[a * 3], np[a * 3 + 1], np[a * 3 + 2]], d1 = [np[b * 3] - P0[0], np[b * 3 + 1] - P0[1], np[b * 3 + 2] - P0[2]], d2 = [np[c * 3] - P0[0], np[c * 3 + 1] - P0[1], np[c * 3 + 2] - P0[2]];
+      const du1 = UV[b * 2] - UV[a * 2], dv1 = UV[b * 2 + 1] - UV[a * 2 + 1], du2 = UV[c * 2] - UV[a * 2], dv2 = UV[c * 2 + 1] - UV[a * 2 + 1];
+      const g11 = d1[0] * d1[0] + d1[1] * d1[1] + d1[2] * d1[2], g12 = d1[0] * d2[0] + d1[1] * d2[1] + d1[2] * d2[2], g22 = d2[0] * d2[0] + d2[1] * d2[1] + d2[2] * d2[2], det = g11 * g22 - g12 * g12 || 1e-12;
+      const uvAt = q2 => { const r = [q2[0] - p[0], q2[1] - p[1], q2[2] - p[2]], r1 = r[0] * d1[0] + r[1] * d1[1] + r[2] * d1[2], r2 = r[0] * d2[0] + r[1] * d2[1] + r[2] * d2[2];
+        const al = (g22 * r1 - g12 * r2) / det, be = (g11 * r2 - g12 * r1) / det, cl = x => Math.max(0, Math.min(1, x)); const du = al * du1 + be * du2, dv = al * dv1 + be * dv2, lim = 0.03;
+        return [uv[0] + Math.max(-lim, Math.min(lim, du)), uv[1] + Math.max(-lim, Math.min(lim, dv))].map((x, i) => i === 0 || true ? x : cl(x)); };
+      return {p, n, uv, near, uvAt}; }
+    function frame(n) { const up = Math.abs(n[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; let t = [up[1] * n[2] - up[2] * n[1], up[2] * n[0] - up[0] * n[2], up[0] * n[1] - up[1] * n[0]]; const l = Math.hypot(...t) || 1; t = t.map(x => x / l);
+      const b = [n[1] * t[2] - n[2] * t[1], n[2] * t[0] - n[0] * t[2], n[0] * t[1] - n[1] * t[0]]; return [t, b]; }
+    function pushV(p, n, uv, near, sh) { XP.push(p[0], p[1], p[2]); XN.push(n[0], n[1], n[2]); XUV.push(uv[0], uv[1]); for (let k = 0; k < 4; k++) { XSI.push(SI[near * 4 + k]); XSW.push(SW[near * 4 + k]); } XC.push(sh[0], sh[1], sh[2]); return xv++; }
+    if (f === 'sheep2' && fur.length) { // wool clumps: flattened, lumpy low-poly blobs half sunk into the fleece (an icosahedron each, 20 tris)
+      const ico = new THREE.IcosahedronGeometry(1, 0), ip = ico.attributes.position, iv = []; const im = new Map();
+      for (let i = 0; i < ip.count; i++) { const k = ip.getX(i).toFixed(3) + ip.getY(i).toFixed(3) + ip.getZ(i).toFixed(3); if (!im.has(k)) im.set(k, iv.push([ip.getX(i), ip.getY(i), ip.getZ(i)]) - 1); }
+      const ifc = []; for (let i = 0; i < ip.count; i += 3) ifc.push([0, 1, 2].map(o => im.get(ip.getX(i + o).toFixed(3) + ip.getY(i + o).toFixed(3) + ip.getZ(i + o).toFixed(3))));
+      const COUNT = 150;
+      for (let c = 0; c < COUNT; c++) { const S = surf(pick()), [t, b] = frame(S.n), r = L * (0.032 + 0.022 * rnd()), hn = 0.55 + 0.2 * rnd(), rot = rnd() * 6.283, cr = Math.cos(rot), sr = Math.sin(rot);
+        const ctr = [S.p[0] + S.n[0] * r * 0.12, S.p[1] + S.n[1] * r * 0.12, S.p[2] + S.n[2] * r * 0.12], base = [];
+        for (const v of iv) { const j = 1 + 0.18 * (rnd() - 0.5), lx = (v[0] * cr - v[2] * sr) * j, lz = (v[0] * sr + v[2] * cr) * j, ly = v[1] * hn * j;
+          const q2 = [0, 1, 2].map(k => ctr[k] + (t[k] * lx + b[k] * lz) * r + S.n[k] * ly * r);
+          let nn = [0, 1, 2].map(k => t[k] * lx + b[k] * lz + S.n[k] * ly / (hn * hn)); const l = Math.hypot(...nn) || 1; nn = nn.map(x => x / l);
+          const sh = shade(q2[0], q2[1], q2[2], nn[0], nn[1], nn[2], 0, 1), ao = 0.74 + 0.3 * Math.max(0, Math.min(1, ly * 0.5 + 0.5));
+          base.push(pushV(q2, nn, S.uvAt(q2), S.near, sh.map(x => x * ao))); }
+        for (const fc of ifc) XI.push(base[fc[0]], base[fc[1]], base[fc[2]]); } }
+    if (f === 'haggis2' && fur.length) { // fur locks: tapered three-sided strands from the coat, combed down and back by gravity (12 tris each)
+      const COUNT = 230;
+      for (let c = 0; c < COUNT; c++) { const S = surf(pick()), [t, b] = frame(S.n), len = L * (0.04 + 0.045 * rnd()), w = L * (0.015 + 0.01 * rnd());
+        let dir = [S.n[0] * 0.5, S.n[1] * 0.45 - 0.8, S.n[2] * 0.5 - 0.2]; { const l = Math.hypot(...dir) || 1; dir = dir.map(x => x / l); }
+        const root = [], mid = [];
+        for (let k = 0; k < 3; k++) { const a = k / 3 * 6.283 + rnd(), ca = Math.cos(a), sa = Math.sin(a); const off = [0, 1, 2].map(e => (t[e] * ca + b[e] * sa) * w), nn = [0, 1, 2].map(e => t[e] * ca + b[e] * sa);
+          const rp = [0, 1, 2].map(e => S.p[e] + off[e] - S.n[e] * w * 0.6), mp = [0, 1, 2].map(e => S.p[e] + dir[e] * len * 0.5 + off[e] * 0.6);
+          root.push(pushV(rp, nn, S.uvAt(rp), S.near, shade(rp[0], rp[1], rp[2], nn[0], nn[1], nn[2], 0, 1).map(x => x * 0.72)));
+          mid.push(pushV(mp, nn, S.uvAt(rp), S.near, shade(mp[0], mp[1], mp[2], nn[0], nn[1], nn[2], 0, 1).map(x => x * 0.9))); }
+        const tp = [0, 1, 2].map(e => S.p[e] + dir[e] * len), tip = pushV(tp, dir, S.uvAt(S.p), S.near, shade(tp[0], tp[1], tp[2], dir[0], dir[1], dir[2], 0, 1).map(x => x * 1.06));
+        for (let k = 0; k < 3; k++) { const k2 = (k + 1) % 3; XI.push(root[k], root[k2], mid[k2], root[k], mid[k2], mid[k], mid[k], mid[k2], tip); } } }
+    // ---------- assemble: base (same vertex order, so nothing else changes) + pieces, back in the mesh's own space ----------
+    const NT = N + XP.length / 3, pos = new Float32Array(NT * 3), nor = new Float32Array(NT * 3), uv = new Float32Array(NT * 2), si = new Uint16Array(NT * 4), sw = new Float32Array(NT * 4), sc = new Float32Array(NT * 3);
+    // recompute base normals on the welded sculpted surface
+    const fn = new Float32Array(nw * 3);
+    for (let t = 0; t < T; t++) { const [a, b, c] = tri(t), A0 = W[a], B0 = W[b], C0 = W[c]; const e1 = [0, 1, 2].map(k => wpos2[B0 * 3 + k] - wpos2[A0 * 3 + k]), e2 = [0, 1, 2].map(k => wpos2[C0 * 3 + k] - wpos2[A0 * 3 + k]);
+      const cx = e1[1] * e2[2] - e1[2] * e2[1], cy = e1[2] * e2[0] - e1[0] * e2[2], cz = e1[0] * e2[1] - e1[1] * e2[0]; for (const w of [A0, B0, C0]) { fn[w * 3] += cx; fn[w * 3 + 1] += cy; fn[w * 3 + 2] += cz; } }
+    for (let i = 0; i < N; i++) { const w = W[i]; let nx = fn[w * 3], ny = fn[w * 3 + 1], nz = fn[w * 3 + 2]; const l = Math.hypot(nx, ny, nz);
+      // keep hard original normals where the sculpt is flat (avoid smoothing intentional creases): blend 50/50 with the original normal
+      if (l > 0) { nx = nx / l * 0.5 + Nn[i * 3] * 0.5; ny = ny / l * 0.5 + Nn[i * 3 + 1] * 0.5; nz = nz / l * 0.5 + Nn[i * 3 + 2] * 0.5; } else { nx = Nn[i * 3]; ny = Nn[i * 3 + 1]; nz = Nn[i * 3 + 2]; }
+      V.set(np[i * 3], np[i * 3 + 1], np[i * 3 + 2]).applyMatrix4(BI); pos[i * 3] = V.x; pos[i * 3 + 1] = V.y; pos[i * 3 + 2] = V.z;
+      V.set(nx, ny, nz).applyMatrix3(NMI).normalize(); nor[i * 3] = V.x; nor[i * 3 + 1] = V.y; nor[i * 3 + 2] = V.z;
+      uv[i * 2] = UV[i * 2]; uv[i * 2 + 1] = UV[i * 2 + 1]; for (let k = 0; k < 4; k++) { si[i * 4 + k] = SI[i * 4 + k]; sw[i * 4 + k] = SW[i * 4 + k]; }
+      const sh = shade(np[i * 3], np[i * 3 + 1], np[i * 3 + 2], Nn[i * 3], Nn[i * 3 + 1], Nn[i * 3 + 2], cav[W[i]], isFur[i]); sc[i * 3] = sh[0]; sc[i * 3 + 1] = sh[1]; sc[i * 3 + 2] = sh[2]; }
+    for (let j = 0; j < XP.length / 3; j++) { const i = N + j; V.set(XP[j * 3], XP[j * 3 + 1], XP[j * 3 + 2]).applyMatrix4(BI); pos[i * 3] = V.x; pos[i * 3 + 1] = V.y; pos[i * 3 + 2] = V.z;
+      V.set(XN[j * 3], XN[j * 3 + 1], XN[j * 3 + 2]).applyMatrix3(NMI).normalize(); nor[i * 3] = V.x; nor[i * 3 + 1] = V.y; nor[i * 3 + 2] = V.z;
+      uv[i * 2] = XUV[j * 2]; uv[i * 2 + 1] = XUV[j * 2 + 1]; for (let k = 0; k < 4; k++) { si[i * 4 + k] = XSI[j * 4 + k]; sw[i * 4 + k] = XSW[j * 4 + k]; } sc[i * 3] = XC[j * 3]; sc[i * 3 + 1] = XC[j * 3 + 1]; sc[i * 3 + 2] = XC[j * 3 + 2]; }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setAttribute('aSc1548', new THREE.BufferAttribute(sc, 3));
+    const all = idx.concat(XI); g.setIndex(NT > 65535 ? new THREE.BufferAttribute(new Uint32Array(all), 1) : new THREE.BufferAttribute(new Uint16Array(all), 1));
+    for (const gr of G.groups || []) g.addGroup(gr.start, gr.count, gr.materialIndex);
+    if (G.groups && G.groups.length && XI.length) g.groups[g.groups.length - 1].count += XI.length;
+    g.computeBoundingBox(); g.computeBoundingSphere(); g.userData.sculpt1548 = f;
+    // the original geometry gets a neutral shade attribute so the patched shader is a no-op on it
+    if (!G.attributes.aSc1548) G.setAttribute('aSc1548', new THREE.BufferAttribute(new Float32Array(N * 3).fill(1), 3));
+    U.tris[f] = {before: Math.round(T), after: Math.round(all.length / 3), pieces: Math.round(XI.length / 3)};
+    return g;
+  }
+  // ---------- material: multiply the existing (textured) colour by the baked shade, plus a lit rim ----------
+  function patchMat(m) {
+    if (!m || m.userData.sc1548) return; m.userData.sc1548 = {on: {value: 1}, rim: {value: 0.22}};
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey, uu = m.userData.sc1548;
+    m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r);
+      sh.uniforms.uSc1548 = uu.on; sh.uniforms.uRim1548 = uu.rim;
+      sh.vertexShader = 'attribute vec3 aSc1548;\nvarying vec3 vSc1548;\nuniform float uSc1548;\nuniform float uRim1548;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n{ vec3 scN = normalize(transformedNormal); vec3 scV = normalize(-mvPosition.xyz); float scR = 1.0 - clamp(dot(scN, scV), 0.0, 1.0);\n  vSc1548 = mix(vec3(1.0), aSc1548 * (1.0 + uRim1548 * scR * scR * scR), uSc1548); }');
+      sh.fragmentShader = 'varying vec3 vSc1548;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vSc1548;'); };
+    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|sc1548'; };
+    m.needsUpdate = true; }
+  // ---------- hook: every HD sheep / pig / haggis as it gets its model ----------
+  const live = new Set();
+  function apply(a, c, m) {
+    const f = c && c.f; if (!KINDS[f]) return;
+    m.traverse(o => { if (!o.isSkinnedMesh || !o.geometry) return;
+      const src = o.userData.geo0_1548 || o.geometry; o.userData.geo0_1548 = src;
+      let g = U.built[src.uuid]; if (g === undefined) { try { g = U.built[src.uuid] = build(f, o); } catch (e) { U.err = f + ': ' + (e && e.message || e); g = U.built[src.uuid] = null; } }
+      if (!g) return; o.userData.geo1_1548 = g; for (const x of [].concat(o.material)) patchMat(x);
+      live.add({a, o}); sync1(a, o); U.applied++; }); }
+  function sync1(a, o) { const want = U.on() && !(a.kind === 'sheep' && a.sheared) ? o.userData.geo1_1548 : o.userData.geo0_1548; if (want && o.geometry !== want) o.geometry = want;
+    const on = o.geometry === o.userData.geo1_1548 ? 1 : 0; for (const x of [].concat(o.material)) if (x && x.userData.sc1548) x.userData.sc1548.on.value = on; }
+  U.apply = apply; U.build = build; U.patchMat = patchMat; U.live = live;
+  function hook() { const C = WIN.__c135; if (!C || !C.post) return false; if (C.post.__sc1548) return true; C.post.push((a, c, M, m) => { try { apply(a, c, m); } catch (e) { U.err = String(e && e.message || e); } }); C.post.__sc1548 = 1; return true; }
+  if (!hook()) { let n = 0; const t = setInterval(() => { if (hook() || ++n > 60) clearInterval(t); }, 500); }
+  // light housekeeping (no per-frame work): flag flips, shearing, despawned mobs
+  setInterval(() => { for (const e of live) { const on = typeof mobs === 'undefined' || !Array.isArray(mobs) || mobs.indexOf(e.a) >= 0; if (!on) { live.delete(e); continue; } try { sync1(e.a, e.o); } catch (_) {} } }, 700);
 })(typeof window !== 'undefined' ? window : this);
 </script>
 </html>
