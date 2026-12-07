@@ -65377,7 +65377,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v": "v1.2.240", "d": "2026-12-07", "notes": "GlenTheftAuto no longer loads into a white screen: the camera now follows you into the city. On foot it sits about 5.5 m behind (a bit further in portrait) and in the car it uses the third-person chase, further back, instead of the close first-person view. The loading screen shows only the tartan piper artwork, with a slow gentle drift. The previous slides return with ?gtaoldslides. Off for the camera follow: ?nogtacam1565. Off for the pulled-back camera: ?nogtazoom1568."},
+{"v": "v1.2.240", "d": "2026-12-07", "notes": "GlenTheftAuto no longer loads into a white screen: the camera now follows you into the city. On foot it sits about 5.5 m behind (a bit further in portrait) and in the car it uses the third-person chase, further back, instead of the close first-person view. The loading slides keep the current pictures and now change at a slower GTA pace, about 9 seconds each, with a slow gentle drift. Off for the camera follow: ?nogtacam1565. Off for the pulled-back camera: ?nogtazoom1568."},
 {"v": "v1.2.238", "d": "2026-12-07", "notes": "GlenTheftAuto now boots on its own slideshow loading screen with its theme music (Firth in Grey), then into the city. A race at start had been skipping that screen, so a half-built Glencraft view showed instead and the theme did not play. Off: ?nogtaslideshow238 or window.__noGtaSlideshow238 = 1."},
 {"v": "v1.2.237", "d": "2026-12-07", "notes": "Removed the ad-supported map from the menu; the game is back on the main Glencraft site."},
 {"v": "v1.2.236", "d": "2026-12-07", "notes": "Choose a game no longer loads a MapChannels Google Maps panel or its ads. The Clydebank-Glasgow OpenStreetMap credit stays. The old map can still be turned on with ?mapchannels."},
@@ -117964,16 +117964,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (W.__noGTA1524) return;
   if (W.__gta1524 && W.__gta1524._installed) return;
   const CELL = 4;
-  const LOAD_OLD = [
+  /* v1.2.240: current loading slides. Swap this array when the new set is chosen. */
+  const LOAD = [
     'assets/gta/load-01.jpg',
     'assets/gta/load-02.jpg',
     'assets/gta/load-03.jpg',
     'assets/gta/load-04.jpg'
   ];
-  /* v1.2.240: only the tartan piper slide. Restore the previous slides with ?gtaoldslides or window.__gtaOldSlides = 1. Files are kept. */
-  const LOAD = (W.__gtaOldSlides || /[?&]gtaoldslides\b/.test((W.location && W.location.search) || ''))
-    ? LOAD_OLD
-    : ['assets/gta/load-05.webp'];
   const G = {
     _installed: 1, on: 1, active: 0, choice: null, ready: 0, inCar: 0,
     source: 'world/gta-clyde-glasgow.bin.gz', places: [], spawn: null, err: null,
@@ -118090,10 +118087,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!$('scr-gta-load')) {
       const load = document.createElement('div');
       load.id = 'scr-gta-load'; load.className = 'scr'; load.setAttribute('data-testid', 'gta-loading-screen');
-      const _slide0 = (W.__gtaOldSlides || /[?&]gtaoldslides\b/.test((W.location && W.location.search) || '')) ? 'assets/gta/load-01.jpg' : 'assets/gta/load-05.webp';
-      const _slide1 = (W.__gtaOldSlides || /[?&]gtaoldslides\b/.test((W.location && W.location.search) || '')) ? 'assets/gta/load-02.jpg' : 'assets/gta/load-05.webp';
-      const _piperCls = (_slide0.indexOf('load-05') >= 0) ? ' piper' : '';
-      load.innerHTML = '<img id="gtaLoadImg" class="gtaLoadImg on kb' + _piperCls + '" alt="" src="' + _slide0 + '"><img id="gtaLoadImg2" class="gtaLoadImg' + _piperCls + '" alt="" src="' + _slide1 + '">' +
+      load.innerHTML = '<img id="gtaLoadImg" class="gtaLoadImg on kb" alt="" src="assets/gta/load-01.jpg"><img id="gtaLoadImg2" class="gtaLoadImg" alt="" src="assets/gta/load-02.jpg">' +
         '<div id="gtaLoadTip">Loading Clydebank</div>' +
         '<div id="gtaLoadBarWrap"><i id="gtaLoadBar"></i></div>';
       menu.appendChild(load);
