@@ -47,6 +47,13 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
   .realCbPanel{min-height:0;height:100%}
   .card{width:clamp(150px,80%,280px)}
 }
+/* v1.2.236: MapChannels is opt-in only; collapse the empty map panel so the lobby has no blank box. */
+.lobby.noMap{grid-template-areas:"pick";grid-template-rows:auto}
+.lobby.noMap .realCbPanel,.lobby.noMap .realCbBtn{display:none}
+.lobby.noMap .realCbSlot{display:none;min-height:0;height:0;flex:0}
+@media (min-width:960px) and (min-aspect-ratio:4/3){
+  .lobby.noMap{grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"pick"}
+}
 #realCbOverlay{display:none;position:fixed;inset:0;z-index:9000;background:#07090d;flex-direction:column}
 #realCbOverlay.on{display:flex}
 #realCbOverlay .realCbChrome{flex:0 0 auto}
@@ -62,7 +69,7 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
   </svg>
   <p>Loading...</p>
 </div>
-<div class="lobby">
+<div class="lobby noMap">
   <section id="realCbPanel" class="realCbPanel" aria-label="Real Clydebank map">
     <div class="realCbChrome">
       <span>Real Clydebank</span>
@@ -83,7 +90,7 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
       </button>
     </div>
     <button type="button" class="realCbBtn" id="realCbOpen" data-testid="real-clydebank">Real Clydebank</button>
-    <div class="attr">Clydebank–Glasgow map data © OpenStreetMap contributors (ODbL). Animated route map: MapChannels; Google Maps terms apply.</div>
+    <div class="attr">Clydebank–Glasgow map data © OpenStreetMap contributors (ODbL).</div>
   </div>
 </div>
 <div id="realCbOverlay" data-testid="real-clydebank-overlay" aria-modal="true" role="dialog" aria-label="Real Clydebank">
@@ -96,7 +103,19 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
 <script>
 (function () {
   // Hide the splash once the two small lobby logos (and any fonts) are ready, or after 4s.
-  // The MapChannels iframe is mounted only after the splash has gone, so first paint stays instant.
+  // The MapChannels iframe is opt-in only (window.__mapChannels1543 === 1 or ?mapchannels)
+  // and is still mounted only after the splash has gone, so first paint stays instant.
+  function mapChannelsOn() {
+    try {
+      if (window.__mapChannels1543 === 1) return true;
+      if (/(?:^|[?&])mapchannels(?:=|&|$)/.test(location.search || '')) return true;
+    } catch (e) {}
+    return false;
+  }
+  if (mapChannelsOn()) {
+    var lobbyEl = document.querySelector('.lobby');
+    if (lobbyEl) lobbyEl.classList.remove('noMap');
+  }
   var splash = document.getElementById('lobbySplash'), shown = 0;
   function hideSplash() {
     if (shown || !splash) return;
@@ -140,6 +159,7 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
   }
   function frameEl() { return document.getElementById('realCbFrame'); }
   function mountLobbyMap() {
+    if (!mapChannelsOn()) return;
     if (frameEl() || !document.getElementById('realCbSlot')) return;
     var f = document.createElement('iframe');
     f.id = 'realCbFrame';
@@ -155,6 +175,7 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
     if (f && slot && f.parentNode !== slot) slot.appendChild(f);
   }
   function openFull() {
+    if (!mapChannelsOn()) return;
     mountLobbyMap();
     var ov = document.getElementById('realCbOverlay');
     if (!ov) return;
