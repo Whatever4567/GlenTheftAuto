@@ -118978,6 +118978,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
 
   function hideGtaSkyOverlays(hide) {
+    // GLX-GTAPERF1575: this walked the whole city (2,000+ meshes, regex per mesh) every frame from applyGtaFog; once a second is enough
+    if (hide && perf1575()) { const tn = performance.now(); if (tn - (G._sky1575 || 0) < 1000) return; G._sky1575 = tn; }
     try {
       if (typeof scene === 'undefined' || !scene) return;
       scene.traverse(function (o) {
@@ -123027,8 +123029,28 @@ diffuseColor.rgb *= tx;`);
     syncTouchPad();
     try { if (!document.pointerLockElement && typeof canvas !== 'undefined' && canvas && !((typeof touchMode !== 'undefined') && touchMode)) canvas.requestPointerLock(); } catch (_) {}
     hookFrameLabels();
+    try { hookSetSize1575(); } catch (_) {}
   }
 
+  // GLX-GTAPERF1575: skip renderer.setSize calls that would not change anything. Re-setting the canvas size reallocates and clears
+  // the drawing buffer, and some layout guards call it repeatedly while the city runs.
+  function hookSetSize1575() {
+    if (typeof renderer === 'undefined' || !renderer || !renderer.setSize || renderer.setSize.__p1575) return;
+    const ss = renderer.setSize;
+    const w = function (wd, ht, st) {
+      try {
+        if (G.active && perf1575()) {
+          const pr = this.getPixelRatio ? this.getPixelRatio() : 1, k = wd + 'x' + ht + '@' + pr + ':' + (st === false ? 0 : 1);
+          const c = this.domElement;
+          if (k === this.__ss1575 && c && c.width === Math.floor(wd * pr) && c.height === Math.floor(ht * pr)) { G._ssSkip1575 = (G._ssSkip1575 || 0) + 1; return; }
+          this.__ss1575 = k;
+        } else this.__ss1575 = '';
+      } catch (_) {}
+      return ss.apply(this, arguments);
+    };
+    w.__p1575 = 1;
+    renderer.setSize = w;
+  }
   let labelHooked = 0;
   function hookFrameLabels() {
     if (labelHooked || typeof renderer === 'undefined' || !renderer || !renderer.render) return;
@@ -123078,9 +123100,12 @@ diffuseColor.rgb *= tx;`);
       }
     } catch (_) {}
     try {
-      scene.traverse(o => {
-        if (o.userData && (o.userData.fpArm1259 || o.userData.fpVm1259 || o.userData.fpGrip1259)) o.visible = false;
-      });
+      const tn = performance.now();
+      if (!perf1575() || tn - (G._vm1575 || 0) > 500) { G._vm1575 = tn;   // GLX-GTAPERF1575: whole-scene walk at 2 Hz, not every frame
+        scene.traverse(o => {
+          if (o.userData && (o.userData.fpArm1259 || o.userData.fpVm1259 || o.userData.fpGrip1259)) o.visible = false;
+        });
+      }
     } catch (_) {}
   }
 
