@@ -3,8 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Glencraft</title>
+<title>GlenTheftAuto</title>
 <meta name="theme-color" content="#07090d">
+<script>
+/* v1.2.238 GTA-only site: open straight into GlenTheftAuto (its own loading screen and music). No lobby, no Glencraft card, no Glencraft boot.
+   Restore the old Choose-a-game lobby: ?nogtaonly1551 or window.__noGtaOnly1551 = 1. */
+(function () {
+  var q = location.search;
+  if (window.__noGtaOnly1551 || /[?&]nogtaonly1551\b/.test(q)) return;
+  var rest = q.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^(gta|glen)=/.test(p); });
+  rest.unshift('gta=1');
+  location.replace('game.html?' + rest.join('&'));
+})();
+</script>
 <style>
 /* Instant first paint: no external CSS, fonts, images or iframes. */
 html,body{margin:0;height:100%;background:#07090d;color:#f3ead0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
