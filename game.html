@@ -13955,7 +13955,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.235';
+const GAME_VERSION = '1.2.236';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65346,6 +65346,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.236", "d": "2026-12-07", "notes": "Choose a game no longer loads a MapChannels Google Maps panel or its ads. The Clydebank-Glasgow OpenStreetMap credit stays. The old map can still be turned on with ?mapchannels."},
 {"v": "v1.2.235", "d": "2026-12-05", "notes": "GlenTheftAuto: walk into the Clyde Shopping Centre. The concourses follow the real indoor pedestrian ways from OpenStreetMap (Sylvannia Way, Carinthia Way, Britannia Way and the cross passage) and the doors sit on the real entrance nodes (three ground-floor entrances: Sylvannia Way south, Carinthia Way east, Britannia Way). Inside: tiled floor, shopfronts with generic signs on both sides, glass roof strips, benches, planters and ceiling lights. Walls and shop units are solid, cars cannot drive in, and the whole thing is only built when you are within 60 m and removed beyond 110 m, so it costs nothing elsewhere (world/gta-mall.json, tools/gta-bake/bake-mall.py, © OpenStreetMap contributors, ODbL). Off: ?nogtamall."},
 {"v": "v1.2.234", "d": "2026-12-05", "notes": "GlenTheftAuto road fix and Kilbowie Road accuracy: the road ribbons were wound face-down and culled from above, so the asphalt and its markings were invisible and the pale ground showed through; roads, markings and junction patches now face up and draw. Kilbowie Road (A8014) uses its OpenStreetMap lane data: a darker asphalt, solid edge lines, dashed lane lines and a solid centre line on the 3-lane sections (world/gta-road-lanes.json, tools/gta-bake/bake-road-lanes.py, © OpenStreetMap contributors, ODbL)."},
 {"v": "v1.2.233", "d": "2026-12-05", "notes": "GlenTheftAuto ground and roads (Dalmuir, Duntocher, Hardgate, Kilbowie Road, Clyde Shopping Centre): the 4 m height steps are smoothed out so hills are smooth with no terraces or crack seams, and the grass, dirt and gravel now blend by slope with worn verges along roads, darker bases at walls and in hollows, and two-scale detail so it does not tile. Roads follow the OpenStreetMap nodes on a smooth spline with rounder junctions, and kerbs are raised 15 cm with a bevelled edge. The Pilot no longer wears a jetpack model. Map accuracy: heights rebuilt from the LiDAR data within its own rounding error, and road centrelines pass through every OSM node."},
