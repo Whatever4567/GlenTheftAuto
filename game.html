@@ -13960,7 +13960,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.238';
+const GAME_VERSION = '1.2.240';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -19415,8 +19415,34 @@ if (window.__lobbyGta) {
       } catch (_) {}
       try { updateWorldModel(_dt, 0); } catch (_) {}
     }
+    /* v1.2.240: the GTA lobby loop replaced Glencraft's render(), which is what called placeCamera.
+       Without that, the camera stayed at the Glencraft boot view, voxels were hidden, and the canvas
+       was only the pale GTA fog/sky — a white screen, with the HUD still showing Dalmuir. Off: ?nogtacam1565 or window.__noGtaCam1565 = 1. */
     try {
-      if (G.lockCam && typeof camera !== 'undefined' && camera) {
+      if (!(window.__noGtaCam1565 || /[?&]nogtacam1565\b/.test(location.search))) {
+        if (G.lockCam && typeof camera !== 'undefined' && camera) {
+          const L = G.lockCam;
+          camera.position.set(L.x, L.y, L.z);
+          camera.lookAt(L.lx, L.ly, L.lz);
+          camera.updateMatrixWorld(true);
+        } else if (!G.inCar && typeof camera !== 'undefined' && camera && typeof P !== 'undefined') {
+          /* v1.2.240: GTA-style third-person chase, about 5.5 m behind and a bit above. Portrait is a touch further (7.2 m) because the horizontal FOV is narrower. Does not use placeCamera/solid(), which could pull the camera into hidden Glencraft voxels and zoom in too far. Off: ?nogtazoom1568 or window.__noGtaZoom1568 = 1 (falls back to placeCamera). */
+          if (window.__noGtaZoom1568 || /[?&]nogtazoom1568\b/.test(location.search)) {
+            const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+            camera.rotation.set(P.pitch, P.yaw, 0);
+            if (typeof placeCamera === 'function') placeCamera(0, 0, rx, rz);
+          } else {
+            const portrait = (window.innerHeight || 0) > (window.innerWidth || 1);
+            const back = portrait ? 7.2 : 5.5, up = portrait ? 2.4 : 2.0;
+            const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+            camera.position.set(P.x - fx * back, P.y + up, P.z - fz * back);
+            camera.lookAt(P.x + fx * 4, P.y + 1.35, P.z + fz * 4);
+            const fov = portrait ? 72 : 66;
+            if (Math.abs(camera.fov - fov) > 0.2) { camera.fov = fov; camera.updateProjectionMatrix(); }
+            camera.updateMatrixWorld(true);
+          }
+        }
+      } else if (G.lockCam && typeof camera !== 'undefined' && camera) {
         const L = G.lockCam;
         camera.position.set(L.x, L.y, L.z);
         camera.lookAt(L.lx, L.ly, L.lz);
@@ -65351,6 +65377,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.240", "d": "2026-12-07", "notes": "GlenTheftAuto no longer loads into a white screen: the camera now follows you into the city. On foot it sits about 5.5 m behind (a bit further in portrait) and in the car it uses the third-person chase, further back, instead of the close first-person view. The loading screen uses Frankie's six pictures, in order: the piper, the Land Rover by the Clyde arc, the red jacket at the pub, the Titan crane, the two men at the table, and the bubblegum. They change at a slow GTA pace, about 9 seconds each, with a gentle drift and a soft crossfade, and the whole picture stays on screen so people are not cut off in portrait or landscape. The previous slides stay behind ?gtaoldslides. Off for the camera follow: ?nogtacam1565. Off for the pulled-back camera: ?nogtazoom1568."},
 {"v": "v1.2.238", "d": "2026-12-07", "notes": "GlenTheftAuto now boots on its own slideshow loading screen with its theme music (Firth in Grey), then into the city. A race at start had been skipping that screen, so a half-built Glencraft view showed instead and the theme did not play. Off: ?nogtaslideshow238 or window.__noGtaSlideshow238 = 1."},
 {"v": "v1.2.237", "d": "2026-12-07", "notes": "Removed the ad-supported map from the menu; the game is back on the main Glencraft site."},
 {"v": "v1.2.236", "d": "2026-12-07", "notes": "Choose a game no longer loads a MapChannels Google Maps panel or its ads. The Clydebank-Glasgow OpenStreetMap credit stays. The old map can still be turned on with ?mapchannels."},
@@ -117937,12 +117964,26 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (W.__noGTA1524) return;
   if (W.__gta1524 && W.__gta1524._installed) return;
   const CELL = 4;
-  const LOAD = [
+  /* v1.2.240: Frankie's loading set (t1573), in this order. Swap this array when the set changes.
+     The previous four slides stay behind ?gtaoldslides or window.__gtaOldSlides1573 = 1. */
+  const LOAD_OLD_1573 = [
     'assets/gta/load-01.jpg',
     'assets/gta/load-02.jpg',
     'assets/gta/load-03.jpg',
     'assets/gta/load-04.jpg'
   ];
+  const LOAD = [
+    'assets/gta/slide0-piper.webp',
+    'assets/gta/slide1-landrover-arc.webp',
+    'assets/gta/slide2-red-jacket-pub.webp',
+    'assets/gta/slide3-titan-crane.webp',
+    'assets/gta/slide4-table.webp',
+    'assets/gta/slide5-bubblegum.webp'
+  ];
+  if (W.__gtaOldSlides1573 || /[?&]gtaoldslides\b/.test((W.location && W.location.search) || '')) {
+    LOAD.length = 0;
+    for (let i = 0; i < LOAD_OLD_1573.length; i++) LOAD.push(LOAD_OLD_1573[i]);
+  }
   const G = {
     _installed: 1, on: 1, active: 0, choice: null, ready: 0, inCar: 0,
     source: 'world/gta-clyde-glasgow.bin.gz', places: [], spawn: null, err: null,
@@ -117989,10 +118030,12 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     '.gtaBtn:hover,.gtaBtn:focus{border-color:#f0d078;color:#fff6d8}',
     '.gtaBtn.back{background:transparent;border-color:rgba(255,255,255,.2);color:#d8d0c4;font-weight:600;letter-spacing:.08em}',
     '.gtaAttr{margin-top:22px;color:#9aa3ad;font:12px/1.4 system-ui,sans-serif;opacity:.85;text-align:center}',
-    '.gtaLoadImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#05060a;opacity:0;transition:opacity 1.4s ease-in-out;will-change:transform,opacity}',
-    '.gtaLoadImg.on{opacity:1}',
-    '.gtaLoadImg.kb{animation:gtaKb 9s ease-in-out forwards}',
-    '@keyframes gtaKb{from{transform:scale(1.02) translate(0,0)}to{transform:scale(1.16) translate(var(--kx,-2.5%),var(--ky,-1.5%))}}',
+    '.gtaLoadPane{position:absolute;inset:0;opacity:0;transition:opacity 2.2s ease-in-out;overflow:hidden;pointer-events:none}',
+    '.gtaLoadPane.on{opacity:1}',
+    '.gtaLoadBlur{position:absolute;inset:-14%;background:#05060a center/cover no-repeat;filter:blur(26px) brightness(.48) saturate(1.08);transform:scale(1.15)}',
+    '.gtaLoadImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:transparent;opacity:1}',
+    '.gtaLoadPane.kb .gtaLoadImg{animation:gtaKb 26s ease-in-out infinite alternate}',
+    '@keyframes gtaKb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.018) translate(var(--kx,-0.35%),var(--ky,-0.25%))}}',
     '#gtaLoadBarWrap{position:absolute;left:8%;right:8%;bottom:11%;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,220,160,.35);border-radius:6px;overflow:hidden}',
     '#gtaLoadBar{display:block;height:100%;width:8%;background:linear-gradient(90deg,#c9a44a,#f3e0a0)}',
     '#gtaLoadTip{position:absolute;left:8%;bottom:14.5%;color:#f3ead0;font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 8px #000}',
@@ -118058,10 +118101,11 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!$('scr-gta-load')) {
       const load = document.createElement('div');
       load.id = 'scr-gta-load'; load.className = 'scr'; load.setAttribute('data-testid', 'gta-loading-screen');
-      load.innerHTML = '<img id="gtaLoadImg" class="gtaLoadImg on kb" alt="" src="assets/gta/load-01.jpg"><img id="gtaLoadImg2" class="gtaLoadImg" alt="" src="assets/gta/load-02.jpg">' +
+      load.innerHTML = '<div class="gtaLoadPane on kb" id="gtaLoadPaneA"><div class="gtaLoadBlur" id="gtaLoadBlurA"></div><img id="gtaLoadImg" class="gtaLoadImg" alt="" src="' + LOAD[0] + '"></div><div class="gtaLoadPane" id="gtaLoadPaneB"><div class="gtaLoadBlur" id="gtaLoadBlurB"></div><img id="gtaLoadImg2" class="gtaLoadImg" alt="" src="' + (LOAD[1] || LOAD[0]) + '"></div>' +
         '<div id="gtaLoadTip">Loading Clydebank</div>' +
         '<div id="gtaLoadBarWrap"><i id="gtaLoadBar"></i></div>';
       menu.appendChild(load);
+      try { paintLoadBlur('gtaLoadBlurA', LOAD[0]); } catch (_) {}
     }
     if (!$('gtaHud')) {
       const hud = document.createElement('div');
@@ -118702,9 +118746,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   // and a bar that eases toward min(real progress, elapsed time) so it never jumps to 100%. No extra load work happens here.
   const LOAD_MIN_MS = 8000;
   let loadTimer = 0, loadI = 0, loadT0 = 0, loadReal = 0, loadShown = 0, loadFront = 1;
+  function paintLoadBlur(id, src) {
+    const el = $(id);
+    if (el && src) el.style.backgroundImage = 'url("' + src + '")';
+  }
   function loadKb(el) {
-    el.style.setProperty('--kx', (Math.random() < 0.5 ? -1 : 1) * (1.5 + Math.random() * 2) + '%');
-    el.style.setProperty('--ky', (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random() * 1.5) + '%');
+    el.style.setProperty('--kx', (Math.random() < 0.5 ? -1 : 1) * (0.6 + Math.random() * 0.8) + '%');
+    el.style.setProperty('--ky', (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6) + '%');
     el.classList.remove('kb'); void el.offsetWidth; el.classList.add('kb');
   }
   function setLoad(p, tip) {
@@ -118714,8 +118762,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!loadTimer) {
       loadT0 = performance.now(); loadShown = 0; loadI = 0; loadFront = 1;
       const bar = $('gtaLoadBar'), a = $('gtaLoadImg'), b = $('gtaLoadImg2');
-      if (a) { a.src = LOAD[0]; a.classList.add('on'); loadKb(a); }
+      const paneA = $('gtaLoadPaneA'), paneB = $('gtaLoadPaneB');
+      if (a) { a.src = LOAD[0]; }
+      if (paneA) { paneA.classList.add('on'); loadKb(paneA); }
+      else if (a) { a.classList.add('on'); loadKb(a); }
+      if (paneB) paneB.classList.remove('on');
       if (b) b.classList.remove('on');
+      paintLoadBlur('gtaLoadBlurA', LOAD[0]);
       let lastSwap = loadT0;
       loadTimer = setInterval(() => {
         const now = performance.now(), el = now - loadT0;
@@ -118723,10 +118776,17 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         loadShown += (target - loadShown) * 0.045 + 0.02;
         if (loadShown > target) loadShown = target;
         if (bar) bar.style.width = Math.max(3, Math.min(100, loadShown)).toFixed(1) + '%';
-        if (now - lastSwap > 3400) {
-          lastSwap = now; loadI = (loadI + 1) % 3;
+        if (LOAD.length > 1 && now - lastSwap > 9000) {
+          lastSwap = now; loadI = (loadI + 1) % LOAD.length;
           const nxt = $(loadFront ? 'gtaLoadImg2' : 'gtaLoadImg'), cur = $(loadFront ? 'gtaLoadImg' : 'gtaLoadImg2');
-          if (nxt && cur) { nxt.src = LOAD[loadI]; loadKb(nxt); nxt.classList.add('on'); cur.classList.remove('on'); loadFront = 1 - loadFront; }
+          const nxtPane = $(loadFront ? 'gtaLoadPaneB' : 'gtaLoadPaneA'), curPane = $(loadFront ? 'gtaLoadPaneA' : 'gtaLoadPaneB');
+          if (nxt && cur) {
+            nxt.src = LOAD[loadI];
+            paintLoadBlur(loadFront ? 'gtaLoadBlurB' : 'gtaLoadBlurA', LOAD[loadI]);
+            if (nxtPane && curPane) { loadKb(nxtPane); nxtPane.classList.add('on'); curPane.classList.remove('on'); }
+            else { loadKb(nxt); nxt.classList.add('on'); cur.classList.remove('on'); }
+            loadFront = 1 - loadFront;
+          }
         }
       }, 50);
     }
@@ -120867,7 +120927,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function chaseCam() {
     if (typeof camera === 'undefined' || !camera) return;
     const c = G.car;
-    const sp = Math.min(1, Math.abs(c.speed) / DRV.vmax), back = 7.5 + 4.5 * sp, up = 3.2 + 0.7 * sp;
+    const sp = Math.min(1, Math.abs(c.speed) / DRV.vmax), back = 11.5 + 3.5 * sp, up = 3.2 + 0.7 * sp;
     const cx = c.x - Math.sin(c.yaw) * back;
     const cz = c.z - Math.cos(c.yaw) * back;
     const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5, heightAt(c.x - Math.sin(c.yaw) * back * 0.5, c.z - Math.cos(c.yaw) * back * 0.5) + 1.5);
@@ -122892,6 +122952,24 @@ diffuseColor.rgb *= tx;`);
     setPlaceHud(G.spawn && G.spawn.place || 'Clydebank');
     try { if (typeof P !== 'undefined') W.P = P; } catch (_) {}
     try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
+    try {
+      if (!(W.__noGtaCam1565 || /[?&]nogtacam1565\b/.test((W.location && W.location.search) || '')) && !G.lockCam && !G.inCar && typeof camera !== 'undefined' && camera && typeof P !== 'undefined') {
+        if (W.__noGtaZoom1568 || /[?&]nogtazoom1568\b/.test((W.location && W.location.search) || '')) {
+          const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+          camera.rotation.set(P.pitch, P.yaw, 0);
+          if (typeof placeCamera === 'function') placeCamera(0, 0, rx, rz);
+        } else {
+          const portrait = (W.innerHeight || 0) > (W.innerWidth || 1);
+          const back = portrait ? 7.2 : 5.5, up = portrait ? 2.4 : 2.0;
+          const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+          camera.position.set(P.x - fx * back, P.y + up, P.z - fz * back);
+          camera.lookAt(P.x + fx * 4, P.y + 1.35, P.z + fz * 4);
+          const fov = portrait ? 72 : 66;
+          if (Math.abs(camera.fov - fov) > 0.2) { camera.fov = fov; camera.updateProjectionMatrix(); }
+          camera.updateMatrixWorld(true);
+        }
+      }
+    } catch (_) {}
     giveJetpack();
     syncHint();
     syncTouchPad();
@@ -123561,7 +123639,7 @@ diffuseColor.rgb *= tx;`);
   function chaseCam() {
     if (typeof camera === 'undefined' || !camera) return;
     const c = G.car;
-    const sp = Math.min(1, Math.abs(c.u || c.speed || 0) / CAR.vmax), back = 8.2 + 5 * sp, up = 3.6 + 0.8 * sp;
+    const sp = Math.min(1, Math.abs(c.u || c.speed || 0) / CAR.vmax), back = 11.5 + 3.5 * sp, up = 3.6 + 0.8 * sp;
     const cx = c.x - Math.sin(c.yaw) * back, cz = c.z - Math.cos(c.yaw) * back;
     const sh = (Math.random() - 0.5) * 0.04 * sp * sp;
     const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5) + sh;
@@ -123656,12 +123734,12 @@ diffuseColor.rgb *= tx;`);
   }
   function skipToSeated() {
     G.enter = { phase: 'driving', t: 0 };
-    G.inCar = true; G.camMode = G.camMode || 'fp';
+    G.inCar = true; G.camMode = G.camMode || ((W.__noGtaZoom1568 || /[?&]nogtazoom1568\b/.test((W.location && W.location.search) || '')) ? 'fp' : 'chase');
     finishEnterSeated();
   }
   function finishEnterSeated() {
     const c = G.car;
-    G.inCar = true; if (!G.camMode) G.camMode = 'fp';
+    G.inCar = true; if (!G.camMode) G.camMode = (W.__noGtaZoom1568 || /[?&]nogtazoom1568\b/.test((W.location && W.location.search) || '')) ? 'fp' : 'chase';
     G.enter = { phase: 'driving', t: 0 };
     if (carMesh && carMesh.userData.doorR) carMesh.userData.doorR.rotation.y = 0;
     if (carMesh && carMesh.userData.doorL) carMesh.userData.doorL.rotation.y = 0;
@@ -123672,7 +123750,8 @@ diffuseColor.rgb *= tx;`);
   }
   function startExit() {
     if (!G.inCar && !(G.enter && G.enter.phase === 'driving')) return;
-    G.inCar = false; G.camMode = 'fp';
+    G.inCar = false;
+    /* v1.2.240: do not force first-person here. That stuck the next car entry in the close camera. Off: ?nogtazoom1568. */
     const d = doorWorld('R');
     G.enter = { phase: 'exitAnim', t: 0, tx: d.x, tz: d.z, px: d.x + d.right.x * 0.7, pz: d.z + d.right.z * 0.7 };
     if (carMesh && carMesh.userData.doorR) carMesh.userData.doorR.rotation.y = 1.2;
