@@ -5,7 +5,14 @@
 (function(){
   var s=(typeof location!=='undefined'&&location.search)||'';
   var gta=/[?&]gta=(1|true)\b/.test(s), glen=/[?&]glen=(1|true)\b/.test(s), nolobby=/[?&]nolobby\b/.test(s);
+  /* v1.2.238 GTA-only site: Glencraft lives on its own site. No param (or ?nolobby) boots GlenTheftAuto; a direct ?glen=1 link goes to the Glencraft site instead of booting Glencraft here.
+     Restore the old two-game site: ?nogtaonly1551 or window.__noGtaOnly1551 = 1. */
+  var only=!window.__noGtaOnly1551&&!/[?&]nogtaonly1551\b/.test(s);
+  window.__gtaOnly1551=only?1:0;
+  if(only&&glen&&!gta){location.replace('https://whatever4567.github.io/glencraft/');return;}
+  if(only&&!glen){gta=true;}
   if(!gta&&!glen&&!nolobby){location.replace('./'+s);return;}
+  if(only&&gta){var _t=function(){try{document.title='GlenTheftAuto';}catch(e){}};_t();document.addEventListener('DOMContentLoaded',_t);window.addEventListener('load',_t);}
   window.__lobbyGta=gta?1:0; window.__lobbyGlen=glen?1:0;
   window.__music=(function(){
     var id='', el=null;
@@ -20,6 +27,14 @@
     window.__noSandNightOst=1; window.__noPickOst=1;
     window.__glenOff=1;
     document.documentElement.classList.add('lobby-gta');
+    /* v1.2.238 cover (opt-in): a solid "Loading Clydebank" layer used to hide the half-built Glencraft world. On this GTA-only site it also hid the GTA slideshow load screen (#scr-gta-load) and its theme, because #menu (which holds that slideshow) was display:none and the cover stayed until the city was ready. Off by default; restore with ?gtabootcover or window.__gtaBootCover = 1. */
+    var wantCover=!!(window.__gtaBootCover||/[?&]gtabootcover\b/.test(s));
+    if(wantCover){
+      var cov=document.createElement('div'); cov.id='gtaBootCover';
+      cov.setAttribute('style','position:fixed;inset:0;z-index:2147483000;background:#05060a;color:#f3ead0;display:flex;align-items:center;justify-content:center;font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase');
+      cov.textContent='Loading Clydebank';
+      document.documentElement.appendChild(cov);
+    }
     var css=document.createElement('style'); css.id='lobby-gta-css';
     /* v1.2.238: do not hide #menu — #scr-gta-load (the GTA slideshow) lives inside it. Still hide Glencraft-only screens. Off: window.__noGtaSlideshow238 = 1 or ?nogtaslideshow238 restores the old hide-#menu CSS. */
     if(window.__noGtaSlideshow238||/[?&]nogtaslideshow238\b/.test(s)){
@@ -13960,7 +13975,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.238';
+const GAME_VERSION = '1.2.239';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65351,6 +65366,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.239", "d": "2026-12-07", "notes": "This site is now GlenTheftAuto only, and opens straight into GlenTheftAuto: the GTA slideshow loading screen and its theme (Firth in Grey) play first, then the city. There is no Glencraft card and Glencraft does not start here. A Glencraft icon on the GlenTheftAuto menus takes you to the Glencraft site. The solid Loading Clydebank cover is off, because it hid that slideshow; turn it back on with ?gtabootcover or window.__gtaBootCover = 1. Off: ?nogtaonly1551 or window.__noGtaOnly1551 = 1."},
 {"v": "v1.2.238", "d": "2026-12-07", "notes": "GlenTheftAuto now boots on its own slideshow loading screen with its theme music (Firth in Grey), then into the city. A race at start had been skipping that screen, so a half-built Glencraft view showed instead and the theme did not play. Off: ?nogtaslideshow238 or window.__noGtaSlideshow238 = 1."},
 {"v": "v1.2.237", "d": "2026-12-07", "notes": "Removed the ad-supported map from the menu; the game is back on the main Glencraft site."},
 {"v": "v1.2.236", "d": "2026-12-07", "notes": "Choose a game no longer loads a MapChannels Google Maps panel or its ads. The Clydebank-Glasgow OpenStreetMap credit stays. The old map can still be turned on with ?mapchannels."},
@@ -117983,6 +117999,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     'html:has(#scr-pick.on) #glenRotate,html:has(#scr-gta.on) #glenRotate,html:has(#scr-gta-load.on) #glenRotate{display:none!important;pointer-events:none!important}',
     '.gtaTitle{font:900 clamp(18px,2.2vw,24px)/1.2 system-ui,sans-serif;color:#f3ead0;letter-spacing:.18em;text-transform:uppercase;margin:0 0 16px}',
     'html.noGTA1524 #scr-pick{display:none!important;opacity:0!important}',
+    '.gtaGlenIcon{display:flex;align-items:center;justify-content:center;gap:10px}.gtaGlenIcon img{height:26px;width:auto;max-width:150px;object-fit:contain}',
     '#scr-gta .gtaLogo{width:min(720px,92vw);height:auto;margin:0 0 28px;filter:drop-shadow(0 10px 18px rgba(0,0,0,.55))}',
     '.gtaMenuCol{display:flex;flex-direction:column;gap:12px;width:min(420px,86vw)}',
     '.gtaBtn{appearance:none;border:1px solid rgba(255,220,160,.35);background:linear-gradient(180deg,#3a2a14,#1a1208);color:#f6e6c0;font:800 20px/1.2 system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;padding:16px 18px;border-radius:10px;cursor:pointer}',
@@ -118050,7 +118067,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       gta.innerHTML = '<img class="gtaLogo" alt="GlenTheftAuto" src="assets/gta/logo-wide.jpg">' +
         '<div class="gtaMenuCol">' +
         '<button type="button" class="gtaBtn" id="gtaStart" data-testid="gta-start">Play</button>' +
-        '<button type="button" class="gtaBtn back" id="gtaBack" data-testid="gta-back">Back to games</button>' +
+        (W.__gtaOnly1551 ? '<button type="button" class="gtaBtn gtaGlenIcon" id="gtaBack" data-testid="gta-menu-glencraft"><img alt="" src="assets/ui/logo-glencraft-lobby.webp"><span>Glencraft</span></button>' : '<button type="button" class="gtaBtn back" id="gtaBack" data-testid="gta-back">Back to games</button>') +
         '</div>' +
         '<div class="gtaAttr">An original city on the Glencraft engine. No missions — just the streets of Clydebank and Glasgow.</div>';
       menu.appendChild(gta);
@@ -118170,7 +118187,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     if (back && !back.__gtaBound) {
       back.__gtaBound = 1;
-      back.addEventListener('click', () => { location.href = './'; });   // back to the lobby = a clean reload (tears the whole game down)
+      back.addEventListener('click', () => { if (W.__gtaOnly1551) { switchToGlencraft(); return; } location.href = './'; });   // back to the lobby = a clean reload (tears the whole game down)
     }
     if (start && !start.__gtaBound) {
       start.__gtaBound = 1;
@@ -118286,7 +118303,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       '</div>' +
       '<div class="gtaMenuCol">' +
       '<button type="button" class="gtaBtn" id="gtaResume" data-testid="gta-pause-resume">Resume</button>' +
-      '<button type="button" class="gtaBtn" id="gtaSwitchGlen" data-testid="gta-pause-switch-glencraft">Switch to Glencraft</button>' +
+      '<button type="button" class="gtaBtn gtaGlenIcon" id="gtaSwitchGlen" data-testid="gta-pause-switch-glencraft">' + (W.__gtaOnly1551 ? '<img alt="" src="assets/ui/logo-glencraft-lobby.webp"><span>Glencraft</span>' : 'Switch to Glencraft') + '</button>' +
       '<button type="button" class="gtaBtn back" id="gtaQuitMenu" data-testid="gta-pause-quit">Quit to menu</button>' +
       '</div>' +
       '<div id="gtaSet" data-testid="gta-pause-settings">' +
@@ -118622,6 +118639,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
 
   function switchToGlencraft() {
+    /* v1.2.238 GTA-only site: Glencraft is its own site, so the Glencraft icon just navigates there (same tab); no Glencraft code runs here. Off: ?nogtaonly1551 */
+    if (W.__gtaOnly1551) {
+      try { if (W.__music && W.__music.stopAll) W.__music.stopAll(); } catch (_) {}
+      try { document.querySelectorAll('audio,video').forEach(a => { try { a.pause(); } catch (_) {} }); } catch (_) {}
+      location.href = 'https://whatever4567.github.io/glencraft/';
+      return;
+    }
     leaveGtaVisuals();
     G.choice = 'glen';
     try { if (typeof showScreen === 'function') showScreen('title'); } catch (_) {}
@@ -118711,6 +118735,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const t = $('gtaLoadTip');
     loadReal = Math.max(loadReal, p);
     if (t && tip) t.textContent = tip;
+    try { const bc = document.getElementById('gtaBootCover'); if (bc && tip) bc.textContent = tip; } catch (_) {}   // v1.2.238: the cover is the visible loading screen
     if (!loadTimer) {
       loadT0 = performance.now(); loadShown = 0; loadI = 0; loadFront = 1;
       const bar = $('gtaLoadBar'), a = $('gtaLoadImg'), b = $('gtaLoadImg2');
@@ -122805,6 +122830,7 @@ diffuseColor.rgb *= tx;`);
           }
         } catch (_) {}
       }
+      try { const bc = document.getElementById('gtaBootCover'); if (bc) bc.remove(); } catch (_) {}
       try { if (W.__gtaLoadOst && typeof W.__gtaLoadOst.start === 'function') W.__gtaLoadOst.start(); } catch (_) {}
       setLoad(8, 'Loading Clydebank and Glasgow');
       await new Promise(r => setTimeout(r, 40));
@@ -122850,10 +122876,12 @@ diffuseColor.rgb *= tx;`);
       lastTile = ''; lastFarKey = '';
       try { refreshNear(); } catch (_) {}
       enterPlay();
+      try { const bc = document.getElementById('gtaBootCover'); if (bc) bc.remove(); } catch (_) {}
       setTimeout(stopLoad, 400);
     } catch (e) {
       G.err = String(e && e.message || e);
       console.warn('GlenTheftAuto failed', e);
+      try { const bc = document.getElementById('gtaBootCover'); if (bc) bc.remove(); } catch (_) {}
       const tip = $('gtaLoadTip');
       if (tip) tip.textContent = 'Could not load the city';
     }
