@@ -122502,7 +122502,8 @@ float fGlass = 0.0;
       const c = k.indexOf(','), ix = +k.slice(0, c), iz = +k.slice(c + 1);
       _bx1575.min.set(ix * ts - 24, -120, iz * ts - 24); _bx1575.max.set((ix + 1) * ts + 24, 420, (iz + 1) * ts + 24);
       const inF = _fr1575.intersectsBox(_bx1575);
-      const near = Math.max(Math.abs(ix - ptx), Math.abs(iz - ptz)) <= ring;
+      const ddx = Math.max(ix * ts - P.x, 0, P.x - (ix + 1) * ts), ddz = Math.max(iz * ts - P.z, 0, P.z - (iz + 1) * ts);
+      const near = Math.max(Math.abs(ix - ptx), Math.abs(iz - ptz)) <= ring && Math.hypot(ddx, ddz) <= (pf === 2 ? 160 : 420);   // small furniture only near the player
       const ch = grp.children;
       for (let i = 0; i < ch.length; i++) {
         const o = ch[i];
