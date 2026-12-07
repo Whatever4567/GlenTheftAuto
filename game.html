@@ -13960,7 +13960,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.240';
+const GAME_VERSION = '1.2.252';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65377,6 +65377,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.252", "d": "2026-12-07", "notes": "GlenTheftAuto runs much smoother on phones: the city now fades into Clyde haze at about 800 m instead of drawing 2.5 km of streets, fewer far tiles are kept in memory, and the minimap and place name update less often. Your car now waits a few steps ahead of you at the start instead of blocking the left of the view."},
 {"v": "v1.2.240", "d": "2026-12-07", "notes": "GlenTheftAuto no longer loads into a white screen: the camera now follows you into the city. On foot it sits about 5.5 m behind (a bit further in portrait) and in the car it uses the third-person chase, further back, instead of the close first-person view. The loading screen uses Frankie's six pictures, in order: the piper, the Land Rover by the Clyde arc, the red jacket at the pub, the Titan crane, the two men at the table, and the bubblegum. They change at a slow GTA pace, about 9 seconds each, with a gentle drift and a soft crossfade, and the whole picture stays on screen so people are not cut off in portrait or landscape. The previous slides stay behind ?gtaoldslides. Off for the camera follow: ?nogtacam1565. Off for the pulled-back camera: ?nogtazoom1568."},
 {"v": "v1.2.238", "d": "2026-12-07", "notes": "GlenTheftAuto now boots on its own slideshow loading screen with its theme music (Firth in Grey), then into the city. A race at start had been skipping that screen, so a half-built Glencraft view showed instead and the theme did not play. Off: ?nogtaslideshow238 or window.__noGtaSlideshow238 = 1."},
 {"v": "v1.2.237", "d": "2026-12-07", "notes": "Removed the ad-supported map from the menu; the game is back on the main Glencraft site."},
@@ -117993,6 +117994,19 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     padUI: { accel: 0, brake: 0, up: 0, down: 0 }
   };
   W.__gta1524 = G;
+  // GLX-GTAPERF1575 (v1.2.252): phone lag fixes. Off: window.__noGtaPerf1575 = 1 or ?nogtaperf1575
+  let _pf1575 = -1, _pf1575t = 0;
+  function perf1575() {
+    const tn = Date.now(); if (_pf1575 >= 0 && tn - _pf1575t < 1000) return _pf1575;
+    _pf1575t = tn; return (_pf1575 = perf1575raw());
+  }
+  function perf1575raw() {
+    if (W.__noGtaPerf1575 || /[?&]nogtaperf1575\b/.test((W.location && W.location.search) || '')) return 0;
+    let ph = 0;
+    try { ph = (typeof QUALITY !== 'undefined' && QUALITY === 'phone') || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '') || (W.matchMedia && W.matchMedia('(pointer:coarse)').matches); } catch (_) {}
+    return ph ? 2 : 1;   // 2 = phone tier, 1 = desktop/TV (only the cheap CPU fixes)
+  }
+  G.perf1575 = perf1575;
 
   const qs = new URLSearchParams((W.location && W.location.search) || '');
   const autoGta = qs.get('gta') === '1' || qs.get('gta') === 'true';
@@ -119127,14 +119141,19 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (typeof weather !== 'undefined' && weather) { weather.type = 'clear'; weather.dark = 0; }
     } catch (_) {}
     if (typeof scene === 'undefined' || !scene) return;
-    const near = 720, far = 2800, col = 0xd0d4d8;
+    let near = 720, far = 2800; const col = 0xd0d4d8;
+    const pf1575 = perf1575();
+    if (pf1575 === 2) { near = 240; far = 820; }   // GLX-GTAPERF1575: Clyde haze hides the cut-off; old 720/2800 kept for desktop
+
     try {
       if (!scene.fog) scene.fog = new THREE.Fog(col, near, far);
       else { scene.fog.near = near; scene.fog.far = far; try { scene.fog.color.setHex(col); } catch (_) {} }
       try { if (scene.background && scene.background.setHex) scene.background.setHex(col); } catch (_) {}
     } catch (_) {}
     try {
-      if (typeof camera !== 'undefined' && camera && camera.far < 3500) {
+      if (pf1575 === 2 && typeof camera !== 'undefined' && camera) {
+        if (Math.abs(camera.far - 900) > 1) { camera.far = 900; if (camera.updateProjectionMatrix) camera.updateProjectionMatrix(); }
+      } else if (typeof camera !== 'undefined' && camera && camera.far < 3500) {
         camera.far = 4000;
         if (camera.updateProjectionMatrix) camera.updateProjectionMatrix();
       }
@@ -122462,8 +122481,9 @@ float fGlass = 0.0;
   }
   function refreshTiles(px, pz, tx, tz) {
     const want = [];
-    for (let iz = tz - TILER; iz <= tz + TILER; iz++)
-      for (let ix = tx - TILER; ix <= tx + TILER; ix++)
+    const TR = perf1575() === 2 ? 2 : TILER;   // GLX-GTAPERF1575: 5x5 tiles on phones (25 instead of 49)
+    for (let iz = tz - TR; iz <= tz + TR; iz++)
+      for (let ix = tx - TR; ix <= tx + TR; ix++)
         want.push(ix + ',' + iz);
     want.sort((a, b) => {
       const pa = a.split(','), pb = b.split(',');
@@ -122741,7 +122761,7 @@ float fGlass = 0.0;
     }
     farRoadGroup = new THREE.Group();
     farRoadGroup.name = 'gtaFarRoads';
-    const half = 640;
+    const half = perf1575() === 2 ? 256 : 640;   // GLX-GTAPERF1575: 1 km on phones (fog ends at 820 m), was 2.5 km
     ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
     try { meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: ROAD_LIFT }); } finally { ribbonH = null; }
     group.add(farRoadGroup);
@@ -122902,7 +122922,7 @@ diffuseColor.rgb *= tx;`);
       const x = snap.ok ? snap.x : sx, z = snap.ok ? snap.z : sz, y = (snap.ok ? snap.y : heightAt(sx, sz)), yaw = snap.ok ? snap.yaw : 0;
       G.spawn = { x: x, y: y, z: z, yaw: yaw, place: label, road: snap.name || '', hw: snap.hw };
       placeCar(x, y, z, yaw);
-      const side = 1.8, back = 3.2;
+      const side = 1.8, back = (W.__noGtaVan1575 || /[?&]nogtavan1575\b/.test((W.location && W.location.search) || '')) ? 3.2 : -9;   // GLX-GTAVAN1575: player 9 m behind the car so it sits ahead, not across the left of the view
       placePlayer(x - Math.sin(yaw) * back + Math.cos(yaw) * side, y, z - Math.cos(yaw) * back - Math.sin(yaw) * side, yaw);
       setLoad(100, 'Ready');
       await loadHold();
@@ -122988,7 +123008,10 @@ diffuseColor.rgb *= tx;`);
         try { refreshNear(); } catch (_) {}
         try { clearHands(); } catch (_) {}
         try { if (typeof food !== 'undefined') food = 20; } catch (_) {}
-        try { setPlaceHud(); } catch (_) {}
+        try {
+          if (perf1575()) { const tn = performance.now(); if (tn - (G._hud1575 || 0) > 250) { G._hud1575 = tn; const el = $('gtaHudPlace'), nm = nearestPlaceName(); if (el && el.textContent !== nm) el.textContent = nm; } }
+          else setPlaceHud();
+        } catch (_) {}
         try { pollPadCar(); } catch (_) {}
         try {
           const now = performance.now();
@@ -122996,7 +123019,11 @@ diffuseColor.rgb *= tx;`);
           G._t230 = now;
           tickGta230(dt230);
         } catch (_) {}
-        try { if (G.paused) drawPauseMap(); else drawMiniMap(); } catch (_) {}
+        try {
+          if (G.paused) drawPauseMap();
+          else if (perf1575()) { const tn = performance.now(); if (tn - (G._mm1575 || 0) > 66) { G._mm1575 = tn; drawMiniMap(); } }   // GLX-GTAPERF1575: minimap at ~15 fps
+          else drawMiniMap();
+        } catch (_) {}
         try { syncTouchPad(); } catch (_) {}
         try { hookUpdateSky(); hookLateFog(); hookFsr(); applyGtaFog(); } catch (_) {}
       }
