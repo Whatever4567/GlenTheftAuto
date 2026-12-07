@@ -2,7 +2,7 @@
 
 A source-only copy of [Whatever4567/glencraft](https://github.com/Whatever4567/glencraft) `main`, with no Git history of the original repo.
 
-**This clean repo is now the main target for future fixes.** Ship playable updates here (https://whatever4567.github.io/glencraft-clean/). The original [glencraft](https://github.com/Whatever4567/glencraft) site remains live as well, but new work should land here first.
+**This clean repo is now the main target for future fixes.** Ship playable updates here (https://whatever4567.github.io/GlenTheftAuto/ (renamed from glencraft-clean; it is now GlenTheftAuto only)). The original [glencraft](https://github.com/Whatever4567/glencraft) site remains live as well, but new work should land here first.
 
 | | |
 | --- | --- |
