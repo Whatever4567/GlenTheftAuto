@@ -14,8 +14,8 @@ html,body{margin:0;height:100%;background:#07090d;color:#f3ead0;font-family:syst
 #lobbySplash p{margin:0;letter-spacing:.14em;text-transform:uppercase;font-size:13px;opacity:.85}
 @keyframes spin{to{transform:rotate(360deg)}}
 body{margin:0;padding:0;box-sizing:border-box;background:#07090d;overflow:auto}
-.lobby{display:grid;box-sizing:border-box;width:100%;min-height:100%;min-height:100dvh;gap:12px;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom));grid-template-columns:1fr;grid-template-rows:minmax(30vh,38vh) auto;grid-template-areas:"map" "pick"}
-.pickCol{grid-area:pick;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:2px 0 8px}
+.lobby{display:flex;flex-direction:column;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:100%;min-height:100dvh;padding:10px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.pickCol{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:12px;padding:2px 0 8px}
 h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:uppercase;text-shadow:0 2px 12px #000;text-align:center}
 .row{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;align-items:stretch}
 .card{appearance:none;-webkit-appearance:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;width:clamp(150px,34vw,300px);padding:16px;border-radius:16px;border:2px solid rgba(255,220,160,.28);background:rgba(10,16,24,.88);color:inherit;font:inherit;transition:transform .15s,border-color .15s,box-shadow .15s}
@@ -26,16 +26,6 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
 .card.go{border-color:#e9b649;pointer-events:none}
 .card.go small::after{content:" - loading..."}
 .attr{opacity:.55;font-size:12px;text-align:center;max-width:42em}
-.realCbBtn{appearance:none;cursor:pointer;border:2px solid rgba(255,220,160,.35);background:#121a24;color:#f3ead0;border-radius:12px;padding:10px 18px;font:inherit;font-size:15px;letter-spacing:.04em}
-.realCbBtn:hover,.realCbBtn:focus-visible{outline:none;border-color:#e9b649;color:#e9b649}
-.realCbPanel{grid-area:map;display:flex;flex-direction:column;min-width:0;min-height:38vh;border:1px solid rgba(255,220,160,.2);border-radius:14px;background:#0b1016;overflow:hidden}
-.realCbChrome{flex:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;background:#101820;color:#f3ead0;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
-.realCbChrome span{opacity:.9}
-.realCbChrome button{appearance:none;cursor:pointer;border:1px solid rgba(255,220,160,.35);background:transparent;color:#f3ead0;border-radius:8px;padding:6px 10px;font:inherit;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
-.realCbChrome button:hover,.realCbChrome button:focus-visible{outline:none;border-color:#e9b649;color:#e9b649}
-.realCbSlot{flex:1 1 auto;position:relative;min-height:0;background:#07090d}
-.realCbSlot iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#07090d}
-/* TV / landscape: cards beside a large unobscured map panel, never over it. */
 @media (max-width:959px), (max-aspect-ratio:4/3){
   .lobby{height:auto;min-height:100%;min-height:100dvh}
   .card{width:clamp(128px,40vw,180px);padding:10px;gap:6px}
@@ -43,21 +33,11 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
   h1{font-size:clamp(18px,5vw,28px)}
 }
 @media (min-width:960px) and (min-aspect-ratio:4/3){
-  .lobby{height:100%;height:100dvh;overflow:hidden;grid-template-columns:minmax(280px,36%) minmax(0,1fr);grid-template-rows:1fr;grid-template-areas:"pick map";padding:16px;gap:16px}
-  .realCbPanel{min-height:0;height:100%}
-  .card{width:clamp(150px,80%,280px)}
+  .lobby{height:100%;height:100dvh;overflow:hidden;padding:16px}
+  .row{align-items:center}
+  .card img{height:auto}
+  .card{width:clamp(150px,18vw,260px)}
 }
-/* v1.2.236: MapChannels is opt-in only; collapse the empty map panel so the lobby has no blank box. */
-.lobby.noMap{grid-template-areas:"pick";grid-template-rows:auto}
-.lobby.noMap .realCbPanel,.lobby.noMap .realCbBtn{display:none}
-.lobby.noMap .realCbSlot{display:none;min-height:0;height:0;flex:0}
-@media (min-width:960px) and (min-aspect-ratio:4/3){
-  .lobby.noMap{grid-template-columns:1fr;grid-template-rows:1fr;grid-template-areas:"pick"}
-}
-#realCbOverlay{display:none;position:fixed;inset:0;z-index:9000;background:#07090d;flex-direction:column}
-#realCbOverlay.on{display:flex}
-#realCbOverlay .realCbChrome{flex:0 0 auto}
-#realCbOverlay .realCbSlot{flex:1 1 auto}
 </style>
 <link rel="icon" href="assets/ui/icon-192.png">
 </head>
@@ -69,14 +49,7 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
   </svg>
   <p>Loading...</p>
 </div>
-<div class="lobby noMap">
-  <section id="realCbPanel" class="realCbPanel" aria-label="Real Clydebank map">
-    <div class="realCbChrome">
-      <span>Real Clydebank</span>
-      <button type="button" id="realCbPanelFull" data-testid="real-clydebank-panel-full">Full screen</button>
-    </div>
-    <div id="realCbSlot" class="realCbSlot" data-testid="real-clydebank-panel"></div>
-  </section>
+<div class="lobby">
   <div class="pickCol">
     <h1>Choose a game</h1>
     <div class="row" role="menu">
@@ -89,33 +62,12 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
         <b>GlenTheftAuto</b><small>Clydebank to Glasgow</small>
       </button>
     </div>
-    <button type="button" class="realCbBtn" id="realCbOpen" data-testid="real-clydebank">Real Clydebank</button>
     <div class="attr">Clydebank–Glasgow map data © OpenStreetMap contributors (ODbL).</div>
   </div>
-</div>
-<div id="realCbOverlay" data-testid="real-clydebank-overlay" aria-modal="true" role="dialog" aria-label="Real Clydebank">
-  <div class="realCbChrome">
-    <span>Real Clydebank</span>
-    <button type="button" id="realCbClose" data-testid="real-clydebank-close">Close</button>
-  </div>
-  <div id="realCbFullSlot" class="realCbSlot"></div>
 </div>
 <script>
 (function () {
   // Hide the splash once the two small lobby logos (and any fonts) are ready, or after 4s.
-  // The MapChannels iframe is opt-in only (window.__mapChannels1543 === 1 or ?mapchannels)
-  // and is still mounted only after the splash has gone, so first paint stays instant.
-  function mapChannelsOn() {
-    try {
-      if (window.__mapChannels1543 === 1) return true;
-      if (/(?:^|[?&])mapchannels(?:=|&|$)/.test(location.search || '')) return true;
-    } catch (e) {}
-    return false;
-  }
-  if (mapChannelsOn()) {
-    var lobbyEl = document.querySelector('.lobby');
-    if (lobbyEl) lobbyEl.classList.remove('noMap');
-  }
   var splash = document.getElementById('lobbySplash'), shown = 0;
   function hideSplash() {
     if (shown || !splash) return;
@@ -123,7 +75,6 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
     splash.classList.add('out');
     setTimeout(function () {
       if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-      mountLobbyMap();
     }, 450);
   }
   var imgs = [].slice.call(document.querySelectorAll('.card img')), left = imgs.length;
@@ -139,73 +90,7 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
   });
   setTimeout(hideSplash, 4000);
 
-  // Kilbowie Roundabout, down Kilbowie Rd to Clydebank station, then Dumbarton Rd / Glasgow Rd through the town centre.
-  // Points from OpenStreetMap Nominatim (Kilbowie Roundabout, Clyde Shopping Centre, Clydebank station, Glasgow Road Whitecrook).
-  var REAL_CB_ROUTE = [
-    [55.91877, -4.40617],
-    [55.91450, -4.40560],
-    [55.91040, -4.40520],
-    [55.90620, -4.40460],
-    [55.90212, -4.40416],
-    [55.90090, -4.40435],
-    [55.90050, -4.40000],
-    [55.89800, -4.39750],
-    [55.89499, -4.39558]
-  ];
-  function mapUrl() {
-    var route = REAL_CB_ROUTE.map(function (p) { return p[0] + ',' + p[1]; }).join(',');
-    return 'https://www.mapchannels.com/routemaps3/map.htm?route=' + route +
-      '&mode=0&units=miles&maptype=0&zoom=19&tilt=45&title=Real%20Clydebank';
-  }
-  function frameEl() { return document.getElementById('realCbFrame'); }
-  function mountLobbyMap() {
-    if (!mapChannelsOn()) return;
-    if (frameEl() || !document.getElementById('realCbSlot')) return;
-    var f = document.createElement('iframe');
-    f.id = 'realCbFrame';
-    f.setAttribute('data-real-cb', '1');
-    f.setAttribute('data-testid', 'real-clydebank-frame');
-    f.title = 'Real Clydebank';
-    f.setAttribute('allowfullscreen', '');
-    f.src = mapUrl();
-    document.getElementById('realCbSlot').appendChild(f);
-  }
-  function moveFrame(toId) {
-    var f = frameEl(), slot = document.getElementById(toId);
-    if (f && slot && f.parentNode !== slot) slot.appendChild(f);
-  }
-  function openFull() {
-    if (!mapChannelsOn()) return;
-    mountLobbyMap();
-    var ov = document.getElementById('realCbOverlay');
-    if (!ov) return;
-    stopPageAudio();
-    moveFrame('realCbFullSlot');
-    ov.classList.add('on');
-    var c = document.getElementById('realCbClose');
-    if (c) c.focus({ preventScroll: true });
-  }
-  function closeFull() {
-    var ov = document.getElementById('realCbOverlay');
-    if (ov) ov.classList.remove('on');
-    moveFrame('realCbSlot');
-  }
-  function tearDownMap() {
-    closeFull();
-    var nodes = document.querySelectorAll('iframe[data-real-cb], #realCbFrame');
-    for (var i = 0; i < nodes.length; i++) {
-      try { nodes[i].src = 'about:blank'; } catch (e) {}
-      if (nodes[i].parentNode) nodes[i].parentNode.removeChild(nodes[i]);
-    }
-  }
-  var openBtn = document.getElementById('realCbOpen');
-  var panelFull = document.getElementById('realCbPanelFull');
-  var closeBtn = document.getElementById('realCbClose');
-  if (openBtn) openBtn.addEventListener('click', openFull);
-  if (panelFull) panelFull.addEventListener('click', openFull);
-  if (closeBtn) closeBtn.addEventListener('click', closeFull);
-
-  // Lobby: no game code, no audio, no render loop. Picking a card stops any stray page audio, tears down the map iframe, and opens that game only.
+  // Lobby: no game code, no audio, no render loop. Picking a card stops any stray page audio and opens that game only.
   var cards = [].slice.call(document.querySelectorAll('.card')), cur = -1, LAST = 'glen_lobby_game';
   function preferred() {
     var last = '';
@@ -225,7 +110,6 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
     if (!el || el.classList.contains('go')) return;
     el.classList.add('go');
     stopPageAudio();
-    tearDownMap();
     try { localStorage.setItem(LAST, el.getAttribute('data-game') || ''); } catch (e) {}
     var q = location.search.replace(/^\?/, '').split('&').filter(function (p) { return p && !/^(gta|glen)=/.test(p); });
     q.push(el.getAttribute('data-game') + '=1');
@@ -233,9 +117,6 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
   }
   cards.forEach(function (c, k) { c.addEventListener('click', function () { launch(c); }); c.addEventListener('focus', function () { cur = k; }); });
   document.addEventListener('keydown', function (e) {
-    if (e.key === 'Escape' && document.getElementById('realCbOverlay') && document.getElementById('realCbOverlay').classList.contains('on')) {
-      closeFull(); e.preventDefault(); return;
-    }
     if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') { focus(cur < 0 ? preferred() : cur - 1); e.preventDefault(); }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') { focus(cur < 0 ? preferred() : cur + 1); e.preventDefault(); }
     else if (e.key === 'Enter' || e.key === ' ') {
@@ -254,11 +135,9 @@ h1{margin:0;font-size:clamp(22px,4vw,38px);letter-spacing:.14em;text-transform:u
       if (p.buttons[0] && p.buttons[0].pressed) a = 1;
       if (p.buttons[1] && p.buttons[1].pressed) b = 1;
     }
-    var ovOn = document.getElementById('realCbOverlay') && document.getElementById('realCbOverlay').classList.contains('on');
     if ((dir || a || b) && !held) {
       held = 1;
-      if (ovOn && (b || a)) closeFull();
-      else if (a) { if (cur < 0) focus(preferred()); else launch(cards[cur]); }
+      if (a) { if (cur < 0) focus(preferred()); else launch(cards[cur]); }
       else if (dir) focus(cur < 0 ? preferred() : cur + dir);
     }
     else if (!dir && !a && !b) held = 0;
