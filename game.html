@@ -122584,10 +122584,210 @@ float fGlass = 0.0;
     const { ux, uz, a0, a1, b0, b1 } = best, P2 = (a, c) => [a * ux - c * uz, a * uz + c * ux];
     return [].concat(P2(a0, b0), P2(a1, b0), P2(a1, b1), P2(a0, b1));
   }
+  // ===================== GLX-SKGTA1 (Skulpter): real stone depth on the near facades =====================
+  // The procedural facades (v1.2.228) are flat quads with windows drawn by the shader. This adds the masonry SHAPES
+  // around them as real geometry, laid out from the same per-building params so every piece lines up with its window:
+  // projecting sills and lintel hoods on every window (plus margin jambs on sandstone, so the glass reads as set back),
+  // a moulded two-step cornice at the eave, a first-floor string course, a base plinth, pilastered door surrounds with
+  // a hood on closes and front doors, shopfront pilasters and a fascia cornice, and a coped parapet on flat roofs.
+  // Same wall texture and the same per-building tint as the wall it sits on (no new textures or colours).
+  // Phone-safe: walls are only recorded in the near tiles; one rebuilt layer around the player (radius 70 m phone /
+  // 120 m desktop, windows within 45 / 80 m), walls facing away skipped, a hard triangle budget, indexed quads, one
+  // draw call per wall material, built a few walls per frame (<= 2.5 ms) and swapped in when done.
+  // Off: window.__noSkGta = 1 or ?noSkGta=1. Stats: window.__gta1524.skGta
+  const SK_QS = /[?&]noSkGta=1\b/i.test((W.location && W.location.search) || '');
+  const SK_NW = 22;
+  const SKG = G.skGta = { ver: 0, nRec: 0, builtVer: -1, bx: 1e9, bz: 1e9, job: null, meshes: [], mats: {}, tris: 0, walls: 0, ms: 0, builds: 0, err: null,
+    on: () => !W.__noSkGta && !SK_QS };
+  function skRingSign(p, r) {
+    let a = 0; const m = p.length / 2;
+    for (let i = 0; i < m; i++) { const j = (i + 1) % m; a += p[i * 2] * p[j * 2 + 1] - p[j * 2] * p[i * 2 + 1]; }
+    return (a >= 0 ? 1 : -1) * (r === 0 ? 1 : -1);
+  }
+  function skPhone() {
+    try { return (typeof QUALITY !== 'undefined' && QUALITY === 'phone') || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || ''); } catch (_) { return false; }
+  }
+  function skMat(name) {
+    if (SKG.mats[name]) return SKG.mats[name];
+    const base = kitMats().facadeMat(name);           // the same cached facade material: share its textures, drop the window shader
+    const m = base.clone();
+    m.onBeforeCompile = function () {};
+    m.customProgramCacheKey = function () { return 'skGtaWall' + (m.isMeshStandardMaterial ? 'S' : 'L'); };
+    m.vertexColors = true;
+    m.name = 'skGta_' + name;
+    return (SKG.mats[name] = m);
+  }
+  function skPack() { return { p: [], n: [], c: [], uv: [], ix: [], v: 0 }; }
+  // one quad of a ledge / band: corners from wall-local (s along wall, y, d out from wall)
+  function skQuad(J, c4, nrm) {
+    const pk = J.pk, W0 = J.w, sc = J.sc, g0 = W0.g0, eave = W0.eave;
+    const v0 = pk.v;
+    for (let k = 0; k < 4; k++) {
+      const s = c4[k * 3], y = c4[k * 3 + 1], d = c4[k * 3 + 2];
+      pk.p.push(W0.ax + W0.tx * s + W0.nx * d, y, W0.az + W0.tz * s + W0.nz * d);
+      pk.n.push(nrm[0], nrm[1], nrm[2]);
+      const yy = y - g0;
+      const ao = (0.62 + 0.38 * sstep(-0.4, 1.1, yy)) * (1 - 0.18 * sstep(eave - 0.9, eave, yy));   // the wall shader's own base / eave shading
+      pk.c.push(W0.col[0] * ao, W0.col[1] * ao, W0.col[2] * ao);
+      pk.uv.push((nrm[1] !== 0 ? s : s + d) / sc, (nrm[1] !== 0 ? yy + d : yy) / sc);
+    }
+    // winding: counter-clockwise seen from the normal side
+    const P = pk.p, b = v0 * 3;
+    const ux = P[b + 3] - P[b], uy = P[b + 4] - P[b + 1], uz = P[b + 5] - P[b + 2], vx = P[b + 6] - P[b], vy = P[b + 7] - P[b + 1], vz = P[b + 8] - P[b + 2];
+    const dot = (uy * vz - uz * vy) * nrm[0] + (uz * vx - ux * vz) * nrm[1] + (ux * vy - uy * vx) * nrm[2];
+    if (dot >= 0) pk.ix.push(v0, v0 + 1, v0 + 2, v0, v0 + 2, v0 + 3); else pk.ix.push(v0, v0 + 2, v0 + 1, v0, v0 + 3, v0 + 2);
+    pk.v += 4; J.tris += 2;
+  }
+  // box proud of the wall: s0..s1 along it, y0..y1, d0..d1 out from it. f bits: 1 front, 2 top, 4 bottom, 8 ends, 16 back
+  function skBox(J, s0, s1, y0, y1, d0, d1, f) {
+    const W0 = J.w, N = [W0.nx, 0, W0.nz], T = [W0.tx, 0, W0.tz];
+    if (s1 - s0 < 0.02 || y1 - y0 < 0.01) return;
+    if (f & 1) skQuad(J, [s0, y0, d1, s1, y0, d1, s1, y1, d1, s0, y1, d1], N);
+    if (f & 2) skQuad(J, [s0, y1, d0, s1, y1, d0, s1, y1, d1, s0, y1, d1], [0, 1, 0]);
+    if (f & 4) skQuad(J, [s0, y0, d0, s0, y0, d1, s1, y0, d1, s1, y0, d0], [0, -1, 0]);
+    if (f & 8) {
+      skQuad(J, [s0, y0, d0, s0, y0, d1, s0, y1, d1, s0, y1, d0], [-T[0], 0, -T[2]]);
+      skQuad(J, [s1, y0, d0, s1, y1, d0, s1, y1, d1, s1, y0, d1], T);
+    }
+    if (f & 16) skQuad(J, [s0, y0, d0, s1, y0, d0, s1, y1, d0, s0, y1, d0], [-N[0], 0, -N[2]]);
+  }
+  function skWall(J, A, o, withWin) {
+    const ax = A[o], az = A[o + 1], bx = A[o + 2], bz = A[o + 3], L = A[o + 20];
+    const W0 = J.w;
+    W0.ax = ax; W0.az = az; W0.tx = (bx - ax) / L; W0.tz = (bz - az) / L; W0.nx = A[o + 4]; W0.nz = A[o + 5];
+    const g0 = W0.g0 = A[o + 6], eave = W0.eave = A[o + 7]; W0.col[0] = A[o + 17]; W0.col[1] = A[o + 18]; W0.col[2] = A[o + 19];
+    const gfE = A[o + 8], stH = A[o + 9], nBay = A[o + 10] | 0, doorBay = A[o + 11], ww = A[o + 12], wh = A[o + 13], sill = A[o + 14], fl = A[o + 15] | 0;
+    const shop = fl & 1, drep = (fl & 2) ? 4 : 0, flat = fl & 4, raised = fl & 8, matI = A[o + 16] | 0, mat = FP_MATS[matI] || 'render';
+    const bw = L / Math.max(1, nBay), Y = g0 + eave;
+    if (!J.packs[mat]) J.packs[mat] = skPack();
+    J.pk = J.packs[mat]; J.sc = mat === 'ashlar' ? 10 : 7;
+    if (eave < 2.2) return;
+    // plinth, string course, cornice, parapet
+    if (!raised) skBox(J, -0.06, L + 0.06, g0 - 0.35, g0 + 0.42, 0, 0.06, 1 | 2 | 8);
+    if (!shop && stH < 50 && eave > gfE + 1.4) skBox(J, -0.07, L + 0.07, g0 + gfE - 0.14, g0 + gfE + 0.04, 0, 0.07, 1 | 2 | 4 | 8);
+    skBox(J, -0.1, L + 0.1, Y - 0.52, Y - 0.3, 0, 0.1, 1 | 4 | 8);
+    skBox(J, -0.24, L + 0.24, Y - 0.3, Y - 0.02, 0, 0.24, 1 | 2 | 4 | 8);
+    if (flat && eave >= 3.5) {
+      skBox(J, 0, L, Y - 0.02, Y + 0.72, -0.26, 0, 1 | 16);
+      skBox(J, -0.06, L + 0.06, Y + 0.72, Y + 0.84, -0.32, 0.07, 1 | 2 | 4 | 8 | 16);
+    }
+    // shopfront: fascia cornice and pilasters between the glazed bays
+    if (shop) {
+      skBox(J, -0.1, L + 0.1, g0 + gfE - 0.14, g0 + gfE + 0.08, 0, 0.22, 1 | 2 | 4 | 8);
+      for (let k = 0; k <= nBay; k++) { const s = k * bw; skBox(J, Math.max(0, s - 0.15), Math.min(L, s + 0.15), g0 - 0.1, g0 + gfE - 0.14, 0, 0.09, 1 | 8); }
+    }
+    // door surrounds: pilasters and a hood over the front door / close mouths
+    const isDoor = bi => doorBay >= 0 && (Math.abs(bi - doorBay) < 0.5 || (drep > 0.5 && Math.abs(((bi - doorBay + 0.25) % drep + drep) % drep) < 0.5));
+    if (doorBay >= 0 && !shop) {
+      for (let bi = 0; bi < nBay; bi++) {
+        if (!isDoor(bi)) continue;
+        const xc = (bi + 0.5) * bw;
+        skBox(J, xc - 0.8, xc - 0.6, g0 - 0.1, g0 + 2.3, 0, 0.12, 1 | 8);
+        skBox(J, xc + 0.6, xc + 0.8, g0 - 0.1, g0 + 2.3, 0, 0.12, 1 | 8);
+        skBox(J, xc - 0.94, xc + 0.94, g0 + 2.3, g0 + 2.54, 0, 0.22, 1 | 2 | 4 | 8);
+      }
+    }
+    if (!withWin || ww < 0.01) return;
+    // windows: sill + lintel hood (+ margins on sandstone) exactly where the facade shader draws each window
+    const hw = ww * bw * 0.5, jamb = mat === 'ashlar', top = eave - 0.25;
+    const win = (base, sl, tp) => {
+      const ys = base + sl, yt = Math.min(base + tp, top);
+      if (ys >= top || yt - ys < 0.3) return;
+      for (let bi = 0; bi < nBay; bi++) {
+        const xc = (bi + 0.5) * bw;
+        skBox(J, xc - hw - 0.08, xc + hw + 0.08, g0 + ys - 0.12, g0 + ys, 0, 0.11, 1 | 2 | 4 | 8);
+        if (base + tp <= top) skBox(J, xc - hw - 0.07, xc + hw + 0.07, g0 + yt, g0 + yt + 0.15, 0, 0.07, 1 | 2 | 4 | 8);
+        if (jamb) { skBox(J, xc - hw - 0.1, xc - hw, g0 + ys, g0 + yt, 0, 0.045, 1 | 8); skBox(J, xc + hw, xc + hw + 0.1, g0 + ys, g0 + yt, 0, 0.045, 1 | 8); }
+      }
+    };
+    if (!shop) {
+      // ground floor: skip door bays (drawn by isDoor in the shader)
+      const sl = Math.max(sill, 0.85), tp = Math.min(sl + wh, gfE - 0.45), ys = sl, yt = Math.min(tp, top);
+      if (ys < top && yt - ys >= 0.3 && gfE < top + 0.25) for (let bi = 0; bi < nBay; bi++) {
+        if (isDoor(bi)) continue;
+        const xc = (bi + 0.5) * bw;
+        skBox(J, xc - hw - 0.08, xc + hw + 0.08, g0 + ys - 0.12, g0 + ys, 0, 0.11, 1 | 2 | 4 | 8);
+        if (tp <= top) skBox(J, xc - hw - 0.07, xc + hw + 0.07, g0 + yt, g0 + yt + 0.15, 0, 0.07, 1 | 2 | 4 | 8);
+        if (jamb) { skBox(J, xc - hw - 0.1, xc - hw, g0 + ys, g0 + yt, 0, 0.045, 1 | 8); skBox(J, xc + hw, xc + hw + 0.1, g0 + ys, g0 + yt, 0, 0.045, 1 | 8); }
+      }
+    }
+    if (stH < 50) for (let sti = 0; sti < 40; sti++) {
+      const base = gfE + sti * stH; if (base >= top) break;
+      win(base, Math.min(sill, stH * 0.3), Math.min(Math.min(sill, stH * 0.3) + wh, stH - 0.3));
+      if (J.tris > J.cap) break;
+    }
+  }
+  function skClear() {
+    for (const m of SKG.meshes) { try { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } catch (_) {} }
+    SKG.meshes = []; SKG.tris = 0;
+  }
+  function skStart(px, pz) {
+    const phone = skPhone(), car = !!G.inCar;
+    const R = car ? (phone ? 50 : 90) : (phone ? 70 : 120), RW = car ? 0 : (phone ? 45 : 80);
+    const list = [];
+    for (const grp of tileMeshes.values()) {
+      const A = grp.userData && grp.userData.skW; if (!A) continue;
+      for (let o = 0; o < A.length; o += SK_NW) {
+        const ax = A[o], az = A[o + 1], bx = A[o + 2], bz = A[o + 3];
+        const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / L2));
+        const dx = px - ax - t * ex, dz = pz - az - t * ez, d = Math.sqrt(dx * dx + dz * dz);
+        if (d > R) continue;
+        if ((px - (ax + bx) * 0.5) * A[o + 4] + (pz - (az + bz) * 0.5) * A[o + 5] < -8) continue;   // faces away from the player
+        list.push({ A, o, d });
+      }
+    }
+    list.sort((a, b) => a.d - b.d);
+    SKG.job = { list, i: 0, RW, packs: {}, tris: 0, cap: phone ? 22000 : 60000, w: { col: [1, 1, 1] }, pk: null, sc: 7, ms: 0, x: px, z: pz };
+  }
+  function skStep(J, budgetMs) {
+    const t0 = performance.now();
+    while (J.i < J.list.length) {
+      const it = J.list[J.i++];
+      if (J.tris > J.cap * 1.25) { J.i = J.list.length; break; }
+      skWall(J, it.A, it.o, it.d < J.RW && J.tris < J.cap);
+      if ((J.i & 7) === 0 && performance.now() - t0 > budgetMs) break;
+    }
+    J.ms += performance.now() - t0;
+    return J.i >= J.list.length;
+  }
+  function skFinish(J) {
+    const T3 = THREE, par = nearGroup || group;
+    const fresh = [];
+    for (const name of Object.keys(J.packs)) {
+      const pk = J.packs[name]; if (!pk.v) continue;
+      const g = new T3.BufferGeometry();
+      g.setAttribute('position', new T3.Float32BufferAttribute(pk.p, 3));
+      g.setAttribute('normal', new T3.Float32BufferAttribute(pk.n, 3));
+      g.setAttribute('color', new T3.Float32BufferAttribute(pk.c, 3));
+      g.setAttribute('uv', new T3.Float32BufferAttribute(pk.uv, 2));
+      g.setIndex(pk.v > 65535 ? new T3.Uint32BufferAttribute(pk.ix, 1) : new T3.Uint16BufferAttribute(pk.ix, 1));
+      g.computeBoundingSphere();
+      const m = new T3.Mesh(g, skMat(name));
+      m.name = 'skGtaFacade_' + name; m.castShadow = false; m.receiveShadow = false; m.matrixAutoUpdate = false; m.updateMatrix();
+      fresh.push(m);
+    }
+    skClear();
+    if (par) for (const m of fresh) par.add(m);
+    SKG.meshes = fresh; SKG.tris = J.tris; SKG.walls = J.list.length; SKG.ms = +J.ms.toFixed(2); SKG.builds++;
+    SKG.bx = J.x; SKG.bz = J.z;
+  }
+  function skTick() {
+    if (!SKG.on()) { if (SKG.meshes.length) skClear(); SKG.job = null; return; }
+    if (!G.active || typeof P === 'undefined' || !P) return;
+    if (SKG.job) {
+      if (skStep(SKG.job, skPhone() ? 2.5 : 4)) { const J = SKG.job; SKG.job = null; skFinish(J); }
+      return;
+    }
+    const mv = Math.hypot(P.x - SKG.bx, P.z - SKG.bz);
+    if (mv > (skPhone() ? 14 : 20) || SKG.builtVer !== SKG.ver) { SKG.builtVer = SKG.ver; skStart(P.x, P.z); }
+    else if (SKG.meshes.length && SKG.meshes[0].parent !== (nearGroup || group)) { const par = nearGroup || group; if (par) for (const m of SKG.meshes) par.add(m); }
+  }
+  G.skRebuild = () => { SKG.bx = 1e9; SKG.job = null; };
   function meshPolyBuildings(x0, z0, x1, z1, dest) {
     const T3 = THREE, kit = kitMats(), dm = makeDetailMats();
     const packs = {}, fpk = {}, roofT = { p: [], c: [], uv: [], fr: null }, hedgeP = { p: [], c: [], n: 0 }, r0hedge = b => (b.cls === 2 || b.cls === 3) && b.rings.length === 1, roofP = { p: [], c: [], uv: [], fr: null }, roofF = { p: [], c: [], uv: [], fr: [0, 0, 1, 0, 0, 1] }, shopP = { p: [], uv: [] };
     const nearAO = !W.__noGtaAO, fpUse = fpOn();
+    const skRec = SKG.on() ? [] : null;   // GLX-SKGTA1: wall records for the near facade-depth layer (off: ?noSkGta=1)
     const chims = [];
     G._polyChims = chims;
     const ptx = Math.floor(((typeof P !== 'undefined' && P) ? P.x : 0) / (CELL * TS));
@@ -122692,6 +122892,7 @@ float fGlass = 0.0;
           }
         }
         let wallTop = ridge ? top - ridge.rh : top;
+        const skStart = skRec ? skRec.length : 0;
         if (fp && fp.floors > 1 && fp.style !== 5 && fp.style !== 6) {          // the baked storey count wins over a short LiDAR height: lift the eave (and ridge) to fit the floors
           const need = Math.min(fp.gf, 2.9) + (fp.floors - 1) * 2.6;
           if (wallTop - g0 < need) { const dl = need - (wallTop - g0); wallTop += dl; top += dl; }
@@ -122699,6 +122900,7 @@ float fGlass = 0.0;
         // walls (all rings); ground floor shop fronts on road-facing tenement / retail edges
         for (let r = 0; r < b.rings.length; r++) {
           const p = b.rings[r], m = p.length / 2; let u = 0;
+          const skSg = skRec ? skRingSign(p, r) : 1;
           for (let i = 0; i < m; i++) {
             const ax = p[i * 2], az = p[i * 2 + 1], bx = p[((i + 1) % m) * 2], bz = p[((i + 1) % m) * 2 + 1];
             const L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
@@ -122725,6 +122927,8 @@ float fGlass = 0.0;
               const S = shopOn ? fp.shopC : (doorBay >= 0 ? fp.frame.map((v, k) => [0.42, 0.12, 0.12][k] * (fp.gi & 1) + v * (1 - (fp.gi & 1)) * 0.6) : fp.frame);
               fpVerts(fpPack(fp.mat), [[ax, y0, az, 0, 0], [bx, y0, bz, nBay, L], [bx, wallTop, bz, nBay, L], [ax, wallTop, az, 0, 0]], [nx, 0, nz], fcol, g0,
                 [eave, doorBay], [stH, gfE, L < 1.2 ? 0 : fp.ww, fp.wh], [fp.sill, bw, shopOn ? 1 : 0, close && nBay >= 6 ? 4 : 0], S, fp.frame);
+              if (skRec && !lm) skRec.push(ax, az, bx, bz, nx * skSg, nz * skSg, g0, eave, gfE, stH, nBay, doorBay, L < 1.2 ? 0 : fp.ww, fp.wh, fp.sill,
+                (shopOn ? 1 : 0) | (close && nBay >= 6 ? 2 : 0) | (b.mh > 2.5 ? 8 : 0), Math.max(0, FP_MATS.indexOf(fp.mat)), fcol[0], fcol[1], fcol[2], L, y0 - g0);
               u = u1; continue;
             }
             if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
@@ -122795,6 +122999,7 @@ float fGlass = 0.0;
             }
           }
         }
+        if (skRec && !ridge) for (let q = skStart; q < skRec.length; q += SK_NW) skRec[q + 15] |= 4;
         if (near && b.cls === 7 && b.rings.length === 1) {                       // 60s/70s block: lift motor room + stair head on the roof
           const f2 = lmFrame(b.rings[0]), uu = f2.a * 0.3, vv = f2.c * 0.2;
           lmBox(dest, Math.min(5, f2.a * 0.6), 2.7, Math.min(4, f2.c * 0.9), 0x77736c, f2.cx + f2.ux * uu - f2.uz * vv, top + 1.35, f2.cz + f2.uz * uu + f2.ux * vv, f2.ry);
@@ -122846,6 +123051,7 @@ float fGlass = 0.0;
     emit(roofF, kit.roofFlat, true);
     shopP.c = null; emit(shopP, dm.shop, true);
     G.nBuild = nB; G.nBuildRealH = nReal;
+    if (skRec && skRec.length) { dest.userData.skW = new Float32Array(skRec); SKG.ver++; SKG.nRec += skRec.length / SK_NW; }
   }
 
   function meshRegion(x0, z0, x1, z1, dest) {
@@ -123572,6 +123778,7 @@ float fGlass = 0.0;
     try { mallTick(P.x, P.z); } catch (_) {}
     refreshHi(px, pz);
     try { refreshFarRoads(px, pz); } catch (_) {}
+    try { skTick(); } catch (e) { SKG.err = String(e && e.message || e); }
   }
 
   function refreshFarRoads(px, pz) {
