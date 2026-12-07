@@ -27,11 +27,14 @@
     window.__noSandNightOst=1; window.__noPickOst=1;
     window.__glenOff=1;
     document.documentElement.classList.add('lobby-gta');
-    /* v1.2.238: cover the page from the first paint so the half-built Glencraft world is never visible while GlenTheftAuto boots (startCity removes it when its own loading screen is up). */
-    var cov=document.createElement('div'); cov.id='gtaBootCover';
-    cov.setAttribute('style','position:fixed;inset:0;z-index:2147483000;background:#05060a;color:#f3ead0;display:flex;align-items:center;justify-content:center;font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase');
-    cov.textContent='Loading Clydebank';
-    document.documentElement.appendChild(cov);
+    /* v1.2.238 cover (opt-in): a solid "Loading Clydebank" layer used to hide the half-built Glencraft world. On this GTA-only site it also hid the GTA slideshow load screen (#scr-gta-load) and its theme, because #menu (which holds that slideshow) was display:none and the cover stayed until the city was ready. Off by default; restore with ?gtabootcover or window.__gtaBootCover = 1. */
+    var wantCover=!!(window.__gtaBootCover||/[?&]gtabootcover\b/.test(s));
+    if(wantCover){
+      var cov=document.createElement('div'); cov.id='gtaBootCover';
+      cov.setAttribute('style','position:fixed;inset:0;z-index:2147483000;background:#05060a;color:#f3ead0;display:flex;align-items:center;justify-content:center;font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase');
+      cov.textContent='Loading Clydebank';
+      document.documentElement.appendChild(cov);
+    }
     var css=document.createElement('style'); css.id='lobby-gta-css';
     /* v1.2.238: do not hide #menu — #scr-gta-load (the GTA slideshow) lives inside it. Still hide Glencraft-only screens. Off: window.__noGtaSlideshow238 = 1 or ?nogtaslideshow238 restores the old hide-#menu CSS. */
     if(window.__noGtaSlideshow238||/[?&]nogtaslideshow238\b/.test(s)){
@@ -13972,7 +13975,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.238';
+const GAME_VERSION = '1.2.239';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -122827,6 +122830,7 @@ diffuseColor.rgb *= tx;`);
           }
         } catch (_) {}
       }
+      try { const bc = document.getElementById('gtaBootCover'); if (bc) bc.remove(); } catch (_) {}
       try { if (W.__gtaLoadOst && typeof W.__gtaLoadOst.start === 'function') W.__gtaLoadOst.start(); } catch (_) {}
       setLoad(8, 'Loading Clydebank and Glasgow');
       await new Promise(r => setTimeout(r, 40));
