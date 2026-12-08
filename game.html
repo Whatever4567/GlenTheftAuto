@@ -115267,6 +115267,8 @@ try {
     ['FRAMEFIX1359', 'rig', '__noFrameFix1359', '', 'Pistol rest-frame jitter fix (FP rig, listed only)'],
     ['SMOOTH30-1469', 'frame', '__noSmooth30_1469', '', 'Smooth 30: steady 30 fps on an even beat for phones/TVs with no preset', 'nosmooth30'],
     ['CHUNKSLICE1470', 'view', ['__noChunkSlice1470', '__noGenSlice1470', '__noFastConv1470', '__noGenThrottle1470'], '__chunkSlice1470', 'DEFAULT OFF (opt-in ?chunkslice): New land never freezes: one shared chunk-meshing budget per frame (far chunks queued nearest/in-view first), short background-generation slices while playing, only after frames with headroom (or every 3rd frame on phones), native ore-conversion scan', 'nochunkslice'],
+    ['GTALAG1', 'gpu', ['__noGtaLag1'], '__gta1524._tw1580', 'GlenTheftAuto: the whole-map 16 m terrain only indexes quads inside the camera far plane (+96 m) around the player, sharing the same vertex buffers (was ~0.66-1.1 M triangles a frame on phones, now ~30 k); same picture', 'nogtalag1'],
+    ['GTALAG2', 'gpu', ['__noGtaLag2'], '__gta1524._ww1581', 'GlenTheftAuto: the whole-map water (84k merged boxes, ~1.0 M transparent triangles a frame) only indexes boxes inside the camera far plane (+160 m), sharing the same buffers and material; same picture', 'nogtalag2'],
     ['POSTSLICE1470', 'view', '__noPostSlice1470', '__postSlice1470', 'DEFAULT OFF (opt-in ?chunkslice): New worlds: cave/tunnel/ravine carving (C131) pauses between frames instead of one multi-second freeze; identical result', 'nopostslice'],
     ['POSTSCAN1470', 'view', '__noPostScan1470', '__postScan1470', 'DEFAULT OFF (opt-in ?chunkslice): New worlds: C131 column scan reads the world in memory order with a lookup table (same result, much faster)', 'nopostscan'],
     ['LITEDISP1469', 'display', '__noLiteDisp1469', '', 'Lite display: pixel ratio capped at 1.25 for phones/TVs with no preset (no textures touched)', 'nolitedisp']
@@ -120801,7 +120803,114 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       ia.updateRange = { offset: lo * (cNX - 1) * 6, count: (hi - lo + 1) * (cNX - 1) * 6 };
       ia.needsUpdate = true;
     }
+    G._tw1580dirty = 1;   // GLX-GTALAG1: the windowed copy below re-reads the carved index
   }
+  // ===== GLX-GTALAG1 (v1.2.256): coarse terrain drawn only inside the camera's far plane =====
+  // The whole-map 16 m terrain sent ~1.1 M triangles to the GPU every frame (its draw range trimmed rows to +-3 km but kept the
+  // full map width), while the phone camera's far plane is 900 m. This draws a second mesh that SHARES the same vertex buffers and
+  // material and only indexes the quads within (camera.far + 96 m) of the player, rebuilt after every 64 m of travel or carve.
+  // Everything past the far plane was clipped anyway, so the picture is the same. The original mesh is kept (hidden) and comes
+  // straight back with the switch off. Off: window.__noGtaLag1 = 1 or ?nogtalag1
+  let tw1580 = null;
+  function terrLagOff1() { return !!(W.__noGtaLag1 || /[?&]nogtalag1\b/.test((W.location && W.location.search) || '')); }
+  function terrWin1580(px, pz) {
+    const m = terrCoarse;
+    if (!m || !m.geometry || !m.geometry.index || !group) return;
+    if (terrLagOff1()) { if (tw1580 && tw1580.mesh.visible) { tw1580.mesh.visible = false; m.visible = true; } return; }
+    const g0 = m.geometry, cNX = g0.userData.gridNX, cNZ = g0.userData.gridNZ;
+    if (!cNX || !cNZ) return;
+    const QS = CELL * 4;
+    const far = (typeof camera !== 'undefined' && camera && camera.far) ? camera.far : 4000;
+    const rq = Math.ceil((far + 96) / QS);
+    if (!tw1580 || tw1580.rq !== rq || tw1580.g0 !== g0) {
+      if (tw1580) { try { group.remove(tw1580.mesh); tw1580.mesh.geometry.setIndex(null); } catch (_) {} }
+      const side = 2 * rq + 1, n = Math.min(side, cNX - 1) * Math.min(side, cNZ - 1) * 6;
+      const ia = new THREE.BufferAttribute(new (g0.index.array.constructor)(n), 1); ia.setUsage(THREE.DynamicDrawUsage);
+      const g = new THREE.BufferGeometry();
+      ['position', 'normal', 'color', 'uv'].forEach(k => { const a = g0.getAttribute(k); if (a) g.setAttribute(k, a); });
+      g.setIndex(ia); g.userData.shared = 1;
+      const mesh = new THREE.Mesh(g, m.material); mesh.name = 'gtaTerrainCoarseWin'; mesh.frustumCulled = false;
+      mesh.castShadow = false; mesh.receiveShadow = false; mesh.renderOrder = m.renderOrder; mesh.userData.sharedGeo = 1;
+      group.add(mesh);
+      tw1580 = { mesh, g0, rq, cx: 1e9, cz: 1e9, n: 0, builds: 0 };
+      G._tw1580 = tw1580;
+    }
+    const cx = Math.floor(px / QS), cz = Math.floor(pz / QS);
+    if (!tw1580.mesh.visible) tw1580.mesh.visible = true;
+    if (m.visible) m.visible = false;
+    if (tw1580.mesh.material !== m.material) tw1580.mesh.material = m.material;
+    if (!G._tw1580dirty && Math.abs(cx - tw1580.cx) < 4 && Math.abs(cz - tw1580.cz) < 4) return;
+    G._tw1580dirty = 0; tw1580.cx = cx; tw1580.cz = cz;
+    const src = g0.index.array, ia = tw1580.mesh.geometry.index, dst = ia.array;
+    const qx0 = Math.max(0, cx - rq), qx1 = Math.min(cNX - 2, cx + rq), qz0 = Math.max(0, cz - rq), qz1 = Math.min(cNZ - 2, cz + rq);
+    let o = 0;
+    if (qx1 >= qx0) for (let qz = qz0; qz <= qz1; qz++) {
+      const a = (qz * (cNX - 1) + qx0) * 6, b = (qz * (cNX - 1) + qx1 + 1) * 6;
+      if (o + (b - a) > dst.length) break;
+      dst.set(src.subarray(a, b), o); o += b - a;
+    }
+    tw1580.n = o; tw1580.builds++;
+    tw1580.mesh.geometry.setDrawRange(0, o);
+    ia.updateRange = { offset: 0, count: o };
+    ia.needsUpdate = true;
+  }
+  G.terrWin1580 = terrWin1580;
+  // ===== /GLX-GTALAG1 =====
+  // ===== GLX-GTALAG2 (v1.2.256): whole-map water drawn only inside the camera's far plane =====
+  // The Clyde / canal water is one merged mesh of ~84,000 boxes (~1.0 M triangles, transparent) covering the whole 15 x 10 km map,
+  // and every box was sent to the GPU every frame. This draws a second mesh sharing the same vertex buffers and material whose index
+  // only lists boxes overlapping the square of (camera.far + 96 m) around the player, rebuilt after every 64 m. Past the far plane
+  // nothing was drawn anyway, so the water looks the same. Original mesh kept (hidden). Off: window.__noGtaLag2 = 1 or ?nogtalag2
+  let ww1581 = null;
+  function watLagOff2() { return !!(W.__noGtaLag2 || /[?&]nogtalag2\b/.test((W.location && W.location.search) || '')); }
+  function watWin1581(px, pz) {
+    const m = G._wat1581;
+    if (!m || !m.geometry || !m.geometry.index || !m.parent) return;
+    if (watLagOff2()) { if (ww1581 && ww1581.mesh.visible) { ww1581.mesh.visible = false; m.visible = true; } return; }
+    const g0 = m.geometry, src = g0.index.array, pos = g0.getAttribute('position').array, nb = Math.floor(src.length / 36);
+    if (!nb) return;
+    if (!ww1581 || ww1581.g0 !== g0) {
+      if (ww1581) { try { ww1581.mesh.parent && ww1581.mesh.parent.remove(ww1581.mesh); } catch (_) {} }
+      const g = new THREE.BufferGeometry();
+      ['position', 'normal', 'uv'].forEach(k => { const a = g0.getAttribute(k); if (a) g.setAttribute(k, a); });
+      g.userData.shared = 1;
+      const mesh = new THREE.Mesh(g, m.material); mesh.name = 'gtaWaterWin'; mesh.frustumCulled = false; mesh.userData.sharedGeo = 1;
+      mesh.castShadow = false; mesh.receiveShadow = false; mesh.renderOrder = m.renderOrder;
+      m.parent.add(mesh);
+      ww1581 = { mesh, g0, cx: 1e9, cz: 1e9, far: 0, n: 0, boxes: 0, builds: 0, cap: 0 };
+      G._ww1581 = ww1581;
+    }
+    if (!ww1581.mesh.visible) ww1581.mesh.visible = true;
+    if (m.visible) m.visible = false;
+    if (ww1581.mesh.material !== m.material) ww1581.mesh.material = m.material;
+    const far = (typeof camera !== 'undefined' && camera && camera.far) ? camera.far : 4000;
+    const cx = Math.floor(px / 64), cz = Math.floor(pz / 64);
+    if (cx === ww1581.cx && cz === ww1581.cz && far === ww1581.far && ww1581.cap) return;
+    ww1581.cx = cx; ww1581.cz = cz; ww1581.far = far;
+    const R = far + 96 + 64, ax = px - R, bx = px + R, az = pz - R, bz = pz + R;
+    // box b = indices [36b, 36b+36); its first quad (top) has corners v0 = (x0,y1,z0) and v2 = (x1,y1,z1)
+    let cnt = 0;
+    const hit = ww1581.hit && ww1581.hit.length >= nb ? ww1581.hit : (ww1581.hit = new Uint8Array(nb));
+    for (let b = 0; b < nb; b++) {
+      const v = src[b * 36] * 3, v2 = src[b * 36 + 2] * 3;
+      const h = !(pos[v2] < ax || pos[v] > bx || pos[v2 + 2] < az || pos[v + 2] > bz) ? 1 : 0;
+      hit[b] = h; cnt += h;
+    }
+    let ia = ww1581.mesh.geometry.index;
+    if (!ia || ww1581.cap < cnt * 36) {
+      ww1581.cap = Math.min(nb, Math.ceil(cnt * 1.5) + 64) * 36;
+      ia = new THREE.BufferAttribute(new (src.constructor)(ww1581.cap), 1); ia.setUsage(THREE.DynamicDrawUsage);
+      ww1581.mesh.geometry.setIndex(ia);
+    }
+    const dst = ia.array; let o = 0;
+    for (let b = 0; b < nb; b++) if (hit[b]) { dst.set(src.subarray(b * 36, b * 36 + 36), o); o += 36; }
+    ww1581.n = o; ww1581.boxes = cnt; ww1581.builds++;
+    ww1581.mesh.geometry.setDrawRange(0, o);
+    ia.updateRange = { offset: 0, count: o };
+    ia.needsUpdate = true;
+  }
+  G.watWin1581 = watWin1581;
+  // ===== /GLX-GTALAG2 =====
   // height of the drawn 16 m mesh (far roads are lifted onto it so a hill can't swallow them)
   function coarseHeightAt(x, z) {
     const S = 4, gx = x / (CELL * S), gz = z / (CELL * S);
@@ -123225,6 +123334,8 @@ float fGlass = 0.0;
     if (!nearGroup) { nearGroup = new THREE.Group(); nearGroup.name = 'gtaNear'; group.add(nearGroup); }
     refreshTiles(px, pz, tx, tz);
     refreshFine(px, pz);
+    try { terrWin1580((typeof P !== 'undefined' && P) ? P.x : px, (typeof P !== 'undefined' && P) ? P.z : pz); } catch (_) {}   // GLX-GTALAG1
+    try { watWin1581((typeof P !== 'undefined' && P) ? P.x : px, (typeof P !== 'undefined' && P) ? P.z : pz); } catch (_) {}   // GLX-GTALAG2
     try { mallTick(P.x, P.z); } catch (_) {}
     refreshHi(px, pz);
     try { refreshFarRoads(px, pz); } catch (_) {}
@@ -123301,7 +123412,7 @@ diffuseColor.rgb *= tx;`);
       waterBoxes.push({ x: x * CELL, y: wl - 0.6, z: z * CELL, w: Math.max(2, w) * CELL, h: 0.8, d: Math.max(2, d) * CELL });
     });
     if (waterBoxes.length) {
-      addMesh(buildGeomBoxes(waterBoxes), new T3.MeshPhongMaterial({ color: 0x2a6a88, transparent: true, opacity: 0.82, shininess: 40 }), group);
+      G._wat1581 = addMesh(buildGeomBoxes(waterBoxes), new T3.MeshPhongMaterial({ color: 0x2a6a88, transparent: true, opacity: 0.82, shininess: 40 }), group);   // GLX-GTALAG2: keep a handle
     }
 
     const treeGroup = new T3.Group(); treeGroup.name = 'gtaTrees';
