@@ -13960,7 +13960,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.254';
+const GAME_VERSION = '1.2.255';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -126081,4 +126081,177 @@ diffuseColor.rgb *= tx;`);
 </script>
 <!-- GLX-GTAAUD1 (v1.2.253): GlenTheftAuto city and car sound, all synthesised live. Off: ?nogtaaudio or window.__noGtaAudio = 1. -->
 <script src="audio/gta-audio.js?v=1.2.253"></script>
+<script>
+/* ===================== GLX-GTALOCO (GlenTheftAuto, Animations): on-foot locomotion that walks, turns and eases =====================
+   In GlenTheftAuto the on-foot player moved at full speed the instant a stick was pushed and stopped dead on release,
+   always faced the camera (so going sideways or backwards was a sideways or backwards slide), and in the lobby loop
+   (game.html?gta=1) nothing advanced the stride clock, so the legs did not step at all. This layer, on foot only:
+   - eases the move vector in world space (about 0.15 s to full speed, a little quicker to stop) so starts and stops
+     have weight; turning the stick round makes a short arc instead of a snap;
+   - turns the body smoothly to face the way it is moving (GTA style; the camera still follows the stick/look as before),
+     with a small lean into turns and a slight forward lean when setting off; while swinging or using an item the body
+     faces the camera again; the head turns (within limits) toward where the camera is looking;
+   - advances the existing stride clock (GLX-ANIGAIT, the camera-bob distance) from the real distance moved, also while
+     the game walks you to the car door, so the legs step, plant and push off instead of gliding.
+   Nothing in the car, jetpack or Glencraft changes. Per-frame code allocates nothing; the extra work is a few multiplies
+   and is skipped while driving, flying the jetpack, in the menus, or when the model is not drawn.
+   Off: window.__noGtaLoco = 1 (or ?nogtaloco). Stats: window.__gtaLoco. */
+(function (W) {
+  'use strict';
+  const U = W.__gtaLoco = { on: 0, err: null, ver: 'gtaloco-1', wrapped: 0, frames: 0, sp: 0, face: 0, lean: 0, drove: 0 };
+  const ERR = (w, e) => { if (!U.err) U.err = w + ' ' + String((e && e.stack) || e).slice(0, 240); };
+  try { if (/[?&]nogtaloco\b/.test((W.location && W.location.search) || '')) W.__noGtaLoco = 1; } catch (_) {}
+  const off = () => !!W.__noGtaLoco;
+  const PI = Math.PI, TAU = PI * 2;
+  const wrapA = a => { a = (a + PI) % TAU; if (a < 0) a += TAU; return a - PI; };
+  const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+  // state (numbers only: nothing is allocated per frame)
+  const S = { vx: 0, vz: 0, face: NaN, faceV: 0, lean: 0, pitchLean: 0, px: NaN, pz: NaN, savedYaw: 0, swapped: 0, headY: 0, lastSp: 0 };
+  function gta() { const G = W.__gta1524; return G && G.active ? G : null; }
+  function phase(G) { const e = G.enter; return (e && e.phase) || ''; }
+  function jet(G) { return !!(G.jetpack && G.jetpack.on); }
+  // on foot and in control (or being walked to/from the car door)
+  function footMode(G) {
+    if (!G || G.inCar || G.paused || G.lockCam) return 0;
+    const ph = phase(G);
+    if (ph === 'driving') return 0;
+    if (ph === 'approach' || ph === 'exitAnim') return 2;   // scripted walk
+    if (ph === 'enterAnim') return 0;
+    if (jet(G)) return 0;
+    return 1;
+  }
+  function busyFacingCam() {
+    try { if (typeof swingT !== 'undefined' && swingT > 0) return true; } catch (_) {}
+    try { if (typeof aiming !== 'undefined' && aiming) return true; } catch (_) {}
+    return false;
+  }
+
+  function wrapPlayer() {
+    const up0 = updatePlayer;
+    const up = function (dt, mx, mz) {
+      const G = gta();
+      const m = (!off() && G && typeof P !== 'undefined') ? footMode(G) : 0;
+      if (!m) { S.vx = S.vz = 0; S.px = NaN; return up0.apply(this, arguments); }
+      dt = dt > 0 ? Math.min(0.1, dt) : 0;
+      let r;
+      if (m === 1 && dt > 0) {
+        // desired world-space direction from the stick (same maths as gtaWalk)
+        const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
+        let dx = rx * mx + fx * mz, dz = rz * mx + fz * mz;
+        const len = Math.hypot(dx, dz); if (len > 1) { dx /= len; dz /= len; }
+        // accelerate ~7/s, brake ~9/s (exponential approach: no overshoot, frame-rate independent)
+        const want = Math.hypot(dx, dz), have = Math.hypot(S.vx, S.vz);
+        const k = 1 - Math.exp(-(want >= have ? 7 : 9.5) * dt);
+        S.vx += (dx - S.vx) * k; S.vz += (dz - S.vz) * k;
+        if (want < 1e-3 && Math.hypot(S.vx, S.vz) < 0.02) { S.vx = 0; S.vz = 0; }
+        // back to stick space for gtaWalk
+        const smx = S.vx * rx + S.vz * rz, smz = S.vx * fx + S.vz * fz;
+        r = up0.call(this, dt, smx, smz);
+      } else r = up0.apply(this, arguments);
+      // real distance moved this frame (also covers the scripted walk to the door)
+      let moved = 0;
+      if (S.px === S.px) { moved = Math.hypot(P.x - S.px, P.z - S.pz); if (moved > 1.2) moved = 0; }
+      S.px = P.x; S.pz = P.z;
+      U.sp = dt > 0 ? +(moved / dt).toFixed(2) : 0;
+      // facing follows travel
+      faceStep(G, m, moved, dt);
+      // the lobby loop never runs updateCamFx, which is the stride clock for the legs (GLX-ANIGAIT) and the bob.
+      if (W.__lobbyGta && typeof updateCamFx === 'function' && dt > 0) {
+        try { updateCamFx(dt, moved); U.drove++; } catch (e) { ERR('camfx', e); }
+      }
+      U.on = 1; U.frames++;
+      return r;
+    };
+    up.__gtaLoco = 1;
+    updatePlayer = up; try { W.updatePlayer = up; } catch (_) {}
+  }
+
+  function faceStep(G, m, moved, dt) {
+    if (!dt) return;
+    if (S.face !== S.face) S.face = P.yaw;
+    const sp = moved / dt;
+    let target = S.face;
+    if (busyFacingCam()) target = P.yaw;
+    else if (sp > 0.35) {
+      const vx = P.x - (S.lx === undefined ? P.x : S.lx), vz = P.z - (S.lz === undefined ? P.z : S.lz);
+      if (vx * vx + vz * vz > 1e-8) target = Math.atan2(-vx, -vz);
+    }
+    S.lx = P.x; S.lz = P.z;
+    // critically damped turn (no overshoot), quicker when the gap is big, capped at ~12 rad/s
+    const d = wrapA(target - S.face);
+    const kk = 1 - Math.exp(-(9 + Math.abs(d) * 4) * dt);
+    let stepA = d * kk; const cap = 12 * dt; if (stepA > cap) stepA = cap; else if (stepA < -cap) stepA = -cap;
+    S.face = wrapA(S.face + stepA);
+    const turnRate = stepA / dt;   // rad/s
+    // lean into the turn (roll) scaled by speed, and a little forward lean while speeding up
+    const leanT = clamp(-turnRate * Math.min(1, sp / 6) * 0.045, -0.16, 0.16);
+    S.lean += (leanT - S.lean) * (1 - Math.exp(-8 * dt));
+    const acc = (sp - S.lastSp) / dt; S.lastSp = sp;
+    const pl = clamp(acc * 0.012, -0.06, 0.09) + Math.min(1, sp / 8) * 0.05;
+    S.pitchLean += (pl - S.pitchLean) * (1 - Math.exp(-6 * dt));
+    U.face = +S.face.toFixed(3); U.lean = +S.lean.toFixed(3);
+  }
+  // while the body pose code runs, P.yaw is the body's facing; it is put back straight after (the camera keeps P.yaw)
+  function swapIn() { if (S.swapped || S.face !== S.face) return; S.savedYaw = P.yaw; P.yaw = S.face; S.swapped = 1; }
+  function swapOut() { if (!S.swapped) return; P.yaw = S.savedYaw; S.swapped = 0; }
+
+  function wrapModel() {
+    const uw0 = updateWorldModel;
+    const uw = function () {
+      const G = gta();
+      if (off() || !G || typeof P === 'undefined' || !footMode(G) || S.face !== S.face) {
+        if (S.leanApplied && typeof worldModel !== 'undefined' && worldModel) { worldModel.rotation.z = 0; S.leanApplied = 0; }
+        return uw0.apply(this, arguments);
+      }
+      const camYaw = P.yaw;
+      swapIn();
+      let r;
+      try { r = uw0.apply(this, arguments); } finally { swapOut(); }
+      try {
+        const wm = (typeof worldModel !== 'undefined') && worldModel;
+        if (wm && wm.visible) {
+          wm.rotation.z = S.lean; wm.rotation.x += S.pitchLean; S.leanApplied = 1;
+          const h = wm.userData && wm.userData.head;
+          if (h) {
+            // look toward the camera's heading, at most ~50 degrees, eased
+            const want = clamp(wrapA(camYaw - S.face), -0.85, 0.85) * 0.7;
+            S.headY += (want - S.headY) * 0.18;
+            h.rotation.y = S.headY;
+          }
+        }
+      } catch (e) { ERR('pose', e); }
+      return r;
+    };
+    uw.__gtaLoco = 1;
+    updateWorldModel = uw; try { W.updateWorldModel = uw; } catch (_) {}
+  }
+
+  // GLX-ANIGAIT reads travel direction against P.yaw inside updateCamFx: give it the body's facing there too
+  function wrapCamFx() {
+    if (typeof updateCamFx !== 'function') return;
+    const cf0 = updateCamFx;
+    const cf = function () {
+      const G = gta();
+      if (off() || !G || typeof P === 'undefined' || !footMode(G)) return cf0.apply(this, arguments);
+      const was = S.swapped; swapIn();
+      try { return cf0.apply(this, arguments); } finally { if (!was) swapOut(); }
+    };
+    cf.__gtaLoco = 1;
+    updateCamFx = cf; try { W.updateCamFx = cf; } catch (_) {}
+  }
+
+  // install once, after GlenTheftAuto has put in its own physics hook (so this wraps it, not the other way round)
+  let tries = 0;
+  function install() {
+    if (U.wrapped || off()) return;
+    const G = W.__gta1524;
+    if (!G || !G.ready || typeof updatePlayer !== 'function' || typeof updateWorldModel !== 'function') {
+      if (tries++ < 2400) setTimeout(install, 250);
+      return;
+    }
+    try { wrapPlayer(); wrapModel(); wrapCamFx(); U.wrapped = 1; } catch (e) { ERR('install', e); }
+  }
+  setTimeout(install, 500);
+})(window);
+</script>
 </html>
