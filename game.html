@@ -65642,6 +65642,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.260","d":"2026-12-08","notes":["GlenTheftAuto lag fix: the city drew about 2 million triangles every frame, most of them whole-map ground and river water far beyond the haze. Now only the ground and water inside the view distance are drawn, so the picture looks the same but the phone does about a quarter of the work. Off switches: ?nogtalag1 (ground) and ?nogtalag2 (water)."]},
 {"v":"v1.2.260","d":"2026-12-08","notes":["GlenTheftAuto driver: at full steering lock both hands now stay on the steering wheel. When the wheel turns further than an arm can reach, the hand slides along the rim to the nearest point it can reach, like a real shuffle grip. The seated body no longer bobs up and down while driving, so the hips stay on the seat. Off: window.__noGtaGripSlide = 1."]},
 {"v": "v1.2.259", "d": "2026-12-08", "notes": "This site opens straight into the GlenTheftAuto loading slideshow and its theme, with no Choose a game screen and no moved-game notice. Off: ?nogtaonly1551."},
 {"v":"v1.2.254","d":"2026-12-07","notes":["Freeze fix in testing, off by default: nothing changes unless you add ?chunkslice to the game address. With ?chunkslice on, new land is built a little at a time, background world building runs in short slices and only after frames with time to spare, and carving the caves and ravines on a new world pauses between frames.","Off switches (these win over ?chunkslice): window.__noChunkSlice1470 = 1 or ?nochunkslice; parts: window.__noGenSlice1470, window.__noFastConv1470, window.__noGenThrottle1470, window.__noPostSlice1470 or ?nopostslice, window.__noPostScan1470 or ?nopostscan.","No textures, pictures or models were changed."]},
@@ -120805,7 +120806,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     G._tw1580dirty = 1;   // GLX-GTALAG1: the windowed copy below re-reads the carved index
   }
-  // ===== GLX-GTALAG1 (v1.2.256): coarse terrain drawn only inside the camera's far plane =====
+  // ===== GLX-GTALAG1 (v1.2.259): coarse terrain drawn only inside the camera's far plane =====
   // The whole-map 16 m terrain sent ~1.1 M triangles to the GPU every frame (its draw range trimmed rows to +-3 km but kept the
   // full map width), while the phone camera's far plane is 900 m. This draws a second mesh that SHARES the same vertex buffers and
   // material and only indexes the quads within (camera.far + 96 m) of the player, rebuilt after every 64 m of travel or carve.
@@ -120856,7 +120857,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   G.terrWin1580 = terrWin1580;
   // ===== /GLX-GTALAG1 =====
-  // ===== GLX-GTALAG2 (v1.2.256): whole-map water drawn only inside the camera's far plane =====
+  // ===== GLX-GTALAG2 (v1.2.259): whole-map water drawn only inside the camera's far plane =====
   // The Clyde / canal water is one merged mesh of ~84,000 boxes (~1.0 M triangles, transparent) covering the whole 15 x 10 km map,
   // and every box was sent to the GPU every frame. This draws a second mesh sharing the same vertex buffers and material whose index
   // only lists boxes overlapping the square of (camera.far + 96 m) around the player, rebuilt after every 64 m. Past the far plane
