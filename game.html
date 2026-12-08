@@ -120806,7 +120806,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     G._tw1580dirty = 1;   // GLX-GTALAG1: the windowed copy below re-reads the carved index
   }
-  // ===== GLX-GTALAG1 (v1.2.259): coarse terrain drawn only inside the camera's far plane =====
+  // ===== GLX-GTALAG1 (v1.2.260): coarse terrain drawn only inside the camera's far plane =====
   // The whole-map 16 m terrain sent ~1.1 M triangles to the GPU every frame (its draw range trimmed rows to +-3 km but kept the
   // full map width), while the phone camera's far plane is 900 m. This draws a second mesh that SHARES the same vertex buffers and
   // material and only indexes the quads within (camera.far + 96 m) of the player, rebuilt after every 64 m of travel or carve.
@@ -120857,7 +120857,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   G.terrWin1580 = terrWin1580;
   // ===== /GLX-GTALAG1 =====
-  // ===== GLX-GTALAG2 (v1.2.259): whole-map water drawn only inside the camera's far plane =====
+  // ===== GLX-GTALAG2 (v1.2.260): whole-map water drawn only inside the camera's far plane =====
   // The Clyde / canal water is one merged mesh of ~84,000 boxes (~1.0 M triangles, transparent) covering the whole 15 x 10 km map,
   // and every box was sent to the GPU every frame. This draws a second mesh sharing the same vertex buffers and material whose index
   // only lists boxes overlapping the square of (camera.far + 96 m) around the player, rebuilt after every 64 m. Past the far plane
