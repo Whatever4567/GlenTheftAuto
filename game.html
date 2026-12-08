@@ -13975,7 +13975,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.261';
+const GAME_VERSION = '1.2.262';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65642,7 +65642,8 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v":"v1.2.261","d":"2026-12-08","notes":["GlenTheftAuto lag fix: the city drew about 2 million triangles every frame, most of them whole-map ground and river water behind you or beyond the haze. Now only the ground and water you can actually see are drawn, so the picture looks the same but the phone does about a quarter of the work. Off switches: ?nogtalag1 (ground) and ?nogtalag2 (water)."]},
+{"v":"v1.2.262","d":"2026-12-08","notes":["GlenTheftAuto driving fix: turning no longer gets stuck or spins out of control. The car steers less sharply at speed, straightens up when you let go, and a finger or stick that lifts off can no longer leave the steering or Accel held down. Controller: hold RT to go forward and let go to coast to a stop, hold LT to reverse, A brakes, B is the handbrake. Off switch: ?noSteerFix=1."]},
+  {"v":"v1.2.261","d":"2026-12-08","notes":["GlenTheftAuto lag fix: the city drew about 2 million triangles every frame, most of them whole-map ground and river water behind you or beyond the haze. Now only the ground and water you can actually see are drawn, so the picture looks the same but the phone does about a quarter of the work. Off switches: ?nogtalag1 (ground) and ?nogtalag2 (water)."]},
 {"v":"v1.2.260","d":"2026-12-08","notes":["GlenTheftAuto driver: at full steering lock both hands now stay on the steering wheel. When the wheel turns further than an arm can reach, the hand slides along the rim to the nearest point it can reach, like a real shuffle grip. The seated body no longer bobs up and down while driving, so the hips stay on the seat. Off: window.__noGtaGripSlide = 1."]},
 {"v": "v1.2.259", "d": "2026-12-08", "notes": "This site opens straight into the GlenTheftAuto loading slideshow and its theme, with no Choose a game screen and no moved-game notice. Off: ?nogtaonly1551."},
 {"v":"v1.2.254","d":"2026-12-07","notes":["Freeze fix in testing, off by default: nothing changes unless you add ?chunkslice to the game address. With ?chunkslice on, new land is built a little at a time, background world building runs in short slices and only after frames with time to spare, and carving the caves and ravines on a new world pauses between frames.","Off switches (these win over ?chunkslice): window.__noChunkSlice1470 = 1 or ?nochunkslice; parts: window.__noGenSlice1470, window.__noFastConv1470, window.__noGenThrottle1470, window.__noPostSlice1470 or ?nopostslice, window.__noPostScan1470 or ?nopostscan.","No textures, pictures or models were changed."]},
@@ -121546,7 +121547,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
 
   function syncHint() {
-    if (G.inCar) setHint('RT or W accelerate · LT brake / reverse · Space handbrake · stick steers · C or RB camera · F or Y exit');
+    if (G.inCar) setHint(sfOn() ? 'RT or W accelerate · LT or S reverse · A brake · B or Space handbrake · stick steers · C or RB camera · F or Y exit' : 'RT or W accelerate · LT brake / reverse · Space handbrake · stick steers · C or RB camera · F or Y exit');
     else if (jetpackActive()) setHint('Jetpack on · A/RT or Space up · LT or C down · stick moves · J toggle · F or Y enter car');
     else setHint('WASD move · F or Y enter car · C camera once inside · J jetpack · mouse look');
   }
@@ -124152,6 +124153,40 @@ diffuseColor.rgb *= tx;`);
   //   Simplified Pacejka magic formula — tyre lateral grip vs slip angle
   //   cannon-es RaycastVehicle (MIT) — concept of per-wheel spring-damper (reimplemented)
   //   TORCS / Speed Dreams (GPL) — weight-transfer ideas only
+  // ===== GLX-GTASTEER (v1.2.262): driving stays under control =====
+  // Old behaviour (kept below, used when this is off: window.__noSteerFix = 1 or ?noSteerFix=1): full steering angle at any speed, a front-tyre load that
+  // collapsed to nothing under full throttle (so the car would not turn), no limit on yaw rate or side slip (so a hard turn became a spin that never
+  // ended), a touch stick / Accel / Brake that could stay "held" when the finger left, and a coast that took 20 s to stop.
+  // New: steering angle limited by what the tyres can hold at that speed (arcade speed-sensitive steering), yaw rate and side slip capped,
+  // yaw damping that straightens the car when the stick is let go, 100 Hz or finer physics steps for slow phones, a radial stick dead zone,
+  // stuck touch / pad inputs cleared on release, cancel, blur and hide. Controller: RT = forward only while held, LT = reverse only while held
+  // (gentle brake first if still rolling forward), A = brake (never reverses), B = handbrake.
+  const SFX = { ptr: new Set(), AY: 16 };
+  function sfOn() { return !(W.__noSteerFix || /[?&]nosteerfix\b/i.test((W.location && W.location.search) || '')); }
+  function sfClearInputs() {
+    try { if (typeof tjx !== 'undefined') { tjx = 0; tjy = 0; } } catch (_) {}
+    try { if (G.padUI) { G.padUI.accel = 0; G.padUI.brake = 0; } } catch (_) {}
+    try { for (const id of ['gtaAccel', 'gtaBrake']) { const el = document.getElementById(id); if (el) el.classList.remove('held'); } } catch (_) {}
+  }
+  try {
+    const down = e => { if (sfOn()) SFX.ptr.add(e.pointerId); };
+    const up = e => { SFX.ptr.delete(e.pointerId); };
+    W.addEventListener('pointerdown', down, true);
+    W.addEventListener('pointerup', up, true); W.addEventListener('pointercancel', up, true);
+    const touchEnd = e => { if (!e.touches || e.touches.length === 0) { SFX.ptr.clear(); if (sfOn() && G.inCar) sfClearInputs(); } };
+    W.addEventListener('touchend', touchEnd, true); W.addEventListener('touchcancel', touchEnd, true);
+    W.addEventListener('lostpointercapture', e => { SFX.ptr.delete(e.pointerId); if (sfOn() && e.target && (e.target.id === 'stickZone' || e.target.id === 'gtaAccel' || e.target.id === 'gtaBrake')) { try { if (SFX.ptr.size === 0) sfClearInputs(); } catch (_) {} } }, true);
+    const lose = () => { SFX.ptr.clear(); if (sfOn()) sfClearInputs(); };
+    W.addEventListener('blur', lose); W.addEventListener('pagehide', lose);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) lose(); });
+  } catch (_) {}
+  function sfTrig(gp, i) {
+    const b = gp && gp.buttons && gp.buttons[i]; if (!b) return 0;
+    const v = (typeof b.value === 'number' && b.value > 0) ? b.value : (b.pressed ? 1 : 0);
+    return v < 0.08 ? 0 : Math.min(1, (v - 0.08) / 0.92);
+  }
+  function sfDead(x) { const a = Math.abs(x); return a < 0.15 ? 0 : Math.sign(x) * Math.min(1, (a - 0.15) / 0.85); }
+
   function drive(dt, mx, mz) {
     dt = Math.min(dt, 0.05);
     const keysObj = (typeof keys !== 'undefined') ? keys : {};
@@ -124175,12 +124210,39 @@ diffuseColor.rgb *= tx;`);
       try { if (gp && Math.abs(gp.axes[0] || 0) > 0.15) st += -(gp.axes[0] || 0); } catch (_) {}
     }
     if (th > 1) th = 1; if (st > 1) st = 1; if (st < -1) st = -1; if (brake > 1) brake = 1;
+    const sf = sfOn(); let rev = 0, abr = 0;
+    if (sf) {
+      // a touch input with no finger on the screen is a stuck input: clear it (the old code could keep steering or accelerating forever)
+      if (SFX.ptr.size === 0) sfClearInputs();
+      th = 0; brake = 0; hb = 0;
+      if (keysObj.KeyW || keysObj.ArrowUp) th = 1;
+      if (keysObj.KeyS || keysObj.ArrowDown) rev = 1;
+      if (keysObj.Space || keysObj.ShiftLeft || keysObj.ShiftRight) hb = 1;
+      if (G.padUI && G.padUI.accel) th = 1;
+      if (G.padUI && G.padUI.brake) rev = 1;
+      if (gp) {
+        th = Math.max(th, sfTrig(gp, 7));          // RT: forward, only while held
+        rev = Math.max(rev, sfTrig(gp, 6));        // LT: reverse, only while held
+        if (padBtn(gp, 0)) abr = 1;                // A: brake, never reverses
+        if (padBtn(gp, 1)) hb = 1;                 // B: handbrake
+      }
+      let sx = (mx != null) ? mx : 0;
+      if (mx == null) {
+        if (keysObj.KeyA || keysObj.ArrowLeft) sx -= 1;
+        if (keysObj.KeyD || keysObj.ArrowRight) sx += 1;
+        try { if (gp) sx += (gp.axes[0] || 0); } catch (_) {}
+      }
+      sx = Math.max(-1, Math.min(1, sx));
+      st = -sfDead(sx);
+    }
     const c = G.car;
     if (c.u == null) { c.u = c.speed || 0; c.v = 0; c.yawRate = c.yawRate || 0; }
-    c.hb = hb; c.th = th;
-    const nSub = Math.max(1, Math.min(8, Math.ceil(Math.abs(c.u || c.speed || 0) * dt / 1.2)));
+    if (sf && !(isFinite(c.u) && isFinite(c.v) && isFinite(c.yawRate))) { c.u = 0; c.v = 0; c.yawRate = 0; c.steerAng = 0; }
+    c.hb = hb; c.th = th; c.rev = rev; c.abr = abr;
+    let nSub = Math.max(1, Math.min(8, Math.ceil(Math.abs(c.u || c.speed || 0) * dt / 1.2)));
+    if (sf) nSub = Math.max(nSub, Math.min(6, Math.ceil(dt / 0.012)));   // slow phones: small physics steps keep the tyre maths stable
     const h = dt / nSub;
-    for (let s = 0; s < nSub; s++) driveSub(h, th, st, brake, hb);
+    for (let s = 0; s < nSub; s++) driveSub(h, th, st, brake, hb, sf, rev, abr);
     // gears / HUD
     const v = Math.abs(c.u), GT = [16, 32, 52, 75, 102.8];
     const gi = Math.min(GT.length - 1, GT.findIndex(t => v < t) < 0 ? GT.length - 1 : GT.findIndex(t => v < t));
@@ -124196,10 +124258,12 @@ diffuseColor.rgb *= tx;`);
     updateCarVisuals(dt);
     if (G.camMode !== 'chase') fpCam(dt); else chaseCam();
   }
-  function driveSub(dt, th, stIn, brake, hb) {
+  function driveSub(dt, th, stIn, brake, hb, sf, rev, abr) {
     const c = G.car, C = CAR;
     // smooth steer (eases to centre), then bicycle angle
-    const want = stIn * C.steerMax / Math.sqrt(1 + Math.pow(Math.abs(c.u) / 28, 2));
+    let want = stIn * C.steerMax / Math.sqrt(1 + Math.pow(Math.abs(c.u) / 28, 2));
+    // GLX-GTASTEER: never ask for more steering angle than the tyres can hold at this speed (about 16 m/s2 sideways), with a small floor
+    if (sf) { const lim = Math.max(0.02, Math.atan(SFX.AY * C.wb / Math.max(c.u * c.u, 9))); if (Math.abs(want) > lim) want = Math.sign(want) * lim; }
     c.steerAng = (c.steerAng || 0) + (want - (c.steerAng || 0)) * Math.min(1, dt * 7);
     c.steer = stIn;
     let u = c.u || 0, vlat = c.v || 0, r = c.yawRate || 0;
@@ -124209,6 +124273,22 @@ diffuseColor.rgb *= tx;`);
     const gi = Math.min(4, GT.findIndex(t => av < t) < 0 ? 4 : GT.findIndex(t => av < t));
     const gb = gi ? GT[gi - 1] : 0, gf = Math.min(1, (av - gb) / (GT[gi] - gb || 1));
     let Fx = 0;
+    if (sf) {
+      // GLX-GTASTEER controls: A = brake only (stops, never reverses); RT = forward only while held; LT = reverse only while held (gentle brake first)
+      if (abr > 0.05) {
+        Fx = -signU * Math.min((22 + 34 * Math.min(1, av / 30)) * abr * C.mass * 0.25, av * C.mass / dt);
+        if (hb) Fx *= 0.55;
+      } else if (th > 0.02) {
+        const pull = Math.min(C.launch, C.power / Math.max(av, 8)) * (1 - 0.22 * gf);
+        Fx = pull * th * C.mass;
+        if (u < 0) Fx += 18 * th * C.mass;
+      } else if (rev > 0.02) {
+        if (u > 0.8) Fx = -Math.min(9 * rev * C.mass, av * C.mass / dt);       // still rolling forward: gentle brake
+        else Fx = -7 * rev * C.mass * Math.max(0, 1 - Math.max(0, -u) / 12);   // then reverse (up to about 12 m/s)
+      } else if (av > 0.25) {
+        Fx = -signU * 1.8 * C.mass;                                             // nothing held: engine braking, the car slows down
+      }
+    } else
     if (brake > 0.05) {
       Fx = -Math.sign(u || 1) * (22 + 34 * Math.min(1, av / 30)) * brake * C.mass * 0.25;
       if (hb) Fx *= 0.55;
@@ -124217,24 +124297,36 @@ diffuseColor.rgb *= tx;`);
       Fx = pull * th * C.mass;
       if (u < 0) Fx += 18 * th * C.mass;
     }
-    Fx -= (C.drag * av * av + 0.45) * C.mass * signU;
+    if (!sf || av > 0.25) Fx -= (C.drag * av * av + 0.45) * C.mass * signU;
     // slip angles (Monster bicycle). Small-u guard avoids blow-ups when parked.
-    const uSafe = Math.max(Math.abs(u), 1.2) * (u >= 0 ? 1 : -1);
-    const alphaF = Math.atan((vlat + r * C.a) / uSafe) - c.steerAng;
+    // GLX-GTASTEER: slip is always worked out with a positive speed (the old sign flip made reversing and creeping at a standstill spin up on their own); in reverse the wheel angle is mirrored so the car turns the way a real one does
+    const sgnU = (sf && Math.abs(u) > 0.5 && u < 0) ? -1 : 1;
+    const uSafe = sf ? Math.max(Math.abs(u), 1.2) : Math.max(Math.abs(u), 1.2) * (u >= 0 ? 1 : -1);
+    const alphaF = Math.atan((vlat + r * C.a) / uSafe) - c.steerAng * sgnU;
     const alphaR = Math.atan((vlat - r * C.b) / uSafe);
     // weight transfer (longitudinal + lateral) feeds both grip and the visual roll/pitch
     const ax = Fx / C.mass, ay = (c.ay || 0);
     const dFzX = C.mass * 9.81 * 0.35 * (-ax) / (C.wb * 9.81) * C.mass * 9.81 * 0.15;
-    const FzF = Math.max(800, C.mass * 9.81 * C.b / C.wb - C.mass * ax * 0.45);
-    const FzR = Math.max(800, C.mass * 9.81 * C.a / C.wb + C.mass * ax * 0.45);
+    const ltk = sf ? 0.10 : 0.45; // GLX-GTASTEER: the old 0.45 took all the load off the front tyres at full throttle, so the car would not turn
+    const FzF = Math.max(800, C.mass * 9.81 * C.b / C.wb - C.mass * ax * ltk);
+    const FzR = Math.max(800, C.mass * 9.81 * C.a / C.wb + C.mass * ax * ltk);
     const muF = 1.15, muR = hb ? 0.22 : 1.05; // handbrake cuts rear grip → drift
     const FyF = -pacejkaFy(alphaF, FzF, muF);
     const FyR = -pacejkaFy(alphaR, FzR, muR);
     // integrate in car frame
     const du = (Fx / C.mass) + vlat * r;
-    const dv = ((FyF + FyR) / C.mass) - u * r;
+    const dv = ((FyF + FyR) / C.mass) - (sf ? Math.abs(u) : u) * r;
     const dr = (C.a * FyF - C.b * FyR) / C.iz;
     u += du * dt; vlat += dv * dt; r += dr * dt;
+    if (sf) {
+      // GLX-GTASTEER: damp the spin, cap yaw rate and side slip so a hard turn can never run away, and straighten up once the stick is let go
+      r -= r * Math.min(1, ((hb ? 0.4 : 1.2) + (Math.abs(stIn) < 0.05 ? 3 : 0)) * dt);
+      const slipLim = Math.abs(u) * (hb ? 0.9 : 0.45) + 1.5;
+      if (Math.abs(vlat) > slipLim) vlat -= (vlat - Math.sign(vlat) * slipLim) * Math.min(1, 6 * dt);
+      const rCap = hb ? 2.2 : Math.max(0.9, Math.min(1.9, 1.3 * SFX.AY / Math.max(Math.abs(u), 6)));
+      if (r > rCap) r = rCap; else if (r < -rCap) r = -rCap;
+      if (th <= 0.02 && rev <= 0.02 && Math.abs(u) < 0.25) { u = 0; if (Math.abs(vlat) < 0.3) vlat = 0; }
+    }
     u = Math.max(-16, Math.min(C.vmax, u));
     c.ax = du; c.ay = dv + u * r;
     c.u = u; c.v = vlat; c.yawRate = r; c.speed = u;
@@ -124247,7 +124339,7 @@ diffuseColor.rgb *= tx;`);
     const dirS = u >= 0 ? 1 : -1;
     const steep = Math.abs(u) > 0.3 && (heightAt(c.x + Math.sin(c.yaw) * 2.6 * dirS, c.z + Math.cos(c.yaw) * 2.6 * dirS) - heightAt(c.x, c.z)) / 2.6 > 1.05;
     if (!hit && !steep && nx > 8 && nz > 8 && nx < NX * CELL - 8 && nz < NZ * CELL - 8) { c.x = nx; c.z = nz; }
-    else { c.u *= 0.35; c.v *= 0.3; }
+    else { c.u *= 0.35; c.v *= 0.3; if (sf) c.yawRate *= 0.5; }
     // gentle slope assist
     c.u -= 7 * Math.sin(c.pitch || 0) * dt;
   }
