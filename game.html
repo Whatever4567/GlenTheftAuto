@@ -13960,7 +13960,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.255';
+const GAME_VERSION = '1.2.256';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -124461,8 +124461,39 @@ diffuseColor.rgb *= tx;`);
   }
 
   // Shared hook: prompt when near a door, tick enter, LOD
+  /* GLX-GTASCAN (GlenTheftAuto, Animations): the on-foot suit/kilt visibility pass used to walk every node of the
+     player model each frame, building a lower-case name string and running a regex per node (plus a closure per
+     frame) - steady garbage on a 2 GB phone, which shows up as small hitches in the walk. The same nodes are now
+     found once (and again when the model, rig or suit kit changes, or about once a second), and each frame only
+     flips visibility on the cached lists, allocating nothing. Same result as before.
+     Off: window.__noGtaSuitScan = 1 (or ?nogtasuitscan) runs the old per-frame pass. Stats: window.__gtaSuitScan. */
+  const SCAN = W.__gtaSuitScan = { on: 0, rescans: 0, hide: [], show: [], kit: [], wm: null, pilot: null, kitRoot: null, f: 0, err: null };
+  try { if (/[?&]nogtasuitscan\b/.test((W.location && W.location.search) || '')) W.__noGtaSuitScan = 1; } catch (_) {}
+  const SCAN_RE = /kilt|sporran|tartan|sash|hose|garter|flash/;
+  function suitRescan(m, u) {
+    SCAN.hide.length = 0; SCAN.show.length = 0; SCAN.kit.length = 0;
+    m.traverse(o => { const n = ((o.name || '') + ' ' + (o.parent && o.parent.name || '')).toLowerCase(); if (SCAN_RE.test(n)) SCAN.hide.push(o); else if (o.userData && o.userData._gtaSuitPart) SCAN.show.push(o); });
+    if (u._gtaSuitKit) u._gtaSuitKit.traverse(o => { SCAN.kit.push(o); });
+    SCAN.wm = m; SCAN.pilot = u.pilot || null; SCAN.kitRoot = u._gtaSuitKit || null; SCAN.f = 0; SCAN.rescans++;
+  }
+  function suitScanFast() {
+    const m = (typeof worldModel !== 'undefined') && worldModel; if (!m) return;
+    const u = m.userData || {};
+    // ensureGtaSuit, minus its per-frame kit traverse
+    if (!u.pilot && W.__pilot1235 && typeof W.__pilot1235.attach === 'function') W.__pilot1235.attach(m);
+    if (u.pilot && !u._gtaSuit) dressGtaSuit(m);
+    if (SCAN.wm !== m || SCAN.pilot !== (u.pilot || null) || SCAN.kitRoot !== (u._gtaSuitKit || null) || ++SCAN.f >= 60) suitRescan(m, u);
+    if (u.kilts) for (let i = 0; i < u.kilts.length; i++) u.kilts[i].visible = false;
+    const H = SCAN.hide, S2 = SCAN.show, K = SCAN.kit;
+    for (let i = 0; i < K.length; i++) K[i].visible = true;
+    for (let i = 0; i < H.length; i++) H[i].visible = false;
+    for (let i = 0; i < S2.length; i++) S2[i].visible = true;
+    SCAN.on = 1;
+  }
   function tickGta230(dt) {
     if (!G || !G.active) return;
+    if (!W.__noGtaSuitScan) { try { hookPilotSuit(); suitScanFast(); } catch (e) { if (!SCAN.err) SCAN.err = String(e).slice(0, 200); } }
+    else
     try { hookPilotSuit(); ensureGtaSuit(); const m = (typeof worldModel!=='undefined')&&worldModel; if (m) { if (m.userData&&m.userData.kilts) m.userData.kilts.forEach(k=>{k.visible=false;}); m.traverse(o => { const n=((o.name||'')+' '+(o.parent&&o.parent.name||'')).toLowerCase(); if (/kilt|sporran|tartan|sash|hose|garter|flash/.test(n)) o.visible=false; else if (o.userData && o.userData._gtaSuitPart) o.visible = true; }); } } catch (_) {}
     const e = G.enter || {};
     const busy = e.phase === 'approach' || e.phase === 'enterAnim' || e.phase === 'exitAnim';
