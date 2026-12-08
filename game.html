@@ -13975,7 +13975,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.263';
+const GAME_VERSION = '1.2.264';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65650,6 +65650,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.264","d":"2026-12-08","notes":["GlenTheftAuto: the ground around Dalmuir now follows real surveyed ground heights, so the road behind the Co-op to the station and the hump at Dunn Street come down to their real level, and the roads, pavements and buildings sit on it. Off switch: ?noRoadFix=1."]},
 {"v":"v1.2.263","d":"2026-12-08","notes":["GlenTheftAuto: on foot you can now look up and down properly, nearly straight up and straight down, with touch drag, the right stick or the mouse. Off switch: ?noSteerFix=1."]},
   {"v":"v1.2.262","d":"2026-12-08","notes":["GlenTheftAuto driving fix: turning no longer gets stuck or spins out of control. The car steers less sharply at speed, straightens up when you let go, and a finger or stick that lifts off can no longer leave the steering or Accel held down. Controller: hold RT to go forward and let go to coast to a stop, hold LT to reverse, A brakes, B is the handbrake. Off switch: ?noSteerFix=1."]},
   {"v":"v1.2.261","d":"2026-12-08","notes":["GlenTheftAuto lag fix: the city drew about 2 million triangles every frame, most of them whole-map ground and river water behind you or beyond the haze. Now only the ground and water you can actually see are drawn, so the picture looks the same but the phone does about a quarter of the work. Off switches: ?nogtalag1 (ground) and ?nogtalag2 (water)."]},
@@ -123442,6 +123443,42 @@ float fGlass = 0.0;
     group.add(farRoadGroup);
   }
 
+  /* v1.2.264 (GLX-GTAGROUND, off: ?noRoadFix=1 or window.__noRoadFix = 1): the baked ground came from world-wide terrain tiles that read trees and
+     buildings as ground, so around Dalmuir the roads sat up to 8 m too high (behind the Co-op to the station, the Dunn Street hump). The ground is now
+     taken from real bare-earth LiDAR (world/gta-dtm.bin.gz, Scottish Public Sector LiDAR DTM, OGL v3) wherever it exists, blended in at its edges. Roads,
+     pavements, kerbs and buildings all read the ground height, so they all come down with it. */
+  function roadFixOff() { try { return !!(W.__noRoadFix || /[?&]noRoadFix\b/.test(location.search)); } catch (_) { return false; } }
+  async function dtmLoad() {
+    if (roadFixOff() || G._dtm) return;
+    const r = await fetch(G.bldSource.replace(/[^/]*$/, 'gta-dtm.bin.gz')); if (!r.ok) return;
+    const buf = new Uint8Array(await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const hl = buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24);
+    const hd = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + hl)));
+    const bytes = buf.slice(4 + hl);
+    G._dtm = { x0: hd.x0, z0: hd.z0, W: hd.W, H: hd.H, unit: hd.unit, nodata: hd.nodata, a: new Uint16Array(bytes.buffer, bytes.byteOffset, hd.W * hd.H) };
+  }
+  function applyDtm(Lwl) {
+    const D = G._dtm; if (!D || roadFixOff()) return;
+    const sm = (t) => t * t * (3 - 2 * t);
+    let n = 0, sum = 0;
+    for (let z = 0; z < D.H; z++) {
+      const gz = D.z0 + z; if (gz < 0 || gz >= NZ) continue;
+      for (let x = 0; x < D.W; x++) {
+        const gx = D.x0 + x; if (gx < 0 || gx >= NX) continue;
+        const v = D.a[z * D.W + x]; if (v === D.nodata) continue;
+        const i = gz * NX + gx; if (Lwl && Lwl[i]) continue;
+        // blend in over 16 cells at the edges of the LiDAR block (not along the map's own edge)
+        const dx = Math.min(D.x0 === 0 ? 99 : x, x1d(x, D.W, D.x0 + D.W >= NX)), dz = Math.min(D.z0 === 0 ? 99 : z, x1d(z, D.H, D.z0 + D.H >= NZ));
+        const wt = sm(Math.max(0, Math.min(1, Math.min(dx, dz) / 16)));
+        const real = Math.max(1, v * D.unit), old = ground[i];
+        const g = Math.max(1, Math.round(old + (real - old) * wt));
+        sum += old - g; n++; ground[i] = g;
+      }
+    }
+    G.dtmApplied = { cells: n, avgLowered: n ? +(sum / n).toFixed(2) : 0 };
+  }
+  function x1d(i, n, atMapEdge) { return atMapEdge ? 99 : n - 1 - i; }
+
   function buildCity(C) {
     NX = C.NX || C.N; NZ = C.NZ || C.N;
     const L = C.L, Lh = L.h, Ls = L.s, Lbh = L.bh, Lwl = L.wl;
@@ -123455,6 +123492,7 @@ float fGlass = 0.0;
       ground[i] = g;
       if (Lbh[i]) bH[i] = Math.max(1, Math.round(bhM(Lbh[i])));
     }
+    try { applyDtm(Lwl); } catch (e) { console.warn('GTA dtm', e); }
     if (sculptOn()) { try { rasterBuildings(); } catch (e) { console.warn('GTA sculpt raster', e); } }
     G.places = (C.places || []).slice();
     const T3 = THREE;
@@ -123571,6 +123609,7 @@ diffuseColor.rgb *= tx;`);
       try { await treeLoad(); } catch (_) {}
       try { await roadsLoad(); } catch (_) {}
       try { await dalLoad(); } catch (_) {}
+      try { await dtmLoad(); } catch (_) {}   // v1.2.264 (GLX-GTAGROUND, off: ?noRoadFix=1)
       fetch(G.bldSource.replace(/[^/]*$/, 'gta-roadnames.json')).then(r => r.ok ? r.json() : null).then(j => { if (j && j.length) G._roadNames = j; }).catch(() => {});   // minimap road labels (OSM names)
       setLoad(35, 'Raising the streets');
       await new Promise(r => setTimeout(r, 20));
