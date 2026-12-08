@@ -13975,7 +13975,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.258';
+const GAME_VERSION = '1.2.259';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65642,7 +65642,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v": "v1.2.257", "d": "2026-12-08", "notes": "This site opens straight into the GlenTheftAuto loading slideshow and its theme, with no Choose a game screen and no moved-game notice. Off: ?nogtaonly1551."},
+{"v": "v1.2.259", "d": "2026-12-08", "notes": "This site opens straight into the GlenTheftAuto loading slideshow and its theme, with no Choose a game screen and no moved-game notice. Off: ?nogtaonly1551."},
 {"v":"v1.2.254","d":"2026-12-07","notes":["Freeze fix in testing, off by default: nothing changes unless you add ?chunkslice to the game address. With ?chunkslice on, new land is built a little at a time, background world building runs in short slices and only after frames with time to spare, and carving the caves and ravines on a new world pauses between frames.","Off switches (these win over ?chunkslice): window.__noChunkSlice1470 = 1 or ?nochunkslice; parts: window.__noGenSlice1470, window.__noFastConv1470, window.__noGenThrottle1470, window.__noPostSlice1470 or ?nopostslice, window.__noPostScan1470 or ?nopostscan.","No textures, pictures or models were changed."]},
 {"v": "v1.2.253", "d": "2026-12-07", "notes": "GlenTheftAuto city and car sound (GLX-GTAAUD1). The city now has a distant traffic hum, wind between the buildings, far sirens, car horns, passing cars, bus air brakes and pigeons, and by the Clyde you hear water lapping at the quay and gulls. Footsteps change with the ground: road and pavement, grass, gravel, or splashing in water. The car has a real engine sound that revs with speed and throttle and dips on each gear change, an idle rumble, a starter whirr when you get in, tyre and road roar, wind rush at speed, tyre squeal on slides, handbrake turns and hard braking, and doors that open and shut. The city is muffled while you sit in the car, more so in the first-person view. The jetpack roars when it lifts. All sound is made live in the game, so there are no new files to download. Off: ?nogtaaudio or window.__noGtaAudio = 1 (all), ?nogtacity, ?nogtaengine, ?nogtasteps (one part each)."},
 {"v": "v1.2.252", "d": "2026-12-07", "notes": "GlenTheftAuto runs much smoother on phones: the city now fades into Clyde haze at about 800 m instead of drawing 2.5 km of streets, fewer far tiles are kept in memory, and the minimap and place name update less often. Your car now waits a few steps ahead of you at the start instead of blocking the left of the view."},
