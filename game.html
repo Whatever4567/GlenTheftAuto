@@ -13975,7 +13975,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.262';
+const GAME_VERSION = '1.2.263';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -19451,6 +19451,14 @@ if (window.__lobbyGta) {
             const back = portrait ? 7.2 : 5.5, up = portrait ? 2.4 : 2.0;
             const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
             camera.position.set(P.x - fx * back, P.y + up, P.z - fz * back);
+            if (!(window.__noSteerFix || /[?&]nosteerfix\b/i.test(location.search))) {
+              /* v1.2.263 (GLX-GTASTEER, off: ?noSteerFix=1): the chase camera used to look level whatever P.pitch was, so on foot you could not look up or down.
+                 Now the view tilts by P.pitch, up to about 85 degrees either way (Glencraft's own limit is 1.55 rad, about 89 degrees, same drag / stick / mouse maths).
+                 The camera stays where it is and only turns, so it can never end up under the ground. With pitch 0 the framing is exactly the old one. */
+              const LIM = 1.4835; if (P.pitch > LIM) P.pitch = LIM; else if (P.pitch < -LIM) P.pitch = -LIM;
+              const q = P.pitch + Math.atan2(1.35 - up, 4 + back), cq = Math.cos(q), cp = camera.position;
+              camera.lookAt(cp.x + fx * cq * 10, cp.y + Math.sin(q) * 10, cp.z + fz * cq * 10);
+            } else
             camera.lookAt(P.x + fx * 4, P.y + 1.35, P.z + fz * 4);
             const fov = portrait ? 72 : 66;
             if (Math.abs(camera.fov - fov) > 0.2) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -65642,7 +65650,8 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v":"v1.2.262","d":"2026-12-08","notes":["GlenTheftAuto driving fix: turning no longer gets stuck or spins out of control. The car steers less sharply at speed, straightens up when you let go, and a finger or stick that lifts off can no longer leave the steering or Accel held down. Controller: hold RT to go forward and let go to coast to a stop, hold LT to reverse, A brakes, B is the handbrake. Off switch: ?noSteerFix=1."]},
+{"v":"v1.2.263","d":"2026-12-08","notes":["GlenTheftAuto: on foot you can now look up and down properly, nearly straight up and straight down, with touch drag, the right stick or the mouse. Off switch: ?noSteerFix=1."]},
+  {"v":"v1.2.262","d":"2026-12-08","notes":["GlenTheftAuto driving fix: turning no longer gets stuck or spins out of control. The car steers less sharply at speed, straightens up when you let go, and a finger or stick that lifts off can no longer leave the steering or Accel held down. Controller: hold RT to go forward and let go to coast to a stop, hold LT to reverse, A brakes, B is the handbrake. Off switch: ?noSteerFix=1."]},
   {"v":"v1.2.261","d":"2026-12-08","notes":["GlenTheftAuto lag fix: the city drew about 2 million triangles every frame, most of them whole-map ground and river water behind you or beyond the haze. Now only the ground and water you can actually see are drawn, so the picture looks the same but the phone does about a quarter of the work. Off switches: ?nogtalag1 (ground) and ?nogtalag2 (water)."]},
 {"v":"v1.2.260","d":"2026-12-08","notes":["GlenTheftAuto driver: at full steering lock both hands now stay on the steering wheel. When the wheel turns further than an arm can reach, the hand slides along the rim to the nearest point it can reach, like a real shuffle grip. The seated body no longer bobs up and down while driving, so the hips stay on the seat. Off: window.__noGtaGripSlide = 1."]},
 {"v": "v1.2.259", "d": "2026-12-08", "notes": "This site opens straight into the GlenTheftAuto loading slideshow and its theme, with no Choose a game screen and no moved-game notice. Off: ?nogtaonly1551."},
