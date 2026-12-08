@@ -13960,7 +13960,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.256';
+const GAME_VERSION = '1.2.258';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -126283,6 +126283,341 @@ diffuseColor.rgb *= tx;`);
     try { wrapPlayer(); wrapModel(); wrapCamFx(); U.wrapped = 1; } catch (e) { ERR('install', e); }
   }
   setTimeout(install, 500);
+})(window);
+</script>
+<script>
+/* ===================== GLX-GTADRIVER (GlenTheftAuto, Animations): a real driver in the car =====================
+   In the chase camera the car drove itself: the body was hidden as soon as you sat down, and only two floating
+   first-person hands stayed on the wheel. Now, in the chase camera (and while getting in and out), your own
+   player model sits in the driver's seat (right-hand drive): hips on the seat, knees up, feet down to the pedals,
+   both hands gripping the real steering wheel at about ten to two and following it as it turns (up to about a
+   quarter turn each way, then they slide round the rim), and the head looks into the bend and nods with braking
+   and speeding up. Getting in, the body turns and sits down into the seat as the door swings; getting out it
+   stands back up. First person in the car is unchanged (its own hands stay). Bone work happens once per frame
+   right after the rig's own pose (the __pilot1235 sync), on the near model only, and allocates nothing.
+   Off: window.__noGtaDriver = 1 (or ?nogtadriver). Stats: window.__gtaDriver. */
+(function (W) {
+  'use strict';
+  const U = W.__gtaDriver = { on: 0, err: null, ver: 'gtadriver-1', wrapped: 0, seated: 0, sw: 0, frames: 0, car: 0, hip: 0, gripErr: null };
+  const ERR = (w, e) => { if (!U.err) U.err = w + ' ' + String((e && e.stack) || e).slice(0, 240); };
+  try { if (/[?&]nogtadriver\b/.test((W.location && W.location.search) || '')) W.__noGtaDriver = 1; } catch (_) {}
+  const off = () => !!W.__noGtaDriver;
+  const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+  const sst = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
+  let T = null, car = null, seatA = null, wheelG = null, spin = null, fakeHands = [], tv = null, tq = null, tq2 = null, tq3 = null, ax = null, ax2 = null, v1 = null, v2 = null, v3 = null, hipV = null;
+  const tgt = [null, null];
+  const S = { cx: 0, cy: 0, cz: 0, sw: 0, swT: 0, steer: 0, headY: 0, headX: 0, lastU: 0, acc: 0, hipH: 0, carSeen: 0 };
+  function gta() { const G = W.__gta1524; return G && G.active ? G : null; }
+
+  function findCar() {
+    if (car && car.parent) return car;
+    car = null; seatA = null; wheelG = null; spin = null; fakeHands.length = 0;
+    try {
+      const ch = scene.children;
+      for (let i = 0; i < ch.length; i++) { const o = ch[i]; if (o.userData && o.userData.isCar && o.userData.steerWheel) { car = o; break; } }
+      if (!car) { scene.traverse(o => { if (!car && o.userData && o.userData.isCar && o.userData.steerWheel) car = o; }); }
+      if (!car) return null;
+      spin = car.userData.steerWheel; wheelG = car.userData.steerCol || (spin && spin.parent);
+      const inter = car.userData.interior;
+      // driver seat: the cushion on the steering-wheel side (cushions sit at x 0.05, y 1.15, z +-0.38; top at y 1.24)
+      if (inter && wheelG) { seatA = new T.Object3D(); seatA.name = 'gtaDriverSeat'; seatA.position.set(0.05, 1.24, wheelG.position.z); inter.add(seatA); }
+      // the first-person wheel hands (groups hung on the rim)
+      if (spin) for (let i = 0; i < spin.children.length; i++) { const c = spin.children[i]; if (c.isGroup && !c.isMesh) fakeHands.push(c); }
+      U.car = car ? 1 : 0;
+    } catch (e) { ERR('find', e); }
+    return car;
+  }
+  function chase(G) { return G.camMode === 'chase'; }
+  // weight of the seated pose: 1 while driving, blends in while sitting down, out while standing up
+  function seatWeight(G) {
+    const e = G.enter || {}, ph = e.phase || '';
+    if (G.inCar || ph === 'driving') return 1;
+    if (ph === 'enterAnim') return sst((Math.min(1, (e.t || 0) / 1.25) - 0.2) / 0.6);
+    if (ph === 'exitAnim') return 1 - sst((Math.min(1, (e.t || 0) / 1.15) - 0.15) / 0.5);
+    return 0;
+  }
+  function bones(wm) { const p = wm && wm.userData && wm.userData.pilot, n = p && p.near; if (!n || !n.bone) return null; return BN.set(n); }
+  // bone lookup by the rig's own names ('thigh.L'): the bones map is keyed by sanitised names ('thighL')
+  const BN = { n: null, set(n) { this.n = n; return this; }, get(k) { const b = this.n && this.n.bone(k); return b || null; } };
+  // rotate a bone about a world-space axis (allocation-free)
+  function rotW(b, axisW, ang) {
+    if (!b || !ang) return;
+    b.parent.getWorldQuaternion(tq2); tq2.invert();
+    v3.copy(axisW).applyQuaternion(tq2).normalize();
+    tq3.setFromAxisAngle(v3, ang); b.quaternion.premultiply(tq3);
+    b.updateWorldMatrix(false, true);
+  }
+
+  function post(wm, G) {
+    const sw = S.sw; if (sw <= 0.001) return;
+    const B = bones(wm); if (!B) return;
+    // the model's lateral axis (+X local) in world space
+    wm.getWorldQuaternion(tq); ax.set(1, 0, 0).applyQuaternion(tq);
+    const L = ['L', 'R'];
+    for (let i = 0; i < 2; i++) {
+      const th = B.get('thigh.' + L[i]), sh = B.get('shin.' + L[i]);
+      // knees up and slightly apart, shins down to the pedals; the right foot reaches a touch further (accelerator)
+      rotW(th, ax, -1.22 * sw);
+      rotW(sh, ax, (1.30 + (i ? -0.1 : 0)) * sw);
+    }
+    // seat the hips by moving the pelvis bone itself (the root position does not move the hips in this rig): the shift
+    // is learned frame by frame below, and the wheel grip targets are pre-compensated by the same amount (see grips)
+    const pel = B.get('pelvis');
+    if (pel && pel.parent && (S.cx || S.cy || S.cz)) {
+      pel.parent.getWorldQuaternion(tq2).invert(); v3.set(S.cx, S.cy, S.cz).applyQuaternion(tq2);
+      pel.position.x += v3.x * sw; pel.position.y += v3.y * sw; pel.position.z += v3.z * sw; pel.updateWorldMatrix(false, true);
+    }
+    wm.updateMatrixWorld(true);
+    // closed loop: measure where the hips really are and nudge next frame's seating so they land on the cushion
+    if (sw > 0.99 && seatA) {
+      const tl = B.get('thigh.L'), tr = B.get('thigh.R');
+      if (tl && tr) {
+        tl.getWorldPosition(v1); tr.getWorldPosition(v2); v1.add(v2).multiplyScalar(0.5);
+        seatA.getWorldPosition(v2); car.getWorldQuaternion(tq); v3.set(0, 0.12, 0.06).applyQuaternion(tq); v2.add(v3);
+        const ex = v2.x - v1.x, ey = v2.y - v1.y, ez = v2.z - v1.z;
+        S.cx = clamp(S.cx + ex * 0.7, -1, 1); S.cy = clamp(S.cy + ey * 0.7, -1, 1); S.cz = clamp(S.cz + ez * 0.7, -1, 1); U.cy = +S.cy.toFixed(3);
+        U.hipErr = +Math.hypot(ex, ey, ez).toFixed(3);
+      }
+    }
+  }
+
+  function place(wm, G) {
+    // seat the root: hips on the cushion, facing the car's forward
+    const sw = S.sw;
+    if (!seatA || sw <= 0.001) return;
+    seatA.getWorldPosition(v1);
+    car.getWorldQuaternion(tq);
+    // root sits hipH below the hips, pushed a little back so the thighs lie on the cushion
+    v2.set(0, -S.hipH, -0.12).applyQuaternion(tq).add(v1);
+    U.seatY = +v1.y.toFixed(3); U.rootTargetY = +v2.y.toFixed(3);
+    wm.position.x += (v2.x - wm.position.x) * sw; wm.position.y += (v2.y - wm.position.y) * sw; wm.position.z += (v2.z - wm.position.z) * sw;
+    wm.quaternion.slerp(tq, sw); U.rootY = +wm.position.y.toFixed(3);
+    // head: into the bend, small nod with braking / speeding up
+    const h = wm.userData.head;
+    if (h) { h.rotation.y += S.headY * sw; h.rotation.x += S.headX * sw; }
+  }
+
+  function grips(wm, G) {
+    const u = wm.userData; if (!u || !u.arms || !spin || !wheelG) return;
+    const want = S.sw > 0.55; U.grip = want ? 1 : 0;
+    for (let s = 0; s < 2; s++) {
+      const a = u.arms[s]; if (!a || !a.userData) continue;
+      if (!want) { if (a.userData.pilotTarget === tgt[s]) a.userData.pilotTarget = null; continue; }
+      if (a.userData.pilotTarget && a.userData.pilotTarget !== tgt[s]) continue;   // something else owns this hand
+      a.userData.pilotTarget = tgt[s];
+    }
+    if (!want) return;
+    // rim points at ten and two, carried round by the wheel up to ~100 degrees, then sliding
+    const r = 0.16, ac = clamp(spin.rotation.x, -1.0, 1.0);
+    wheelG.updateWorldMatrix(true, false);
+    car.getWorldQuaternion(tq);
+    v2.set(1, 0, 0).applyQuaternion(tq);   // car right? (resolved below by distance to each shoulder)
+    for (let k = 0; k < 2; k++) {
+      const phi = (k ? 2 : 10) / 12 * Math.PI * 2 - ac;
+      const t = tgt[k];
+      t.position.set(-0.03, Math.cos(phi) * r, -Math.sin(phi) * r);
+      wheelG.localToWorld(t.position); t.position.x -= S.cx * S.sw; t.position.y -= S.cy * S.sw; t.position.z -= S.cz * S.sw;
+    }
+    // give each hand the grip nearer its own shoulder
+    const a0 = u.arms[0], a1 = u.arms[1];
+    a0.getWorldPosition(v1); const d00 = v1.distanceToSquared(tgt[0].position), d01 = v1.distanceToSquared(tgt[1].position);
+    if (d01 < d00 && a0.userData.pilotTarget === tgt[0] && a1.userData.pilotTarget === tgt[1]) { a0.userData.pilotTarget = tgt[1]; a1.userData.pilotTarget = tgt[0]; }
+    for (let s = 0; s < 2; s++) {
+      const t = u.arms[s].userData.pilotTarget; if (!t || (t !== tgt[0] && t !== tgt[1])) continue;
+      t.forward.set(0, 0, 1).applyQuaternion(tq);
+      // outward side for this arm: from the wheel centre toward the grip, flattened
+      wheelG.getWorldPosition(v1); t.side.copy(t.position).sub(v1); t.side.y = 0; if (t.side.lengthSq() < 1e-6) t.side.set(1, 0, 0); t.side.normalize();
+    }
+  }
+
+  function tick(G, dt) {
+    const wsw = seatWeight(G);
+    const show = chase(G) || !G.inCar;   // first person in the car keeps its own hands
+    S.sw = show ? wsw : 0;
+    U.sw = +S.sw.toFixed(2); U.seated = S.sw > 0.99 ? 1 : 0;
+    for (let i = 0; i < fakeHands.length; i++) fakeHands[i].visible = !(S.sw > 0.5);
+    // head targets from steering and longitudinal acceleration
+    const c = G.car || {};
+    const st = clamp((c.steerAng || 0) / 0.55, -1, 1);
+    S.steer += (st - S.steer) * Math.min(1, dt * 6);
+    const u = c.u || 0, acc = dt > 0 ? (u - S.lastU) / dt : 0; S.lastU = u;
+    S.acc += (clamp(acc, -25, 25) - S.acc) * Math.min(1, dt * 4);
+    S.headY = -S.steer * 0.32; S.headX = clamp(S.acc * 0.006, -0.12, 0.08);
+  }
+
+  let lastT = 0;
+  function install() {
+    if (U.wrapped || off()) return;
+    const G = W.__gta1524, PR = W.__pilot1235;
+    if (W.__gtaLoco && !W.__gtaLoco.wrapped && !W.__noGtaLoco && !W.__gtaLoco.err) { setTimeout(install, 300); return; }
+    if (!G || !G.ready || !PR || typeof PR.sync !== 'function' || typeof updateWorldModel !== 'function' || !W.THREE) { setTimeout(install, 300); return; }
+    T = W.THREE;
+    tv = new T.Vector3(); v1 = new T.Vector3(); v2 = new T.Vector3(); v3 = new T.Vector3(); hipV = new T.Vector3();
+    tq = new T.Quaternion(); tq2 = new T.Quaternion(); tq3 = new T.Quaternion(); ax = new T.Vector3(); ax2 = new T.Vector3();
+    for (let k = 0; k < 2; k++) tgt[k] = { position: new T.Vector3(), side: new T.Vector3(1, 0, 0), forward: new T.Vector3(0, 0, 1), gtaDriver: 1 };
+    try {
+      // 1) after the base pose each frame: seat the root (position/rotation) and set the wheel grips
+      const uw0 = updateWorldModel;
+      const uw = function () {
+        const r = uw0.apply(this, arguments);
+        try {
+          const g = gta(); const wm = (typeof worldModel !== 'undefined') && worldModel;
+          if (off() || !g || !wm) { if (S.sw) { S.sw = 0; release(wm); } return r; }
+          const now = performance.now(), dt = Math.min(0.05, lastT ? (now - lastT) / 1000 : 0.016); lastT = now;
+          if (!findCar()) return r;
+          tick(g, dt);
+          if (S.sw > 0.001) {
+            if (!S.hipH) measureHip(wm);
+            place(wm, g);
+            U.frames++; U.on = 1;
+          } else release(wm);
+        } catch (e) { ERR('uw', e); }
+        return r;
+      };
+      uw.__gtaDriver = 1; updateWorldModel = uw; try { W.updateWorldModel = uw; } catch (_) {}
+      // 2) right after the rig's own pose: legs into the seated pose; make sure the body is drawn in the chase view
+      const s0 = PR.sync;
+      PR.sync = function (m) {
+        let wm = null; try { wm = (typeof worldModel !== 'undefined') && worldModel; } catch (_) {}
+        if (wm && m === wm) U.syncs = (U.syncs || 0) + 1;
+        const mine = !off() && wm && m === wm && S.sw > 0.001;
+        if (mine) { try { m.visible = true; const g0 = gta(); if (g0) grips(m, g0); } catch (e) { ERR('grips', e); } }
+        const r = s0.apply(this, arguments);
+        if (mine) { try { const g = gta(); if (g) post(m, g); } catch (e) { ERR('post', e); } }
+        return r;
+      };
+      PR.sync.__gtaDriver = 1;
+      // GTA's own camera hook hides the player model whenever you are in the car; it runs after the rig sync, so the
+      // model is switched back on last, once per frame, by one wrapper installed once (never re-hooked)
+      if (!scene.__gtaDriverVis) {
+        install2();
+      }
+      U.wrapped = 1;
+    } catch (e) { ERR('install', e); }
+  }
+  let tries2 = 0;
+  function install2() {
+    try {
+      if (scene.__gtaDriverVis) return;
+      if (!scene.__gta1524cam && tries2++ < 200) { setTimeout(install2, 300); return; }
+      const ob = scene.onBeforeRender;
+      scene.onBeforeRender = function () {
+        if (ob) ob.apply(this, arguments);
+        if (S.sw > 0.001 && !off()) { try { if (worldModel) worldModel.visible = true; } catch (_) {} }
+      };
+      scene.__gtaDriverVis = 1; U.vis = 1;
+    } catch (e) { ERR('install2', e); }
+  }
+  function release(wm) {
+    for (let i = 0; i < fakeHands.length; i++) fakeHands[i].visible = true;
+    try { const u = wm && wm.userData; if (u && u.arms) for (let s = 0; s < 2; s++) { const a = u.arms[s]; if (a && a.userData && (a.userData.pilotTarget === tgt[0] || a.userData.pilotTarget === tgt[1])) a.userData.pilotTarget = null; } } catch (_) {}
+  }
+  // hip height above the model root, measured once from the rest pose (standing)
+  function measureHip(wm) {
+    const B = bones(wm), tl = B && B.get('thigh.L'); if (!tl) { S.hipH = 0.95; return; }
+    try { wm.updateMatrixWorld(true); tl.getWorldPosition(hipV); wm.getWorldPosition(v1); const h = hipV.y - v1.y; S.hipH = (h > 0.5 && h < 1.4) ? h : 0.95; } catch (_) { S.hipH = 0.95; }
+    U.hip = +S.hipH.toFixed(3);
+  }
+  setTimeout(install, 600);
+})(window);
+</script>
+<script>
+/* ===================== GLX-GTAHANDMAG (GlenTheftAuto, Animations): hands stay on what they hold, fingers only bend the natural way =====================
+   Runs on the player model right after the rig's own pose (the __pilot1235 sync), once per frame, allocation-free.
+   - Steering wheel: the palm grip points are already IK targets on the rim (GLX-GTADRIVER, ten and two, carried round with the
+     wheel). Here the fingers of a hand that holds the wheel wrap round the rim: each finger's two joints curl forward
+     (about 50 and 58 degrees), the thumb closes over it. The gap between palm point and rim is measured into
+     __gtaHandMagnet.err (metres, worst of the two hands).
+   - Every finger joint of the player (both hands, whatever is held) is a pure hinge clamped to 0 .. 100 degrees of forward
+     flex: a joint that has been pushed backwards (negative flex) or sideways/twisted is put back to a natural curl,
+     so no finger can ever bend back. Held items in GlenTheftAuto: none besides the wheel today (hands are cleared each
+     frame on foot); anything the rig later holds through a grip target goes through the same clamp.
+   Off: window.__noGtaHandMagnet = 1 (or ?nogtahandmagnet). Stats: window.__gtaHandMagnet. */
+(function (W) {
+  'use strict';
+  const U = W.__gtaHandMagnet = { on: 0, err: null, ver: 'gtahandmag-1', wrapped: 0, gripped: 0, clamped: 0, maxBack: 0, gap: 0, frames: 0 };
+  const ERR = (w, e) => { if (!U.err) U.err = w + ' ' + String((e && e.stack) || e).slice(0, 240); };
+  try { if (/[?&]nogtahandmagnet\b/.test((W.location && W.location.search) || '')) W.__noGtaHandMagnet = 1; } catch (_) {}
+  const off = () => !!W.__noGtaHandMagnet;
+  const MAXF = 1.75;          // 100 degrees of forward flex per joint
+  const WRAP1 = 0.9, WRAP2 = 1.0;
+  let T = null, qa = null, qb = null, ex = null, vp = null, vq = null;
+  let cache = null, cacheFor = null;
+  // finger bones of one model, found once: [bone, restQuat, part, hand(0/1)]
+  function collect(wm) {
+    const p = wm.userData && wm.userData.pilot, near = p && p.near; if (!near || !near.bone || !near.rest) return null;
+    const bn = n => { const b = near.bone(n); return b || null; }, rs = n => { const b = bn(n); return b ? near.rest[b.name] : null; };
+    const out = [];
+    for (let h = 0; h < 2; h++) {
+      const side = h ? 'R' : 'L';
+      for (let d = 0; d < 4; d++) for (let part = 1; part <= 3; part++) {
+        const n = 'finger.' + side + '.' + d + '.0' + part, b = bn(n), r = rs(n);
+        if (b && r && r.q) out.push({ b, q: r.q, part, hand: h });
+      }
+      const t1 = bn('thumb.' + side + '.01'), t2 = bn('thumb.' + side + '.02');
+      out.push({ thumbs: [t1, t2], hand: h, rest: [rs('thumb.' + side + '.01'), rs('thumb.' + side + '.02')] });
+    }
+    return out;
+  }
+  // hinge angle of cur about +X relative to rest; also how far it strays from a pure X hinge
+  function hinge(cur, rest) {
+    qa.copy(rest).invert().multiply(cur);   // rest^-1 * cur
+    if (qa.w < 0) { qa.x = -qa.x; qa.y = -qa.y; qa.z = -qa.z; qa.w = -qa.w; }
+    const ang = 2 * Math.atan2(qa.x, qa.w);
+    return { ang, off: Math.abs(qa.y) + Math.abs(qa.z) };
+  }
+  const H = { ang: 0, off: 0 };
+  function hingeInto(cur, rest) {
+    qa.copy(rest).invert().multiply(cur);
+    if (qa.w < 0) { qa.x = -qa.x; qa.y = -qa.y; qa.z = -qa.z; qa.w = -qa.w; }
+    H.ang = 2 * Math.atan2(qa.x, qa.w); H.off = Math.abs(qa.y) + Math.abs(qa.z);
+  }
+  function setFlex(f, ang) { qb.setFromAxisAngle(ex, ang); f.b.quaternion.copy(f.q).multiply(qb); }
+
+  function post(wm) {
+    if (off()) return;
+    if (cacheFor !== wm || !cache) { cache = collect(wm); cacheFor = wm; if (!cache) return; }
+    const D = W.__gtaDriver, gripOn = !!(D && D.grip && !W.__noGtaDriver);
+    const u = wm.userData, arms = u.arms; let nClamp = 0;
+    for (let i = 0; i < cache.length; i++) {
+      const f = cache[i];
+      // arms[0] <-> L bones, arms[1] <-> R bones (the rig maps slot 0 to the left hand)
+      const holding = gripOn && arms && arms[f.hand] && arms[f.hand].userData.pilotTarget && arms[f.hand].userData.pilotTarget.gtaDriver;
+      if (f.thumbs) {
+        if (holding) for (let k = 0; k < 2; k++) { const tb = f.thumbs[k], tr = f.rest[k]; if (tb && tr) { qb.setFromAxisAngle(ex, k ? 0.5 : 0.35); tb.quaternion.copy(tr.q).multiply(qb); } }
+        continue;
+      }
+      if (holding) { setFlex(f, f.part === 1 ? WRAP1 : f.part === 2 ? WRAP2 : 0.6); continue; }
+      hingeInto(f.b.quaternion, f.q);
+      if (H.ang < -0.001 && -H.ang > U.maxBack) U.maxBack = +(-H.ang).toFixed(3);
+      if (H.ang < 0 || H.ang > MAXF || H.off > 0.05) { setFlex(f, H.ang < 0 ? 0 : H.ang > MAXF ? MAXF : H.ang); nClamp++; }
+    }
+    if (nClamp) U.clamped += nClamp;
+    U.gripped = gripOn ? 1 : 0; U.frames++; U.on = 1;
+    if (gripOn && arms) {
+      let g = 0; for (let s = 0; s < 2; s++) { const e = arms[s] && arms[s].userData.pilotGripError; if (e > g) g = e; }
+      U.gap = +g.toFixed(4);
+    }
+    wm.updateMatrixWorld(true);
+  }
+
+  let tries = 0;
+  function install() {
+    if (U.wrapped || off()) return;
+    const D = W.__gtaDriver, PR = W.__pilot1235;
+    if (!W.THREE || !PR || typeof PR.sync !== 'function' || (D && !D.wrapped && !W.__noGtaDriver && !D.err)) { if (tries++ < 2000) setTimeout(install, 300); return; }
+    T = W.THREE; qa = new T.Quaternion(); qb = new T.Quaternion(); ex = new T.Vector3(1, 0, 0);
+    try {
+      const s0 = PR.sync;
+      PR.sync = function (m) {
+        const r = s0.apply(this, arguments);
+        try { let wm = null; try { wm = (typeof worldModel !== 'undefined') && worldModel; } catch (_) {} if (wm && m === wm && !off() && (W.__gta1524 && W.__gta1524.active)) post(m); } catch (e) { ERR('post', e); }
+        return r;
+      };
+      PR.sync.__gtaHandMag = 1; U.wrapped = 1;
+    } catch (e) { ERR('install', e); }
+  }
+  setTimeout(install, 700);
 })(window);
 </script>
 </html>
