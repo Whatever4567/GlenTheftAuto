@@ -3,7 +3,6 @@
 <head>
 <!-- v1.2.266 GLX-GTABOOT265: the loading art and the theme ("Firth in Grey") start at the very first paint, before the big scripts parse.
      Art: Frankie's loading set (v1.2.240, t1573), slides 1-5. Slide 0 (the tartan lady with bagpipes) is removed for good. Theme: one <audio id="gtaThemeAudio"> shared by GLX-GTALOADOST; it keeps playing into the city. -->
-<link rel="preload" as="image" href="assets/gta/slide1-landrover-arc.webp" type="image/webp">
 <link rel="preload" as="audio" href="music/gta/firth_in_grey_boot.ogg" type="audio/ogg">
 <script>window.GTA_LOAD_ART = [
   { src: 'assets/gta/slide1-landrover-arc.webp' },
@@ -12,7 +11,25 @@
   { src: 'assets/gta/slide4-table.webp' },
   { src: 'assets/gta/slide5-bubblegum.webp' }
 ];
-window.__gtaArtSrc = function () { var a = window.GTA_LOAD_ART[0]; return (Math.min(innerWidth, innerHeight) <= 900 && a.phone) ? a.phone : a.src; };
+/* v1.2.267 GLX-GTASLIDE267: slide position kept in localStorage. Each page boot shows the NEXT slide after the last one shown,
+   and Play shows the one after the menu's, so the menu and the loading screen never repeat the same picture. */
+(function () {
+  var A = window.GTA_LOAD_ART, n = A.length, last = -1;
+  try { var v = localStorage.getItem('gtaSlidePos267'); if (v !== null && v !== '' && isFinite(+v)) last = +v; } catch (e) {}
+  var S = window.__gtaSlide267 = { i: ((last + 1) % n + n) % n, loadStarted: 0, cache: {} };
+  S.save = function () { try { localStorage.setItem('gtaSlidePos267', String(S.i)); } catch (e) {} };
+  S.save();
+  S.src = function (k) { return A[((k % n) + n) % n].src; };
+  S.load = function (k) {
+    var src = S.src(k);
+    if (!S.cache[src]) S.cache[src] = new Promise(function (res) { var im = new Image(); im.onload = function () { (im.decode ? im.decode().catch(function () {}) : Promise.resolve()).then(function () { res(src); }); }; im.onerror = function () { res(src); }; im.src = src; });
+    return S.cache[src];
+  };
+  S.preloadAll = function () { for (var k = 0; k < n; k++) S.load(k); };
+  window.__gtaArtSrc = function () { return S.src(S.i); };
+  var l = document.createElement('link'); l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp'; l.href = S.src(S.i);
+  document.head.appendChild(l);
+})();
 </script>
 <style id="gtaBoot265Css">
 #gtaBoot265{position:fixed;inset:0;z-index:10;   /* v1.2.266: behind #menu (z 20) so the main menu shows over the loading art */background:#1b1620 url("data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAACwBACdASogABIAPulgo02pJaMiMAwBIB0JZQDMHBuCNFVrkR1DQCfhUdNTdG7gAM3VrMNgHVNc4AmmADz9c3tEIyaXCvlU+ShvJTn0qyVQmhoxIQAAAA==") center/cover no-repeat;transition:opacity .45s ease;pointer-events:none}
@@ -14028,7 +14045,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.266';
+const GAME_VERSION = '1.2.267';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -17544,7 +17561,7 @@ function readPad() {
   }
   if (E[0]) { jumpReq = true; if (MODE.onJumpPress) MODE.onJumpPress(); }
   jumpHeldPad = pressed(0); sneakHeld = pressed(1) || !!keys.KeyC;
-  if (E[12]) toggleCamera();
+  if (E[12]) { const Gg = window.__gta1524; if (Gg && Gg.active && Gg.toggleLookBack267) Gg.toggleLookBack267(); else toggleCamera(); }   // v1.2.267: GTA D-pad up = look-behind
   // push the left stick forward twice quickly to sprint
   // GLX-B8: forward = stick past -0.6, released = back above -0.3 (hysteresis); a second push within 400 ms of the last release sprints
   const nowT = performance.now(), fwd = padFwd ? axes.ly < -0.3 : axes.ly < -0.6;
@@ -19499,9 +19516,17 @@ if (window.__lobbyGta) {
             const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw);
             camera.rotation.set(P.pitch, P.yaw, 0);
             if (typeof placeCamera === 'function') placeCamera(0, 0, rx, rz);
+          } else if (G.camView267 && G.camView267() === 3 && !(G.lookBack267 && G.lookBack267())) {
+            // v1.2.267: first person = Glencraft's own first-person camera (placeCamera with camMode 0)
+            const rx = Math.cos(P.yaw), rz = -Math.sin(P.yaw), cm0 = camMode;
+            camera.rotation.set(P.pitch, P.yaw, 0);
+            camMode = 0;
+            if (typeof placeCamera === 'function') placeCamera(0, 0, rx, rz);
+            camMode = cm0;
           } else {
             const portrait = (window.innerHeight || 0) > (window.innerWidth || 1);
-            const back = portrait ? 7.2 : 5.5, up = portrait ? 2.4 : 2.0;
+            const k267 = G.camK267 ? G.camK267() : 1, lb267 = (G.lookBack267 && G.lookBack267()) ? -1 : 1;   // v1.2.267: close / mid / far; look-behind flips to the front
+            const back = (portrait ? 7.2 : 5.5) * k267 * lb267, up = (portrait ? 2.4 : 2.0) * (0.6 + 0.4 * k267);
             const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
             camera.position.set(P.x - fx * back, P.y + up, P.z - fz * back);
             if (!(window.__noSteerFix || /[?&]nosteerfix\b/i.test(location.search))) {
@@ -19510,9 +19535,9 @@ if (window.__lobbyGta) {
                  The camera stays where it is and only turns, so it can never end up under the ground. With pitch 0 the framing is exactly the old one. */
               const LIM = 1.4835; if (P.pitch > LIM) P.pitch = LIM; else if (P.pitch < -LIM) P.pitch = -LIM;
               const q = P.pitch + Math.atan2(1.35 - up, 4 + back), cq = Math.cos(q), cp = camera.position;
-              camera.lookAt(cp.x + fx * cq * 10, cp.y + Math.sin(q) * 10, cp.z + fz * cq * 10);
+              camera.lookAt(cp.x + fx * lb267 * cq * 10, cp.y + Math.sin(q) * 10, cp.z + fz * lb267 * cq * 10);
             } else
-            camera.lookAt(P.x + fx * 4, P.y + 1.35, P.z + fz * 4);
+            camera.lookAt(P.x + fx * lb267 * 4, P.y + 1.35, P.z + fz * lb267 * 4);
             const fov = portrait ? 72 : 66;
             if (Math.abs(camera.fov - fov) > 0.2) { camera.fov = fov; camera.updateProjectionMatrix(); }
             camera.updateMatrixWorld(true);
@@ -21190,6 +21215,8 @@ function pickBlock() {
   selId = id; renderHotbar(); sfx('pop', .3); toast(NAMES[id]);
 }
 toggleCamera = function () {
+  const Gg = window.__gta1524;
+  if (Gg && Gg.active && Gg.cycleCam267) { Gg.cycleCam267(); return; }   // v1.2.267: GTA camera cycle close/mid/far/first person
   camMode = (camMode + 1) % 3;
   if (!worldModel) { worldModel = buildPlayerModel(false); scene.add(worldModel); dressModel(worldModel); heldId = -1; }
   toast(['First person view', 'Third person (behind)', 'Third person (front)'][camMode]);
@@ -37889,7 +37916,7 @@ body.touch:not(.inmenu) #fsBtn{top:calc(8px + var(--sat))!important;right:calc(1
     for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) bB.addEventListener(ev, () => { sneakHeld = false; bB.classList.remove('prs'); });
     tap(mk('bLB', 'LB', 'sh', 'touch-lb-button'), () => { if (live()) cycleSel(-1); });
     tap(mk('bRB', 'RB', 'sh', 'touch-rb-button'), () => { if (live()) cycleSel(1); });
-    tap(mk('dU', '&#9650;', 'dp', 'touch-dpad-up'), () => { if (live()) toggleCamera(); });
+    tap(mk('dU', '&#9650;', 'dp', 'touch-dpad-up'), () => { if (live()) { const Gg = window.__gta1524; if (Gg && Gg.active && Gg.toggleLookBack267) Gg.toggleLookBack267(); else toggleCamera(); } });
     tap(mk('dL', '&#9664;', 'dp', 'touch-dpad-left'), () => { if (live() && window.swapHands) swapHands(); });
     tap(mk('dR', '&#9654;', 'dp', 'touch-dpad-right'), () => { if (live()) cycleSel(1); });
     if (!document.getElementById('rStick')) { const r = document.createElement('div'); r.id = 'rStick'; r.innerHTML = '<b>LOOK</b>'; touch.insertBefore(r, acts); }
@@ -65703,6 +65730,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.267","d":"2026-12-10","notes":["GlenTheftAuto: after Play the loading screen shows the next picture, not the same one as the menu, and the pictures change every 1.8 seconds. The game remembers which picture was last shown.","The camera button cycles close, mid and far third person, then first person. D-pad up looks behind.","The minimap is now a rectangle, zoomed in close. On touch screens it sits at the top left.","Fix: the Pilot suit goes on even when the Pilot loads while you are on the menu."]},
 {"v":"v1.2.266","d":"2026-12-10","notes":["GlenTheftAuto: the tartan lady loading picture is gone.","The loading screen is back to Frankie's loading set, slides 1 to 5, which rotate every 9 seconds.","The loading screen still waits until the city is ready, and the theme still starts at boot.","GlenTheftAuto now opens on its main menu, with Play and Settings, over the loading art. Play then shows the loading screen."]},
 {"v":"v1.2.265","d":"2026-12-10","notes":["Loading screen now stays up until the whole city is ready.","GlenTheftAuto: the loading screen shows the new loading art only (old loading pictures removed), and the loading art and the theme start as soon as the game opens. The theme keeps playing into the city."]},
 {"v":"v1.2.264","d":"2026-12-08","notes":["GlenTheftAuto: the ground around Dalmuir now follows real surveyed ground heights, so the road behind the Co-op to the station and the hump at Dunn Street come down to their real level, and the roads, pavements and buildings sit on it. Off switch: ?noRoadFix=1."]},
@@ -118476,7 +118504,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   const CELL = 4;
   /* v1.2.266: the loading slideshow is Frankie's set (v1.2.240), slides 1-5, via window.GTA_LOAD_ART at the top of <head>.
      The tartan lady art (load-tartan-1, load-05, slide0-piper) was deleted at the user's request. */
-  const LOAD = (W.GTA_LOAD_ART && W.GTA_LOAD_ART.length ? W.GTA_LOAD_ART : [{ src: 'assets/gta/slide1-landrover-arc.webp' }]).map(a => (W.__gtaArtSrc && a === W.GTA_LOAD_ART[0]) ? W.__gtaArtSrc() : a.src);
+  const LOAD = (W.GTA_LOAD_ART && W.GTA_LOAD_ART.length ? W.GTA_LOAD_ART : [{ src: 'assets/gta/slide1-landrover-arc.webp' }]).map(a => a.src);
   const G = {
     _installed: 1, on: 1, active: 0, choice: null, ready: 0, inCar: 0,
     source: 'world/gta-clyde-glasgow.bin.gz', places: [], spawn: null, err: null,
@@ -118542,7 +118570,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     '.gtaBtn:hover,.gtaBtn:focus{border-color:#f0d078;color:#fff6d8}',
     '.gtaBtn.back{background:transparent;border-color:rgba(255,255,255,.2);color:#d8d0c4;font-weight:600;letter-spacing:.08em}',
     '.gtaAttr{margin-top:22px;color:#9aa3ad;font:12px/1.4 system-ui,sans-serif;opacity:.85;text-align:center}',
-    '.gtaLoadPane{position:absolute;inset:0;opacity:0;transition:opacity 2.2s ease-in-out;overflow:hidden;pointer-events:none}',
+    '.gtaLoadPane{position:absolute;inset:0;opacity:0;transition:opacity .4s ease-in-out;overflow:hidden;pointer-events:none}',
     '.gtaLoadPane.on{opacity:1}',
     '.gtaLoadBlur{position:absolute;inset:-14%;background:#05060a center/cover no-repeat;filter:blur(26px) brightness(.48) saturate(1.08);transform:scale(1.15)}',
     '.gtaLoadImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:transparent;opacity:1}',   /* v1.2.266: full picture on screen (v1.2.240 style) over the blurred fill */
@@ -118558,9 +118586,10 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     'body.gta1524 #pause,body.gta1524 #pause.ovl{display:none !important;visibility:hidden !important;opacity:0 !important;pointer-events:none !important}',
     '#pause.titleMode #gtaSwitchFromGlen{display:none !important}',
     '#gtaHud{left:12px;bottom:176px}',
-    '#gtaMini{display:none;position:fixed;left:12px;bottom:12px;z-index:45;width:160px;height:160px;box-sizing:border-box;border:3px solid rgba(232,197,106,.9);border-radius:50%;overflow:hidden;background:#0a1210;box-shadow:0 8px 22px rgba(0,0,0,.55)}',
+    '#gtaMini{display:none;position:fixed;left:12px;bottom:12px;z-index:45;width:200px;height:150px;box-sizing:border-box;border:3px solid rgba(232,197,106,.9);border-radius:10px;overflow:hidden;pointer-events:none;background:#0a1210;box-shadow:0 8px 22px rgba(0,0,0,.55)}',
     'body.gta1524 #gtaMini{display:block}',
     'body.gta1524.gtaPaused #gtaMini{display:none}',
+    '@media (pointer:coarse),(hover:none){body.touch #gtaMini{top:calc(44px + env(safe-area-inset-top,0px));bottom:auto;left:calc(10px + env(safe-area-inset-left,0px));width:168px;height:126px}}',
     '#gtaMini canvas,#gtaMiniCanvas{display:block!important;position:absolute!important;inset:auto!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;width:100%!important;height:100%!important;max-width:100%!important;max-height:100%!important}',
     '#gtaPause{display:none;position:fixed;inset:0;z-index:200;flex-direction:column;align-items:center;justify-content:flex-start;padding:18px 16px 24px;box-sizing:border-box;background:radial-gradient(90% 80% at 50% 10%,#2a3a4a 0%,#0a0c10 72%);overflow:auto}',
     '#gtaPause.on{display:flex}',
@@ -119085,7 +119114,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const el = document.createElement('div');
     el.id = 'gtaMini';
     el.setAttribute('data-testid', 'gta-minimap');
-    el.innerHTML = '<canvas id="gtaMiniCanvas" width="160" height="160"></canvas>';
+    el.innerHTML = '<canvas id="gtaMiniCanvas" width="240" height="180"></canvas>';
     (document.body || document.documentElement).appendChild(el);
   }
 
@@ -119264,7 +119293,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     } catch (_) {}
     if (pressed && !_yPrev) toggleCar();
     _yPrev = pressed;
-    if (rb && !_rbPrev && (G.inCar || (G.enter && G.enter.phase === 'driving'))) toggleCam();
+    if (rb && !_rbPrev && G.active) cycleCam267();   // v1.2.267: RB cycles the camera on foot and in cars
     _rbPrev = rb;
   }
 
@@ -119291,7 +119320,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function paintMenuArt() {
     const m = $('scr-gta'); if (!m || m.__art266) return;
     m.__art266 = 1;
-    const src = LOAD[0];
+    const S = W.__gtaSlide267;
+    const src = S ? S.src(S.i) : LOAD[0];
+    if (S && !S.preloaded) { S.preloaded = 1; const go = () => S.preloadAll(); if (W.requestIdleCallback) W.requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 300); }
     const blur = document.createElement('div'); blur.className = 'gtaLoadBlur'; blur.style.backgroundImage = 'url("' + src + '")';
     const img = document.createElement('img'); img.className = 'gtaLoadImg'; img.alt = ''; img.src = src;
     m.insertBefore(img, m.firstChild); m.insertBefore(blur, m.firstChild);
@@ -119336,22 +119367,47 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (bar) bar.style.width = Math.max(2, loadPctMax).toFixed(1) + '%';
     G.load = { done: loadDone, total: loadTotal, pct: Math.round(pct) };
   }
-  /* v1.2.266: the loading slideshow rotates through window.GTA_LOAD_ART every 9 s (crossfade on the two panes), as before v1.2.265. */
-  let slideTimer = 0, slideI = 0, slideFront = 1;
+  /* v1.2.267 GLX-GTASLIDE267: the loading slideshow starts on the slide AFTER the one the menu showed (position kept in localStorage,
+     see <head>), then rotates every 1.8 s with a 0.4 s crossfade. A slide is only swapped in once its image is fully loaded and decoded.
+     No delay is added to loading: the screen still lifts as soon as the city is ready. */
+  let slideTimer = 0, slideI = 0, slideFront = 1, slideBusy = 0;
+  const SLIDE_MS_267 = 1800;
+  function slidePane(front) { return front ? 'A' : 'B'; }
+  function putSlide(pane, k) {
+    const img = $(pane === 'A' ? 'gtaLoadImg' : 'gtaLoadImg2'), src = LOAD[((k % LOAD.length) + LOAD.length) % LOAD.length];
+    if (img && img.getAttribute('src') !== src) img.src = src;
+    paintLoadBlur('gtaLoadBlur' + pane, src);
+  }
   function startSlides() {
     if (slideTimer || LOAD.length < 2) return;
-    slideI = 0; slideFront = 1;
+    const S = W.__gtaSlide267;
+    if (S) { S.i = (S.i + 1) % LOAD.length; S.save(); }   // always the slide after the one shown before (menu or earlier load)
+    slideI = S ? S.i : 0; slideFront = 1; slideBusy = 0;
+    G.slidesShown267 = 1; G.slideLog267 = [slideI];
+    const pa = $('gtaLoadPaneA'), pb = $('gtaLoadPaneB');
+    if (pa) pa.classList.add('on');
+    if (pb) pb.classList.remove('on');
+    putSlide('A', slideI);
+    putSlide('B', slideI + 1);
+    if (S) { S.load(slideI); S.load(slideI + 1); S.preloadAll(); }
     slideTimer = setInterval(() => {
-      slideI = (slideI + 1) % LOAD.length;
-      const nxt = $(slideFront ? 'gtaLoadImg2' : 'gtaLoadImg'), cur = $(slideFront ? 'gtaLoadImg' : 'gtaLoadImg2');
-      const nxtPane = $(slideFront ? 'gtaLoadPaneB' : 'gtaLoadPaneA'), curPane = $(slideFront ? 'gtaLoadPaneA' : 'gtaLoadPaneB');
-      if (nxt && cur && nxtPane && curPane) {
-        nxt.src = LOAD[slideI];
-        paintLoadBlur(slideFront ? 'gtaLoadBlurB' : 'gtaLoadBlurA', LOAD[slideI]);
+      if (slideBusy) return;
+      const k = (slideI + 1) % LOAD.length;
+      slideBusy = 1;
+      const ready = S ? S.load(k) : Promise.resolve();
+      ready.then(() => {
+        slideBusy = 0;
+        if (!slideTimer) return;
+        const nxtPane = $(slideFront ? 'gtaLoadPaneB' : 'gtaLoadPaneA'), curPane = $(slideFront ? 'gtaLoadPaneA' : 'gtaLoadPaneB');
+        if (!nxtPane || !curPane) return;
+        slideI = k;
+        putSlide(slidePane(!slideFront ? 1 : 0), k);
         loadKb(nxtPane); nxtPane.classList.add('on'); curPane.classList.remove('on');
         slideFront = 1 - slideFront;
-      }
-    }, 9000);
+        if (S) { S.i = k; S.save(); S.load(k + 1); }
+        G.slidesShown267 = (G.slidesShown267 || 1) + 1; (G.slideLog267 = G.slideLog267 || []).push(k);
+      });
+    }, SLIDE_MS_267);
   }
   function setLoad(done, tip, total) {
     startSlides();
@@ -121720,7 +121776,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         return;
       }
       if (e.code === 'KeyC' && (G.inCar || (G.enter && G.enter.phase === 'driving'))) {
-        if (!e.repeat) toggleCam();
+        if (!e.repeat) cycleCam267();
         e.stopImmediatePropagation();
         e.preventDefault();
         return;
@@ -121779,7 +121835,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
             camera.lookAt(L.lx, L.ly, L.lz);
             camera.updateMatrixWorld(true);
             hideViewmodel();
-          } else if (G.inCar) { if (G.camMode === 'chase') chaseCam(); else fpCam(0); }
+          } else if (G.inCar) { if (camView267() === 3 && !lookBack267()) fpCam(0); else chaseCam(); }
         } catch (_) {}
       }
     };
@@ -123864,6 +123920,7 @@ diffuseColor.rgb *= tx;`);
 
   function enterPlay() {
     try { started = true; paused = false; dead = false; menuOpen = false; camMode = 1; } catch (_) {}
+    try { syncCamMode267(); } catch (_) {}   // v1.2.267: restore the remembered camera view
     try { if (typeof showScreen === 'function') showScreen('none'); } catch (_) {}
     try { document.body.classList.remove('inmenu'); document.body.classList.add('gta1524'); } catch (_) {}
     try { if (typeof food !== 'undefined') food = 20; } catch (_) {}
@@ -124683,12 +124740,13 @@ diffuseColor.rgb *= tx;`);
   function chaseCam() {
     if (typeof camera === 'undefined' || !camera) return;
     const c = G.car;
-    const sp = Math.min(1, Math.abs(c.u || c.speed || 0) / CAR.vmax), back = 11.5 + 3.5 * sp, up = 3.6 + 0.8 * sp;
+    const sp = Math.min(1, Math.abs(c.u || c.speed || 0) / CAR.vmax), k267 = camK267() * 1.1, lb267 = lookBack267() ? -1 : 1;   // v1.2.267: close / mid / far (cars a bit further out); look-behind flips to the front
+    const back = (11.5 + 3.5 * sp) * k267 * lb267, up = (3.6 + 0.8 * sp) * (0.6 + 0.4 * camK267());
     const cx = c.x - Math.sin(c.yaw) * back, cz = c.z - Math.cos(c.yaw) * back;
     const sh = (Math.random() - 0.5) * 0.04 * sp * sp;
     const camY = Math.max(c.y + up, heightAt(cx, cz) + 1.5) + sh;
     camera.position.set(cx, camY, cz);
-    camera.lookAt(c.x + Math.sin(c.yaw) * (6 + 6 * sp), c.y + 1.3, c.z + Math.cos(c.yaw) * (6 + 6 * sp));
+    camera.lookAt(c.x + Math.sin(c.yaw) * lb267 * (6 + 6 * sp), c.y + 1.3, c.z + Math.cos(c.yaw) * lb267 * (6 + 6 * sp));
     const fv = 70 + 13 * sp * sp; if (Math.abs(camera.fov - fv) > 0.15) { camera.fov = fv; camera.updateProjectionMatrix(); }
     try { if (typeof QUALITY === 'undefined' || QUALITY !== 'phone') syncSpeedFx(sp); } catch (_) {}
     camera.updateMatrixWorld(true);
@@ -124733,7 +124791,39 @@ diffuseColor.rgb *= tx;`);
     try { if (typeof QUALITY === 'undefined' || QUALITY !== 'phone') syncSpeedFx(sp); } catch (_) {}
     try { hideViewmodel(); } catch (_) {}
   }
+  /* v1.2.267 GLX-GTACAM267: GTA-style camera cycle on the existing Glencraft camera button (CAM / V / D-pad up):
+     third person close -> mid -> far -> first person -> close. Mid is the current GTA camera. Remembered in localStorage.
+     The Glencraft front view (camMode 2, "Third person (front)") is the look-behind; it works in every distance and in cars. */
+  const CAM_K_267 = [0.55, 1, 1.6];
+  function camView267() {
+    if (G._camView267 == null) { let v = 1; try { const x = parseInt(localStorage.getItem('gtaCamView267'), 10); if (x >= 0 && x <= 3) v = x; } catch (_) {} G._camView267 = v; }
+    return G._camView267;
+  }
+  function camK267() { const v = camView267(); return CAM_K_267[v === 3 ? 1 : v]; }
+  function lookBack267() { return typeof camMode !== 'undefined' && camMode === 2; }
+  function syncCamMode267() {
+    const v = camView267();
+    if (lookBack267()) return;   // look-behind keeps Glencraft's front view
+    try { camMode = v === 3 ? 0 : 1; } catch (_) {}
+    G.camMode = v === 3 ? 'fp' : 'chase';
+  }
+  function cycleCam267() {
+    const v = (camView267() + 1) % 4;
+    G._camView267 = v;
+    try { localStorage.setItem('gtaCamView267', String(v)); } catch (_) {}
+    if (lookBack267()) { try { camMode = 1; } catch (_) {} }
+    syncCamMode267();
+    try { toast(['Camera: close', 'Camera: mid', 'Camera: far', 'First person view'][v]); } catch (_) {}
+  }
+  G.cycleCam267 = cycleCam267; G.camK267 = camK267; G.lookBack267 = lookBack267; G.camView267 = camView267; G.syncCamMode267 = syncCamMode267;
+  function toggleLookBack267() {
+    try { camMode = camMode === 2 ? (camView267() === 3 ? 0 : 1) : 2; } catch (_) {}
+    if (!lookBack267()) syncCamMode267();
+  }
+  G.toggleLookBack267 = toggleLookBack267;
   function toggleCam() {
+    cycleCam267();   // v1.2.267
+    return;
     G.camMode = (G.camMode === 'chase') ? 'fp' : 'chase';
     if (G.camMode === 'fp') { try { if (typeof worldModel !== 'undefined' && worldModel && G.inCar) worldModel.visible = false; } catch (_) {} }
   }
@@ -124919,6 +125009,7 @@ diffuseColor.rgb *= tx;`);
     } catch (_) {}
     try { attachGtaCollarTie(root); } catch (_) {}
     root.userData._gtaSuit = 1;
+    if (p) root.userData._gtaSuitPilot267 = p;
   }
   // White collar, shirt V and a thin black tie, parented to the Pilot neck bone so clearOld cannot strip them
   // (they are tagged _gtaSuitPart) and they move with the rig.
@@ -124953,6 +125044,7 @@ diffuseColor.rgb *= tx;`);
     }
     par.add(kit); u._gtaSuitKit = kit;
   }
+  function onGtaSite267() { try { return !!(G.active || G.choice === 'gta' || W.__lobbyGta || autoGta); } catch (_) { return true; } }
   function hookPilotSuit() {
     try {
       const p = W.__pilot1235;
@@ -124960,7 +125052,7 @@ diffuseColor.rgb *= tx;`);
         const orig = p.attach;
         p.attach = function (model) {
           const r = orig.apply(this, arguments);
-          const redo = () => { try { if (G.active && model) dressGtaSuit(model); } catch (_) {} };
+          const redo = () => { try { if (model && onGtaSite267()) dressGtaSuit(model); } catch (_) {} };   /* v1.2.267: dress as soon as the Pilot is in, even while the main menu is up (the menu waits for Play now) */
           try { if (r && typeof r.then === 'function') r.then(redo, redo); } catch (_) {}
           [0, 200, 600, 1200, 2500, 4000].forEach(ms => setTimeout(redo, ms));
           return r;
@@ -124971,7 +125063,7 @@ diffuseColor.rgb *= tx;`);
         const origD = p.dressed;
         p.dressed = function (model) {
           const r = origD.apply(this, arguments);
-          try { if (G.active && model) dressGtaSuit(model); } catch (_) {}
+          try { if (model && onGtaSite267()) dressGtaSuit(model); } catch (_) {}
           return r;
         };
         p.dressed._gtaSuitHook = 1;
@@ -124991,7 +125083,7 @@ diffuseColor.rgb *= tx;`);
       if (!u.pilot && window.__pilot1235 && typeof window.__pilot1235.attach === 'function') {
         window.__pilot1235.attach(worldModel);
       }
-      if (u.pilot && !u._gtaSuit) dressGtaSuit(worldModel);
+      if (u.pilot && (!u._gtaSuit || u._gtaSuitPilot267 !== u.pilot)) dressGtaSuit(worldModel);   /* v1.2.267: re-dress when the Pilot arrives after an early dress of the fallback body */
       else if (u._gtaSuitKit) { u._gtaSuitKit.visible = true; u._gtaSuitKit.traverse(o => { o.visible = true; }); }
     } catch (_) {}
   }
@@ -125017,7 +125109,7 @@ diffuseColor.rgb *= tx;`);
     const u = m.userData || {};
     // ensureGtaSuit, minus its per-frame kit traverse
     if (!u.pilot && W.__pilot1235 && typeof W.__pilot1235.attach === 'function') W.__pilot1235.attach(m);
-    if (u.pilot && !u._gtaSuit) dressGtaSuit(m);
+    if (u.pilot && (!u._gtaSuit || u._gtaSuitPilot267 !== u.pilot)) dressGtaSuit(m);
     if (SCAN.wm !== m || SCAN.pilot !== (u.pilot || null) || SCAN.kitRoot !== (u._gtaSuitKit || null) || ++SCAN.f >= 60) suitRescan(m, u);
     if (u.kilts) for (let i = 0; i < u.kilts.length; i++) u.kilts[i].visible = false;
     const H = SCAN.hide, S2 = SCAN.show, K = SCAN.kit;
@@ -125052,7 +125144,7 @@ diffuseColor.rgb *= tx;`);
         try { if (typeof scene !== 'undefined' && scene) scene.add(worldModel); } catch (_) {}
         try { if (typeof dressModel === 'function') dressModel(worldModel); } catch (_) {}
       }
-      if (worldModel && !worldModel.userData._gtaSuit) dressGtaSuit(worldModel);
+      if (worldModel) { const u = worldModel.userData; if (!u._gtaSuit || (u.pilot && u._gtaSuitPilot267 !== u.pilot)) dressGtaSuit(worldModel); }
       return worldModel || null;
     } catch (_) { return null; }
   }
@@ -125371,26 +125463,43 @@ diffuseColor.rgb *= tx;`);
     for (const q of (G._roadNames || MM_ROADS)) o.push({ n: q[0], p: m(q[1], q[2]), ang: q[3], road: 1 });
     return G._mmPts = o;
   }
+  const MM_ACROSS_M_267 = 135;
   function drawMiniMap() {
     const cv = $('gtaMiniCanvas');
     if (!cv || !mapImg || !G.active || G.paused) return;
-    const S = 160, R = S / 2;
-    if (cv.width !== S) { cv.width = S; cv.height = S; }
+    const S = 240, SH = 180, R = S / 2, RH = SH / 2;   // v1.2.267: GTA-style 4:3 rectangle
+    if (cv.width !== S || cv.height !== SH) { cv.width = S; cv.height = SH; }
     const ctx = cv.getContext('2d');
-    ctx.clearRect(0, 0, S, S);
+    ctx.clearRect(0, 0, S, SH);
     if (typeof P === 'undefined' || !P) return;
     const inCar = G.inCar, sp = inCar ? Math.min(1, Math.abs((G.car.speed || 0)) / DRV.vmax) : 0;
-    G._mmz = (G._mmz || 1.15) + ((1.15 - 0.62 * sp) - (G._mmz || 1.15)) * 0.06;            // pulls out with speed, eases back
-    const mpp = G._mmz, yaw = mmYaw(), cs = Math.cos(yaw), sn = Math.sin(yaw);
+    // v1.2.267: zoomed in so the width shows about 135 m (about 170 m at speed in a car). Map pixels are CELL * mapStep metres.
+    const across = MM_ACROSS_M_267 * (1 + 0.25 * sp);
+    const mpp = S * (CELL * (mapStep || 1)) / across, yaw = mmYaw(), cs = Math.cos(yaw), sn = Math.sin(yaw);
     const pos = inCar ? { x: G.car.x, z: G.car.z } : { x: P.x, z: P.z }, p = worldToMap(pos.x, pos.z);
     ctx.save();
-    ctx.beginPath(); ctx.arc(R, R, R - 1, 0, Math.PI * 2); ctx.clip();
-    ctx.fillStyle = '#0a1210'; ctx.fillRect(0, 0, S, S);
+    ctx.beginPath(); ctx.rect(0, 0, S, SH); ctx.clip();
+    ctx.fillStyle = '#0a1210'; ctx.fillRect(0, 0, S, SH);
     ctx.save();
-    ctx.translate(R, R);
+    ctx.translate(R, RH);
     ctx.rotate(yaw);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(mapImg, -p.x * mpp, -p.y * mpp, mapW * mpp, mapH * mpp);
+    // v1.2.267: crisp vector streets from the OSM road ways, only those near the player (cheap on phones)
+    const ways = G._roads && G._roads.ways;
+    if (ways) {
+      const mPerPx = CELL * (mapStep || 1), kk = mpp / mPerPx, rad = Math.hypot(R, RH) / kk + 20;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = '#e8e2d2';
+      ctx.translate(-p.x * mpp, -p.y * mpp);
+      for (let wi = 0; wi < ways.length; wi++) {
+        const w = ways[wi], bb = w.bb;
+        if (bb && (bb[2] < pos.x - rad || bb[0] > pos.x + rad || bb[3] < pos.z - rad || bb[1] > pos.z + rad)) continue;
+        ctx.lineWidth = Math.max(2.5, Math.min(9, (w.hw || 3) * 2 * kk));
+        ctx.beginPath();
+        for (let i = 0; i < w.n; i++) { const mx = (w.pts[i * 2] / CELL) / mapStep, my = (w.pts[i * 2 + 1] / CELL) / mapStep; if (i) ctx.lineTo(mx * mpp, my * mpp); else ctx.moveTo(mx * mpp, my * mpp); }
+        ctx.stroke();
+      }
+    }
     ctx.restore();
     const pts = mmPoints();
     if (pts) {
@@ -125398,16 +125507,16 @@ diffuseColor.rgb *= tx;`);
       const shown = [];
       for (let k = 0; k < pts.length; k++) {
         const q = pts[k], dx = (q.p[0] - p.x) * mpp, dy = (q.p[1] - p.y) * mpp;
-        const sx = R + dx * cs - dy * sn, sy = R + dx * sn + dy * cs, d = Math.hypot(sx - R, sy - R);
+        const sx = R + dx * cs - dy * sn, sy = RH + dx * sn + dy * cs, d = Math.hypot(sx - R, sy - RH);
         if (q.road) {
-          if (mpp < 0.8 || d > R - 16) continue;
+          if (sx < 8 || sx > S - 8 || sy < 6 || sy > SH - 6) continue;
           if (shown.some(o => o.n === q.n && Math.hypot(o.x - sx, o.y - sy) < 70)) continue;   // one label per road nearby
           shown.push({ n: q.n, x: sx, y: sy });
           let a = (q.ang * Math.PI / 180) - Math.PI / 2 + yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > Math.PI / 2) a += Math.PI;   // along the road, never upside down
           ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); ctx.font = '600 9px system-ui,sans-serif'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,16,.85)'; ctx.fillStyle = '#f3ead0';
           ctx.strokeText(q.n, 0, 0); ctx.fillText(q.n, 0, 0); ctx.restore();
         } else {
-          const k2 = d > R - 11 ? (R - 11) / d : 1, ix = R + (sx - R) * k2, iy = R + (sy - R) * k2;     // off-map landmarks stick to the rim
+          const kx = Math.abs(sx - R) > R - 11 ? (R - 11) / Math.abs(sx - R) : 1, ky = Math.abs(sy - RH) > RH - 11 ? (RH - 11) / Math.abs(sy - RH) : 1, k2 = Math.min(kx, ky), ix = R + (sx - R) * k2, iy = RH + (sy - RH) * k2;     // off-map landmarks stick to the edge
           ctx.globalAlpha = k2 < 1 ? 0.65 : 1; ctx.beginPath(); ctx.arc(ix, iy, 6, 0, Math.PI * 2); ctx.fillStyle = q.c; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
           ctx.fillStyle = '#10141a'; ctx.font = '800 8px system-ui,sans-serif'; ctx.fillText(q.g, ix, iy + 0.5);
           if (k2 === 1 && mpp >= 1.0) { ctx.font = '600 8px system-ui,sans-serif'; ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(10,14,16,.85)'; ctx.fillStyle = '#f3ead0'; ctx.strokeText(q.n, ix, iy + 11); ctx.fillText(q.n, ix, iy + 11); }
@@ -125418,11 +125527,12 @@ diffuseColor.rgb *= tx;`);
     ctx.restore();
     // player arrow: always up when the camera follows the player; it only tilts if the body faces away from the camera
     const rel = yaw - (P.yaw || 0);
-    ctx.save(); ctx.translate(R, R); ctx.rotate(rel);
+    ctx.save(); ctx.translate(R, RH); ctx.rotate(rel);
     ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(6, 8); ctx.lineTo(0, 4); ctx.lineTo(-6, 8); ctx.closePath();
     ctx.fillStyle = '#e01818'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6; ctx.fill(); ctx.stroke(); ctx.restore();
     // north marker on the rim (rotates with the map)
-    const nx = R + Math.sin(yaw) * (R - 10), ny = R - Math.cos(yaw) * (R - 10);
+    const nyaw = [Math.sin(yaw), -Math.cos(yaw)], kN = Math.min((R - 12) / Math.max(1e-6, Math.abs(nyaw[0])), (RH - 12) / Math.max(1e-6, Math.abs(nyaw[1])));
+    const nx = R + nyaw[0] * kN, ny = RH + nyaw[1] * kN;
     ctx.beginPath(); ctx.arc(nx, ny, 7, 0, Math.PI * 2); ctx.fillStyle = '#c0281c'; ctx.fill(); ctx.lineWidth = 1.5; ctx.strokeStyle = '#fff'; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '800 9px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('N', nx, ny + 0.5);
   }
