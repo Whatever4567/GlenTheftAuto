@@ -1,6 +1,55 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
+<!-- v1.2.265 GLX-GTABOOT265: the new GlenTheftAuto loading art and the theme ("Firth in Grey") start at the very first paint, before the big scripts parse.
+     Art: assets/gta/load-tartan-1.webp (add more to GTA_LOAD_ART to rotate). Theme: one <audio id="gtaThemeAudio"> shared by GLX-GTALOADOST; it keeps playing into the city. -->
+<link rel="preload" as="image" href="assets/gta/load-tartan-1-phone.webp" type="image/webp" media="(max-width: 900px)">
+<link rel="preload" as="image" href="assets/gta/load-tartan-1.webp" type="image/webp" media="(min-width: 901px)">
+<link rel="preload" as="audio" href="music/gta/firth_in_grey_boot.ogg" type="audio/ogg">
+<script>window.GTA_LOAD_ART = [
+  { src: 'assets/gta/load-tartan-1.webp', phone: 'assets/gta/load-tartan-1-phone.webp', pos: '50% 50%', posPortrait: '25% 50%' }
+];
+window.__gtaArtSrc = function () { var a = window.GTA_LOAD_ART[0]; return (Math.min(innerWidth, innerHeight) <= 900 && a.phone) ? a.phone : a.src; };
+</script>
+<style id="gtaBoot265Css">
+#gtaBoot265{position:fixed;inset:0;z-index:2147482000;background:#1b1620 url("data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAABwBACdASogABIAPt1epkyopSOiMAgBEBuJZQC7ABbuHA91TLYxtZNwxz1CoAD8cRSXUgarQU44aqQ15djwVYjHFG0CC4Kv69gsa4r1a0BDgnI0nochQ4K17fV+lP4/7qSypCrM8iGOjoV1WQAAAA==") 25% 50%/cover no-repeat;transition:opacity .45s ease;pointer-events:none}
+#gtaBoot265 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:25% 50%}
+@media (orientation: landscape){#gtaBoot265{background-position:50% 50%}#gtaBoot265 img{object-position:50% 50%}}
+#gtaBoot265.out{opacity:0}
+#gtaTapSound{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482100;padding:6px 12px;border-radius:14px;background:rgba(0,0,0,.55);color:#f3ead0;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;display:none}
+#gtaTapSound.on{display:block}
+</style>
+<audio id="gtaThemeAudio" preload="auto" loop playsinline src="music/gta/firth_in_grey_boot.ogg"></audio>
+<script>
+(function () {
+  var root = document.documentElement;
+  var art = document.createElement('div'); art.id = 'gtaBoot265'; art.setAttribute('aria-hidden', 'true');
+  var img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.fetchPriority = 'high'; img.src = window.__gtaArtSrc();
+  art.appendChild(img); root.appendChild(art);
+  var hint = document.createElement('div'); hint.id = 'gtaTapSound'; hint.textContent = 'Tap for sound'; root.appendChild(hint);
+  window.__gtaBoot265 = { t0: performance.now(), artAt: 0, audioAt: 0, blocked: 0 };
+  var B = window.__gtaBoot265;
+  function artDone() { if (!B.artAt && img.naturalWidth) B.artAt = Math.round(performance.now()); }
+  if (img.complete) artDone(); img.addEventListener('load', artDone);
+  var a = document.getElementById('gtaThemeAudio');
+  a.volume = 0.6;
+  a.addEventListener('playing', function () { if (!B.audioAt) B.audioAt = Math.round(performance.now()); hint.classList.remove('on'); });
+  function tryPlay() { try { var p = a.play(); if (p && p.catch) p.catch(function () { B.blocked = 1; if (a.paused) hint.classList.add('on'); }); } catch (e) { B.blocked = 1; hint.classList.add('on'); } }
+  tryPlay();
+  var evs = ['pointerdown', 'touchstart', 'touchend', 'keydown', 'click'];
+  function gesture() { if (a.paused) tryPlay(); if (!a.paused) unbind(); }
+  function unbind() { evs.forEach(function (e) { document.removeEventListener(e, gesture, true); }); }
+  evs.forEach(function (e) { document.addEventListener(e, gesture, { passive: true, capture: true }); });
+  var chk = setInterval(function () {
+    try {
+      var L = document.getElementById('scr-gta-load');
+      var li = document.getElementById('gtaLoadImg');
+      if (L && L.classList.contains('on') && li && li.complete && li.naturalWidth) { clearInterval(chk); window.__gtaBoot265Hide(); }
+    } catch (e) {}
+  }, 250);
+  window.__gtaBoot265Hide = function () { art.classList.add('out'); setTimeout(function () { if (art.parentNode) art.parentNode.removeChild(art); }, 500); };
+})();
+</script>
 <script>/* Lobby gate: decide the game before any menu DOM, audio or Glencraft boot. */
 (function(){
   var s=(typeof location!=='undefined'&&location.search)||'';
@@ -13975,7 +14024,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.264';
+const GAME_VERSION = '1.2.265';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65650,6 +65699,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.265","d":"2026-12-10","notes":["Loading screen now stays up until the whole city is ready.","GlenTheftAuto: the loading screen shows the new loading art only (old loading pictures removed), and the loading art and the theme start as soon as the game opens. The theme keeps playing into the city."]},
 {"v":"v1.2.264","d":"2026-12-08","notes":["GlenTheftAuto: the ground around Dalmuir now follows real surveyed ground heights, so the road behind the Co-op to the station and the hump at Dunn Street come down to their real level, and the roads, pavements and buildings sit on it. Off switch: ?noRoadFix=1."]},
 {"v":"v1.2.263","d":"2026-12-08","notes":["GlenTheftAuto: on foot you can now look up and down properly, nearly straight up and straight down, with touch drag, the right stick or the mouse. Off switch: ?noSteerFix=1."]},
   {"v":"v1.2.262","d":"2026-12-08","notes":["GlenTheftAuto driving fix: turning no longer gets stuck or spins out of control. The car steers less sharply at speed, straightens up when you let go, and a finger or stick that lifts off can no longer leave the steering or Accel held down. Controller: hold RT to go forward and let go to coast to a stop, hold LT to reverse, A brakes, B is the handbrake. Off switch: ?noSteerFix=1."]},
@@ -118419,26 +118469,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (W.__noGTA1524) return;
   if (W.__gta1524 && W.__gta1524._installed) return;
   const CELL = 4;
-  /* v1.2.240: Frankie's loading set (t1573), in this order. Swap this array when the set changes.
-     The previous four slides stay behind ?gtaoldslides or window.__gtaOldSlides1573 = 1. */
-  const LOAD_OLD_1573 = [
-    'assets/gta/load-01.jpg',
-    'assets/gta/load-02.jpg',
-    'assets/gta/load-03.jpg',
-    'assets/gta/load-04.jpg'
-  ];
-  const LOAD = [
-    'assets/gta/slide0-piper.webp',
-    'assets/gta/slide1-landrover-arc.webp',
-    'assets/gta/slide2-red-jacket-pub.webp',
-    'assets/gta/slide3-titan-crane.webp',
-    'assets/gta/slide4-table.webp',
-    'assets/gta/slide5-bubblegum.webp'
-  ];
-  if (W.__gtaOldSlides1573 || /[?&]gtaoldslides\b/.test((W.location && W.location.search) || '')) {
-    LOAD.length = 0;
-    for (let i = 0; i < LOAD_OLD_1573.length; i++) LOAD.push(LOAD_OLD_1573[i]);
-  }
+  /* v1.2.265: the loading screen uses only the new GlenTheftAuto loading art (window.GTA_LOAD_ART, set at the top of <head>).
+     It is a list so more pictures can be added later; the old slide sets and their files were deleted. */
+  const LOAD = (W.GTA_LOAD_ART && W.GTA_LOAD_ART.length ? W.GTA_LOAD_ART : [{ src: 'assets/gta/load-tartan-1.webp' }]).map(a => (W.__gtaArtSrc && a === W.GTA_LOAD_ART[0]) ? W.__gtaArtSrc() : a.src);
   const G = {
     _installed: 1, on: 1, active: 0, choice: null, ready: 0, inCar: 0,
     source: 'world/gta-clyde-glasgow.bin.gz', places: [], spawn: null, err: null,
@@ -118502,7 +118535,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     '.gtaLoadPane{position:absolute;inset:0;opacity:0;transition:opacity 2.2s ease-in-out;overflow:hidden;pointer-events:none}',
     '.gtaLoadPane.on{opacity:1}',
     '.gtaLoadBlur{position:absolute;inset:-14%;background:#05060a center/cover no-repeat;filter:blur(26px) brightness(.48) saturate(1.08);transform:scale(1.15)}',
-    '.gtaLoadImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:transparent;opacity:1}',
+    '.gtaLoadImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:25% 50%;background:transparent;opacity:1}',
+    '@media (orientation:landscape){.gtaLoadImg{object-position:50% 50%}}',   /* v1.2.265: cover-fit; portrait keeps her face centred */
     '.gtaLoadPane.kb .gtaLoadImg{animation:gtaKb 26s ease-in-out infinite alternate}',
     '@keyframes gtaKb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.018) translate(var(--kx,-0.35%),var(--ky,-0.25%))}}',
     '#gtaLoadBarWrap{position:absolute;left:8%;right:8%;bottom:11%;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,220,160,.35);border-radius:6px;overflow:hidden}',
@@ -119218,10 +119252,10 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return true;
   }
 
-  // Loading screen = presentation only: a GTA-style hold of at least LOAD_MIN_MS, slow Ken Burns pan/zoom with crossfades between three artworks,
-  // and a bar that eases toward min(real progress, elapsed time) so it never jumps to 100%. No extra load work happens here.
-  const LOAD_MIN_MS = 8000;
-  let loadTimer = 0, loadI = 0, loadT0 = 0, loadReal = 0, loadShown = 0, loadFront = 1;
+  /* v1.2.265 GLX-GTALOAD265: real loading progress. The bar shows jobs done / total jobs for the city around the spawn
+     (data files, city build, spawn tiles, terrain patches, props, car, player, textures, shader compile, two frames).
+     The old timed minimum hold (LOAD_MIN_MS) and the eased fake bar were removed. */
+  let loadDone = 0, loadTotal = 0;
   function paintLoadBlur(id, src) {
     const el = $(id);
     if (el && src) el.style.backgroundImage = 'url("' + src + '")';
@@ -119231,48 +119265,24 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     el.style.setProperty('--ky', (Math.random() < 0.5 ? -1 : 1) * (0.4 + Math.random() * 0.6) + '%');
     el.classList.remove('kb'); void el.offsetWidth; el.classList.add('kb');
   }
-  function setLoad(p, tip) {
+  let loadPctMax = 0;
+  function paintLoad() {
+    const bar = $('gtaLoadBar');
+    const pct = loadTotal ? Math.min(100, 100 * loadDone / loadTotal) : 0;
+    loadPctMax = Math.max(loadPctMax, pct);
+    if (bar) bar.style.width = Math.max(2, loadPctMax).toFixed(1) + '%';
+    G.load = { done: loadDone, total: loadTotal, pct: Math.round(pct) };
+  }
+  function setLoad(done, tip, total) {
+    if (total != null) loadTotal = total;
+    loadDone = Math.max(loadDone, done);
     const t = $('gtaLoadTip');
-    loadReal = Math.max(loadReal, p);
     if (t && tip) t.textContent = tip;
-    try { const bc = document.getElementById('gtaBootCover'); if (bc && tip) bc.textContent = tip; } catch (_) {}   // v1.2.238: the cover is the visible loading screen
-    if (!loadTimer) {
-      loadT0 = performance.now(); loadShown = 0; loadI = 0; loadFront = 1;
-      const bar = $('gtaLoadBar'), a = $('gtaLoadImg'), b = $('gtaLoadImg2');
-      const paneA = $('gtaLoadPaneA'), paneB = $('gtaLoadPaneB');
-      if (a) { a.src = LOAD[0]; }
-      if (paneA) { paneA.classList.add('on'); loadKb(paneA); }
-      else if (a) { a.classList.add('on'); loadKb(a); }
-      if (paneB) paneB.classList.remove('on');
-      if (b) b.classList.remove('on');
-      paintLoadBlur('gtaLoadBlurA', LOAD[0]);
-      let lastSwap = loadT0;
-      loadTimer = setInterval(() => {
-        const now = performance.now(), el = now - loadT0;
-        const target = Math.min(loadReal, Math.min(100, el / LOAD_MIN_MS * 110));
-        loadShown += (target - loadShown) * 0.045 + 0.02;
-        if (loadShown > target) loadShown = target;
-        if (bar) bar.style.width = Math.max(3, Math.min(100, loadShown)).toFixed(1) + '%';
-        if (LOAD.length > 1 && now - lastSwap > 9000) {
-          lastSwap = now; loadI = (loadI + 1) % LOAD.length;
-          const nxt = $(loadFront ? 'gtaLoadImg2' : 'gtaLoadImg'), cur = $(loadFront ? 'gtaLoadImg' : 'gtaLoadImg2');
-          const nxtPane = $(loadFront ? 'gtaLoadPaneB' : 'gtaLoadPaneA'), curPane = $(loadFront ? 'gtaLoadPaneA' : 'gtaLoadPaneB');
-          if (nxt && cur) {
-            nxt.src = LOAD[loadI];
-            paintLoadBlur(loadFront ? 'gtaLoadBlurB' : 'gtaLoadBlurA', LOAD[loadI]);
-            if (nxtPane && curPane) { loadKb(nxtPane); nxtPane.classList.add('on'); curPane.classList.remove('on'); }
-            else { loadKb(nxt); nxt.classList.add('on'); cur.classList.remove('on'); }
-            loadFront = 1 - loadFront;
-          }
-        }
-      }, 50);
-    }
+    try { const bc = document.getElementById('gtaBootCover'); if (bc && tip) bc.textContent = tip; } catch (_) {}
+    paintLoad();
   }
-  // resolves once the minimum hold has passed and the eased bar has caught up to the end
-  function loadHold() {
-    return new Promise(res => { const iv = setInterval(() => { if (performance.now() - loadT0 >= LOAD_MIN_MS && loadShown >= 99.2) { clearInterval(iv); res(); } }, 60); });
-  }
-  function stopLoad() { if (loadTimer) { clearInterval(loadTimer); loadTimer = 0; loadReal = 0; } }
+  function loadJob(tip) { loadDone++; if (tip) { const t = $('gtaLoadTip'); if (t) t.textContent = tip; } paintLoad(); }
+  function stopLoad() { loadDone = 0; loadTotal = 0; }
 
   function elevM(h) {
     const y = (h | 0) - 42;
@@ -123405,7 +123415,7 @@ float fGlass = 0.0;
   G.mallTick = mallTick; G.mallAt = mallAt;
 
   function refreshNear() {
-    if (!G.active || !mapL || !group) return;
+    if ((!G.active && !G._prebuild) || !mapL || !group) return;   // v1.2.265: _prebuild lets the loading screen build the spawn tiles before the reveal
     const cvel = G.car || {};
     const look = 220;
     const px = ((typeof P !== 'undefined' && P) ? P.x : 0) + (cvel.u ? Math.sin(cvel.yaw || 0) * Math.min(look, Math.abs(cvel.u) * 0.6) : 0);
@@ -123568,6 +123578,100 @@ diffuseColor.rgb *= tx;`);
 
   function faceLabels() { /* in-world signs removed */ }
 
+  /* v1.2.265 GLX-GTALOAD265: the loading screen stays up until everything around the spawn is ready:
+     the spawn tile and its neighbours (the same tile window the game keeps around the player: buildings with facades, road ribbons, props),
+     the near terrain patches and ground/water windows, far road ribbons, the car and the player model with the suit, all image textures,
+     renderer.compile(scene, camera) and two rendered frames. The build is time-sliced (one tile per slice, a yield between slices) so the
+     loading art and music keep running. A 60 s safety timer reveals the city anyway. */
+  const LOAD_SAFETY_MS = 60000;
+  function nextFrame() { return new Promise(r => requestAnimationFrame(() => r())); }
+  function yieldSlice() { return new Promise(r => setTimeout(r, 0)); }
+  function spawnTileKeys(px, pz) {
+    const ts = CELL * TS;
+    const tx = Math.floor(px / ts), tz = Math.floor(pz / ts);
+    const TR = perf1575() === 2 ? 2 : TILER;
+    const keys = [];
+    for (let iz = tz - TR; iz <= tz + TR; iz++) for (let ix = tx - TR; ix <= tx + TR; ix++) keys.push({ k: ix + ',' + iz, d: Math.max(Math.abs(ix - tx), Math.abs(iz - tz)) });
+    keys.sort((a, b) => a.d - b.d);
+    return keys.map(o => o.k);
+  }
+  function texturesPending() {
+    try { const m = THREE.DefaultLoadingManager; if (m && m.__gtaPending) return m.__gtaPending; } catch (_) {}
+    return 0;
+  }
+  (function trackTextures() {
+    try {
+      const m = THREE.DefaultLoadingManager; if (!m || m.__gtaTracked) return; m.__gtaTracked = 1; m.__gtaPending = 0;
+      const s0 = m.itemStart, e0 = m.itemEnd, er0 = m.itemError;
+      m.itemStart = function () { m.__gtaPending++; if (s0) s0.apply(this, arguments); };
+      m.itemEnd = function () { m.__gtaPending = Math.max(0, m.__gtaPending - 1); if (e0) e0.apply(this, arguments); };
+      m.itemError = function () { m.__gtaPending = Math.max(0, m.__gtaPending - 1); if (er0) er0.apply(this, arguments); };
+    } catch (_) {}
+  })();
+  async function waitSpawnReady() {
+    const t0 = performance.now();
+    const timedOut = () => performance.now() - t0 > LOAD_SAFETY_MS;
+    const sp = G.spawn || { x: (typeof P !== 'undefined' && P) ? P.x : 0, z: (typeof P !== 'undefined' && P) ? P.z : 0 };
+    G._prebuild = 1;
+    const keys = spawnTileKeys(sp.x, sp.z);
+    const extra = 5;   // terrain patches + windows + far roads, car + player, textures, compile, two frames
+    loadTotal = loadDone + keys.length + extra;
+    paintLoad();
+    // spawn tiles + neighbours, one tile per slice, nearest first
+    for (const k of keys) {
+      if (timedOut()) break;
+      if (!tileMeshes.has(k)) {
+        const parts = k.split(','), ix = +parts[0], iz = +parts[1];
+        const x0 = Math.max(0, ix * TS), z0 = Math.max(0, iz * TS);
+        const x1 = Math.min(NX, (ix + 1) * TS), z1 = Math.min(NZ, (iz + 1) * TS);
+        const dest = new THREE.Group(); dest.name = 'gtaTile_' + k;
+        ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
+        try { meshRegion(x0, z0, x1, z1, dest); } catch (e) { console.warn('GTA load tile', e); } finally { ribbonH = null; }
+        group.add(dest);
+        tileMeshes.set(k, dest);
+      }
+      loadJob('Building the streets around you');
+      await yieldSlice();
+    }
+    G.nTiles = tileMeshes.size;
+    // near terrain patches, ground and water windows, far road ribbons (same calls refreshNear makes each frame)
+    if (!nearGroup) { nearGroup = new THREE.Group(); nearGroup.name = 'gtaNear'; group.add(nearGroup); }
+    const px = (typeof P !== 'undefined' && P) ? P.x : sp.x, pz = (typeof P !== 'undefined' && P) ? P.z : sp.z;
+    try { refreshFine(px, pz); } catch (_) {}
+    try { refreshHi(px, pz); } catch (_) {}
+    try { terrWin1580(px, pz); } catch (_) {}
+    try { watWin1581(px, pz); } catch (_) {}
+    try { refreshFarRoads(px, pz); } catch (_) {}
+    loadJob('Shaping the ground');
+    await yieldSlice();
+    // car and player model (with the suit)
+    try { if (carMesh) carMesh.visible = true; } catch (_) {}
+    try { hookPilotSuit(); ensurePlayerMesh(); ensureGtaSuit(); } catch (_) {}
+    loadJob('Getting the car ready');
+    await yieldSlice();
+    // image textures still loading
+    while (texturesPending() > 0 && !timedOut()) await yieldSlice();
+    loadJob();
+    // set up the gameplay camera so the compiled shaders and the first frames match what the player will see
+    try {
+      if (typeof camera !== 'undefined' && camera && typeof P !== 'undefined' && !G.lockCam && !G.inCar) {
+        const portrait = (W.innerHeight || 0) > (W.innerWidth || 1);
+        const back = portrait ? 7.2 : 5.5, up = portrait ? 2.4 : 2.0;
+        const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
+        camera.position.set(P.x - fx * back, P.y + up, P.z - fz * back);
+        camera.lookAt(P.x + fx * 4, P.y + 1.35, P.z + fz * 4);
+        camera.updateMatrixWorld(true);
+      }
+    } catch (_) {}
+    try { if (typeof renderer !== 'undefined' && renderer && renderer.compile) renderer.compile(scene, camera); } catch (e) { console.warn('GTA compile', e); }
+    loadJob('Preparing graphics');
+    await yieldSlice();
+    for (let i = 0; i < 2; i++) { await nextFrame(); try { renderer.render(scene, camera); } catch (_) {} }
+    loadJob('Ready');
+    G.loadReadyMs = Math.round(performance.now() - t0);
+    G.loadTimedOut = timedOut() ? 1 : 0;
+  }
+
   async function startCity() {
     try {
       if (G.ready && group) {
@@ -123600,27 +123704,27 @@ diffuseColor.rgb *= tx;`);
       }
       try { const bc = document.getElementById('gtaBootCover'); if (bc) bc.remove(); } catch (_) {}
       try { if (W.__gtaLoadOst && typeof W.__gtaLoadOst.start === 'function') W.__gtaLoadOst.start(); } catch (_) {}
-      setLoad(8, 'Loading Clydebank and Glasgow');
+      setLoad(0, 'Loading Clydebank and Glasgow', 14);   // v1.2.265: real jobs (8 data files + city + spawn area + player/car + textures + compile + frames); tile jobs are added once the spawn is known
       await new Promise(r => setTimeout(r, 40));
-      const C = await gtaLoad();
-      try { await bldLoad(); } catch (_) {}
-      try { await fpLoad(); } catch (_) {}
-      try { await propsLoad(); } catch (_) {}
-      try { await treeLoad(); } catch (_) {}
-      try { await roadsLoad(); } catch (_) {}
-      try { await dalLoad(); } catch (_) {}
+      const C = await gtaLoad(); loadJob();
+      try { await bldLoad(); } catch (_) {} loadJob();
+      try { await fpLoad(); } catch (_) {} loadJob();
+      try { await propsLoad(); } catch (_) {} loadJob();
+      try { await treeLoad(); } catch (_) {} loadJob();
+      try { await roadsLoad(); } catch (_) {} loadJob();
+      try { await dalLoad(); } catch (_) {} loadJob();
       try { await dtmLoad(); } catch (_) {}   // v1.2.264 (GLX-GTAGROUND, off: ?noRoadFix=1)
+      loadJob();
       fetch(G.bldSource.replace(/[^/]*$/, 'gta-roadnames.json')).then(r => r.ok ? r.json() : null).then(j => { if (j && j.length) G._roadNames = j; }).catch(() => {});   // minimap road labels (OSM names)
-      setLoad(35, 'Raising the streets');
+
       await new Promise(r => setTimeout(r, 20));
       if (!readyTHREE()) throw new Error('THREE not ready');
       hookPhysics();
       hookCamera();
       hideVoxels();
-      setLoad(55, 'Placing buildings');
+
       await new Promise(r => setTimeout(r, 20));
-      buildCity(C);
-      setLoad(85, 'Parking the car');
+      buildCity(C); loadJob('Building the city');
       // Spawn on Dumbarton Rd at Dalmuir (station / Cross), car in a lane on the drawn asphalt.
       const stn = (G._dal && G._dal.station) || null;
       const place = findPlace('Dalmuir Cross') || findPlace('Dalmuir Stn') || findPlace('Dalmuir Station') || findPlace('Dalmuir') || findPlace('Dalmuir Park');
@@ -123639,9 +123743,9 @@ diffuseColor.rgb *= tx;`);
       placeCar(x, y, z, yaw);
       const side = 1.8, back = (W.__noGtaVan1575 || /[?&]nogtavan1575\b/.test((W.location && W.location.search) || '')) ? 3.2 : -9;   // GLX-GTAVAN1575: player 9 m behind the car so it sits ahead, not across the left of the view
       placePlayer(x - Math.sin(yaw) * back + Math.cos(yaw) * side, y, z - Math.cos(yaw) * back - Math.sin(yaw) * side, yaw);
-      setLoad(100, 'Ready');
-      await loadHold();
-      G.active = 1; G.ready = 1;
+      // v1.2.265 GLX-GTALOAD265: keep the loading screen up until the city around the spawn is really built and drawn.
+      await waitSpawnReady();
+      G.active = 1; G.ready = 1; G._prebuild = 0;
       lastTile = ''; lastFarKey = '';
       try { refreshNear(); } catch (_) {}
       enterPlay();
@@ -125397,18 +125501,18 @@ diffuseColor.rgb *= tx;`);
 
   function ensureAudio() {
     if (audio) return audio;
-    const a = document.createElement('audio');
-    a.id = 'gtaLoadOstAudio';
+    const early = document.getElementById('gtaThemeAudio');   // v1.2.265: the one theme element started in <head>; never create a second track
+    const a = early || document.createElement('audio');
+    if (!early) a.id = 'gtaLoadOstAudio';
     a.setAttribute('data-testid', 'gta-load-ost-audio');
-    a.preload = 'none';
+    a.preload = 'auto';
     a.loop = true;
     a.playsInline = true;
     a.setAttribute('playsinline', '');
     a.setAttribute('webkit-playsinline', '');
-    a.volume = 0;
-    a.src = SRC;
+    if (!early) { a.volume = 0; a.src = SRC; }
     a.style.display = 'none';
-    try { (document.body || document.documentElement).appendChild(a); } catch (_) {}
+    if (!early) try { (document.body || document.documentElement).appendChild(a); } catch (_) {}
     a.addEventListener('error', () => { if (!U.err) U.err = 'audio error'; U.state = 'error'; });
     audio = a;
     U.a = a;
@@ -125529,12 +125633,11 @@ diffuseColor.rgb *= tx;`);
     const inGta = !!(G && (G.choice === 'gta' || G.active));
     U.duck = (inGta || gtaContext()) ? 1 : 0;
     if (name === 'gta' || onLoad || (inGta && !onLoad && name !== 'gta-load')) preload();
-    // Firth in Grey plays only on the GlenTheftAuto loading screen, not the play or pause menus.
-    if (onLoad) {
-      if (!want || U.state === 'idle' || U.state === 'fading' || U.state === 'blocked') startTheme();
-    } else if (want || (audio && !audio.paused) || U.state === 'playing') {
-      stopTheme(false);
-    }
+    /* v1.2.265: the theme starts at boot (head) and keeps playing into the city without restarting.
+       It only stops on the GlenTheftAuto pause / play menus. */
+    if (onGtaMenu && !onLoad) {
+      if (want || (audio && !audio.paused) || U.state === 'playing') stopTheme(false);
+    } else if (!want || U.state === 'idle' || U.state === 'fading' || U.state === 'blocked') startTheme();
   }
 
   function hookShowScreen() {
@@ -125581,11 +125684,11 @@ diffuseColor.rgb *= tx;`);
     hookTries++;
     // Catch load-screen changes even if a later wrap replaced showScreen.
     U.duck = gtaContext() ? 1 : 0;
-    if (loadScreenOn()) {
-      if (!want || (audio && audio.paused && U.state !== 'blocked')) startTheme();
-    } else if (want || U.state === 'playing') {
-      stopTheme(false);
-    }
+    let menuOn = 0;
+    try { const m = document.getElementById('scr-gta'), pz = document.getElementById('gtaPause'); menuOn = !!((m && m.classList.contains('on')) || (pz && pz.classList.contains('on'))); } catch (_) {}
+    if (menuOn && !loadScreenOn()) {
+      if (want || U.state === 'playing') stopTheme(false);
+    } else if (!want || (audio && audio.paused && U.state !== 'blocked')) startTheme();
   }, 200); } catch (e) { U.err = String(e); }
 
   U.start = startTheme;
