@@ -1,20 +1,22 @@
 <!doctype html>
 <html lang="en-GB">
 <head>
-<!-- v1.2.265 GLX-GTABOOT265: the new GlenTheftAuto loading art and the theme ("Firth in Grey") start at the very first paint, before the big scripts parse.
-     Art: assets/gta/load-tartan-1.webp (add more to GTA_LOAD_ART to rotate). Theme: one <audio id="gtaThemeAudio"> shared by GLX-GTALOADOST; it keeps playing into the city. -->
-<link rel="preload" as="image" href="assets/gta/load-tartan-1-phone.webp" type="image/webp" media="(max-width: 900px)">
-<link rel="preload" as="image" href="assets/gta/load-tartan-1.webp" type="image/webp" media="(min-width: 901px)">
+<!-- v1.2.266 GLX-GTABOOT265: the loading art and the theme ("Firth in Grey") start at the very first paint, before the big scripts parse.
+     Art: Frankie's loading set (v1.2.240, t1573), slides 1-5. Slide 0 (the tartan lady with bagpipes) is removed for good. Theme: one <audio id="gtaThemeAudio"> shared by GLX-GTALOADOST; it keeps playing into the city. -->
+<link rel="preload" as="image" href="assets/gta/slide1-landrover-arc.webp" type="image/webp">
 <link rel="preload" as="audio" href="music/gta/firth_in_grey_boot.ogg" type="audio/ogg">
 <script>window.GTA_LOAD_ART = [
-  { src: 'assets/gta/load-tartan-1.webp', phone: 'assets/gta/load-tartan-1-phone.webp', pos: '50% 50%', posPortrait: '25% 50%' }
+  { src: 'assets/gta/slide1-landrover-arc.webp' },
+  { src: 'assets/gta/slide2-red-jacket-pub.webp' },
+  { src: 'assets/gta/slide3-titan-crane.webp' },
+  { src: 'assets/gta/slide4-table.webp' },
+  { src: 'assets/gta/slide5-bubblegum.webp' }
 ];
 window.__gtaArtSrc = function () { var a = window.GTA_LOAD_ART[0]; return (Math.min(innerWidth, innerHeight) <= 900 && a.phone) ? a.phone : a.src; };
 </script>
 <style id="gtaBoot265Css">
-#gtaBoot265{position:fixed;inset:0;z-index:2147482000;background:#1b1620 url("data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAABwBACdASogABIAPt1epkyopSOiMAgBEBuJZQC7ABbuHA91TLYxtZNwxz1CoAD8cRSXUgarQU44aqQ15djwVYjHFG0CC4Kv69gsa4r1a0BDgnI0nochQ4K17fV+lP4/7qSypCrM8iGOjoV1WQAAAA==") 25% 50%/cover no-repeat;transition:opacity .45s ease;pointer-events:none}
-#gtaBoot265 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:25% 50%}
-@media (orientation: landscape){#gtaBoot265{background-position:50% 50%}#gtaBoot265 img{object-position:50% 50%}}
+#gtaBoot265{position:fixed;inset:0;z-index:10;   /* v1.2.266: behind #menu (z 20) so the main menu shows over the loading art */background:#1b1620 url("data:image/webp;base64,UklGRmIAAABXRUJQVlA4IFYAAACwBACdASogABIAPulgo02pJaMiMAwBIB0JZQDMHBuCNFVrkR1DQCfhUdNTdG7gAM3VrMNgHVNc4AmmADz9c3tEIyaXCvlU+ShvJTn0qyVQmhoxIQAAAA==") center/cover no-repeat;transition:opacity .45s ease;pointer-events:none}
+#gtaBoot265 img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 50%}   /* v1.2.266: full picture on screen, as Frankie's set was shown */
 #gtaBoot265.out{opacity:0}
 #gtaTapSound{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482100;padding:6px 12px;border-radius:14px;background:rgba(0,0,0,.55);color:#f3ead0;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;display:none}
 #gtaTapSound.on{display:block}
@@ -44,10 +46,12 @@ window.__gtaArtSrc = function () { var a = window.GTA_LOAD_ART[0]; return (Math.
     try {
       var L = document.getElementById('scr-gta-load');
       var li = document.getElementById('gtaLoadImg');
-      if (L && L.classList.contains('on') && li && li.complete && li.naturalWidth) { clearInterval(chk); window.__gtaBoot265Hide(); }
+      var M = document.getElementById('scr-gta');
+      if ((L && L.classList.contains('on') && li && li.complete && li.naturalWidth) || (M && M.classList.contains('on'))) { clearInterval(chk); window.__gtaBoot265Hide(); }
     } catch (e) {}
   }, 250);
-  window.__gtaBoot265Hide = function () { art.classList.add('out'); setTimeout(function () { if (art.parentNode) art.parentNode.removeChild(art); }, 500); };
+  /* v1.2.266: the menu uses the same first slide, so handing over to it is seamless; the layer is then removed. */
+  window.__gtaBoot265Hide = function () { if (art.classList.contains('out')) return; art.classList.add('out'); setTimeout(function () { if (art.parentNode) art.parentNode.removeChild(art); }, 500); };
 })();
 </script>
 <script>/* Lobby gate: decide the game before any menu DOM, audio or Glencraft boot. */
@@ -14024,7 +14028,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.265';
+const GAME_VERSION = '1.2.266';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -19292,7 +19296,7 @@ function finishBoot() {
   if (window.__lobbyGta) {
     try {
       const G = window.__gta1524;
-      if (G && typeof G.start === 'function' && !G.active && !G._starting) { G.choice = 'gta'; G.start(); }
+      if (G && typeof G.showMenu === 'function' && !G.active && !G._starting && !G.menuShown266) G.showMenu();   /* v1.2.266: open on the main menu (Play / Settings); Play starts the city */
     } catch (_) {}
     return;
   }
@@ -65699,6 +65703,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.266","d":"2026-12-10","notes":["GlenTheftAuto: the tartan lady loading picture is gone.","The loading screen is back to Frankie's loading set, slides 1 to 5, which rotate every 9 seconds.","The loading screen still waits until the city is ready, and the theme still starts at boot.","GlenTheftAuto now opens on its main menu, with Play and Settings, over the loading art. Play then shows the loading screen."]},
 {"v":"v1.2.265","d":"2026-12-10","notes":["Loading screen now stays up until the whole city is ready.","GlenTheftAuto: the loading screen shows the new loading art only (old loading pictures removed), and the loading art and the theme start as soon as the game opens. The theme keeps playing into the city."]},
 {"v":"v1.2.264","d":"2026-12-08","notes":["GlenTheftAuto: the ground around Dalmuir now follows real surveyed ground heights, so the road behind the Co-op to the station and the hump at Dunn Street come down to their real level, and the roads, pavements and buildings sit on it. Off switch: ?noRoadFix=1."]},
 {"v":"v1.2.263","d":"2026-12-08","notes":["GlenTheftAuto: on foot you can now look up and down properly, nearly straight up and straight down, with touch drag, the right stick or the mouse. Off switch: ?noSteerFix=1."]},
@@ -118469,9 +118474,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (W.__noGTA1524) return;
   if (W.__gta1524 && W.__gta1524._installed) return;
   const CELL = 4;
-  /* v1.2.265: the loading screen uses only the new GlenTheftAuto loading art (window.GTA_LOAD_ART, set at the top of <head>).
-     It is a list so more pictures can be added later; the old slide sets and their files were deleted. */
-  const LOAD = (W.GTA_LOAD_ART && W.GTA_LOAD_ART.length ? W.GTA_LOAD_ART : [{ src: 'assets/gta/load-tartan-1.webp' }]).map(a => (W.__gtaArtSrc && a === W.GTA_LOAD_ART[0]) ? W.__gtaArtSrc() : a.src);
+  /* v1.2.266: the loading slideshow is Frankie's set (v1.2.240), slides 1-5, via window.GTA_LOAD_ART at the top of <head>.
+     The tartan lady art (load-tartan-1, load-05, slide0-piper) was deleted at the user's request. */
+  const LOAD = (W.GTA_LOAD_ART && W.GTA_LOAD_ART.length ? W.GTA_LOAD_ART : [{ src: 'assets/gta/slide1-landrover-arc.webp' }]).map(a => (W.__gtaArtSrc && a === W.GTA_LOAD_ART[0]) ? W.__gtaArtSrc() : a.src);
   const G = {
     _installed: 1, on: 1, active: 0, choice: null, ready: 0, inCar: 0,
     source: 'world/gta-clyde-glasgow.bin.gz', places: [], spawn: null, err: null,
@@ -118513,7 +118518,12 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     '#scr-pick,#scr-gta,#scr-gta-load{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;z-index:5;overflow:auto}',
     '#scr-pick.on,#scr-gta.on,#scr-gta-load.on{display:flex}',
     '#scr-pick{background:radial-gradient(120% 90% at 50% 30%,#1a2838 0%,#07090d 72%);padding:24px 16px}',
-    '#scr-gta{background:radial-gradient(90% 80% at 50% 20%,#2a3a4a 0%,#0a0c10 70%);padding:20px 16px}',
+    '#scr-gta{background:#05060a;padding:20px 16px}',
+    '#scr-gta>.gtaLoadBlur,#scr-gta>.gtaLoadImg{z-index:0}',
+    '#scr-gta>.gtaLogo,#scr-gta>.gtaMenuCol,#scr-gta>.gtaAttr{position:relative;z-index:1}',
+    '#gtaPause.gtaSetOnly266>.gtaPauseLogo,#gtaPause.gtaSetOnly266>.gtaTitle,#gtaPause.gtaSetOnly266>#gtaMapWrap,#gtaPause.gtaSetOnly266>.gtaMapTools,#gtaPause.gtaSetOnly266>.gtaMenuCol,#gtaPause.gtaSetOnly266>#gtaPauseHint{display:none!important}',
+    '#gtaPause.gtaSetOnly266{justify-content:center}',
+    '#gtaSetBack266{margin-top:10px}',
     '#scr-gta-load{background:#05060a;padding:0}',
     '.gtaPickRow{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;align-items:stretch;width:min(560px,94vw)}',
     '.gtaCard{appearance:none;border:2px solid rgba(255,220,160,.28);background:rgba(8,12,18,.82);color:#f4efe6;border-radius:12px;padding:10px 12px 12px;width:min(250px,90vw);min-height:48px;cursor:pointer;text-align:center;font:inherit;display:flex;flex-direction:column;align-items:center;gap:6px;box-shadow:0 8px 18px rgba(0,0,0,.4)}',
@@ -118535,8 +118545,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     '.gtaLoadPane{position:absolute;inset:0;opacity:0;transition:opacity 2.2s ease-in-out;overflow:hidden;pointer-events:none}',
     '.gtaLoadPane.on{opacity:1}',
     '.gtaLoadBlur{position:absolute;inset:-14%;background:#05060a center/cover no-repeat;filter:blur(26px) brightness(.48) saturate(1.08);transform:scale(1.15)}',
-    '.gtaLoadImg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:25% 50%;background:transparent;opacity:1}',
-    '@media (orientation:landscape){.gtaLoadImg{object-position:50% 50%}}',   /* v1.2.265: cover-fit; portrait keeps her face centred */
+    '.gtaLoadImg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 50%;background:transparent;opacity:1}',   /* v1.2.266: full picture on screen (v1.2.240 style) over the blurred fill */
     '.gtaLoadPane.kb .gtaLoadImg{animation:gtaKb 26s ease-in-out infinite alternate}',
     '@keyframes gtaKb{from{transform:scale(1) translate(0,0)}to{transform:scale(1.018) translate(var(--kx,-0.35%),var(--ky,-0.25%))}}',
     '#gtaLoadBarWrap{position:absolute;left:8%;right:8%;bottom:11%;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,220,160,.35);border-radius:6px;overflow:hidden}',
@@ -118596,6 +118605,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       gta.innerHTML = '<img class="gtaLogo" alt="GlenTheftAuto" src="assets/gta/logo-wide.jpg">' +
         '<div class="gtaMenuCol">' +
         '<button type="button" class="gtaBtn" id="gtaStart" data-testid="gta-start">Play</button>' +
+        '<button type="button" class="gtaBtn" id="gtaMenuSettings" data-testid="gta-menu-settings">Settings</button>' +
         (W.__gtaOnly1551 ? '<button type="button" class="gtaBtn gtaGlenIcon" id="gtaBack" data-testid="gta-menu-glencraft"><img alt="" src="assets/ui/logo-glencraft-lobby.webp"><span>Glencraft</span></button>' : '<button type="button" class="gtaBtn back" id="gtaBack" data-testid="gta-back">Back to games</button>') +
         '</div>' +
         '<div class="gtaAttr">An original city on the Glencraft engine. No missions — just the streets of Clydebank and Glasgow.</div>';
@@ -118721,7 +118731,12 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     if (start && !start.__gtaBound) {
       start.__gtaBound = 1;
-      start.addEventListener('click', () => { startCity(); });
+      start.addEventListener('click', () => { try { closeMenuSettings266(); } catch (_) {} startCity(); });
+    }
+    const setB = $('gtaMenuSettings');
+    if (setB && !setB.__gtaBound) {
+      setB.__gtaBound = 1;
+      setB.addEventListener('click', () => openMenuSettings266());
     }
   }
 
@@ -119161,6 +119176,24 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     try { if (G._fov0 != null && typeof camera !== 'undefined' && camera) { camera.fov = G._fov0; camera.updateProjectionMatrix(); } G._fov0 = null; } catch (_) {}
   }
 
+  /* v1.2.266: Settings on the main menu opens the existing GTA settings (#gtaSet inside the pause overlay) on their own, with a Back button to the menu. */
+  function openMenuSettings266() {
+    try { injectGtaPause(); } catch (_) {}
+    const ov = $('gtaPause'); if (!ov) return;
+    ov.classList.add('gtaSetOnly266', 'on');
+    let bk = $('gtaSetBack266');
+    if (!bk) {
+      bk = document.createElement('button'); bk.type = 'button'; bk.id = 'gtaSetBack266'; bk.className = 'gtaBtn back';
+      bk.textContent = 'Back'; bk.setAttribute('data-testid', 'gta-menu-settings-back');
+      bk.addEventListener('click', closeMenuSettings266);
+      ($('gtaSet') || ov).appendChild(bk);
+    }
+    bk.style.display = '';
+  }
+  function closeMenuSettings266() {
+    const ov = $('gtaPause'); if (ov) ov.classList.remove('gtaSetOnly266', 'on');
+  }
+
   function quitToGtaMenu() {
     leaveGtaVisuals();
     G.choice = 'gta';
@@ -119235,12 +119268,42 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     _rbPrev = rb;
   }
 
+  /* v1.2.266 GLX-GTAMENU266: GlenTheftAuto opens on its main menu (logo, Play, Settings) over the loading art, with the theme playing.
+     Cause of the skip: index.html sends the site to game.html?gta=1 (v1.2.238), and three places then called startCity() straight away. */
+  function showGtaMainMenu() {
+    if (G.active || G._starting) return;
+    G.choice = 'gta';
+    try { injectGtaScreens(); } catch (_) {}
+    try { bindPickClicks(); } catch (_) {}
+    try { injectGtaPause(); } catch (_) {}
+    const m = $('scr-gta');
+    if (!m) return;
+    if (!m.classList.contains('on')) { try { showScreen('gta'); } catch (_) {} }
+    if (!m.classList.contains('on')) {
+      document.querySelectorAll('#menu .scr').forEach(s => s.classList.toggle('on', s === m));
+      const menu = $('menu'); if (menu) menu.classList.remove('hidden');
+      document.body.classList.add('inmenu');
+    }
+    G.menuShown266 = 1;
+    try { paintMenuArt(); } catch (_) {}
+    try { if (W.__gtaBoot265Hide) W.__gtaBoot265Hide(); } catch (_) {}
+  }
+  function paintMenuArt() {
+    const m = $('scr-gta'); if (!m || m.__art266) return;
+    m.__art266 = 1;
+    const src = LOAD[0];
+    const blur = document.createElement('div'); blur.className = 'gtaLoadBlur'; blur.style.backgroundImage = 'url("' + src + '")';
+    const img = document.createElement('img'); img.className = 'gtaLoadImg'; img.alt = ''; img.src = src;
+    m.insertBefore(img, m.firstChild); m.insertBefore(blur, m.firstChild);
+  }
+  G.showMenu = showGtaMainMenu;
+
   function hookShowScreen() {
     if (typeof showScreen !== 'function' || showScreen.__gta1524) return false;
     const orig = showScreen;
     const wrapped = function (name) {
       if (!W.__noGTA1524 && !G.active && (name === 'title' || name === 'boot')) {
-        if (autoGta) { G.choice = 'gta'; startCity(); return; }
+        if (autoGta) { showGtaMainMenu(); return; }   /* v1.2.266: main menu instead of straight into the city */
         if (autoGlen) { G.choice = 'glen'; return orig.call(this, name); }
         if (!G.choice) name = 'pick';
       }
@@ -119273,7 +119336,25 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (bar) bar.style.width = Math.max(2, loadPctMax).toFixed(1) + '%';
     G.load = { done: loadDone, total: loadTotal, pct: Math.round(pct) };
   }
+  /* v1.2.266: the loading slideshow rotates through window.GTA_LOAD_ART every 9 s (crossfade on the two panes), as before v1.2.265. */
+  let slideTimer = 0, slideI = 0, slideFront = 1;
+  function startSlides() {
+    if (slideTimer || LOAD.length < 2) return;
+    slideI = 0; slideFront = 1;
+    slideTimer = setInterval(() => {
+      slideI = (slideI + 1) % LOAD.length;
+      const nxt = $(slideFront ? 'gtaLoadImg2' : 'gtaLoadImg'), cur = $(slideFront ? 'gtaLoadImg' : 'gtaLoadImg2');
+      const nxtPane = $(slideFront ? 'gtaLoadPaneB' : 'gtaLoadPaneA'), curPane = $(slideFront ? 'gtaLoadPaneA' : 'gtaLoadPaneB');
+      if (nxt && cur && nxtPane && curPane) {
+        nxt.src = LOAD[slideI];
+        paintLoadBlur(slideFront ? 'gtaLoadBlurB' : 'gtaLoadBlurA', LOAD[slideI]);
+        loadKb(nxtPane); nxtPane.classList.add('on'); curPane.classList.remove('on');
+        slideFront = 1 - slideFront;
+      }
+    }, 9000);
+  }
   function setLoad(done, tip, total) {
+    startSlides();
     if (total != null) loadTotal = total;
     loadDone = Math.max(loadDone, done);
     const t = $('gtaLoadTip');
@@ -119282,7 +119363,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     paintLoad();
   }
   function loadJob(tip) { loadDone++; if (tip) { const t = $('gtaLoadTip'); if (t) t.textContent = tip; } paintLoad(); }
-  function stopLoad() { loadDone = 0; loadTotal = 0; }
+  function stopLoad() { loadDone = 0; loadTotal = 0; if (slideTimer) { clearInterval(slideTimer); slideTimer = 0; } }
 
   function elevM(h) {
     const y = (h | 0) - 42;
@@ -125402,7 +125483,7 @@ diffuseColor.rgb *= tx;`);
     // than the game's `let screen`, so that name is the browser window.screen API
     // and `screen === 'title'` never matches (GTA would never start after finishBoot
     // had already left 'boot'). If the lobby asked for GTA, always start it.
-    if (autoGta && !G.active) { G.choice = 'gta'; startCity(); }
+    if (autoGta && !G.active) showGtaMainMenu();   /* v1.2.266: main menu instead of straight into the city */
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { try { boot(); } catch (e) { G.err = String(e); } });
