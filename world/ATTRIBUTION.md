@@ -43,3 +43,7 @@ No Google data, Street View, aerial or 3D-tile imagery is used.
 - **Building heights and roof shapes** (`world/gta-buildings.bin.gz`, ~6,300 Clydebank/Dalmuir buildings): derived from the Scottish Public Sector LiDAR Dataset (Phases 1-3, DSM minus DTM), Crown copyright Scottish Government, SEPA and Fugro (2020), Open Government Licence v3, https://remotesensingdata.gov.scot. Baked with `tools/gta-bake/bake-lidar-ndsm.py` and `bake-lidar-heights.py`. Footprints are unchanged OSM (ODbL).
 
 `gta-roads.json.gz` is the drivable OpenStreetMap road network (motorway to residential, living streets and links; no service roads, parking aisles, paths or tunnels) for the same bbox, baked by `tools/gta-bake/bake-roads.py` from the Overpass API. © OpenStreetMap contributors, ODbL 1.0.
+
+# GlenTheftAuto per-building overrides (v1.2.269)
+
+`gta-overrides.json` holds hand-checked corrections for single buildings (height, storeys, roof, wall colour, bands). Ids are matched to **OpenStreetMap** footprints (© OpenStreetMap contributors, ODbL 1.0). Facts come from cited public sources: Structherm, The Construction Index, Tower Block UK (University of Edinburgh, CC BY 4.0) and SKYDB. Colours were read by eye and sampled from **Geograph** photos (CC BY-SA 2.0), which are listed per entry. No photo pixels, Street View or Mapillary imagery are used.

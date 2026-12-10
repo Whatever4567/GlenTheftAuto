@@ -14045,7 +14045,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.268';
+const GAME_VERSION = '1.2.269';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -118536,6 +118536,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (qs.get('nogtasculpt') === '1' || qs.get('nogtasculpt') === 'true') W.__noGtaSculpt = 1;
   if (qs.get('nogtafacades') === '1' || qs.get('nogtafacades') === 'true') W.__noGtaFacades = 1;
   if (qs.get('nogtaprops') === '1' || qs.get('nogtaprops') === 'true') W.__noGtaProps = 1;
+  if (qs.get('nogtaoverrides') === '1' || qs.get('nogtaoverrides') === 'true') W.__noGtaOverrides = 1;   // v1.2.269 GLX-GTAOVR269
 
   function $(id) { return document.getElementById(id); }
   function readyTHREE() { return typeof THREE !== 'undefined' && typeof scene !== 'undefined' && scene; }
@@ -122247,6 +122248,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       hdr.dv = new DataView(buf.buffer, buf.byteOffset + o, buf.byteLength - o);
       hdr.cache = new Map();
       G._bld = hdr; G.nBldReal = hdr.n;
+      try { await ovrLoad(); } catch (_) {}   // v1.2.269 GLX-GTAOVR269: per-building overrides must be in before the first tile decodes
       return hdr;
     }).catch(e => { console.warn('GTA buildings failed', e); G._bld = null; return null; });
     return G._bldP;
@@ -122404,7 +122406,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return G._fpP;
   }
   // decode one building's params; bay and window sizes get a small jitter seeded by the building so neighbours never match exactly
-  function fpGet(b) {
+  function fpGet(b) { const r0 = fpGet0(b); return (b.ovr && !W.__noGtaOverrides) ? fpOvr(b, r0) : r0; }   // v1.2.269 GLX-GTAOVR269 wrap
+  function fpGet0(b) {
     const F = G._fp; if (!F) return null;
     const ti = (b.id / 4096) | 0, gi = F.ts[ti] + (b.id & 4095);
     if (ti >= F.ts.length - 1 || gi >= F.ts[ti + 1]) return null;
@@ -122496,8 +122499,44 @@ float fGlass = 0.0;
       }
       arr.push(b);
     }
+    if (G._ovr && !W.__noGtaOverrides) { try { ovrApply(arr); } catch (_) {} }   // v1.2.269 GLX-GTAOVR269
     if (!noCache) { if (B.cache.size > 200) B.cache.clear(); B.cache.set(ti, arr); }
     return arr;
+  }
+  /* v1.2.269 GLX-GTAOVR269 (Visualz, real Dalmuir): hand-checked per-building corrections from world/gta-overrides.json, keyed by building id
+     (tile*4096+index). First entries: the Littleholm towers (Clyde, Park and West Court: 16 storeys, ~44 m, flat roof, white render, brick-slip
+     ground floor; two of them were 13.5 m sandstone tenements with pitched roofs) and the six Dalmuir Court station towers (2022 refurb colours).
+     Sources are cited per entry in the JSON. Data only: no new meshes beyond a few band quads. Off: window.__noGtaOverrides = 1 or ?nogtaoverrides
+     (takes effect on reload). */
+  function ovrLoad() {
+    if (W.__noGtaOverrides) return Promise.resolve(null);
+    if (G._ovrP) return G._ovrP;
+    G._ovrP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-overrides.json')).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.b) return null;
+      const m = new Map(), hx = h => { const v = parseInt(String(h).replace('#', ''), 16); return [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
+      for (const e of j.b) { const o = Object.assign({}, e); if (o.col) o.rgb = hx(o.col); if (o.bands) o.bands = o.bands.map(bd => Object.assign({}, bd, { rgb: hx(bd.col) })); m.set(e.id, o); }
+      G._ovr = m; G.nOvr = m.size; return m;
+    }).catch(() => null);
+    return G._ovrP;
+  }
+  function ovrApply(arr) {
+    const M = G._ovr;
+    for (const b of arr) {
+      const o = M.get(b.id); if (!o) continue;
+      if (o.h != null) b.h = o.h;
+      if (o.cls != null) b.cls = o.cls;
+      if (o.roof != null) b.roof = o.roof;
+      if (o.rgb) b.col = o.rgb.map(v => Math.round(v * 255));
+      b.ovr = o;
+    }
+  }
+  // facade params for an overridden building (keeps the measured record's jitter fields when there is one)
+  function fpOvr(b, r0) {
+    const o = b.ovr, r = r0 ? Object.assign({}, r0) : { gi: b.id & 4095, style: 5, mat: 'render', shop: 0, photo: 0, col: [0.8, 0.8, 0.8], frame: FP_FRAME[0], floors: 1, chim: 0, gf: 3.0, bay: 2.8, ww: 0.5, wh: 1.25, sill: 0.9, door: 1, doorF: 0.5, shopC: FP_SHOP[0] };
+    r.style = 5; r.shop = 0; r.chim = 0;
+    if (o.mat) r.mat = o.mat; if (o.rgb) r.col = o.rgb; if (o.floors) r.floors = o.floors; if (o.gf) r.gf = o.gf;
+    if (o.cls === 7) { r.bay = Math.max(2.4, Math.min(3.2, r.bay)); r.ww = Math.max(0.45, Math.min(0.6, r.ww)); r.wh = Math.max(1.1, Math.min(1.35, r.wh)); r.sill = 0.9; r.frame = FP_FRAME[0]; }
+    return r;
   }
   function bldBase(b) {
     const p = b.rings[0], n = p.length / 2; let m = 1e9;
@@ -122799,6 +122838,18 @@ float fGlass = 0.0;
           const f2 = lmFrame(b.rings[0]), uu = f2.a * 0.3, vv = f2.c * 0.2;
           lmBox(dest, Math.min(5, f2.a * 0.6), 2.7, Math.min(4, f2.c * 0.9), 0x77736c, f2.cx + f2.ux * uu - f2.uz * vv, top + 1.35, f2.cz + f2.uz * uu + f2.ux * vv, f2.ry);
           lmBox(dest, Math.min(2.2, f2.a * 0.3), 1.6, Math.min(2.2, f2.c * 0.5), 0x60646a, f2.cx - f2.ux * uu + f2.uz * vv, top + 0.8, f2.cz - f2.uz * uu - f2.ux * vv, f2.ry);
+        }
+        if (near && b.ovr && b.ovr.bands && b.rings.length && !W.__noGtaOverrides) {    // v1.2.269 GLX-GTAOVR269: brick-slip base / parapet bands, 6 cm proud of the wall
+          const p = b.rings[0], m = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < m; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } cx /= m; cz /= m;
+          for (const bd of b.ovr.bands) {
+            const ya = (bd.top ? top : g0) + bd.y0, yb = (bd.top ? top : g0) + bd.y1;
+            for (let i = 0; i < m; i++) {
+              const ax = p[i * 2], az = p[i * 2 + 1], bx = p[((i + 1) % m) * 2], bz = p[((i + 1) % m) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.05) continue;
+              let nx = (bz - az) / L, nz = -(bx - ax) / L; if ((ax + bx) / 2 * nx - cx * nx + ((az + bz) / 2 - cz) * nz < 0) { nx = -nx; nz = -nz; }
+              const ox = nx * 0.06, oz = nz * 0.06, ex = (bx - ax) / L * 0.06, ez = (bz - az) / L * 0.06;
+              quad(hedgeP, [ax + ox - ex, ya, az + oz - ez], [bx + ox + ex, ya, bz + oz + ez], [bx + ox + ex, yb, bz + oz + ez], [ax + ox - ex, yb, az + oz - ez], [nx, 0, nz], bd.rgb);
+            }
+          }
         }
         if (near && lm && lm.pick && lm.key !== 'library') { try { lmExtras(lm, b, dest, g0, top) } catch (_) {} }
         if (near && r0hedge(b) && hedgeP.n < 1600) {
