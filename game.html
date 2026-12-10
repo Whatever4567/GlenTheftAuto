@@ -122690,7 +122690,10 @@ float fGlass = 0.0;
         skBox(J, xc - 0.8, xc - 0.6, g0 - 0.1, g0 + 2.3, 0, 0.12, 1 | 8);
         skBox(J, xc + 0.6, xc + 0.8, g0 - 0.1, g0 + 2.3, 0, 0.12, 1 | 8);
         skBox(J, xc - 0.94, xc + 0.94, g0 + 2.3, g0 + 2.54, 0, 0.22, 1 | 2 | 4 | 8);
+        if (J.dist < J.RW) { skSteps(J, xc, 0.66, g0); J.gaps.push(xc); }
       }
+      if (!drep && J.gaps.length) skGarden(J, L, g0, J.gaps);
+      J.gaps = [];
     }
     if (!withWin || ww < 0.01) return;
     // windows: sill + lintel hood (+ margins on sandstone) exactly where the facade shader draws each window
@@ -122773,6 +122776,7 @@ float fGlass = 0.0;
           skBox(J, xc - hw - rv - 0.16, xc - hw - rv, g0 + base - 0.1, g0 + base + dh, 0, 0.11, 1 | 8);
           skBox(J, xc + hw + rv, xc + hw + rv + 0.16, g0 + base - 0.1, g0 + base + dh, 0, 0.11, 1 | 8);
           skBox(J, xc - hw - rv - 0.26, xc + hw + rv + 0.26, g0 + base + dh, g0 + base + dh + 0.2, 0, 0.2, 1 | 2 | 4 | 8);
+          if (k === 0 && J.dist < J.RW) { skSteps(J, xc, hw + rv + 0.1, g0); J.gaps.push(xc); }
           continue;
         }
         const ys = base + sillU * mU, yt = Math.min(ys + spec.winH * mU, base + sH - 0.05, top);
@@ -122784,8 +122788,10 @@ float fGlass = 0.0;
           skBox(J, xc + hw + rv - 0.01, xc + hw + rv + 0.09, g0 + ys - rv, g0 + yt + rv, 0, 0.045, 1 | 8);
         }
       }
+      if (k === 0 && J.gaps.length) { skGarden(J, L, g0, J.gaps); J.gaps = []; }
       if (J.tris > J.cap) break;
     }
+    J.gaps = [];
   }
   // Roofscape (pass 2): stone skews stepping up every sandstone gable (crow-stepped on small gables, fine skew steps on tenements),
   // kneeler blocks at the skew feet and a finial at the apex; wide wall-head chimney stacks with a cope band and a row of
@@ -122844,6 +122850,50 @@ float fGlass = 0.0;
     skBox(J, -0.12, L + 0.12, yR - 0.06, yR + 0.1, -0.2, 0.2, 1 | 2 | 8 | 16);
     skBox(J, -0.08, L + 0.08, yR + 0.1, yR + 0.2, -0.11, 0.11, 1 | 2 | 8 | 16);
   }
+  // Street edge (pass 3): worn two-tread stone steps at every door and close mouth; front-garden dwarf walls with a cope, gate
+  // piers and cast-iron railings at a steady 16 cm rhythm (on the existing slate-dark roof material) along house fronts that
+  // have room before the road. Only drawn close to the player.
+  function skSteps(J, xc, hw2, g0) {
+    skBox(J, xc - hw2, xc + hw2, g0 - 0.25, g0 + 0.17, 0, 0.36, 1 | 2 | 8);
+    skBox(J, xc - hw2 - 0.08, xc + hw2 + 0.08, g0 - 0.25, g0 + 0.08, 0.36, 0.74, 1 | 2 | 8);
+  }
+  function skRoomOut(W0, L, d) {
+    for (const t of [0.15, 0.5, 0.85]) {
+      const x = W0.ax + W0.tx * L * t + W0.nx * d, z = W0.az + W0.tz * L * t + W0.nz * d;
+      try { if (cellRoad(Math.floor(x / CELL), Math.floor(z / CELL))) return false; } catch (_) { return false; }
+    }
+    return true;
+  }
+  function skGarden(J, L, g0, gaps) {
+    const W0 = J.w, dO = 1.7;
+    if (L < 4 || J.dist > J.RW * 0.65 || !skRoomOut(W0, L, dO + 1.2)) return;
+    const runs = []; let s = 0.2;
+    gaps.sort((a, b) => a - b);
+    for (const gc of gaps) { if (gc - 0.75 > s) runs.push([s, gc - 0.75]); s = gc + 0.75; }
+    if (L - 0.2 > s) runs.push([s, L - 0.2]);
+    const wallPk = J.pk, wallSc = J.sc;
+    for (const [a, b] of runs) {
+      if (b - a < 0.5) continue;
+      skBox(J, a, b, g0 - 0.25, g0 + 0.5, dO, dO + 0.26, 1 | 2 | 8 | 16);
+      skBox(J, a - 0.03, b + 0.03, g0 + 0.5, g0 + 0.58, dO - 0.03, dO + 0.29, 1 | 2 | 4 | 8 | 16);
+      skBox(J, a - 0.08, a + 0.34, g0 - 0.25, g0 + 1.3, dO - 0.06, dO + 0.32, 1 | 2 | 8 | 16);   // gate / end piers
+      skBox(J, b - 0.34, b + 0.08, g0 - 0.25, g0 + 1.3, dO - 0.06, dO + 0.32, 1 | 2 | 8 | 16);
+      skBox(J, a - 0.12, a + 0.38, g0 + 1.3, g0 + 1.4, dO - 0.1, dO + 0.36, 1 | 2 | 4 | 8 | 16);
+      skBox(J, b - 0.38, b + 0.12, g0 + 1.3, g0 + 1.4, dO - 0.1, dO + 0.36, 1 | 2 | 4 | 8 | 16);
+    }
+    if (!J.packs.roof) J.packs.roof = skPack();
+    J.pk = J.packs.roof; J.sc = 5;
+    for (const [a0, b0] of runs) {
+      const a = a0 + 0.34, b = b0 - 0.34; if (b - a < 0.3) continue;
+      skBox(J, a, b, g0 + 1.08, g0 + 1.13, dO + 0.1, dO + 0.16, 1 | 2 | 4 | 16);
+      skBox(J, a, b, g0 + 0.62, g0 + 0.66, dO + 0.1, dO + 0.16, 1 | 2 | 4 | 16);
+      for (let x = a + 0.08; x < b - 0.02; x += 0.16) {
+        skBox(J, x - 0.016, x + 0.016, g0 + 0.58, g0 + 1.2, dO + 0.115, dO + 0.145, 1 | 8 | 16);
+        skBox(J, x - 0.03, x + 0.03, g0 + 1.2, g0 + 1.26, dO + 0.1, dO + 0.16, 1 | 2 | 8 | 16);   // spear head block
+      }
+    }
+    J.pk = wallPk; J.sc = wallSc;
+  }
   function skClear() {
     for (const m of SKG.meshes) { try { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } catch (_) {} }
     SKG.meshes = []; SKG.tris = 0;
@@ -122871,6 +122921,7 @@ float fGlass = 0.0;
     while (J.i < J.list.length) {
       const it = J.list[J.i++];
       if (J.tris > J.cap * 1.25) { J.i = J.list.length; break; }
+      J.dist = it.d; J.gaps = [];
       skWall(J, it.A, it.o, it.d < J.RW && J.tris < J.cap);
       if ((J.i & 7) === 0 && performance.now() - t0 > budgetMs) break;
     }
