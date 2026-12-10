@@ -14045,7 +14045,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.267';
+const GAME_VERSION = '1.2.268';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -120784,14 +120784,19 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (!pl.closed) { const a = off(ring, 1.7), b = off(ring, -1.7).reverse(); ring = a.concat(b); }
       else ring = ring.slice(0, -1);
       if (ring.length < 3) continue;
-      let ym = 0; for (const q of ring) ym += heightAt(q.x, q.z); ym = ym / ring.length + 1.0;
+      // v1.2.268 GLX-GTARAIL268: the platform top follows the ground under each point (UK platform = 0.92 m above the rails) instead of one
+      // flat height from the average of the whole platform. Dalmuir's platforms climb ~3 m from west to east, so the flat slab stood ~2 m
+      // above the ground at the west end and its side wall filled the bottom of the spawn view and swallowed the close chase camera.
+      const PLAT_H = 0.92;
+      const topY = ring.map(q => heightAt(q.x, q.z) + PLAT_H);
+      let ym = 0; for (const t of topY) ym += t; ym /= topY.length;
       const contour = ring.map(q => new T3.Vector2(q.x, q.z)); let faces = null;
       try { faces = T3.ShapeUtils.triangulateShape(contour, []); } catch (_) {}
       if (!faces) continue;
-      for (const f of faces) for (const k of f) pP.push(ring[k].x, ym, ring[k].z), pU.push(ring[k].x / 4, ring[k].z / 4);
+      for (const f of faces) for (const k of f) pP.push(ring[k].x, topY[k], ring[k].z), pU.push(ring[k].x / 4, ring[k].z / 4);
       for (let i = 0; i < ring.length; i++) {
-        const a = ring[i], b = ring[(i + 1) % ring.length], ya = heightAt(a.x, a.z) - 0.3, yb = heightAt(b.x, b.z) - 0.3;
-        pP.push(a.x, ym, a.z, b.x, ym, b.z, b.x, yb, b.z, a.x, ym, a.z, b.x, yb, b.z, a.x, ya, a.z); pU.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
+        const j = (i + 1) % ring.length, a = ring[i], b = ring[j], ta = topY[i], tb = topY[j], ya = ta - PLAT_H - 0.3, yb = tb - PLAT_H - 0.3;
+        pP.push(a.x, ta, a.z, b.x, tb, b.z, b.x, yb, b.z, a.x, ta, a.z, b.x, yb, b.z, a.x, ya, a.z); pU.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
       }
       const fr = lmFrame(contour.flatMap(q => [q.x, q.y]));                               // canopy + posts along the platform's long axis
       if (fr.a > 12) {
