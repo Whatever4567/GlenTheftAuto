@@ -122663,6 +122663,7 @@ float fGlass = 0.0;
     const bw = L / Math.max(1, nBay), Y = g0 + eave;
     if (!J.packs[mat]) J.packs[mat] = skPack();
     J.pk = J.packs[mat]; J.sc = mat === 'ashlar' ? 10 : 7;
+    if (fl & 1024) { if (J.dist < J.RW * 1.4) skFlatRoof(J, A, o); return; }
     if (fl & 128) { skRidge(J, A, o); return; }
     if (fl & 64) { skGable(J, A, o); return; }
     if (eave < 2.2) return;
@@ -122943,6 +122944,36 @@ float fGlass = 0.0;
     skPrism(J, sc, y + 1.2, y + 1.48, 0, 0.2, 6, true);
     J.tris += 0;
   }
+  // Rooftops (pass 5): a skyline on flat roofs you can land on - stair / lift head-house with a cope, a water tank on a plinth,
+  // extract vents and a roof hatch, laid on the roof's own axis, only on compact roofs (footprint fills >= 75% of its frame).
+  function skFlatRoof(J, A, o) {
+    const W0 = J.w, g0 = A[o + 6], Y = g0 + A[o + 7], a = A[o + 8], c = A[o + 9], h = A[o + 10];
+    W0.ax = A[o]; W0.az = A[o + 1]; W0.tx = A[o + 2]; W0.tz = A[o + 3]; W0.nx = -W0.tz; W0.nz = W0.tx; W0.g0 = g0; W0.eave = 1e3;
+    W0.col[0] = A[o + 17]; W0.col[1] = A[o + 18]; W0.col[2] = A[o + 19];
+    const mat = FP_MATS[A[o + 16] | 0] || 'render';
+    if (!J.packs[mat]) J.packs[mat] = skPack();
+    J.pk = J.packs[mat]; J.sc = mat === 'ashlar' ? 10 : 7;
+    const sg = h < 0.5 ? 1 : -1;
+    // head-house
+    const hw = Math.min(2.6, a * 0.28), hd = Math.min(2.0, c * 0.3), hx = sg * a * 0.32, hh = 2.5;
+    skBox(J, hx - hw, hx + hw, Y, Y + hh, -hd, hd, 1 | 2 | 8 | 16);
+    skBox(J, hx - hw - 0.08, hx + hw + 0.08, Y + hh, Y + hh + 0.14, -hd - 0.08, hd + 0.08, 1 | 2 | 4 | 8 | 16);
+    // water tank on a plinth
+    if (a > 7 && c > 4.5) {
+      const tx = -sg * a * 0.35, tw = 1.3;
+      skBox(J, tx - tw - 0.15, tx + tw + 0.15, Y, Y + 0.4, -tw * 0.7 - 0.15, tw * 0.7 + 0.15, 1 | 2 | 8 | 16);
+      skBox(J, tx - tw, tx + tw, Y + 0.4, Y + 1.8, -tw * 0.7, tw * 0.7, 1 | 2 | 8 | 16);
+    }
+    if (!J.packs.roof) J.packs.roof = skPack();
+    J.pk = J.packs.roof; J.sc = 5;
+    const nv = Math.max(1, Math.min(4, Math.floor(a / 4)));
+    for (let k = 0; k < nv; k++) {
+      const vx = -a * 0.55 + (k + 0.5) * (a * 1.1 / nv), vd = c * 0.45 * (k % 2 ? 1 : -1) * 0.8;
+      skPrism(J, vx, Y, Y + 0.9, vd, 0.2, 6, false);
+      skPrism(J, vx, Y + 0.9, Y + 1.05, vd, 0.34, 6, true);             // cowl
+    }
+    skBox(J, -0.5, 0.5, Y, Y + 0.32, c * 0.2 - 0.45, c * 0.2 + 0.45, 1 | 2 | 8 | 16);   // hatch
+  }
   function skClear() {
     for (const m of SKG.meshes) { try { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } catch (_) {} }
     SKG.meshes = []; SKG.tris = 0;
@@ -122956,7 +122987,8 @@ float fGlass = 0.0;
       for (let o = 0; o < A.length; o += SK_NW) {
         const ax = A[o], az = A[o + 1], bx = A[o + 2], bz = A[o + 3];
         const ex = bx - ax, ez = bz - az, L2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((px - ax) * ex + (pz - az) * ez) / L2));
-        const dx = px - ax - t * ex, dz = pz - az - t * ez, d = Math.sqrt(dx * dx + dz * dz);
+        const dx = px - ax - t * ex, dz = pz - az - t * ez;
+        const d = (A[o + 15] & 1024) ? Math.hypot(px - ax, pz - az) - A[o + 8] : Math.sqrt(dx * dx + dz * dz);
         if (d > R) continue;
         if ((px - (ax + bx) * 0.5) * A[o + 4] + (pz - (az + bz) * 0.5) * A[o + 5] < -8) continue;   // faces away from the player
         list.push({ A, o, d });
@@ -123234,6 +123266,14 @@ float fGlass = 0.0;
           }
         } else {
           // flat roof: triangulated footprint (holes kept)
+          if (skRec && !lm && b.rings.length === 1 && wallTop - g0 >= 3.5 && wallTop - g0 < 26) {   // GLX-SKGTA1 rooftop record
+            const f2 = lmFrame(o); let ar = 0; for (let i = 0, nn = o.length / 2; i < nn; i++) { const j2 = (i + 1) % nn; ar += o[i * 2] * o[j2 * 2 + 1] - o[j2 * 2] * o[i * 2 + 1]; }
+            ar = Math.abs(ar) / 2;
+            if (f2.a > 3.5 && f2.c > 2.5 && ar >= 0.75 * 4 * f2.a * f2.c && ar < 4000) {
+              const wm = fpNear ? fp.mat : spec.wall, fb2 = (FP_SPECS[wm] || FP_SPECS.render).base, cc = fpNear ? fcol : [col[0] * base[0] / fb2[0], col[1] * base[1] / fb2[1], col[2] * base[2] / fb2[2]];
+              skRec.push(f2.cx, f2.cz, f2.ux, f2.uz, 0, 0, g0, wallTop - g0, f2.a, f2.c, hv, 0, 0, 0, 0, 1024, Math.max(0, FP_MATS.indexOf(wm)), cc[0], cc[1], cc[2], 1, 0);
+            }
+          }
           const contour = [], holes = [];
           for (let i = 0; i < o.length; i += 2) contour.push(new T3.Vector2(o[i], o[i + 1]));
           for (let r = 1; r < b.rings.length; r++) { const h = [], p = b.rings[r]; for (let i = 0; i < p.length; i += 2) h.push(new T3.Vector2(p[i], p[i + 1])); holes.push(h); }
