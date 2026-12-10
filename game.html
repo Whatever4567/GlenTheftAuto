@@ -122894,6 +122894,55 @@ float fGlass = 0.0;
     }
     J.pk = wallPk; J.sc = wallSc;
   }
+  // Landmarks (pass 4): the 1906 Beardmore tenement corner at Dumbarton Road / Agamemnon Street, Dalmuir, has a domed corner
+  // with an ornate finial (Explore West Dunbartonshire; Geograph 670816). Faceted octagonal corner tower, cornice ring, drum,
+  // a stepped prism dome on the slate material, lantern and finial, on the nearest tall corner to the OSM street junction.
+  const SK_LM = [{ key: 'agamemnon1906', lat: 55.9066337, lon: -4.4194798, kind: 'dome' }];
+  function skLandmarks(px, pz, list) {
+    if (typeof llToXZ !== 'function') return;
+    for (const lm of SK_LM) {
+      const q = llToXZ(lm.lat, lm.lon); if (!q) continue;
+      if (Math.hypot(q[0] - px, q[1] - pz) > 260) continue;
+      let best = null;
+      for (const grp of tileMeshes.values()) {
+        const A = grp.userData && grp.userData.skW; if (!A) continue;
+        for (let o = 0; o < A.length; o += SK_NW) {
+          const fl = A[o + 15] | 0; if ((fl & (64 | 128)) || A[o + 7] < 8 || A[o + 20] < 6) continue;
+          for (const e of [0, 1]) {
+            const d = Math.hypot(A[o + e * 2] - q[0], A[o + e * 2 + 1] - q[1]);
+            if (d < 35 && (!best || d < best.dd)) best = { A, o, e, dd: d };
+          }
+        }
+      }
+      if (best) { best.d = 0; best.lm = lm; list.unshift(best); }
+    }
+  }
+  function skDome(J, it) {
+    const A = it.A, o = it.o, W0 = J.w, L = A[o + 20];
+    W0.ax = A[o]; W0.az = A[o + 1]; W0.tx = (A[o + 2] - A[o]) / L; W0.tz = (A[o + 3] - A[o + 1]) / L; W0.nx = A[o + 4]; W0.nz = A[o + 5];
+    const g0 = W0.g0 = A[o + 6], eave = A[o + 7]; W0.eave = 1e3; W0.col[0] = A[o + 17]; W0.col[1] = A[o + 18]; W0.col[2] = A[o + 19];
+    const fl = A[o + 15] | 0, mat = FP_MATS[A[o + 16] | 0] || 'ashlar';
+    if (!J.packs[mat]) J.packs[mat] = skPack();
+    J.pk = J.packs[mat]; J.sc = mat === 'ashlar' ? 10 : 7;
+    const sc = it.e ? L : 0, Y = g0 + eave, R = 2.1;
+    skPrism(J, sc, g0 + 3.6, Y + 0.6, 0, R, 8, false);                       // corner tower
+    skPrism(J, sc, g0 + 3.3, g0 + 3.6, 0, R - 0.25, 8, false);               // corbel
+    for (let y = g0 + 3.6 + 3; y < Y - 1; y += 3) skPrism(J, sc, y - 0.1, y + 0.08, 0, R + 0.1, 8, false);   // floor bands
+    skPrism(J, sc, Y + 0.6, Y + 0.95, 0, R + 0.28, 8, true);                 // cornice ring
+    skPrism(J, sc, Y + 0.95, Y + 2.3, 0, R - 0.25, 8, false);                // drum
+    skPrism(J, sc, Y + 2.3, Y + 2.5, 0, R - 0.05, 8, true);
+    if (!J.packs.roof) J.packs.roof = skPack();
+    J.pk = J.packs.roof; J.sc = 5;
+    const tiers = [1.85, 1.72, 1.52, 1.25, 0.95, 0.66, 0.42];
+    let y = Y + 2.5;
+    for (let i = 0; i < tiers.length; i++) { skPrism(J, sc, y, y + 0.36, 0, tiers[i], 8, true); y += 0.36; }   // stepped prism dome
+    J.pk = J.packs[mat]; J.sc = mat === 'ashlar' ? 10 : 7;
+    skPrism(J, sc, y, y + 0.7, 0, 0.36, 8, true);                            // lantern
+    skPrism(J, sc, y + 0.7, y + 0.82, 0, 0.46, 8, true);
+    skPrism(J, sc, y + 0.82, y + 1.9, 0, 0.09, 6, true);                     // finial
+    skPrism(J, sc, y + 1.2, y + 1.48, 0, 0.2, 6, true);
+    J.tris += 0;
+  }
   function skClear() {
     for (const m of SKG.meshes) { try { if (m.parent) m.parent.remove(m); m.geometry.dispose(); } catch (_) {} }
     SKG.meshes = []; SKG.tris = 0;
@@ -122914,6 +122963,7 @@ float fGlass = 0.0;
       }
     }
     list.sort((a, b) => a.d - b.d);
+    try { skLandmarks(px, pz, list); } catch (e) { SKG.err = 'lm ' + (e && e.message); }
     SKG.job = { list, i: 0, RW, packs: {}, tris: 0, cap: phone ? 22000 : 60000, w: { col: [1, 1, 1] }, pk: null, sc: 7, ms: 0, x: px, z: pz };
   }
   function skStep(J, budgetMs) {
@@ -122922,6 +122972,7 @@ float fGlass = 0.0;
       const it = J.list[J.i++];
       if (J.tris > J.cap * 1.25) { J.i = J.list.length; break; }
       J.dist = it.d; J.gaps = [];
+      if (it.lm) { skDome(J, it); continue; }
       skWall(J, it.A, it.o, it.d < J.RW && J.tris < J.cap);
       if ((J.i & 7) === 0 && performance.now() - t0 > budgetMs) break;
     }
