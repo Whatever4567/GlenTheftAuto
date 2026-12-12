@@ -1,0 +1,274 @@
+{
+ "v": 1,
+ "note": "Per-building overrides (Visualz real-Dalmuir, v1.2.269). Keyed by game building id = tile*4096+index in gta-buildings.bin.gz; osm/lat/lon kept so the ids can be re-resolved after a re-bake. Off: window.__noGtaOverrides / ?nogtaoverrides",
+ "attribution": "Footprint ids: OpenStreetMap contributors (ODbL). Facts from cited sources; photos are reference only, no pixels used.",
+ "b": [
+  {
+   "h": 44.0,
+   "cls": 7,
+   "roof": 0,
+   "floors": 16,
+   "mat": "render",
+   "gf": 3.2,
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#5a3a2e"
+    }
+   ],
+   "src": "16 storeys/44 m: Structherm 2017, Construction Index 2014, Tower Block UK cl1-31; render colour sampled from Geograph 7076644 (2022); brick-slip ground floor: Construction Index 2014 (colour not verified)",
+   "col": "#e8e7da",
+   "id": 1925120,
+   "osm": "w802304566",
+   "name": "Littleholm S block (Clyde/Park/West Court trio)",
+   "lat": 55.91608,
+   "lon": -4.43048,
+   "was": {
+    "h": 13.5,
+    "cls": "sand",
+    "roof": "gable"
+   }
+  },
+  {
+   "h": 44.0,
+   "cls": 7,
+   "roof": 0,
+   "floors": 16,
+   "mat": "render",
+   "gf": 3.2,
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#5a3a2e"
+    }
+   ],
+   "src": "16 storeys/44 m: Structherm 2017, Construction Index 2014, Tower Block UK cl1-31; render colour sampled from Geograph 7076644 (2022); brick-slip ground floor: Construction Index 2014 (colour not verified)",
+   "col": "#dcdccf",
+   "id": 1929216,
+   "osm": "w802304567",
+   "name": "Littleholm E block",
+   "lat": 55.91698,
+   "lon": -4.42834,
+   "was": {
+    "h": 13.5,
+    "cls": "sand",
+    "roof": "gable"
+   }
+  },
+  {
+   "h": 44.0,
+   "cls": 7,
+   "roof": 0,
+   "floors": 16,
+   "mat": "render",
+   "gf": 3.2,
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#5a3a2e"
+    }
+   ],
+   "src": "16 storeys/44 m: Structherm 2017, Construction Index 2014, Tower Block UK cl1-31; render colour sampled from Geograph 7076644 (2022); brick-slip ground floor: Construction Index 2014 (colour not verified)",
+   "col": "#e8e7da",
+   "id": 1691648,
+   "osm": "w802304568",
+   "name": "Littleholm N block",
+   "lat": 55.91754,
+   "lon": -4.42809,
+   "was": {
+    "h": 44.8,
+    "cls": "sand",
+    "roof": "gable"
+   }
+  },
+  {
+   "cls": 7,
+   "roof": 0,
+   "mat": "render",
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#7a3b2a"
+    },
+    {
+     "top": 1,
+     "y0": -1.2,
+     "y1": 0.0,
+     "col": "#a65436"
+    }
+   ],
+   "src": "2022 refurb: light-grey render, red-brick base, terracotta parapet band (Geograph 7077296, 7076431, 2022); height kept from LiDAR",
+   "col": "#cfccbf",
+   "id": 2404352,
+   "osm": "w192667488",
+   "name": "Dalmuir Court group (15 lv, unnamed in OSM)",
+   "lat": 55.91025,
+   "lon": -4.42676,
+   "was": {
+    "h": 47.1,
+    "cls": "tower",
+    "roof": "flat"
+   },
+   "floors": 16
+  },
+  {
+   "cls": 7,
+   "roof": 0,
+   "mat": "render",
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#7a3b2a"
+    },
+    {
+     "top": 1,
+     "y0": -1.2,
+     "y1": 0.0,
+     "col": "#a65436"
+    }
+   ],
+   "src": "2022 refurb: light-grey render, red-brick base, terracotta parapet band (Geograph 7077296, 7076431, 2022); height kept from LiDAR",
+   "col": "#cfccbf",
+   "id": 2158594,
+   "osm": "w229203395",
+   "name": "Ellinger Court",
+   "lat": 55.9134,
+   "lon": -4.43315,
+   "was": {
+    "h": 41.0,
+    "cls": "tower",
+    "roof": "flat"
+   },
+   "floors": 15
+  },
+  {
+   "cls": 7,
+   "roof": 0,
+   "mat": "render",
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#7a3b2a"
+    },
+    {
+     "top": 1,
+     "y0": -1.2,
+     "y1": 0.0,
+     "col": "#a65436"
+    }
+   ],
+   "src": "2022 refurb: light-grey render, red-brick base, terracotta parapet band (Geograph 7077296, 7076431, 2022); height kept from LiDAR",
+   "col": "#d4d0c2",
+   "id": 2404354,
+   "osm": "w229203396",
+   "name": "Overtoun Court",
+   "lat": 55.91186,
+   "lon": -4.42797,
+   "was": {
+    "h": 44.0,
+    "cls": "tower",
+    "roof": "flat"
+   },
+   "floors": 16
+  },
+  {
+   "cls": 7,
+   "roof": 0,
+   "mat": "render",
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#7a3b2a"
+    },
+    {
+     "top": 1,
+     "y0": -1.2,
+     "y1": 0.0,
+     "col": "#a65436"
+    }
+   ],
+   "src": "2022 refurb: light-grey render, red-brick base, terracotta parapet band (Geograph 7077296, 7076431, 2022); height kept from LiDAR",
+   "col": "#cfccbf",
+   "id": 2400278,
+   "osm": "w229203398",
+   "name": "Dunswin Court",
+   "lat": 55.91225,
+   "lon": -4.42912,
+   "was": {
+    "h": 44.0,
+    "cls": "tower",
+    "roof": "flat"
+   },
+   "floors": 16
+  },
+  {
+   "cls": 7,
+   "roof": 0,
+   "mat": "render",
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#7a3b2a"
+    },
+    {
+     "top": 1,
+     "y0": -1.2,
+     "y1": 0.0,
+     "col": "#a65436"
+    }
+   ],
+   "src": "2022 refurb: light-grey render, red-brick base, terracotta parapet band (Geograph 7077296, 7076431, 2022); height kept from LiDAR",
+   "col": "#d4d0c2",
+   "id": 2162719,
+   "osm": "w229203400",
+   "name": "Burnside Court",
+   "lat": 55.91355,
+   "lon": -4.43225,
+   "was": {
+    "h": 44.0,
+    "cls": "tower",
+    "roof": "flat"
+   },
+   "floors": 16
+  },
+  {
+   "cls": 7,
+   "roof": 0,
+   "mat": "render",
+   "bands": [
+    {
+     "y0": -0.6,
+     "y1": 3.0,
+     "col": "#7a3b2a"
+    },
+    {
+     "top": 1,
+     "y0": -1.2,
+     "y1": 0.0,
+     "col": "#a65436"
+    }
+   ],
+   "src": "2022 refurb: light-grey render, red-brick base, terracotta parapet band (Geograph 7077296, 7076431, 2022); height kept from LiDAR",
+   "col": "#cfccbf",
+   "id": 2404367,
+   "osm": "w478251229",
+   "name": "Crescent Court",
+   "lat": 55.91148,
+   "lon": -4.42668,
+   "was": {
+    "h": 44.0,
+    "cls": "tower",
+    "roof": "flat"
+   },
+   "floors": 16
+  }
+ ]
+}
