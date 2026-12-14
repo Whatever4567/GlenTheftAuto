@@ -123305,7 +123305,7 @@ float fGlass = 0.0;
             if (hash01(x | 0, edges[e] | 0, 19) < 0.2) continue;
             const y = heightAt(x, edges[e]);
             const col = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030][(x | 0) % 6];
-            cars.push({ x: x, y: y + 0.5, z: edges[e], ry: ry, col: col });
+            cars.push({ x: x, y: y + 0.5, z: edges[e], ry: ry, col: col, pdYaw: e === 0 ? Math.PI / 2 : -Math.PI / 2 });
             cabins.push({ x: x, y: y + 1.05, z: edges[e], ry: ry });
           }
         } else {
@@ -123313,7 +123313,7 @@ float fGlass = 0.0;
             if (hash01(edges[e] | 0, z | 0, 19) < 0.2) continue;
             const y = heightAt(edges[e], z);
             const col = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030][(z | 0) % 6];
-            cars.push({ x: edges[e], y: y + 0.5, z: z, ry: ry, col: col });
+            cars.push({ x: edges[e], y: y + 0.5, z: z, ry: ry, col: col, pdYaw: e === 0 ? Math.PI : 0 });
             cabins.push({ x: edges[e], y: y + 1.05, z: z, ry: ry });
           }
         }
@@ -123427,11 +123427,13 @@ float fGlass = 0.0;
     G.nRail = addInstanced(G._geo.rail, railMat, rails, dest, 500);
     if (G._polyChims) for (let k = 0; k < G._polyChims.length && chims.length < 350; k++) chims.push(G._polyChims[k]);
     G.nChimney = addInstanced(G._geo.chimney, chimMat, chims, dest, 350);
+    const pd0 = dest.children.length;   // v1.2.272 GLX-PARKDRIVE272
     const mcC271 = (W.__mc271 && W.__mc271.cars) ? W.__mc271.cars(cars, dest, 280, addInstanced) : -1;   // v1.2.271 GLX-MICROCUBE: voxel hatchbacks when ?microcubes=1
     if (mcC271 >= 0) G.nParked = mcC271; else {   // old box cars, unchanged
     G.nParked = addInstanced(G._geo.carBody, carMat, cars, dest, 280);
     addInstanced(G._geo.carCabin, cabinMat, cabins, dest, 280);
     }
+    try { pdRegister(dest, pd0, cars); } catch (e) { PD.err = String(e).slice(0, 200); }   // v1.2.272 GLX-PARKDRIVE272 (voxel cars: one mesh, no cabin; registered before the trees so it never grabs a tree mesh)
     const mcT271 = (W.__mc271 && W.__mc271.trees) ? W.__mc271.trees(trunks, canopies, dest, 1400, 0, addInstanced) : -1;   // v1.2.271 GLX-MICROCUBE: voxel trees when ?microcubes=1
     if (mcT271 >= 0) G.nTreeNear = mcT271; else {   // old lollipop trees, unchanged
     addInstanced(G._geo.treeTrunk, trunkMat, trunks, dest, 1400);
@@ -123969,6 +123971,7 @@ diffuseColor.rgb *= tx;`);
     // No floating in-world location signs. Place names live on the HUD / map only.
     carMesh = makeCar();
     group.add(carMesh);
+    try { pdReset(); } catch (_) {}   // v1.2.272 GLX-PARKDRIVE272
     const hemi = new T3.HemisphereLight(0xf2f4f6, 0x6e7074, 0.95);
     const sun = new T3.DirectionalLight(0xfff6ee, 0.7);
     sun.position.set(80, 220, 40);
@@ -125111,7 +125114,11 @@ diffuseColor.rgb *= tx;`);
     const lat = which === 'R' ? 1.35 : -1.35, along = 0.35;
     return { x: c.x + right.x * lat + fwd.x * along, z: c.z + right.z * lat + fwd.z * along, y: c.y, right, fwd, which };
   }
-  function enterScore() {
+  function enterScore(fresh) {   // v1.2.272 GLX-PARKDRIVE272: parked cars count too (off: __noParkedDrive)
+    if (!pdOn()) return enterScore0();
+    try { return pdEnterScore(fresh); } catch (e) { PD.err = String(e).slice(0, 200); return enterScore0(); }
+  }
+  function enterScore0() {
     if (!G.car) return null;
     const dR = doorWorld('R'), dL = doorWorld('L');
     const sR = Math.hypot(P.x - dR.x, P.z - dR.z), sL = Math.hypot(P.x - dL.x, P.z - dL.z);
@@ -125133,7 +125140,8 @@ diffuseColor.rgb *= tx;`);
   }
   function startEnter() {
     if (G.inCar || (G.enter && G.enter.phase && G.enter.phase !== 'idle')) return;
-    const hit = enterScore();
+    let hit = enterScore(true);
+    if (hit && hit.cand && pdOn()) { try { hit = pdActivate(hit.cand) ? enterScore0() : null; } catch (e) { PD.err = String(e).slice(0, 200); hit = null; } }   // v1.2.272 GLX-PARKDRIVE272: swap the parked car in first
     if (!hit) return; // in range only; otherwise nothing
     G.enter = { phase: 'approach', t: 0, door: hit.which, tx: hit.x, tz: hit.z, skipped: 0 };
     showEnterPrompt(false);
@@ -125219,6 +125227,135 @@ diffuseColor.rgb *= tx;`);
     startEnter();
   }
   function toggleCar() { latchEnter(); }
+
+  /* ===== v1.2.272 GLX-PARKDRIVE272 (Visualz): every street-parked car is drivable =====
+     Parked cars stay the cheap instanced boxes (two draw calls per tile, no physics, no extra meshes). When you stand within about 6 m of one the
+     normal "Y Enter" prompt shows. Pressing enter swaps THAT ONE car into a real drivable car (same spot, same facing, same paint) and the usual
+     enter / drive / exit flow takes over. The instance is hidden by zero-scaling its matrix. The car you were in before stays exactly where you left
+     it (up to 4 left cars are kept; each can be entered again). At most one spare real car is pre-built, once, when you first walk near a parked car.
+     Off: window.__noParkedDrive = 1 or ?noparkeddrive=1 (everything below falls back to the old single-car behaviour). */
+  const PD = { tiles: [], taken: new Set(), left: [], spare: null, orig: null, nearest: null, lastScan: 0, err: null, swaps: 0, spares: 0, ver: 'pd272' };
+  const PD_RANGE = 6.0, PD_PREWARM = 28, PD_MAX_LEFT = 4;
+  function pdOn() { return !(W.__noParkedDrive || /[?&]noparkeddrive\b/i.test((W.location && W.location.search) || '')); }
+  function pdKey(x, z) { return Math.round(x * 10) + ',' + Math.round(z * 10); }
+  function pdReset() {
+    PD.tiles.length = 0; PD.taken.clear(); PD.left.length = 0; PD.spare = null; PD.nearest = null;
+    if (PD.orig) { try { G.car = PD.orig; } catch (_) {} PD.orig = null; }
+  }
+  // called from dressRegion right after the two parked-car InstancedMeshes (body, cabin) were added to dest at children[i0], children[i0 + 1]
+  function pdRegister(dest, i0, cars) {
+    if (!pdOn() || !cars || !cars.length) return;
+    const body = dest.children[i0], cab = dest.children[i0 + 1];
+    if (!body || !body.isInstancedMesh) return;
+    const n = Math.min(cars.length, 280), e = { dest: dest, body: body, cab: (cab && cab.isInstancedMesh) ? cab : null, cars: cars, n: n, gone: new Uint8Array(n), seen: false, t0: performance.now(), minx: 1e9, maxx: -1e9, minz: 1e9, maxz: -1e9 };
+    for (let i = 0; i < n; i++) {
+      const c = cars[i]; if (c.x < e.minx) e.minx = c.x; if (c.x > e.maxx) e.maxx = c.x; if (c.z < e.minz) e.minz = c.z; if (c.z > e.maxz) e.maxz = c.z;
+      if (PD.taken.has(pdKey(c.x, c.z))) { e.gone[i] = 1; pdHide(e, i); }
+    }
+    PD.tiles.push(e);
+  }
+  function pdHide(e, i) {
+    const z = pdHide._m || (pdHide._m = new THREE.Matrix4().makeScale(0, 0, 0));
+    e.body.setMatrixAt(i, z); e.body.instanceMatrix.needsUpdate = true;
+    if (e.cab) { e.cab.setMatrixAt(i, z); e.cab.instanceMatrix.needsUpdate = true; }
+  }
+  function pdAlive(e) {
+    let o = e.dest, top = o; while (o) { top = o; o = o.parent; }
+    const ok = (typeof scene !== 'undefined') && top === scene;
+    if (ok) e.seen = true;
+    return ok || (!e.seen && performance.now() - e.t0 < 20000);
+  }
+  function pdDoor(c, which) {
+    const fwd = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) }, right = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
+    const lat = which === 'R' ? 1.35 : -1.35, along = 0.35;
+    return { x: c.x + right.x * lat + fwd.x * along, z: c.z + right.z * lat + fwd.z * along, y: c.y, right: right, fwd: fwd, which: which };
+  }
+  function pdMake() {
+    const m = makeCar(); m.visible = false; group.add(m); m.userData.pdMine = 1; PD.spares++; return m;
+  }
+  // paint: the parked box shows instanceColor x material 0x3a4a5a (that is what you see on screen), so the real car gets the same product
+  function pdTint(mesh, col) {
+    const u = mesh.userData, mats = carMats();
+    if (!u.pdPaintMeshes) { u.pdPaintMeshes = []; mesh.traverse(o => { if (o.isMesh && o.material === mats.paint) u.pdPaintMeshes.push(o); }); u.pdPaint = mats.paint.clone(); }
+    const r = ((col >> 16) & 255) / 255 * (0x3a / 255), g = ((col >> 8) & 255) / 255 * (0x4a / 255), b = (col & 255) / 255 * (0x5a / 255);
+    u.pdPaint.color.setRGB(Math.min(1, r * 1.9), Math.min(1, g * 1.9), Math.min(1, b * 1.9));   // x1.9: the real paint is a clearcoat material (darker in this light than the flat box), measured in the studio shots
+    for (let i = 0; i < u.pdPaintMeshes.length; i++) u.pdPaintMeshes[i].material = u.pdPaint;
+  }
+  function pdNewState(x, y, z, yaw) {
+    return { x: x, y: y, z: z, yaw: yaw, speed: 0, steer: 0, pitch: 0, roll: 0, u: 0, v: 0, yawRate: 0, visRoll: 0, visPitch: 0, ax: 0, ay: 0 };
+  }
+  function pdScan(fresh) {
+    const now = performance.now();
+    if (!fresh && now - PD.lastScan < 120) return PD.nearest;
+    PD.lastScan = now;
+    if (typeof P === 'undefined' || !P || !G.car) return (PD.nearest = null);
+    const px = P.x, pz = P.z; let best = null, bd = PD_PREWARM;
+    for (let t = PD.tiles.length - 1; t >= 0; t--) {
+      const e = PD.tiles[t];
+      if (!pdAlive(e)) { PD.tiles.splice(t, 1); continue; }
+      if (px < e.minx - bd || px > e.maxx + bd || pz < e.minz - bd || pz > e.maxz + bd) continue;
+      for (let i = 0; i < e.n; i++) {
+        if (e.gone[i]) continue;
+        const c = e.cars[i], d = Math.hypot(px - c.x, pz - c.z);
+        if (d < bd) { bd = d; best = { kind: 'inst', e: e, i: i, d: d, x: c.x, y: c.y - 0.5, z: c.z, yaw: c.pdYaw != null ? c.pdYaw : ((c.ry || 0) + Math.PI / 2), col: c.col }; }
+      }
+    }
+    for (let k = 0; k < PD.left.length; k++) {
+      const l = PD.left[k], s = l.state, d = Math.hypot(px - s.x, pz - s.z);
+      if (d < bd) { bd = d; best = { kind: 'left', l: l, d: d, x: s.x, y: s.y, z: s.z, yaw: s.yaw }; }
+    }
+    PD.nearest = best;
+    if (best && !PD.spare && best.kind === 'inst') { try { PD.spare = pdMake(); } catch (e) { PD.err = String(e).slice(0, 200); } }   // built once, ahead of the button press, so entering never hitches
+    return best;
+  }
+  function pdEnterScore(fresh) {
+    const h0 = enterScore0(); if (h0) return h0;
+    if (G.inCar) return null;
+    const n = pdScan(fresh); if (!n) return null;
+    const d = Math.hypot(P.x - n.x, P.z - n.z); if (d > PD_RANGE) return null;
+    const c = { x: n.x, y: n.y, z: n.z, yaw: n.yaw }, dR = pdDoor(c, 'R'), dL = pdDoor(c, 'L');
+    const sR = Math.hypot(P.x - dR.x, P.z - dR.z), sL = Math.hypot(P.x - dL.x, P.z - dL.z);
+    const hit = sR <= sL + 0.6 ? dR : dL;
+    hit.dist = Math.min(sR, sL); hit.cand = n; return hit;
+  }
+  // park the car you were driving (it stays where it is) and make 'st' / 'mesh' the one the game drives
+  function pdActivate(n) {
+    let st, mesh;
+    if (n.kind === 'left') { st = n.l.state; mesh = n.l.mesh; const ix = PD.left.indexOf(n.l); if (ix >= 0) PD.left.splice(ix, 1); }
+    else {
+      if (n.e.gone[n.i]) return false;
+      mesh = PD.spare || pdMake(); PD.spare = null;
+      st = pdNewState(n.x, n.y, n.z, n.yaw);
+      pdTint(mesh, n.col != null ? n.col : 0x3a4a5a);
+      n.e.gone[n.i] = 1; PD.taken.add(pdKey(n.x, n.z)); pdHide(n.e, n.i);
+    }
+    if (!PD.orig) PD.orig = G.car;
+    if (carMesh && G.car && mesh !== carMesh) {
+      const u = carMesh.userData;
+      if (u.doorR) u.doorR.rotation.y = 0; if (u.doorL) u.doorL.rotation.y = 0;
+      if (u.interior) u.interior.visible = false;
+      carMesh.visible = true;
+      const cs = G.car; cs.speed = 0; cs.u = 0; cs.v = 0; cs.yawRate = 0; cs.steer = 0; cs.ax = 0; cs.ay = 0;   // a car you walked away from is standing still
+      PD.left.push({ state: G.car, mesh: carMesh });
+      while (PD.left.length > PD_MAX_LEFT) { const old = PD.left.shift(); old.mesh.visible = false; if (!PD.spare) PD.spare = old.mesh; }   // the oldest left car is recycled as the next spare
+    }
+    G.car = st; carMesh = mesh; mesh.visible = true;
+    carPose(0, 1);
+    PD.swaps++; PD.nearest = null;
+    return true;
+  }
+  function pdTick(dt) {
+    // left cars: show the detailed body only when close (same 15 m rule as the active car), hide the whole car when far away
+    if (PD.left.length) {
+      const cam = (typeof camera !== 'undefined') && camera;
+      for (let k = 0; k < PD.left.length; k++) {
+        const l = PD.left[k]; let d = 99; try { if (cam) d = Math.hypot(cam.position.x - l.state.x, cam.position.z - l.state.z); } catch (_) {}
+        l.mesh.visible = d < 400; if (l.mesh.userData.lodHi) l.mesh.userData.lodHi.visible = d < 15;
+      }
+    }
+    if (!G.inCar && !(G.enter && G.enter.phase === 'driving')) pdScan(false);
+  }
+  G.parkedDrive = { on: pdOn, state: PD, scan: () => pdScan(true), swapNearest: () => { const n = pdScan(true); return n ? pdActivate(n) : false; }, info: () => ({ on: pdOn(), tiles: PD.tiles.length, parked: PD.tiles.reduce((a, e) => a + e.n - e.gone.reduce((s, v) => s + v, 0), 0), left: PD.left.length, spare: !!PD.spare, swaps: PD.swaps, err: PD.err, taken: PD.taken.size }) };
 
   function dressGtaSuit(root) {
     if (!root) return;
@@ -125397,6 +125534,7 @@ diffuseColor.rgb *= tx;`);
     try { hookPilotSuit(); ensureGtaSuit(); const m = (typeof worldModel!=='undefined')&&worldModel; if (m) { if (m.userData&&m.userData.kilts) m.userData.kilts.forEach(k=>{k.visible=false;}); m.traverse(o => { const n=((o.name||'')+' '+(o.parent&&o.parent.name||'')).toLowerCase(); if (/kilt|sporran|tartan|sash|hose|garter|flash/.test(n)) o.visible=false; else if (o.userData && o.userData._gtaSuitPart) o.visible = true; }); } } catch (_) {}
     const e = G.enter || {};
     const busy = e.phase === 'approach' || e.phase === 'enterAnim' || e.phase === 'exitAnim';
+    try { if (pdOn()) pdTick(dt); } catch (e2) { PD.err = String(e2).slice(0, 200); }   // v1.2.272 GLX-PARKDRIVE272
     if (!G.inCar && !busy) showEnterPrompt(!!enterScore());
     else if (e.phase !== 'approach') showEnterPrompt(false);
     tickEnter(dt);
@@ -127093,13 +127231,14 @@ diffuseColor.rgb *= tx;`);
   }
   function sweep() {
     const G = W.__gta1524;
-    if (W.__noMicroCubes) { MC.on.value = 0; return; }
+    if (W.__noMicroCubes) { MC.on.value = 0; try { voxCarsOff(); } catch (_) {} return; }
     MC.on.value = AQ.force === 0 ? 0 : 1;
     try { const h = (renderer && renderer.domElement && renderer.domElement.height) || 390, fov = (typeof camera !== 'undefined' && camera.fov) || 60; MC.pxk.value = 2 * Math.tan(fov * Math.PI / 360) / h; } catch (_) {}
     try { autoQuality(); } catch (e) { MC.err = 'auto ' + e; }
     try { ensureClouds(); } catch (e) { MC.err = 'clouds ' + e; }
     try { sunny(W.__gta1524); } catch (e) { MC.err = 'sunny ' + e; }
     try { lidarRing(); } catch (e) { MC.err = 'lidar ' + e; }
+    try { voxCars(); } catch (e) { MC.err = 'voxcars ' + e; }
     if (!G || !G.active || typeof scene === 'undefined' || !scene || typeof THREE === 'undefined') return;
     const cam = (typeof camera !== 'undefined') ? camera : null;
     const t0 = performance.now();
@@ -127393,6 +127532,35 @@ diffuseColor.rgb *= tx;`);
     for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'car'; o.name = 'mcCarVox'; }
     return n;
   };
+
+  // ---- drivable car in the same voxel style (flag only): the parked voxel hatchback swaps into a car that looks the same.
+  // Exterior meshes of every isCar group are hidden (not removed) and a voxel shell is added; the interior (dash, seats, hands,
+  // gauges) stays for the first-person view. Paint follows the PD paint (GLX-PARKDRIVE272) back to the parked car's colour. Off: __noMicroCars
+  function voxCars() {
+    if (W.__noMicroCars || typeof scene === 'undefined') return;
+    const G = W.__gta1524, cm = (G && G._carMats) || {}, keep = new Set([cm.dash, cm.seat, cm.seatHi, cm.skin, cm.sleeve, cm.cuff].filter(Boolean));
+    scene.traverse(function (g) {
+      if (!g.userData || !g.userData.isCar) return;
+      const V = carVoxel();
+      if (!g.__mcVox) { const sh = new THREE.Mesh(V.geo, V.mat.clone()); sh.name = 'mcCarVoxShell'; sh.userData.mcRole = 'car'; sh.rotation.y = -Math.PI / 2; sh.position.y = 0.5; sh.scale.set(1.05, 1.0, 1.05); g.add(sh); g.__mcVox = sh; }
+      const sh = g.__mcVox; let paint = null;
+      g.traverse(function (o) {
+        if (!o.isMesh || o === sh) return;
+        const m = o.material; if (keep.has(m) || (m && m.isMeshBasicMaterial && m.map)) return;   // interior + gauges stay
+        const u = o.userData || {};
+        if (!paint && (m === cm.paint || (u.pdPaint && m === u.pdPaint) || (m && m.name === 'paint'))) paint = m.color;
+        if (o.visible) { o.visible = false; o.__mcHid = 1; }
+      });
+      const mu = g.userData; let col = null;
+      for (const k in mu) { }   // (no-op: kept simple)
+      g.traverse(o => { if (!col && o.userData && o.userData.pdPaint) col = o.userData.pdPaint.color; });
+      const c = col || paint;
+      if (c) { // undo the PD clearcoat formula (paint = col * 0x3a4a5a * 1.9) to get the parked car's own colour
+        sh.material.color.setRGB(Math.min(1, c.r / (0x3a / 255 * 1.9)), Math.min(1, c.g / (0x4a / 255 * 1.9)), Math.min(1, c.b / (0x5a / 255 * 1.9)));
+      } else sh.material.color.setHex(0x3a5a8a);
+    });
+  }
+  function voxCarsOff() { if (typeof scene === 'undefined') return; scene.traverse(o => { if (o.__mcHid) { o.visible = true; o.__mcHid = 0; } if (o.__mcVox) o.__mcVox.visible = false; }); }
   MC.sweep = sweep;
   setInterval(function () { try { sweep(); } catch (e) { MC.err = String(e); } }, 1500);
 })(window);
