@@ -127012,6 +127012,7 @@ diffuseColor.rgb *= tx;`);
   const on1 = k => qs.get(k) === '1' || qs.get(k) === 'true';
   if (on1('nomicrocubes')) W.__noMicroCubes = 1;
   if (on1('microcubes')) W.__microCubes = 1;
+  if (on1('mcvoxbld')) W.__microVoxBld = 1;   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
   const MC = W.__mc271 = { ver: 271, n: 0, roles: {}, on: { value: 1 } };
@@ -127622,7 +127623,7 @@ diffuseColor.rgb *= tx;`);
   }
   function voxBld(a) {
     const { x0, z0, x1, z1, dest, G, bldTile, bldBase, TS, CELL, addMesh } = a;
-    const B = G._bld; if (!B) return false;
+    const B = G._bld; if (!B || !W.__microVoxBld) return false;
     { const ppx = (typeof P !== 'undefined' && P) ? P.x : 0, ppz = (typeof P !== 'undefined' && P) ? P.z : 0, rx = Math.max(x0 * CELL, Math.min(x1 * CELL, ppx)), rz = Math.max(z0 * CELL, Math.min(z1 * CELL, ppz));
       if (Math.hypot(rx - ppx, rz - ppz) > (W.__mcVoxBldR || 180)) return false; }   // perf (phone A/B): far regions stay smooth
     if (!VBM.mat) VBM.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -127979,8 +127980,8 @@ diffuseColor.rgb *= tx;`);
   const CTG = {};
   function cubeTreeGeo(seed) {
     if (CTG[seed]) return CTG[seed];
-    const R = mcRng(1000 + seed), B = [], s = 0.375, ts = 0.125, th = 1.9 + R() * 0.5;
-    const bark = [0.36, 0.23, 0.14];
+    const R = mcRng(1000 + seed), B = [], s = 0.375, ts = 0.1, th = 1.9 + R() * 0.5;   // trunk 0.3 m
+    const bark = [0.2, 0.13, 0.08];   // thin dark trunk
     { const g = 0.9 + R() * 0.2; B.push({ x: 0, y: th / 2, z: 0, w: ts * 3, h: th, d: ts * 3, c: [bark[0] * g, bark[1] * g, bark[2] * g] }); }   // 0.375 m trunk (3 cubes wide by the shader grid)
     const lumps = [[0, th + 0.9, 0, 1.15]]; const nl = 2 + (R() * 3 | 0);
     for (let l = 0; l < nl; l++) { const a = R() * 6.283, r = 0.55 + R() * 0.35; lumps.push([Math.cos(a) * r, th + 0.55 + R() * 0.9, Math.sin(a) * r, 0.65 + R() * 0.35]); }
