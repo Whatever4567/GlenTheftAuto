@@ -14045,7 +14045,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.273';
+const GAME_VERSION = '1.2.274';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -127661,8 +127661,10 @@ diffuseColor.rgb *= tx;`);
         const wc = hued ? [0.8 * wj, 0.8 * wj, 0.8 * wj].map((v, i) => v * (0.85 + 0.15 * bc[i] / Math.max(0.05, bl))) : [bc[0] * wj, bc[1] * wj, bc[2] * wj];
         const tile = b.mcRoof === 'tile' || (!b.mcRoof && b.cls === 1);
         let rcB = rh > 0 ? (tile ? [0.55, 0.55, 0.55] : [0.36, 0.36, 0.38]) : [0.42, 0.42, 0.43]; const rTI = rh > 0 ? (tile ? 5 : 4) : 3, qw = qq(wTI), qr = qq(rTI), qx = qq(-1);
+        const isTower = b.cls === 7 || !!(b.ovr && b.ovr.dp) || b.h > 24, qb = qq(0), baseC = [0.62, 0.5, 0.44], orC = [0.86, 0.44, 0.17].map(v => v * wj), tcx = (mnx + mxx) / 2, tcz = (mnz + mxz) / 2, thw = (mxx - mnx) / 2, thd = (mxz - mnz) / 2, tsx = vxH(b.id, 1, 2) < 0.5 ? 1 : -1, tsz = vxH(b.id, 3, 4) < 0.5 ? 1 : -1;   // t128 towers: brown brick base, orange balcony columns
         if (rh > 0 && b.mcRoofTint) rcB = rcB.map((v, i) => Math.min(1, v * b.mcRoofTint[i]));
         const glass = [0.10, 0.13, 0.17], frame = [0.92, 0.92, 0.9];
+        /* v1.2.274 first per-cell emitter, kept for reference (replaced by the greedy-run version below)
         for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
           const k = j * NX + i; if (!ins[k]) continue;
           const y = H[k], xa = (ix0 + i - 1) * V, za = (iz0 + j - 1) * V, xb = xa + V, zb = za + V, rj = 0.93 + vxH(i, j, b.id) * 0.12;
@@ -127680,7 +127682,7 @@ diffuseColor.rgb *= tx;`);
             };
             const q = qx;
             const wTop = Math.min(y, outside ? eaveQ : y), split = outside ? Math.min(y, eaveQ) : yn;
-            if (outside) { face(yn, split, wc, qw); face(split, y, rc, qr); } else face(yn, y, y > eaveQ + 1e-4 ? rc : wc, y > eaveQ + 1e-4 ? qr : qw);
+            if (outside) { if (isTower) { const y3 = Math.min(split, g0 + 3.0); face(yn, y3, baseC, qb); const orn = dx !== 0 ? ((za + zb) / 2 - tcz) * tsz > 0.2 * thd : ((xa + xb) / 2 - tcx) * tsx > 0.2 * thw; face(Math.max(yn, y3), split, orn ? orC : wc, qw); } else face(yn, split, wc, qw); face(split, y, rc, qr); } else face(yn, y, y > eaveQ + 1e-4 ? rc : wc, y > eaveQ + 1e-4 ? qr : qw);
             // windows: 1 m wide (2 cells at 0.5 m), every 2.5 m along the wall, one row per 3 m storey, white frame cubes (sill, lintel, sides)
             if (outside && near && V === 0.5) {
               const u = Math.round((dx !== 0 ? za : xa) / V), ph = ((u % 5) + 5) % 5; if (ph !== 1 && ph !== 2) continue;
@@ -127701,8 +127703,49 @@ diffuseColor.rgb *= tx;`);
               }
             }
             // flat-roof railing: thin cube posts every 1 m on the roof edge
-            if (outside && near && rh === 0 && b.h > 9 && ((i + j) & 1) === 0) { const cxp = (xa + xb) / 2 + dx * (V / 2 - 0.06), czp = (za + zb) / 2 + dz * (V / 2 - 0.06); vxBox(q, cxp - 0.04, y, czp - 0.04, cxp + 0.04, y + 0.9, czp + 0.04, 0.55, 0.56, 0.58); }
+            if (outside && near && rh === 0 && b.h > 9 && ((i + j) & 1) === 0) { const cxp = (xa + xb) / 2 + dx * (V / 2 - 0.06), czp = (za + zb) / 2 + dz * (V / 2 - 0.06); vxBox(q, cxp - 0.05, y, czp - 0.05, cxp + 0.05, y + 1.0, czp + 0.05, 0.13, 0.13, 0.14);
+              if (dx !== 0) vxBox(q, cxp - 0.04, y + 0.9, za, cxp + 0.04, y + 1.0, zb + V, 0.13, 0.13, 0.14); else vxBox(q, xa, y + 0.9, czp - 0.04, xb + V, y + 1.0, czp + 0.04, 0.13, 0.13, 0.14); }   // dark railing posts + top rail
           }
+        }
+        */
+        // v1.2.274 phone-safe: greedy runs (tops merged along rows, walls merged along each face), windows/railings per cell only near
+        for (let j = 1; j < NZ - 1; j++) { let i = 1; while (i < NX - 1) { const k = j * NX + i; if (!ins[k]) { i++; continue; } let e = i + 1; while (e < NX - 1 && ins[j * NX + e] && H[j * NX + e] === H[k]) e++;
+          const y = H[k], xa = (ix0 + i - 1) * V, xb = (ix0 + e - 1) * V, za = (iz0 + j - 1) * V, zb = za + V; vxQuad(qr, [xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb], 0, 1, 0, rcB[0], rcB[1], rcB[2]); i = e; } }
+        const winOn = near && V === 0.5, glassC = [0.10, 0.13, 0.17], frC = [0.93, 0.93, 0.91];
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const alongX = dz !== 0, L1 = alongX ? NZ : NX, L2 = alongX ? NX : NZ;
+          const info = (i, j) => { const k = j * NX + i; if (!ins[k]) return null; const kn = (j + dz) * NX + i + dx, outside = !ins[kn], yn = outside ? bot : H[kn], y = H[k]; if (yn >= y - 1e-4) return null;
+            const orn = isTower && outside ? (dx !== 0 ? ((iz0 + j - 0.5) * V - tcz) * tsz > 0.2 * thd : ((ix0 + i - 0.5) * V - tcx) * tsx > 0.2 * thw) : false; return { yn, y, outside, orn }; };
+          for (let a = 1; a < L1 - 1; a++) { let bb = 1; while (bb < L2 - 1) {
+            const i = alongX ? bb : a, j = alongX ? a : bb, st = info(i, j); if (!st) { bb++; continue; }
+            let e = bb + 1; while (e < L2 - 1) { const s2 = info(alongX ? e : a, alongX ? a : e); if (!s2 || s2.yn !== st.yn || s2.y !== st.y || s2.outside !== st.outside || s2.orn !== st.orn) break; e++; }
+            // plane + span in world metres
+            const pc = alongX ? (iz0 + j - 1) * V + (dz > 0 ? V : 0) : (ix0 + i - 1) * V + (dx > 0 ? V : 0);
+            const u0 = alongX ? (ix0 + bb - 1) * V : (iz0 + bb - 1) * V, u1 = alongX ? (ix0 + e - 1) * V : (iz0 + e - 1) * V;
+            const F = (ya, yb, c, q, off) => { if (yb <= ya + 1e-4) return; const o = off || 0;
+              if (alongX) { const z = pc + dz * o; vxQuad(q, [u0, ya, z], [u1, ya, z], [u1, yb, z], [u0, yb, z], 0, 0, dz, c[0], c[1], c[2]); }
+              else { const x = pc + dx * o; vxQuad(q, [x, ya, u0], [x, ya, u1], [x, yb, u1], [x, yb, u0], dx, 0, 0, c[0], c[1], c[2]); } };
+            const FU = (ua, ub, ya, yb, c, q, off) => { if (yb <= ya + 1e-4 || ub <= ua) return;
+              if (alongX) { const z = pc + dz * off; vxQuad(q, [ua, ya, z], [ub, ya, z], [ub, yb, z], [ua, yb, z], 0, 0, dz, c[0], c[1], c[2]); }
+              else { const x = pc + dx * off; vxQuad(q, [x, ya, ua], [x, ya, ub], [x, yb, ub], [x, yb, ua], dx, 0, 0, c[0], c[1], c[2]); } };
+            const { yn, y, outside, orn } = st, split = outside ? Math.min(y, eaveQ) : yn;
+            if (outside) { if (isTower) { const y3 = Math.min(split, g0 + 3.0); F(yn, y3, baseC, qb); F(Math.max(yn, y3), split, orn ? orC : wc, qw); } else F(yn, split, wc, qw); F(split, y, rcB, qr); }
+            else F(yn, y, y > eaveQ + 1e-4 ? rcB : wc, y > eaveQ + 1e-4 ? qr : qw);
+            if (outside && winOn) for (let c = bb; c < e; c++) {   // windows: dark glass with white frame cubes, 1 m wide every 2.5 m, one row per 3 m storey
+              const ua = u0 + (c - bb) * V, ub = ua + V, uq = Math.round(ua / V), ph = ((uq % 5) + 5) % 5; if (ph !== 1 && ph !== 2) continue;
+              for (let fy = g0 + (isTower ? 3.6 : 0.9); fy + 1.3 < Math.min(split, eaveQ) - 0.2; fy += 3) {
+                FU(ua, ub, fy, fy + 1.25, glassC, qx, 0.012);
+                FU(ua, ub, fy - 0.125, fy, frC, qx, 0.06); FU(ua, ub, fy + 1.25, fy + 1.375, frC, qx, 0.06);
+                if (ph === 1) FU(ua, ua + 0.125, fy, fy + 1.25, frC, qx, 0.06); else FU(ub - 0.125, ub, fy, fy + 1.25, frC, qx, 0.06);
+              }
+            }
+            if (outside && near && rh === 0 && b.h > 9) {   // flat roof: dark railing posts every 1 m + top rail along the run
+              const rc2 = [0.13, 0.13, 0.14], ins2 = 0.1;
+              for (let uu = Math.ceil(u0); uu < u1; uu += 1) { if (alongX) { const z = pc - dz * ins2; vxBox(qx, uu - 0.05, y, z - 0.05, uu + 0.05, y + 1.0, z + 0.05, rc2[0], rc2[1], rc2[2]); } else { const x = pc - dx * ins2; vxBox(qx, x - 0.05, y, uu - 0.05, x + 0.05, y + 1.0, uu + 0.05, rc2[0], rc2[1], rc2[2]); } }
+              if (alongX) { const z = pc - dz * ins2; vxBox(qx, u0, y + 0.9, z - 0.04, u1, y + 1.0, z + 0.04, rc2[0], rc2[1], rc2[2]); } else { const x = pc - dx * ins2; vxBox(qx, x - 0.04, y + 0.9, u0, x + 0.04, y + 1.0, u1, rc2[0], rc2[1], rc2[2]); }
+            }
+            bb = e;
+          } }
         }
         VBM.n++;
         for (const ti in QS) { const z = QS[ti]; if (z.v > 200000) { vbEmit(z, +ti, addMesh, dest); QS[ti] = null; delete QS[ti]; } }
