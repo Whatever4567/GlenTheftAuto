@@ -119964,7 +119964,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (linear) { rt.texture.minFilter = THREE.LinearFilter; rt.texture.magFilter = THREE.LinearFilter; }
     /* GLX-DISTAA273: the scene is drawn into this target on phones (FSR 1 is on by default there) and the target had no antialiasing at all,
        so every roof, tower and road edge was a hard staircase that the upscaler then stretched. Multisample it (WebGL2 only, resolved on the GPU). */
-    if (!linear && window.__distAAon()) { try { if (renderer.capabilities.isWebGL2) { const gl = renderer.getContext(); rt.samples = Math.max(0, Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0)); window.__distAA.fsrSamples = rt.samples; } } catch (e) { window.__distAA.err = 'msaa ' + e; } }
+    if (!linear && window.__distAAon()) { try { if (renderer.capabilities.isWebGL2) { const gl = renderer.getContext(); rt.samples = Math.max(0, Math.min(window.__distAASamples === 2 ? 2 : 4, gl.getParameter(gl.MAX_SAMPLES) || 0)); window.__distAA.fsrSamples = rt.samples; } } catch (e) { window.__distAA.err = 'msaa ' + e; } }
     return rt;
   }
   function fsrRender(pr, r, sc, cam) {
@@ -122616,7 +122616,7 @@ float fGlass = 0.0;
      Once that is bigger than a window or a brick course the pattern would flicker / moire, so it fades to the wall's average colour (wall + a share of dark glass). */
   const FP_FS = DAA ? FP_FS0.replace('vec3 c = diffuseColor.rgb;', 'vec3 c = diffuseColor.rgb; vec3 cB = c;').replace('  diffuseColor.rgb = c * ao;', `  {
     float mpp = max(fwidth(y), fwidth(bu) * bw);
-    float fadeW = smoothstep(0.22, 0.85, mpp);
+    float fadeW = smoothstep(0.35, 1.6, mpp);
     float cov = (y < eave - 0.25 && ww > 0.01) ? clamp(ww * min(wh, stH) / max(stH, 0.5), 0.0, 0.55) : 0.0;
     vec3 avgC = mix(cB, cB * 0.62 + vec3(0.04, 0.05, 0.06), cov * 1.1);
     c = mix(c, avgC, fadeW);
