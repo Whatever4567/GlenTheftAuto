@@ -3,7 +3,18 @@
 <head>
 <!-- v1.2.266 GLX-GTABOOT265: the loading art and the theme ("Firth in Grey") start at the very first paint, before the big scripts parse.
      Art: Frankie's loading set (v1.2.240, t1573), slides 1-5. Slide 0 (the tartan lady with bagpipes) is removed for good. Theme: one <audio id="gtaThemeAudio"> shared by GLX-GTALOADOST; it keeps playing into the city. -->
-<link rel="preload" as="audio" href="music/gta/firth_in_grey_boot.ogg" type="audio/ogg">
+<script>/* v1.2.273 GLX-GTATHEMEV2: choose the theme file before anything loads. New theme "Clyde Grey" music/gta/gta_theme_v2.ogg (one file for the title, the loading screen and the city).
+   Off (back to Firth in Grey): window.__noGtaThemeV2 = 1, ?nogtathemev2, or localStorage glen_nogtathemev2 = 1. */
+(function () {
+  var off = false;
+  try { off = !!(window.__noGtaThemeV2 || /[?&]nogtathemev2\b/.test(location.search)); } catch (e) {}
+  try { var ls = localStorage.getItem('glen_nogtathemev2'); if (ls && ls !== '0' && ls !== 'false') off = true; } catch (e) {}
+  var src = off ? 'music/gta/firth_in_grey_boot.ogg' : 'music/gta/gta_theme_v2.ogg';
+  window.__gtaThemeV2Boot = { on: off ? 0 : 1, src: src };
+  var l = document.createElement('link'); l.rel = 'preload'; l.as = 'audio'; l.href = src; l.type = 'audio/ogg';
+  (document.head || document.documentElement).appendChild(l);
+})();
+</script>
 <script>window.GTA_LOAD_ART = [
   { src: 'assets/gta/slide1-landrover-arc.webp' },
   { src: 'assets/gta/slide2-red-jacket-pub.webp' },
@@ -38,7 +49,8 @@
 #gtaTapSound{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147482100;padding:6px 12px;border-radius:14px;background:rgba(0,0,0,.55);color:#f3ead0;font:700 12px/1.2 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;pointer-events:none;display:none}
 #gtaTapSound.on{display:block}
 </style>
-<audio id="gtaThemeAudio" preload="auto" loop playsinline src="music/gta/firth_in_grey_boot.ogg"></audio>
+<audio id="gtaThemeAudio" preload="auto" loop playsinline></audio>
+<script>document.getElementById('gtaThemeAudio').src = (window.__gtaThemeV2Boot && window.__gtaThemeV2Boot.src) || 'music/gta/firth_in_grey_boot.ogg';</script>
 <script>
 (function () {
   var root = document.documentElement;
@@ -14045,7 +14057,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.274';
+const GAME_VERSION = '1.2.276';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65730,6 +65742,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.273","d":"2026-12-14","notes":["GlenTheftAuto has a new original theme, Clyde Grey: a full 2 minute 26 second track with a Scottish pipe hook, strings, brass and a hip-hop beat, mixed to sound full on a phone and on a TV.","The theme starts when the game opens and plays the whole song. When the city has finished loading it is no longer faded out or stopped: it keeps playing to the end, then the game carries on as normal. It follows the music volume.","Off (back to Firth in Grey): window.__noGtaThemeV2 = 1, ?nogtathemev2, or localStorage glen_nogtathemev2 = 1. The old Firth in Grey files and the nogtaloadost switch are unchanged."]},
 {"v":"v1.2.267","d":"2026-12-10","notes":["GlenTheftAuto: after Play the loading screen shows the next picture, not the same one as the menu, and the pictures change every 1.8 seconds. The game remembers which picture was last shown.","The camera button cycles close, mid and far third person, then first person. D-pad up looks behind.","The minimap is now a rectangle, zoomed in close. On touch screens it sits at the top left.","Fix: the Pilot suit goes on even when the Pilot loads while you are on the menu."]},
 {"v":"v1.2.266","d":"2026-12-10","notes":["GlenTheftAuto: the tartan lady loading picture is gone.","The loading screen is back to Frankie's loading set, slides 1 to 5, which rotate every 9 seconds.","The loading screen still waits until the city is ready, and the theme still starts at boot.","GlenTheftAuto now opens on its main menu, with Play and Settings, over the loading art. Play then shows the loading screen."]},
 {"v":"v1.2.265","d":"2026-12-10","notes":["Loading screen now stays up until the whole city is ready.","GlenTheftAuto: the loading screen shows the new loading art only (old loading pictures removed), and the loading art and the theme start as soon as the game opens. The theme keeps playing into the city."]},
@@ -126052,9 +126065,16 @@ diffuseColor.rgb *= tx;`);
 (function gtaLoadOst(WIN) {
   const qsOff = typeof location !== 'undefined' && /[?&]nogtaloadost\b/.test(location.search);
   const off = !!(WIN.__noGtaLoadOst || qsOff);
+  /* v1.2.273 GLX-GTATHEMEV2: the new theme plays the whole song through. Once the city is up it is never faded or stopped
+     (menus, pause and the end of loading leave it alone); it plays to the end once, then the game's normal audio carries on.
+     Off (back to Firth in Grey, the old looping + fade behaviour): window.__noGtaThemeV2 = 1, ?nogtathemev2, localStorage glen_nogtathemev2 = 1. */
+  let v2Off = !!(WIN.__noGtaThemeV2 || (typeof location !== 'undefined' && /[?&]nogtathemev2\b/.test(location.search)));
+  try { const ls = localStorage.getItem('glen_nogtathemev2'); if (ls && ls !== '0' && ls !== 'false') v2Off = true; } catch (_) {}
+  const v2 = !v2Off;
   const U = WIN.__gtaLoadOst = {
     on: off ? 0 : 1, off: off ? 1 : 0, duck: 0, state: 'idle',
-    err: null, ver: '1.2.211', src: 'music/gta/firth_in_grey.ogg', a: null
+    err: null, ver: '1.2.211', src: v2 ? 'music/gta/gta_theme_v2.ogg' : 'music/gta/firth_in_grey.ogg', a: null,
+    v2: v2 ? 1 : 0, v2ver: '1.2.273', finished: 0
   };
   // Duck hook stays available even when the theme itself is off, so the main OST
   // does not play over GlenTheftAuto.
@@ -126119,9 +126139,27 @@ diffuseColor.rgb *= tx;`);
     a.style.display = 'none';
     if (!early) try { (document.body || document.documentElement).appendChild(a); } catch (_) {}
     a.addEventListener('error', () => { if (!U.err) U.err = 'audio error'; U.state = 'error'; });
+    // v1.2.273: when the song has played to the end in the city, do not restart it; the game's normal audio carries on
+    a.addEventListener('ended', () => { if (v2 && !a.loop) { U.finished = 1; want = 0; fade.running = 0; U.state = 'finished'; } });
     audio = a;
     U.a = a;
     return a;
+  }
+
+  function inCity() {
+    try { const G = WIN.__gta1524; return !!(G && G.active) && !loadScreenOn(); } catch (_) { return false; }
+  }
+
+  // v1.2.273: loop while the title / loading screen is up (loading can take longer than the song); once the city is
+  // playing, stop looping so the song finishes naturally. The volume follows the music setting live.
+  function v2Policy() {
+    if (!v2 || !audio) return;
+    try {
+      const c = inCity();
+      if (c && audio.loop) audio.loop = false;
+      else if (!c && !audio.loop && !U.finished) audio.loop = true;
+      if (!fade.running && !audio.paused && want) applyVol(1);
+    } catch (_) {}
   }
 
   function preload() {
@@ -126170,8 +126208,12 @@ diffuseColor.rgb *= tx;`);
     } catch (_) { U.state = 'blocked'; }
   }
 
-  function startTheme() {
+  function startTheme(force) {
     if (off) return;
+    if (v2) {
+      if (force === true || loadScreenOn()) { if (U.finished) { U.finished = 0; try { if (audio && audio.ended) audio.currentTime = 0; } catch (_) {} } }
+      else if (U.finished) return;   // the song already played through in the city: leave it finished
+    }
     preload();
     want = 1;
     U.state = 'playing';
@@ -126182,7 +126224,8 @@ diffuseColor.rgb *= tx;`);
     startFade(1, FADE_IN);
   }
 
-  function stopTheme(quick) {
+  function stopTheme(quick, force) {
+    if (v2 && force !== true) return;   // v1.2.273: menus, pause and the end of loading never fade or stop the new theme
     if (!audio && !want) { U.state = 'idle'; return; }
     want = 0;
     U.state = 'fading';
@@ -126271,7 +126314,7 @@ diffuseColor.rgb *= tx;`);
       if (!G || typeof G.start !== 'function' || G.start.__gtaLoadOst) return false;
       const orig = G.start;
       const wrapped = function () {
-        try { U.duck = 1; startTheme(); } catch (_) {}
+        try { U.duck = 1; startTheme(true); } catch (_) {}
         return orig.apply(this, arguments);
       };
       wrapped.__gtaLoadOst = 1;
@@ -126284,6 +126327,7 @@ diffuseColor.rgb *= tx;`);
   try { document.addEventListener('visibilitychange', onVis); } catch (_) {}
   try { setInterval(function () {
     tickFade();
+    v2Policy();
     hookShowScreen();
     hookStart();
     hookTries++;
@@ -126296,8 +126340,8 @@ diffuseColor.rgb *= tx;`);
     } else if (!want || (audio && audio.paused && U.state !== 'blocked')) startTheme();
   }, 200); } catch (e) { U.err = String(e); }
 
-  U.start = startTheme;
-  U.stop = stopTheme;
+  U.start = function () { return startTheme(true); };
+  U.stop = function (quick) { return stopTheme(quick, true); };
   U.preload = preload;
   U.sync = sync;
 })(typeof window !== 'undefined' ? window : this);
@@ -127012,6 +127056,7 @@ diffuseColor.rgb *= tx;`);
   const on1 = k => qs.get(k) === '1' || qs.get(k) === 'true';
   if (on1('nomicrocubes')) W.__noMicroCubes = 1;
   if (on1('microcubes')) W.__microCubes = 1;
+  if (W.__microCubes === undefined && qs.get('microcubes') !== '0' && qs.get('microcubes') !== 'false') W.__microCubes = 1;   // v1.2.276: ON by default (Frankie 7:28 go live); ?microcubes=0 or __noMicroCubes turns it off
   if (on1('mcvoxbld')) W.__microVoxBld = 1;
   if (on1('mcswap')) W.__microSwap = 1;   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
