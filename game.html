@@ -128015,9 +128015,14 @@ diffuseColor.rgb *= tx;`);
       if (!far && MC.lidarIn(t.x, t.z) && !W.__noMicroLidarTrees) continue;   // real LiDAR trees are drawn there instead (lidarRing)
       const hx = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1, hy = Math.abs(Math.sin(t.x * 39.3468 + t.z * 11.135) * 24634.6345) % 1;
       const v = con ? 3 : (hx < (far ? 0.14 : 0.07) ? 4 : hx < (far ? 0.17 : 0.095) ? 5 : (hx < 0.5 ? 0 : hx < 0.75 ? 1 : 2));   // mostly full voxel crowns, some copper beech, a few bare ones
-      const s = sc * (0.85 + 0.3 * hy), g = 0.9 + 0.2 * hx;
+      let s = sc * (0.85 + 0.3 * hy), g = 0.9 + 0.2 * hx, syk = 0.95 + 0.12 * hx;
+      if (!W.__noMicroTreeDist && !W.__noGlxCubeCanopy && sc >= 0.85 && sc <= 1.29) {   // v1.2.282: no measured height (the game's own default 6-9 m): draw from a LiDAR-like spread, median 10 m, p90 ~21 m, a few 25 m+. Data heights (outside that band) are kept. Off: __noMicroTreeDist
+        const u = Math.abs(Math.sin(t.x * 7.77 + t.z * 3.31) * 9301.7) % 1, Q = [[0, 4], [0.1, 5.5], [0.25, 7], [0.5, 10], [0.75, 14], [0.9, 21], [0.97, 25], [1, 30]];
+        let H = 30; for (let qi = 1; qi < Q.length; qi++) if (u <= Q[qi][0]) { H = Q[qi - 1][1] + (Q[qi][1] - Q[qi - 1][1]) * (u - Q[qi - 1][0]) / (Q[qi][0] - Q[qi - 1][0]); break; }
+        const sy0 = H / 7.5; syk = 1; s = Math.max(0.55, Math.min(1.6, Math.sqrt(sy0))) * (0.9 + 0.2 * hy); t.__mcH = H; t.__mcSy = sy0;
+      }
       const tint = new THREE.Color(g * (0.96 + 0.08 * hy), g, g * (0.95 + 0.06 * hx));
-      buckets[v].push({ x: t.x, y: t.y - 1.2 * sc, z: t.z, sx: s, sy: s * (0.95 + 0.12 * hx), sz: s, ry: hy * 6.283, col: tint.getHex() });
+      buckets[v].push({ x: t.x, y: t.y - 1.2 * sc, z: t.z, sx: s, sy: t.__mcSy ? t.__mcSy * (0.95 + 0.1 * hy) : s * syk, sz: s, ry: hy * 6.283, col: tint.getHex() });
     }
     let tot = 0;
     if (!far && GLBT.ready && !W.__noMicroGlbTrees && (W.__noGlxCubeCanopy || W.__noMicroCubes)) {   // near tiles: swap in Modelz GLB trees (v1.2.282: only when the cube canopy is off) (conifers stay procedural: no conifer GLB)
@@ -128170,7 +128175,7 @@ diffuseColor.rgb *= tx;`);
         if (d < NEAR && useCT) {   // detached small cube trees: at most one per 3.5 m cell so belts read as rows of separate trees
           const tk = Math.floor(x / 3.5) * 100003 + Math.floor(z / 3.5); if (taken.has(tk)) continue; taken.add(tk);
           const tall = !W.__noMicroTreeHeight && hh >= 11, fine = !tall && !W.__noGlxCubeCanopy && d < 26 && LT.near.cf0, nm = tall ? 'ctt' + ((hx * 100 | 0) & 1) : fine ? 'cf' + ((hx * 100 | 0) & 1) : 'ct' + ((hx * 100 | 0) & 3), m = LT.near[nm], k = cntN[nm] || 0; if (!m || k >= (tall ? 70 : fine ? 40 : CAPN)) continue;
-          const sy = tall ? Math.max(0.8, Math.min(2.3, hh / 7.5)) : Math.max(0.8, Math.min(2.0, hh / 6)), sx = Math.max(0.85, Math.min(1.3, Math.sqrt(sy))); S.set(sx, sy, sx); Pv.set(x, y + 0.2, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
+          const sy = tall ? Math.max(0.8, Math.min(W.__noMicroTreeDist ? 2.3 : 3.4, hh / 7.5)) : Math.max(0.8, Math.min(2.0, hh / (W.__noMicroTreeDist ? 6 : 5.3))), sx = Math.max(0.85, Math.min(W.__noMicroTreeDist ? 1.3 : 1.45, Math.sqrt(sy))); S.set(sx, sy, sx); Pv.set(x, y + 0.2, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
           C.setRGB(g, g, g); m.setColorAt(k, C); cntN[nm] = k + 1;
         } else if (d < NEAR && useGlb && v !== 3) {
           const nm = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_oak_b', 'tree_oak'] }[v][(hx * 100 | 0) & 1];
@@ -128181,7 +128186,7 @@ diffuseColor.rgb *= tx;`);
           m.setColorAt(k, C); cntN[nm] = k + 1;
         } else {
           const k = cntF[v]; if (k >= CAPF) continue;
-          const sc = Math.max(0.4, Math.min(2.6, hh / (v === 3 ? 8.0 : 8.6))); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far[v].setMatrixAt(k, M4); LT.far[v].setColorAt(k, C); cntF[v] = k + 1;
+          const sc = (!W.__noGlxCubeCanopy && !W.__noMicroTreeDist) ? Math.max(0.4, Math.min(3.4, hh / 7.5)) : Math.max(0.4, Math.min(2.6, hh / (v === 3 ? 8.0 : 8.6))); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far[v].setMatrixAt(k, M4); LT.far[v].setColorAt(k, C); cntF[v] = k + 1;
         } } }
     for (const nm in LT.near) { const m = LT.near[nm]; m.count = cntN[nm] || 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
     LT.far.forEach((m, k) => { m.count = cntF[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
