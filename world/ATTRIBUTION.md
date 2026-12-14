@@ -47,3 +47,9 @@ No Google data, Street View, aerial or 3D-tile imagery is used.
 # GlenTheftAuto per-building overrides (v1.2.269)
 
 `gta-overrides.json` holds hand-checked corrections for single buildings (height, storeys, roof, wall colour, bands). Ids are matched to **OpenStreetMap** footprints (© OpenStreetMap contributors, ODbL 1.0). Facts come from cited public sources: Structherm, The Construction Index, Tower Block UK (University of Edinburgh, CC BY 4.0) and SKYDB. Colours were read by eye and sampled from **Geograph** photos (CC BY-SA 2.0), which are listed per entry. No photo pixels, Street View or Mapillary imagery are used.
+
+# Micro-cubes look (v1.2.271, GLX-MICROCUBE, off by default: ?microcubes=1)
+
+The micro-cube / voxel look, voxel trees and voxel clouds are drawn procedurally in the game's own shaders and code. They use only the
+data already credited above (OpenStreetMap roads, buildings and trees; open elevation). No aerial imagery, no Google Earth, Google Maps,
+Google 3D tiles or Street View data is used. No new third-party assets were added.

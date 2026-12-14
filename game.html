@@ -14045,7 +14045,7 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.269';
+const GAME_VERSION = '1.2.271';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -120815,6 +120815,23 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       }
       for (const e of [p[0], p[p.length - 1]]) { const gy = heightAt(e.x, e.z); lmBox(g, 2.6, hy - gy + 2.4, 2.6, 0x7a7e84, e.x, gy + (hy - gy + 2.4) / 2 - 0.1, e.z, 0); }
     }
+    // v1.2.271 GLX-MICROCUBE (flag on only): thick voxel tree belt on the railway embankments (rails from gta-dalmuir.json), kept clear of
+    // tracks, buildings, roads, water and the station itself. Same instanced voxel tree variants as the street trees.
+    if (W.__mc271 && W.__mc271.trees && !W.__mc271.disabled && !W.__noMicroCubes) { try {
+      const segs = []; for (const r of D.rail) { const q = P2(r); for (let i = 1; i < q.length; i++) segs.push([q[i - 1].x, q[i - 1].z, q[i].x, q[i].z]); }
+      const dSeg = (x, z) => { let m = 1e9; for (const sg of segs) { const dx = sg[2] - sg[0], dz = sg[3] - sg[1], L2 = dx * dx + dz * dz || 1; let t = ((x - sg[0]) * dx + (z - sg[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = sg[0] + dx * t - x, ez = sg[1] + dz * t - z, d = ex * ex + ez * ez; if (d < m) m = d; } return Math.sqrt(m); };
+      const st = D.station || [], tr = [], cn = []; let hsh = 1;
+      for (const r of D.rail) { const p = dens(P2(r), 4.5); if (p.length < 2) continue;
+        for (const o of [7.5, 10.5, 13.5, -7.5, -10.5, -13.5]) { const q = off(p, o);
+          for (let i = 0; i < q.length && tr.length < 1500; i++) { hsh = (hsh * 16807) % 2147483647; const jx = (hsh % 1000) / 1000 - 0.5, jz = ((hsh >> 10) % 1000) / 1000 - 0.5;
+            const x = q[i].x + jx * 2.6, z = q[i].z + jz * 2.6, cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
+            if (st.length >= 2 && Math.hypot(x - st[0], z - st[1]) < 90) continue;
+            if (cellBld(cx, cz) || cellWater(cx, cz) || (surf && isRoad(surf[cz * NX + cx]))) continue;
+            if (dSeg(x, z) < 6.5) continue;
+            const sc = 0.8 + ((hsh >> 4) % 100) / 100 * 0.6, y = heightAt(x, z) - 0.25, con = ((hsh >> 6) % 7) === 0;
+            tr.push({ x, y: y + 1.2 * sc, z, sx: sc, sy: sc, sz: sc }); cn.push(con ? { sx: sc * 0.7, sy: sc * 1.5 } : { sx: sc, sy: sc }); } } }
+      G.nRailBelt = W.__mc271.trees(tr, cn, g, 1500, 0, addInstanced);
+    } catch (e) { console.warn('GLX-MICROCUBE rail belt', e); } }
     dest.add(g);
   }
 
@@ -122040,6 +122057,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const HF = ribbonH || heightAt, lift = opt.yLift || ROAD_LIFT, S = near ? 2 : 4;
     const mk = s => ({ p: [], n: [], u: [], i: [], s: s });
     const road = mk(8), roadK = mk(8), kerb = mk(2), pave = mk(4), mark = mk(4);
+    const markY = mk(4), MCR271 = !!(W.__mc271 && !W.__mc271.disabled && !W.__noMicroCubes);   // v1.2.271 GLX-MICROCUBE: UK double yellows (merged, one mesh per tile)
     kerb.along = pave.along = true;
     const vis = R.ways.filter(w => w.bb[2] >= rx0 && w.bb[0] <= rx1 && w.bb[3] >= rz0 && w.bb[1] <= rz1);
     const inR = (x, z) => x >= rx0 && x <= rx1 && z >= rz0 && z <= rz1;
@@ -122181,6 +122199,18 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         const one = !!(w.fl & 1), a0 = one ? -w.hw + 0.2 : 0.25, a1 = w.hw - 0.2;
         strip(mark, [{ x: cx + lx * a0, z: cz + lz * a0 }, { x: cx + lx * a1, z: cz + lz * a1 }], 0.13, lift + 0.03); nMark++;
       }
+      // v1.2.271 GLX-MICROCUBE (flag on only): double yellow lines along both kerbs of most minor town streets, broken at junctions
+      if (MCR271 && near && !w.kl && opt.marks !== false && w.hw >= 2.8 && w.hw <= 5.5 && total >= 12 && !(w.fl & 16) &&
+          (Math.floor(Math.abs(rs0[0].x * 7 + rs0[0].z * 13)) % 3 !== 0)) {
+        const f = frame(rs0);
+        const lineY = off => {
+          let run = [];
+          const flush = () => { if (run.length >= 2) { strip(markY, run, 0.05, lift + 0.031); nMark++; } run = []; };
+          rs0.forEach((q, i) => { const pp = { x: q.x + f.nx[i] * off * f.sc[i], z: q.z + f.nz[i] * off * f.sc[i] };
+            if (inR(pp.x, pp.z) && !jq(pp.x, pp.z, 7.5) && q.s > 4 && q.s < total - 4) run.push(pp); else flush(); }); flush();
+        };
+        for (const sg of [1, -1]) { lineY(sg * (w.hw - 0.28)); lineY(sg * (w.hw - 0.43)); }
+      }
     }
     if (near) {
       for (const l of R.jg.values()) for (const q of l) if (inR(q[0], q[1])) disc(road, q[0], q[1], q[2] + 0.1, lift);
@@ -122217,6 +122247,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         }
       }
       const mg = geoFromBuffers(mark.p, mark.n, mark.u, mark.i); if (mg) addMesh(mg, dm.mark, dest);
+      if (MCR271 && markY.p.length) { const yg = geoFromBuffers(markY.p, markY.n, markY.u, markY.i);   // v1.2.271 GLX-MICROCUBE double yellows
+        if (yg) { if (!G._dm.markY) { G._dm.markY = new THREE.MeshLambertMaterial({ color: 0xe2b322 }); G._dm.markY.polygonOffset = true; G._dm.markY.polygonOffsetFactor = -4; G._dm.markY.polygonOffsetUnits = -4; } addMesh(yg, G._dm.markY, dest); } }
       G.nKerb = nKerb; G.nMark = nMark;
     }
     G.nRoad = vis.length;
@@ -123222,8 +123254,11 @@ float fGlass = 0.0;
     G.nChimney = addInstanced(G._geo.chimney, chimMat, chims, dest, 350);
     G.nParked = addInstanced(G._geo.carBody, carMat, cars, dest, 280);
     addInstanced(G._geo.carCabin, cabinMat, cabins, dest, 280);
+    const mcT271 = (W.__mc271 && W.__mc271.trees) ? W.__mc271.trees(trunks, canopies, dest, 1400, 0, addInstanced) : -1;   // v1.2.271 GLX-MICROCUBE: voxel trees when ?microcubes=1
+    if (mcT271 >= 0) G.nTreeNear = mcT271; else {   // old lollipop trees, unchanged
     addInstanced(G._geo.treeTrunk, trunkMat, trunks, dest, 1400);
     G.nTreeNear = addInstanced(G._geo.treeCanopy, leafMat, canopies, dest, 1400);
+    }
     G.nShop = shops.length;
     propsEmit(x0, z0, x1, z1, dest);
     if (!skipGridKerbs) { G.nKerb = kerbs.length; G.nMark = marks.length; }
@@ -123742,8 +123777,11 @@ diffuseColor.rgb *= tx;`);
       makeLampGeo();
       const farTrunks = [], farCanopies = [], TR = G._trees, stp = Math.max(1, Math.ceil(TR.n / 700));
       for (let i = 0; i < TR.n && farCanopies.length < 700; i += stp) { const t = treeAt(i, Ls); if (t) { farTrunks.push(t.trunk); farCanopies.push(t.canopy); } }
+      const mcT271 = (W.__mc271 && W.__mc271.trees) ? W.__mc271.trees(farTrunks, farCanopies, treeGroup, 700, 1, addInstanced) : -1;   // v1.2.271 GLX-MICROCUBE: low-detail voxel trees
+      if (mcT271 >= 0) tc = mcT271; else {   // old lollipop trees, unchanged
       addInstanced(G._geo.treeTrunk, new T3.MeshLambertMaterial({ color: 0x5a3a1c }), farTrunks, treeGroup, 700);
       tc = addInstanced(G._geo.treeCanopy, new T3.MeshLambertMaterial({ color: 0x2d5a28 }), farCanopies, treeGroup, 700);
+      }
     }
     G.nTree = tc;
     group.add(treeGroup);
@@ -126638,6 +126676,407 @@ diffuseColor.rgb *= tx;`);
   }
   try { setInterval(sync, 250); } catch (e) { ERR('install', e); }
 })(typeof window !== 'undefined' ? window : this);
+</script>
+<script>
+/* v1.2.271 GLX-MICROCUBE271: micro-cube (micro-voxel) look for the GTA city, drawn in the shaders, no extra meshes.
+   OFF by default. On with ?microcubes=1 (or window.__microCubes = 1 before load). Kill switch: window.__noMicroCubes = 1
+   (also ?nomicrocubes=1). Old materials/code are untouched: each material's own onBeforeCompile still runs first and
+   this pass only renames its main() and wraps it, so turning the flag off gives the exact old shaders.
+   Per cube: snapped colour (grass/trees), soft seam AO, small bevel light, hash colour jitter, raised-cube sides on grass.
+   Cube size steps up with distance (x2 up to x8) and the whole pass fades out where cubes would be under ~2 px (no shimmer).
+   Cars and camera-held items use object space so the cubes stick to them. Skinned/named character meshes (player, hands)
+   stay realistic. Water, glass and other transparent materials, sky and ShaderMaterials are skipped. */
+(function (W) {
+  'use strict';
+  let qs; try { qs = new URLSearchParams(W.location.search || ''); } catch (_) { qs = new URLSearchParams(''); }
+  const on1 = k => qs.get(k) === '1' || qs.get(k) === 'true';
+  if (on1('nomicrocubes')) W.__noMicroCubes = 1;
+  if (on1('microcubes')) W.__microCubes = 1;
+  const MC = W.__mc271 = { ver: 271, n: 0, roles: {}, on: { value: 1 } };
+  if (!W.__microCubes || W.__noMicroCubes) { MC.disabled = 1; return; }
+
+  // role -> [cells per metre, seam AO, colour jitter, bevel], [space 0 world / 1 object, raised height (cells), snap 0..1, -]
+  const ROLE = {
+    grass: [[3.33, 0.30, 0.13, 0.16], [0, 0.40, 1, 0]],   // ~0.3 m raised bumpy cubes
+    tree:  [[2.0, 0.38, 0.20, 0.26], [0, 0.0, 1, 0]],     // ~0.5 m chunky canopy/trunk cubes
+    trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 1, 0]],
+    wall:  [[2.5, 0.22, 0.05, 0.12], [0, 0.0, 0, 0]],    // ~0.4 m fine grid, texture kept (windows/frames stay sharp)
+    road:  [[2.5, 0.05, 0.02, 0.03], [0, 0.0, 0, 0]],     // smooth, very faint cubing
+    prop:  [[5.0, 0.14, 0.05, 0.10], [0, 0.0, 0, 0]],
+    car:   [[6.0, 0.13, 0.03, 0.16], [1, 0.0, 0, 0]],     // object space, light bevelled blocks
+    npc:   [[10.0, 0.20, 0.06, 0.16], [1, 0.0, 1, 0]],    // NPC people: bind-pose object space, so the cubes ride on the skin as they walk
+    held:  [[16.0, 0.22, 0.06, 0.20], [1, 0.0, 1, 0]]     // camera-held items: finer cubes
+  };
+  MC.ROLE = ROLE;
+
+  const PARS = [
+    'varying vec3 mcWP;', 'varying vec3 mcOP;',
+    'uniform vec4 mcA;', 'uniform vec4 mcB;', 'uniform float mcOn;'
+  ].join('\n');
+
+  const VERT_TAIL = [
+    'void main() {', '  mcMainV271();',
+    '  vec4 mcP = vec4( position, 1.0 );', '  mcOP = mcP.xyz;',
+    '#ifdef USE_INSTANCING', '  mcP = instanceMatrix * mcP;', '#endif',
+    '  mcWP = ( modelMatrix * mcP ).xyz;', '}'
+  ].join('\n');
+
+  const FRAG_PRE = [
+    'float mcH21( vec2 p ) { p = mod( p, 4096.0 ); vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }',
+    '#if ( defined( USE_UV ) && ! defined( UVS_VERTEX_ONLY ) )',
+    'vec2 mcRawUv() { return vUv; }', 'vec2 mcUv;', '#define vUv mcUv', '#define MC_UV 1', '#endif',
+    '#if defined( USE_COLOR_ALPHA )', 'vec4 mcRawCol() { return vColor; }', 'vec4 mcCol;', '#define vColor mcCol', '#define MC_COL 1',
+    '#elif defined( USE_COLOR )', 'vec3 mcRawCol() { return vColor; }', 'vec3 mcCol;', '#define vColor mcCol', '#define MC_COL 1', '#endif',
+    'vec3 mcShade;',
+    'void mcPre() {',
+    '  mcShade = vec3( 1.0 );',
+    '#ifdef MC_UV', '  mcUv = mcRawUv();', '#endif',
+    '#ifdef MC_COL', '  mcCol = mcRawCol();', '#endif',
+    '  if ( mcOn < 0.5 ) return;',
+    '  bool obj = mcB.x > 0.5;',
+    '  vec3 P = obj ? mcOP : mcWP;',
+    '  vec3 dPx = dFdx( P ), dPy = dFdy( P );',
+    '  vec3 nn = cross( dPx, dPy ); float nl = length( nn ); if ( nl < 1e-12 ) return; nn /= nl;',
+    '  vec3 an = abs( nn ); vec3 T; vec3 B;',
+    '  if ( !obj && an.y < 0.35 ) { T = normalize( vec3( -nn.z, 0.0, nn.x ) ); B = vec3( 0.0, 1.0, 0.0 ); }',   // walls: grid follows the wall
+    '  else if ( an.y >= an.x && an.y >= an.z ) { T = vec3( 1.0, 0.0, 0.0 ); B = vec3( 0.0, 0.0, 1.0 ); }',
+    '  else if ( an.x >= an.z ) { T = vec3( 0.0, 0.0, 1.0 ); B = vec3( 0.0, 1.0, 0.0 ); }',
+    '  else { T = vec3( 1.0, 0.0, 0.0 ); B = vec3( 0.0, 1.0, 0.0 ); }',
+    '  float wpp = 0.5 * ( length( dPx ) + length( dPy ) );',     // metres per pixel here
+    '  float cell = 1.0 / mcA.x; float px = cell / max( wpp, 1e-6 );',
+    '  float lod = 0.0;',   // cubes never get bigger far away: real life from a distance, cubes only up close
+    '  float dist = length( cameraPosition - mcWP );',
+    '  float fade = ( 1.0 - smoothstep( 35.0, 120.0, dist ) ) * smoothstep( 1.2, 3.0, px );',   // strong inside ~35 m, smooth real colour by 120 m, never under ~1.5 px (no shimmer)
+    '  if ( fade <= 0.0 && mcB.y <= 0.0 ) return;',
+    '  vec2 q = vec2( dot( P, T ), dot( P, B ) ) / cell;',
+    '  vec2 c = floor( q ); vec2 f = q - c;',
+    '  float faceId = dot( an, vec3( 17.0, 31.0, 53.0 ) ) > 0.0 ? ( an.y > 0.7 ? 1.0 : ( an.x > an.z ? 2.0 : 3.0 ) ) : 0.0;',
+    '  float h = mcH21( c + faceId * 1013.0 + lod * 77.0 );',
+    '  float sw = clamp( 1.1 / px, 0.035, 0.22 );',              // seam ~1 px wide, never wider than a fifth of a cube
+    '  float e = min( min( f.x, 1.0 - f.x ), min( f.y, 1.0 - f.y ) );',
+    '  float ao = 1.0 - mcA.y * ( 1.0 - smoothstep( 0.0, sw, e ) );',
+    '  vec2 dx = f - 0.5;',
+    '  float bx = smoothstep( 0.5 - 2.4 * sw, 0.5, abs( dx.x ) ) * sign( dx.x );',
+    '  float by = smoothstep( 0.5 - 2.4 * sw, 0.5, abs( dx.y ) ) * sign( dx.y );',
+    '  float bev = 1.0 + mcA.w * ( 0.6 * by - 0.4 * bx );',
+    '  float jit = 1.0 + mcA.z * ( h - 0.5 ) * 2.0;',
+    '  float side = 1.0;',
+    '  if ( mcB.y > 0.0 && !obj && an.y > 0.6 ) {',                // raised cubes on the ground: one-step side test
+    '    float hc = mcB.y * ( 0.25 + 0.75 * h );',
+    '    vec3 V = normalize( cameraPosition - P );',
+    '    float vn = max( abs( dot( V, nn ) ), 0.12 );',
+    '    vec2 p1 = q + vec2( dot( V, T ), dot( V, B ) ) / vn * hc;',
+    '    if ( floor( p1 ) != c ) side = 0.70; else jit *= 0.94 + 0.16 * h;',
+    '  }',
+    '  float s = ao * bev * jit * side * ( 1.0 + mcA.y * sw * 1.2 );',   // small lift keeps the average colour where it was
+    '  vec3 tint = vec3( 1.0 );',
+    '  if ( mcB.y > 0.0 && !obj ) {',   // grass: patches of dry straw-coloured grass (low-frequency, also seen from afar so kept outside the fade)
+    '    vec2 g = P.xz * 0.045; vec2 gi = floor( g ); vec2 gf = fract( g ); gf = gf * gf * ( 3.0 - 2.0 * gf );',
+    '    float nz = mix( mix( mcH21( gi ), mcH21( gi + vec2( 1.0, 0.0 ) ), gf.x ), mix( mcH21( gi + vec2( 0.0, 1.0 ) ), mcH21( gi + 1.0 ), gf.x ), gf.y );',
+    '    tint = mix( vec3( 1.0 ), vec3( 1.16, 1.03, 0.62 ), smoothstep( 0.62, 0.86, nz ) * 0.8 );',
+    '  }',
+    '  mcShade = tint * mix( 1.0, s, fade );',
+    '  if ( mcB.z > 0.0 && fade > 0.5 && dist < 60.0 ) {',   // snap only at full cube size: far cubes would extrapolate past the triangle                            // snap colour to the cube centre: one colour per cube
+    '    vec3 d = ( T * ( c.x + 0.5 - q.x ) + B * ( c.y + 0.5 - q.y ) ) * cell;',
+    '    float xx = dot( dPx, dPx ), xy = dot( dPx, dPy ), yy = dot( dPy, dPy ), det = xx * yy - xy * xy;',
+    '    if ( abs( det ) > 1e-20 ) {',
+    '      float r1 = dot( d, dPx ), r2 = dot( d, dPy );',
+    '      float a = ( yy * r1 - xy * r2 ) / det, b = ( xx * r2 - xy * r1 ) / det;',
+    '      float lim = clamp( px * 0.75, 1.0, 40.0 ); a = clamp( a, -lim, lim ); b = clamp( b, -lim, lim );',
+    '#ifdef MC_UV', '      vec2 ru = mcRawUv(); mcUv = ru + ( a * dFdx( ru ) + b * dFdy( ru ) ) * mcB.z;', '#endif',
+    '#ifdef MC_COL', '      mcCol = mcRawCol(); mcCol += ( a * dFdx( mcCol ) + b * dFdy( mcCol ) ) * mcB.z; mcCol = clamp( mcCol, mcRawCol() * 0.6, mcRawCol() * 1.5 + 0.02 );', '#endif',
+    '    }',
+    '  }',
+    '}'
+  ].join('\n');
+
+  // colour grade in the same pass (no extra post-process): x saturation, y warmth, z contrast, w on
+  const FRAG_TAIL = 'uniform vec4 mcGrade;\nvoid main() {\n  mcPre();\n  mcMain0271();\n  gl_FragColor.rgb *= mcShade;\n' +
+    '  if ( mcGrade.w > 0.5 ) { vec3 c = gl_FragColor.rgb; float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n' +
+    '    c = mix( vec3( l ), c, mcGrade.x ); c *= vec3( 1.0 + mcGrade.y, 1.0 + mcGrade.y * 0.25, 1.0 - mcGrade.y );\n' +
+    '    c = ( c - 0.45 ) * mcGrade.z + 0.45; gl_FragColor.rgb = max( c, 0.0 ); }\n}';
+  MC.grade = { value: new THREE.Vector4(1.22, 0.035, 1.07, W.__noMicroGrade ? 0 : 1) };
+  const RE_MAIN = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/;
+
+  function inject(shader) {
+    const vs = shader.vertexShader, fs = shader.fragmentShader;
+    if (!vs || !fs || !RE_MAIN.test(vs) || !RE_MAIN.test(fs)) return false;
+    if (/mcMain0271/.test(fs)) return true;
+    shader.vertexShader = PARS + '\n' + vs.replace(RE_MAIN, 'void mcMainV271() {') + '\n' + VERT_TAIL;
+    shader.fragmentShader = PARS + '\n' + fs.replace(RE_MAIN, FRAG_PRE + '\nvoid mcMain0271() {') + '\n' + FRAG_TAIL;
+    return true;
+  }
+
+  function patch(m, role) {
+    if (!m || m.__mc271 === m.onBeforeCompile && m.__mc271) return;
+    const R = ROLE[role]; if (!R) return;
+    const own = m.hasOwnProperty('onBeforeCompile') ? m.onBeforeCompile : null;
+    const U = m.__mcU || (m.__mcU = { A: { value: new THREE.Vector4().fromArray(R[0]) }, B: { value: new THREE.Vector4().fromArray(R[1]) } });
+    U.A.value.fromArray(R[0]); U.B.value.fromArray(R[1]);
+    const w = function (shader, r) {
+      if (own) own.call(this, shader, r);
+      try {
+        if (inject(shader)) { shader.uniforms.mcA = U.A; shader.uniforms.mcB = U.B; shader.uniforms.mcOn = MC.on; shader.uniforms.mcGrade = MC.grade; MC.n++; }
+      } catch (e) { MC.err = String(e); }
+    };
+    const okey = own ? String(own) : '';
+    w.toString = function () { return okey + '/*GLX-MICROCUBE271*/'; };
+    m.onBeforeCompile = w; m.__mc271 = w; m.__mcRole = role;
+    if (m.hasOwnProperty('customProgramCacheKey') && !m.customProgramCacheKey.__mc271) {
+      const ck = m.customProgramCacheKey; const ck2 = function () { return ck.call(this) + '|GLX-MICROCUBE271'; }; ck2.__mc271 = 1; m.customProgramCacheKey = ck2;
+    }
+    if (!m.extensions) m.extensions = {};
+    m.extensions.derivatives = true;
+    m.needsUpdate = true;
+    MC.roles[role] = (MC.roles[role] || 0) + 1;
+  }
+
+  function skipMat(m) {
+    if (!m || m.isShaderMaterial || m.isRawShaderMaterial || m.isMeshDepthMaterial || m.isMeshDistanceMaterial || m.isPointsMaterial || m.isLineBasicMaterial || m.isSpriteMaterial) return true;
+    if (m.transparent && (m.opacity < 0.99 || m.depthWrite === false)) return true;   // water, glass, decals
+    if (m.depthTest === false || m.side === THREE.BackSide) return true;              // sky domes / overlays
+    return false;
+  }
+
+  function roleFor(o, m, G, underCam) {
+    const geo = G && G._geo || {}, dm = G && G._dm || {}, cm = G && G._carMats || {};
+    const n = o.name || '';
+    if (o.userData && o.userData.mcRole) return o.userData.mcRole;
+    if (underCam) return 'held';
+    for (const k in cm) if (cm[k] === m) return /skin|sleeve|cuff|glass|light|plate/.test(k) ? null : 'car';
+    if (geo.carBody && (o.geometry === geo.carBody || o.geometry === geo.carCabin)) return 'car';
+    if (geo.treeCanopy && o.geometry === geo.treeCanopy) return 'tree';
+    if (geo.treeTrunk && o.geometry === geo.treeTrunk) return 'trunk';
+    if (/^gtaTerrain/.test(n)) return 'grass';
+    if (/^gtaWater/.test(n)) return null;
+    if (m === dm.road || m === dm.roadK || m === dm.path || m === dm.kerb || m === dm.mark || m === dm.markStop || m === dm.markY || m === dm.rail) return 'road';
+    if (dm.wall) for (const k in dm.wall) if (dm.wall[k] === m) return 'wall';
+    if (m === dm.shop || m === dm.roofSlate || m === dm.roofClay) return 'wall';
+    if (m.polygonOffset) return 'road';
+    if (o.isInstancedMesh) return 'prop';
+    return 'wall';
+  }
+
+  function inCarOrCam(o, cam) {
+    for (let p = o.parent; p; p = p.parent) { if (p === cam) return 'cam'; if (p.isSkinnedMesh) return 'skin'; }
+    return '';
+  }
+
+  // ---- sunny look (flag only): clear blue sky gradient on the GTA sky dome, warm sun, a little more contrast. Old values saved. ----
+  const SKY = { top: 0x3f86d6, hor: 0xb9d9f2, clear: 0x9cc8ee, fog: 0xc2dcf0 };
+  function sunny(G) {
+    const off = !!(W.__noMicroCubes || W.__noMicroSunny);
+    const d = G && G._overcast;
+    if (d && !d.__mcSky) {
+      const ob = d.onBeforeRender;
+      d.onBeforeRender = function (r, sc, cam) {
+        ob.apply(this, arguments);
+        if (W.__noMicroCubes || W.__noMicroSunny) return;
+        try { const u = this.material && this.material.uniforms; if (u && u.top) { u.top.value.setHex(SKY.top); u.hor.value.setHex(SKY.hor); }
+          if (sc && sc.background && sc.background.isColor) sc.background.setHex(SKY.clear); if (r && r.setClearColor) r.setClearColor(SKY.clear, 1);
+          if (sc && sc.fog && sc.fog.color) { if (sc.fog.__mcOld === undefined) sc.fog.__mcOld = sc.fog.color.getHex(); sc.fog.color.setHex(SKY.fog); } } catch (_) {}
+      };
+      d.__mcSky = ob;
+    }
+    const L = [[G && G._gtaSun, 0xfff0d6, 1.0], [G && G._gtaHemi, 0xeef5ff, 0.82]];
+    for (const [l, col, k] of L) { if (!l) continue;
+      if (!l.userData.mcOld) l.userData.mcOld = { c: l.color.getHex(), i: l.intensity, g: l.groundColor ? l.groundColor.getHex() : null };
+      const o = l.userData.mcOld;
+      if (off) { l.color.setHex(o.c); l.intensity = o.i; if (l.groundColor && o.g != null) l.groundColor.setHex(o.g); }
+      else { l.color.setHex(col); l.intensity = o.i * (l.isDirectionalLight ? 1.35 : k); if (l.groundColor) l.groundColor.setHex(0x6b6a52); }
+    }
+    if (off) { try { if (scene.fog && scene.fog.__mcOld !== undefined) scene.fog.color.setHex(scene.fog.__mcOld); } catch (_) {} }
+    MC.grade.value.w = (off || W.__noMicroGrade) ? 0 : 1;
+  }
+  function isPlayerRig(o) {
+    let root = o; while (root.parent && root.parent !== scene) root = root.parent;
+    if (root.__mcPl === undefined || (root.__mcPlT || 0) < performance.now() - 10000) {
+      let pl = false, n = 0;
+      root.traverse(c => { n++; if (c.userData && (c.userData.fpTpHand1285 || c.userData.mdlHandMesh)) pl = true; if (/driveArms|^BODY_|^GLOVE_|visual_kilt|visual_head|gear_/.test(c.name || '')) pl = true; });
+      if (n > 3000) pl = true;     // a huge root is the city group, not a person: never cube characters inside it by guess
+      root.__mcPl = pl; root.__mcPlT = performance.now();
+    }
+    return root.__mcPl;
+  }
+  function sweep() {
+    const G = W.__gta1524;
+    if (W.__noMicroCubes) { MC.on.value = 0; return; }
+    MC.on.value = 1;
+    try { ensureClouds(); } catch (e) { MC.err = 'clouds ' + e; }
+    try { sunny(W.__gta1524); } catch (e) { MC.err = 'sunny ' + e; }
+    if (!G || !G.active || typeof scene === 'undefined' || !scene || typeof THREE === 'undefined') return;
+    const cam = (typeof camera !== 'undefined') ? camera : null;
+    const t0 = performance.now();
+    scene.traverse(function (o) {
+      if (!o.isMesh || o.__mcSkip) return;
+      if (o.__mcDone && o.__mcDone === o.material && (Array.isArray(o.material) ? o.material.every(m => m.__mc271 && m.onBeforeCompile === m.__mc271) : (o.material && o.material.__mc271 === o.material.onBeforeCompile))) return;
+      const where = inCarOrCam(o, cam);
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      let anyNamed = false; for (const m of ms) if (m && m.name) anyNamed = true;
+      let npc = false;
+      if (o.isSkinnedMesh || anyNamed || where === 'skin') {   // a character part: the player (and its first-person hands) stays realistic, NPC people get cubes
+        if (where === 'cam' || isPlayerRig(o)) { o.__mcSkip = 1; return; }
+        npc = true;
+      }
+      for (const m of ms) {
+        if (skipMat(m)) continue;
+        if (m.__mc271 && m.onBeforeCompile === m.__mc271) continue;
+        const role = m.__mcRole || (npc ? 'npc' : roleFor(o, m, G, where === 'cam'));
+        if (role) patch(m, role);
+      }
+      o.__mcDone = o.material;
+    });
+    MC.lastSweepMs = +(performance.now() - t0).toFixed(2);
+  }
+
+  // ---- voxel trees (GLX-MICROCUBE271): replaces the lollipop sphere-on-stick trees only while the flag is on ----
+  // Variants built once as merged box geometry (vertex colours), one InstancedMesh per variant, low-detail set for far tiles.
+  function mcRng(seed) { let s = seed >>> 0; return function () { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function mcMerge(boxes) {
+    const pos = [], nor = [], col = [], idx = []; const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+    for (const b of boxes) {
+      const g = new THREE.BoxGeometry(b.w, b.h, b.d);
+      E.set(b.rx || 0, b.ry || 0, b.rz || 0); Q.setFromEuler(E); Pv.set(b.x, b.y, b.z); S.set(1, 1, 1); M.compose(Pv, Q, S); nm.getNormalMatrix(M);
+      const p = g.attributes.position, n = g.attributes.normal, base = pos.length / 3;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(M); pos.push(v.x, v.y, v.z);
+        v.fromBufferAttribute(n, i).applyMatrix3(nm).normalize(); nor.push(v.x, v.y, v.z);
+        const sh = (n.getY(i) > 0.5 ? (b.top || 1) : n.getY(i) < -0.5 ? (b.bot || 1) : 1);
+        col.push(b.c[0] * sh, b.c[1] * sh, b.c[2] * sh);
+      }
+      const ix = g.index.array; for (let i = 0; i < ix.length; i++) idx.push(ix[i] + base);
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geo.setIndex(idx); geo.computeBoundingSphere(); geo.userData.shared = 1;
+    return geo;
+  }
+  const hex3 = h => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
+  const lin3 = h => { const c = new THREE.Color(h); return [c.r, c.g, c.b]; };
+  // main broadleaf: straight dark trunk ~3.4 m, stepped voxel ball canopy ~4.6 m wide, ~5.2 m tall, dark underside, light top
+  function mkBall(seed, lod, W0, H0, trunkH, green) {
+    const R = mcRng(seed), B = [], trunk = lin3(0x4a3220);
+    B.push({ x: 0, y: trunkH / 2, z: 0, w: 0.5, h: trunkH, d: 0.5, c: trunk });
+    if (!lod) { B.push({ x: 0.45, y: trunkH * 0.82, z: 0.05, w: 0.9, h: 0.28, d: 0.28, rz: 0.55, c: trunk }); B.push({ x: -0.1, y: trunkH * 0.9, z: -0.42, w: 0.26, h: 0.26, d: 0.8, rx: -0.5, c: trunk }); }
+    const layers = lod ? 4 : 7, y0 = trunkH - 0.6, lh = H0 / layers;
+    for (let k = 0; k < layers; k++) {
+      const t = (k + 0.5) / layers, prof = Math.sqrt(Math.max(0.05, 1 - Math.pow(2 * t - 1, 2)));   // sphere profile, stepped by layer
+      const w = Math.max(0.9, Math.round(W0 * prof / 0.5) * 0.5), shade = 0.62 + 0.55 * t;               // darker underside, lighter top
+      const c = green.map(x => x * shade * (0.94 + 0.12 * R()));
+      const y = y0 + lh * (k + 0.5);
+      B.push({ x: 0, y, z: 0, w: w, h: lh, d: Math.max(0.9, w - 1.0), c, top: 1.08, bot: 0.8 });          // plus-shaped footprint reads round
+      B.push({ x: 0, y, z: 0, w: Math.max(0.9, w - 1.0), h: lh, d: w, c: c.map(x => x * 0.97), top: 1.08, bot: 0.8 });
+      if (!lod && k > 0 && k < layers - 1) for (let j = 0; j < 2; j++) {                                  // a few lumps so it is not too perfect
+        const a = R() * 6.283, rr = w * 0.42;
+        B.push({ x: Math.cos(a) * rr, y: y + (R() - 0.5) * lh * 0.6, z: Math.sin(a) * rr, w: 1.0, h: lh * 0.9, d: 1.0, c: c.map(x => x * (0.9 + 0.2 * R())), top: 1.08, bot: 0.8 });
+      }
+    }
+    return mcMerge(B);
+  }
+  function mkConifer(seed, lod) {
+    const R = mcRng(seed), B = [], trunk = lin3(0x3e2a1a), g = lin3(0x24502a);
+    B.push({ x: 0, y: 1.0, z: 0, w: 0.42, h: 2.0, d: 0.42, c: trunk });
+    const tiers = lod ? 4 : 7;
+    for (let k = 0; k < tiers; k++) { const t = k / (tiers - 1), w = 3.4 * (1 - t) + 0.6, y = 1.6 + k * (6.4 / tiers);
+      const c = g.map(x => x * (0.75 + 0.4 * t) * (0.93 + 0.14 * R()));
+      B.push({ x: 0, y, z: 0, w, h: 6.4 / tiers + 0.15, d: w * 0.8, c, bot: 0.75 }); B.push({ x: 0, y, z: 0, w: w * 0.8, h: 6.4 / tiers + 0.15, d: w, c, bot: 0.75 }); }
+    return mcMerge(B);
+  }
+  // bare winter tree: thin grey-brown branching boxes (cheap, ~10 boxes)
+  function mkBare(seed, lod) {
+    const R = mcRng(seed), B = [], c = lin3(0x5e544a), H = 6.5;
+    B.push({ x: 0, y: H * 0.35, z: 0, w: 0.34, h: H * 0.7, d: 0.34, c });
+    const nb = lod ? 3 : 6;
+    for (let i = 0; i < nb; i++) { const a = i / nb * 6.283 + R() * 0.6, tilt = 0.45 + R() * 0.35, L = 2.2 + R() * 1.6, y = H * (0.45 + 0.4 * R());
+      const dx = Math.sin(tilt) * L / 2, dy = Math.cos(tilt) * L / 2;
+      B.push({ x: Math.cos(a) * dx, y: y + dy, z: Math.sin(a) * dx, w: 0.16, h: L, d: 0.16, ry: -a, rz: 0, rx: 0, c, _t: tilt, _a: a });
+      if (!lod) { const L2 = 1.2 + R(); B.push({ x: Math.cos(a) * dx * 2.1, y: y + dy * 2 + L2 * 0.35, z: Math.sin(a) * dx * 2.1, w: 0.09, h: L2, d: 0.09, c }); }
+    }
+    // tilt each branch outward: rotate about the axis perpendicular to its direction
+    for (const b of B) if (b._t) { const a = b._a; b.rx = Math.sin(a) * b._t; b.rz = -Math.cos(a) * b._t; b.ry = 0; }
+    B.push({ x: 0, y: H * 0.75, z: 0, w: 0.2, h: H * 0.6, d: 0.2, c });
+    return mcMerge(B);
+  }
+  let TV = null;
+  function treeVariants() {
+    if (TV) return TV;
+    const mid = lin3(0x4f8a3c), mid2 = lin3(0x5a9440), dark = lin3(0x3f7834), beech = lin3(0x6a2f36);   // beech = dark copper-beech purple
+    TV = {
+      near: [mkBall(11, 0, 4.6, 5.2, 3.4, mid), mkBall(23, 0, 4.2, 5.0, 3.1, mid2), mkBall(37, 0, 5.0, 5.6, 3.8, dark), mkConifer(5, 0), mkBare(71, 0), mkBall(53, 0, 5.2, 5.4, 3.3, beech)],
+      far:  [mkBall(11, 1, 4.6, 5.2, 3.4, mid), mkBall(23, 1, 4.2, 5.0, 3.1, mid2), mkBall(37, 1, 5.0, 5.6, 3.8, dark), mkConifer(5, 1), mkBare(71, 1), mkBall(53, 1, 5.2, 5.4, 3.3, beech)]
+    };
+    TV.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    return TV;
+  }
+  // trunks/canopies: the old treeAt() items (trunk.y = ground + 1.2*sc; conifer canopies have sy = 1.5*sc). Returns the tree count.
+  MC.trees = function (trunks, canopies, dest, cap, far, addInstanced) {
+    if (W.__noMicroCubes) return -1;
+    const V = treeVariants(), set = far ? V.far : V.near, buckets = set.map(() => []);
+    const n = Math.min(trunks.length, cap || trunks.length);
+    for (let i = 0; i < n; i++) {
+      const t = trunks[i], cn = canopies[i], sc = t.sx || 1, con = cn && cn.sy > cn.sx * 1.8;
+      const hx = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1, hy = Math.abs(Math.sin(t.x * 39.3468 + t.z * 11.135) * 24634.6345) % 1;
+      const v = con ? 3 : (hx < (far ? 0.16 : 0.08) ? 4 : hx < (far ? 0.24 : 0.16) ? 5 : (hx < 0.5 ? 0 : hx < 0.75 ? 1 : 2));   // mostly full voxel crowns, some copper beech, a few bare ones
+      const s = sc * (0.85 + 0.3 * hy), g = 0.9 + 0.2 * hx;
+      const tint = new THREE.Color(g * (0.96 + 0.08 * hy), g, g * (0.95 + 0.06 * hx));
+      buckets[v].push({ x: t.x, y: t.y - 1.2 * sc, z: t.z, sx: s, sy: s * (0.95 + 0.12 * hx), sz: s, ry: hy * 6.283, col: tint.getHex() });
+    }
+    let tot = 0;
+    for (let k = 0; k < set.length; k++) if (buckets[k].length) {
+      const before = dest.children.length;
+      tot += addInstanced(set[k], V.mat, buckets[k], dest, buckets[k].length);
+      for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'tree'; o.name = 'mcTree' + k + (far ? 'f' : ''); }
+    }
+    return tot;
+  };
+
+  // ---- voxel clouds (GLX-MICROCUBE271): flat stepped cube clusters, white to light grey, slowly drifting. Old sky untouched underneath. ----
+  let CL = null;
+  function ensureClouds() {
+    const G = W.__gta1524;
+    if (CL) { CL.mesh.visible = !!(G && G.active) && !W.__noMicroCubes && !W.__noMicroClouds; return; }
+    if (!G || !G.active || typeof scene === 'undefined' || W.__noMicroClouds) return;
+    const R = mcRng(4242), NCL = 46, boxes = [];
+    for (let c = 0; c < NCL; c++) {
+      const bx = (R() - 0.5) * 5200, bz = (R() - 0.5) * 5200, by = 330 + R() * 160, s = 0.7 + R() * 0.9, nb = 5 + Math.floor(R() * 6);
+      for (let k = 0; k < nb; k++) {   // stepped: wide flat base slabs, smaller blocks stacked on top
+        const lay = k < nb * 0.7 ? 0 : 1;   // flat blocks: a wide slab and one low step
+        const w = (60 + R() * 70) * s * (1 - lay * 0.28), d = (40 + R() * 50) * s * (1 - lay * 0.28), h = (9 + R() * 6) * s;
+        boxes.push({ c, bx, bz, ox: (R() - 0.5) * 110 * s * (1 - lay * 0.4), oz: (R() - 0.5) * 80 * s * (1 - lay * 0.4), y: by + lay * h * 0.85, w, h, d, g: 0.9 + 0.1 * R() - lay * 0.0 });
+      }
+    }
+    const geo = new THREE.BoxGeometry(1, 1, 1), col = [];
+    const n = geo.attributes.normal; for (let i = 0; i < n.count; i++) { const ny = n.getY(i); const v = ny > 0.5 ? 1.0 : ny < -0.5 ? 0.86 : 0.93; col.push(v, v, v * 1.01); }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xffffff, fog: false });
+    const mesh = new THREE.InstancedMesh(geo, mat, boxes.length);
+    mesh.name = 'mcClouds271'; mesh.frustumCulled = false; mesh.userData.mcRole = 'none'; mesh.renderOrder = -4; mesh.__mcSkip = 1;
+    const tint = new THREE.Color();
+    for (let i = 0; i < boxes.length; i++) { const g = boxes[i].g; mesh.setColorAt(i, tint.setRGB(g, g, g * 1.01)); }
+    const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), L = 5200;
+    let fr = 0;
+    function place(cam) {
+      const t = performance.now() / 1000, drift = t * 2.2;   // ~2 m/s west-to-east drift
+      const cx = cam ? cam.position.x : 0, cz = cam ? cam.position.z : 0;
+      for (let i = 0; i < boxes.length; i++) { const b = boxes[i];
+        const wx = ((b.bx + drift - cx) % L + L * 1.5) % L - L / 2 + cx, wz = ((b.bz + drift * 0.35 - cz) % L + L * 1.5) % L - L / 2 + cz;
+        Pv.set(wx + b.ox, b.y, wz + b.oz); S.set(b.w, b.h, b.d); M4.compose(Pv, Q, S); mesh.setMatrixAt(i, M4); }
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    place(typeof camera !== 'undefined' ? camera : null);
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.onBeforeRender = function (r, sc, cam) { if ((++fr % 12) === 0) place(cam); };
+    scene.add(mesh);
+    CL = { mesh };
+    MC.clouds = boxes.length;
+  }
+  MC.ensureClouds = ensureClouds;
+  MC.sweep = sweep;
+  setInterval(function () { try { sweep(); } catch (e) { MC.err = String(e); } }, 1500);
+})(window);
 </script>
 </body>
 
