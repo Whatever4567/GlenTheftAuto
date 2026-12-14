@@ -65735,6 +65735,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.273","d":"2026-12-14","notes":["GlenTheftAuto: sharper far-away edges and textures on phones. The picture the phone draws before it is stretched up now has smoothed edges (it had none), tower and flat windows and brick joins fade to their average colour in the distance instead of shimmering, and roads and walls stay crisper when seen at a slant. Off switch: ?nodistaa=1."]},
 {"v":"v1.2.267","d":"2026-12-10","notes":["GlenTheftAuto: after Play the loading screen shows the next picture, not the same one as the menu, and the pictures change every 1.8 seconds. The game remembers which picture was last shown.","The camera button cycles close, mid and far third person, then first person. D-pad up looks behind.","The minimap is now a rectangle, zoomed in close. On touch screens it sits at the top left.","Fix: the Pilot suit goes on even when the Pilot loads while you are on the menu."]},
 {"v":"v1.2.266","d":"2026-12-10","notes":["GlenTheftAuto: the tartan lady loading picture is gone.","The loading screen is back to Frankie's loading set, slides 1 to 5, which rotate every 9 seconds.","The loading screen still waits until the city is ready, and the theme still starts at boot.","GlenTheftAuto now opens on its main menu, with Play and Settings, over the loading art. Play then shows the loading screen."]},
 {"v":"v1.2.265","d":"2026-12-10","notes":["Loading screen now stays up until the whole city is ready.","GlenTheftAuto: the loading screen shows the new loading art only (old loading pictures removed), and the loading art and the theme start as soon as the game opens. The theme keeps playing into the city."]},
@@ -115318,6 +115319,7 @@ try {
     ['FPS1414', 'frame', ['__noFps1414', '__noUncap1414', '__noBudget1414'], '__fps1414', 'Performance mode no longer capped at 30 fps; chunk meshing budget scaled down on 90/120 Hz screens'],
     ['PERF1286', 'frame', '__noGov1286', '__perf1286', 'Frame-rate governor: lower pixel ratio when GPU-bound, shorter view when CPU-bound, back up when there is headroom; bones re-uploaded only when they change'],
     ['GUARD-B6', 'frame', '', 'perfGuard', 'Old phone guard: under ~40 fps for 3 s gives fewer torch lights and lower resolution (2 steps max)'],
+    ['DISTAA273', 'display', '__noDistAA', '__distAA', 'Distant AA: multisampled FSR target on phones, facade patterns fade to their average with distance (screen-space derivatives), 4x/8x anisotropy on city textures, pixel ratio cap 1.5', 'nodistaa'],
     ['C79-DYNRES', 'frame', '__noDynRes', '', 'Old timer-based phone resolution changer (PERF1286 switches it off and replaces it)'],
     ['C160', 'frame', '', '__c160', 'Block textures readied once at the start (no hitch reaching a castle) and a frame-spike counter'],
     ['TERR1441', 'view', '__noTerr1441', '__terr1441', 'Phones/TVs with no preset start on Phone quality and a 3-chunk view, fog hides the edge', 'noterr1441'],
