@@ -127024,14 +127024,15 @@ diffuseColor.rgb *= tx;`);
   // role -> [cells per metre, seam AO, colour jitter, bevel], [space 0 world / 1 object, raised height (cells), snap 0..1, max distance m]
   // v2 (perf): no derivatives except the held-item snap, normal from the vertex shader, pixel size from distance, per-role cut-off distance.
   const ROLE = {
+    water: [[2.0, 0.22, 0.10, 0.14], [0, 0, 0, 90]],   // v1.2.274 cube-tiled water, varied tile shades
     grass: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],
     ground: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
     tree:  [[2.0, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
     trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
-    wall:  [[2.0, 0.26, 0.04, 0.06], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
+    wall:  [[4.0, 0.26, 0.04, 0.06], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
     road:  [[2.0, 0.16, 0.03, 0.08], [0, 0.0, 0, 60]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
     prop:  [[5.0, 0.14, 0.05, 0.10], [0, 0.0, 0, 40]],
-    car:   [[10.0, 0.16, 0.04, 0.16], [1, 0.0, 0, 40]],    // object space, small visible cubes on the voxel car shapes
+    car:   [[8.0, 0.16, 0.04, 0.16], [1, 0.0, 0, 40]],    // object space, small visible cubes on the voxel car shapes
     npc:   [[10.0, 0.20, 0.06, 0.16], [1, 0.0, 0, 40]],    // NPC people: bind-pose object space, so the cubes ride on the skin as they walk
     held:  [[16.0, 0.22, 0.06, 0.20], [1, 0.0, 1, 1000]]   // camera-held items: finer cubes, one colour per cube
   };
@@ -127058,13 +127059,15 @@ diffuseColor.rgb *= tx;`);
     'vec2 mcRawUv() { return vUv; }', 'vec2 mcUv;', '#define vUv mcUv', '#define MC_UV 1', '#endif',
     '#if defined( USE_COLOR_ALPHA )', 'vec4 mcRawCol() { return vColor; }', 'vec4 mcCol;', '#define vColor mcCol', '#define MC_COL 1',
     '#elif defined( USE_COLOR )', 'vec3 mcRawCol() { return vColor; }', 'vec3 mcCol;', '#define vColor mcCol', '#define MC_COL 1', '#endif',
-    'vec3 mcShade; float mcDry;',
+    'vec3 mcShade; float mcDry; uniform sampler2D mcAt; uniform float mcTI;',
     '#ifdef MC_LC', 'uniform sampler2D mcLC; uniform vec4 mcLCb; uniform float mcLCk; float mcGrp = 0.0;', '#define gvn(p) (0.5)', '#endif',
     'void mcPre() {',
     '  mcShade = vec3( 1.0 ); mcDry = 0.0;',
     '#ifdef MC_UV', '  mcUv = mcRawUv();', '#endif',
     '#ifdef MC_COL', '  mcCol = mcRawCol();', '#endif',
     '  if ( mcOn < 0.5 ) return;',
+    '  vec3 mcTm = vec3( 1.0 ); vec2 mcT0 = vec2( mod( mcTI, 4.0 ), floor( mcTI / 4.0 ) );',
+    '  if ( mcTI > -0.5 ) { mcTm = texture2D( mcAt, ( mcT0 + 0.5 ) / 4.0, 6.0 ).rgb * 2.0; mcShade = mcTm; }',   // far: the block texture average colour
     '#if defined( MC_LC ) && defined( MC_COL )',   // terrain-to-blocks: land cover colour per micro-cube cell (crisp, stepped field and path edges)
     '  if ( mcLCk > 0.0 ) { vec2 cq = ( floor( mcWP.xz * mcA.x ) + 0.5 ) / mcA.x; vec2 luv = ( cq - mcLCb.xy ) * mcLCb.zw;',
     '    if ( luv.x > 0.0 && luv.y > 0.0 && luv.x < 1.0 && luv.y < 1.0 ) { vec4 lc = texture2D( mcLC, luv ); mcGrp = floor( lc.a * 7.97 ); mcCol.rgb = lc.rgb * mcLCk; } }',
@@ -127106,7 +127109,8 @@ diffuseColor.rgb *= tx;`);
     '    if ( floor( p1 ) != c ) side = 0.70; else jit *= 0.94 + 0.16 * h;',
     '  }',
     '  float s = ao * bev * jit * side * ( 1.0 + mcA.y * sw * 1.2 );',
-    '  mcShade = vec3( mix( 1.0, s, fade ) );',
+    '  mcShade = mcTm * vec3( mix( 1.0, s, fade ) );',
+    '  if ( mcTI > -0.5 ) { vec2 tc = ( mcT0 + 0.0625 + clamp( f, 0.0, 1.0 ) * 0.875 ) / 4.0; mcShade = mix( mcTm, texture2D( mcAt, tc ).rgb * 2.0, fade ) * mix( 1.0, s, fade ); }',   // near: each cube face shows the whole Glencraft block texture, faded by pixel size (no shimmer)
     '  if ( mcB.z > 0.0 && dist < 20.0 ) {',                             // held items only: one colour per cube (needs derivatives, so kept tiny)
     '    vec3 dPx = dFdx( P ), dPy = dFdy( P );',
     '    vec3 d = ( T * ( c.x + 0.5 - q.x ) + B * ( c.y + 0.5 - q.y ) ) * cell;',
@@ -127154,6 +127158,19 @@ diffuseColor.rgb *= tx;`);
   }
   MC.LCU = LCU;
 
+  // ---- v1.2.274 Glencraft block textures on every micro-cube (Frankie t118/t127): world/microcube/glx-atlas.webp, 4x4 tiles of 128 px
+  // (112 px of texture + 8 px wrap padding, mipmapped, anisotropic), copied read-only from Whatever4567/glencraft assets/tex, luminance
+  // normalised so the vertex colour sets brightness. 0 house_brick 1 sandstone 2 harl 3 concrete 4 slate_roof 5 tile_roof 6 stone 7 asphalt
+  // 8 pavement 9 kerb 10 grass_top 11 moss_block 12 peat 13 red_sandstone 14 stone_bricks 15 white_stone. 1 MB GPU (+mips). Off: __noMicroTex
+  const TEXROLE = { road: 7, tree: 11, trunk: 12 };
+  const ATL = { tex: { value: null }, started: false };
+  { const d = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1, THREE.RGBAFormat); d.needsUpdate = true; ATL.tex.value = d; ATL.white = d; }
+  function loadAtlas() {
+    if (ATL.started || W.__noMicroTex) return; ATL.started = true;
+    new THREE.TextureLoader().load('world/microcube/glx-atlas.webp?v=1.2.274', t => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; try { t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (_) {} t.needsUpdate = true; ATL.tex.value = t; MC.atlas = 1; }, undefined, e => { MC.atlasErr = String(e && e.message || e); });
+  }
+  MC.ATL = ATL;
   function patch(m, role) {
     if (!m || m.__mc271 === m.onBeforeCompile && m.__mc271) return;
     const R = ROLE[role]; if (!R) return;
@@ -127165,7 +127182,8 @@ diffuseColor.rgb *= tx;`);
       try {
         const lc = role === 'ground' && !W.__noMicroLand;
         if (lc) { shader.uniforms.mcLC = LCU.tex; shader.uniforms.mcLCb = LCU.box; shader.uniforms.mcLCk = LCU.k; loadLC(); }
-        if (inject(shader, lc)) { shader.uniforms.mcA = U.A; shader.uniforms.mcB = U.B; shader.uniforms.mcOn = MC.on; shader.uniforms.mcGrade = MC.grade; shader.uniforms.mcQ = MC.q; shader.uniforms.mcPxK = MC.pxk; MC.n++; }
+        if (!U.TI) U.TI = { value: (m.userData && m.userData.mcTI != null) ? m.userData.mcTI : (TEXROLE[role] != null ? TEXROLE[role] : -1) };
+        if (inject(shader, lc)) { shader.uniforms.mcAt = ATL.tex; shader.uniforms.mcTI = U.TI; loadAtlas(); shader.uniforms.mcA = U.A; shader.uniforms.mcB = U.B; shader.uniforms.mcOn = MC.on; shader.uniforms.mcGrade = MC.grade; shader.uniforms.mcQ = MC.q; shader.uniforms.mcPxK = MC.pxk; MC.n++; }
       } catch (e) { MC.err = String(e); }
     };
     const okey = own ? String(own) : '';
@@ -127197,7 +127215,8 @@ diffuseColor.rgb *= tx;`);
     if (geo.treeCanopy && o.geometry === geo.treeCanopy) return 'tree';
     if (geo.treeTrunk && o.geometry === geo.treeTrunk) return 'trunk';
     if (/^gtaTerrain/.test(n)) return 'ground';
-    if (/^gtaWater/.test(n)) return null;
+    if (/^gtaWater/.test(n)) return W.__noMicroWater ? null : 'water';   // v1.2.274: cube-tiled water (0.5 m tiles); old: return null
+    if (m === dm.path && m.userData) m.userData.mcTI = m.userData.mcTI != null ? m.userData.mcTI : 8;   // v1.2.274 pavement blocks
     if (m === dm.road || m === dm.roadK || m === dm.path || m === dm.kerb || m === dm.mark || m === dm.markStop || m === dm.markY || m === dm.rail) return 'road';
     if (dm.wall) for (const k in dm.wall) if (dm.wall[k] === m) return 'wall';
     if (m === dm.shop || m === dm.roofSlate || m === dm.roofClay) return 'wall';
@@ -127503,7 +127522,8 @@ diffuseColor.rgb *= tx;`);
   function vxQ() { return { p: [], n: [], c: [], i: [], v: 0 }; }
   function vxQuad(q, a, b, c, d, nx, ny, nz, r, g, bl) {
     const v = q.v; q.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
-    for (let k = 0; k < 4; k++) { q.n.push(nx, ny, nz); q.c.push(r, g, bl); }
+    const ym = Math.min(a[1], b[1], c[1], d[1]), yM = Math.max(a[1], b[1], c[1], d[1]), aoOn = q.ao && ny === 0 && yM - ym > 0.05, P4 = [a, b, c, d];
+    for (let k = 0; k < 4; k++) { const f = aoOn && P4[k][1] - ym < 0.01 ? q.ao : 1; q.n.push(nx, ny, nz); q.c.push(r * f, g * f, bl * f); }   // baked contact AO at the foot of every step / wall
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
     const s = (uy * wz - uz * wy) * nx + (uz * wx - ux * wz) * ny + (ux * wy - uy * wx) * nz;
     if (s >= 0) q.i.push(v, v + 1, v + 2, v, v + 2, v + 3); else q.i.push(v, v + 2, v + 1, v, v + 3, v + 2);
@@ -127539,7 +127559,7 @@ diffuseColor.rgb *= tx;`);
       road[k] = Math.min(a, b, c, d);
       top[k] = Math.ceil((Math.max(a, b, c, d) + 0.04) / VY) * VY;
     }
-    const q = vxQ();
+    const q = vxQ(); q.ao = 0.55;
     for (let j = 1; j <= N; j++) {
       let i = 1;
       while (i <= N) {
@@ -127574,7 +127594,7 @@ diffuseColor.rgb *= tx;`);
   }
   function vtTick() {
     const G = W.__gta1524;
-    const off = W.__noMicroCubes || W.__noMicroVoxTerrain;
+    const off = W.__noMicroCubes || W.__noMicroVoxTerrain || !!W.__cubeGround;   // Grook's glx-cube-ground owns the ground when present
     if (VT.grp) VT.grp.visible = !off;
     if (off || !G || !G.active || !G.heightAt || typeof P === 'undefined' || !P || !LCU.grp || typeof scene === 'undefined') return;
     if (!VT.grp) { VT.grp = new THREE.Group(); VT.grp.name = 'mcVoxTerrain'; scene.add(dcKeep(VT.grp)); VT.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); }
@@ -127595,13 +127615,17 @@ diffuseColor.rgb *= tx;`);
   const VBM = { mat: null, n: 0 };
   function vbPip(rings, x, z) { let ins = false; for (const p of rings) { const m = p.length; for (let i = 0, j = m - 2; i < m; j = i, i += 2) { const zi = p[i + 1], zj = p[j + 1]; if ((zi > z) !== (zj > z) && x < (p[j] - p[i]) * (z - zi) / (zj - zi) + p[i]) ins = !ins; } } return ins; }
   function vbSeg(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; let t = ((px - ax) * dx + (pz - az) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(px - ax - t * dx, pz - az - t * dz); }
+  function vbEmit(z, ti, addMesh, dest) {
+    const mats = VBM.mats || (VBM.mats = {}); let mt = mats[ti]; if (!mt) { mt = mats[ti] = new THREE.MeshLambertMaterial({ vertexColors: true }); mt.userData.mcTI = ti; }
+    const m = addMesh(vxGeo(z), mt, dest); m.name = 'mcVoxBld'; m.userData.mcRole = 'wall'; return m;
+  }
   function voxBld(a) {
     const { x0, z0, x1, z1, dest, G, bldTile, bldBase, TS, CELL, addMesh } = a;
     const B = G._bld; if (!B) return false;
     if (!VBM.mat) VBM.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const tw = B.tilesX, tx0 = Math.floor(x0 / TS), tx1 = Math.ceil(x1 / TS), tz0 = Math.floor(z0 / TS), tz1 = Math.ceil(z1 / TS);
     const px = (typeof P !== 'undefined' && P) ? P.x : 0, pz = (typeof P !== 'undefined' && P) ? P.z : 0;
-    const q = vxQ(), VY = 0.25;
+    const QS = {}, qq = ti => { let z = QS[ti]; if (!z) { z = QS[ti] = vxQ(); z.ao = 0.62; } return z; }, VY = 0.25, cg = W.__cubeGround && W.__cubeGround.ready && W.__cubeGround.heightAt ? W.__cubeGround : null;
     for (let tz = tz0; tz < tz1; tz++) for (let tx = tx0; tx < tx1; tx++) {
       if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
       for (const b of bldTile(tz * tw + tx)) {
@@ -127626,33 +127650,37 @@ diffuseColor.rgb *= tx;`);
           if (d > 1e8) d = 0; dist[k] = d; if (d > maxd) maxd = d;
         }
         if (!cnt) continue;
-        const g0 = bldBase(b), top = g0 + Math.max(2.5, b.h), sh = maxd * 2;
+        let g0 = bldBase(b); if (cg) { g0 = 1e9; for (let i = 0; i < n; i++) g0 = Math.min(g0, cg.heightAt(o[i * 2], o[i * 2 + 1])); }   // sit on Grook's cube ground when it is there
+        const top = g0 + Math.max(2.5, b.h), sh = maxd * 2;
         const rh = (b.roof && sh > 3 && sh < 26) ? Math.min(sh * 0.42, 4.5) : 0, eave = top - rh, slope = rh > 0 ? rh / Math.max(0.5, maxd) : 0;
         const eaveQ = g0 + Math.round((eave - g0) / VY) * VY, bot = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0);
         const H = new Float32Array(NX * NZ).fill(-1e9);
         for (let k = 0; k < H.length; k++) if (ins[k]) { const y = rh > 0 ? eave + Math.min(rh, dist[k] * slope) : top; H[k] = g0 + Math.max(VY, Math.round((y - g0) / VY) * VY); }
-        const wj = 0.94 + vxH(b.id & 4095, b.id >> 12, 3) * 0.1, wc = b.col ? [b.col[0] / 255 * wj, b.col[1] / 255 * wj, b.col[2] / 255 * wj] : [0.7, 0.66, 0.6];
+        const wTI = (b.ovr && b.ovr.dp) ? 2 : ({ 0: 1, 1: 13, 2: 2, 3: 0, 4: 14, 5: 3, 6: 15, 7: 3 })[b.cls] != null ? ({ 0: 1, 1: 13, 2: 2, 3: 0, 4: 14, 5: 3, 6: 15, 7: 3 })[b.cls] : 3, hued = wTI === 0 || wTI === 1 || wTI === 13;
+        const wj = 0.94 + vxH(b.id & 4095, b.id >> 12, 3) * 0.1, bc = b.col ? [b.col[0] / 255, b.col[1] / 255, b.col[2] / 255] : [0.7, 0.66, 0.6], bl = 0.2126 * bc[0] + 0.7152 * bc[1] + 0.0722 * bc[2];
+        const wc = hued ? [0.8 * wj, 0.8 * wj, 0.8 * wj].map((v, i) => v * (0.85 + 0.15 * bc[i] / Math.max(0.05, bl))) : [bc[0] * wj, bc[1] * wj, bc[2] * wj];
         const tile = b.mcRoof === 'tile' || (!b.mcRoof && b.cls === 1);
-        let rcB = rh > 0 ? (tile ? [0.52, 0.27, 0.19] : [0.30, 0.31, 0.35]) : [0.40, 0.40, 0.41];
+        let rcB = rh > 0 ? (tile ? [0.55, 0.55, 0.55] : [0.36, 0.36, 0.38]) : [0.42, 0.42, 0.43]; const rTI = rh > 0 ? (tile ? 5 : 4) : 3, qw = qq(wTI), qr = qq(rTI), qx = qq(-1);
         if (rh > 0 && b.mcRoofTint) rcB = rcB.map((v, i) => Math.min(1, v * b.mcRoofTint[i]));
         const glass = [0.10, 0.13, 0.17], frame = [0.92, 0.92, 0.9];
         for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
           const k = j * NX + i; if (!ins[k]) continue;
           const y = H[k], xa = (ix0 + i - 1) * V, za = (iz0 + j - 1) * V, xb = xa + V, zb = za + V, rj = 0.93 + vxH(i, j, b.id) * 0.12;
           const rc = [rcB[0] * rj, rcB[1] * rj, rcB[2] * rj];
-          vxQuad(q, [xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb], 0, 1, 0, rc[0], rc[1], rc[2]);
+          vxQuad(qr, [xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb], 0, 1, 0, rc[0], rc[1], rc[2]);
           for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
             const kn = (j + dz) * NX + i + dx, outside = !ins[kn], yn = outside ? bot : H[kn]; if (yn >= y - 1e-4) continue;
             const nx = dx, nz = dz;
-            const face = (ya, yb, c) => {
+            const face = (ya, yb, c, q) => {
               if (yb <= ya) return;
               if (dx === 1) vxQuad(q, [xb, ya, za], [xb, yb, za], [xb, yb, zb], [xb, ya, zb], 1, 0, 0, c[0], c[1], c[2]);
               else if (dx === -1) vxQuad(q, [xa, ya, za], [xa, ya, zb], [xa, yb, zb], [xa, yb, za], -1, 0, 0, c[0], c[1], c[2]);
               else if (dz === 1) vxQuad(q, [xa, ya, zb], [xb, ya, zb], [xb, yb, zb], [xa, yb, zb], 0, 0, 1, c[0], c[1], c[2]);
               else vxQuad(q, [xa, ya, za], [xa, yb, za], [xb, yb, za], [xb, ya, za], 0, 0, -1, c[0], c[1], c[2]);
             };
+            const q = qx;
             const wTop = Math.min(y, outside ? eaveQ : y), split = outside ? Math.min(y, eaveQ) : yn;
-            if (outside) { face(yn, split, wc); face(split, y, rc); } else face(yn, y, y > eaveQ + 1e-4 ? rc : wc);
+            if (outside) { face(yn, split, wc, qw); face(split, y, rc, qr); } else face(yn, y, y > eaveQ + 1e-4 ? rc : wc, y > eaveQ + 1e-4 ? qr : qw);
             // windows: 1 m wide (2 cells at 0.5 m), every 2.5 m along the wall, one row per 3 m storey, white frame cubes (sill, lintel, sides)
             if (outside && near && V === 0.5) {
               const u = Math.round((dx !== 0 ? za : xa) / V), ph = ((u % 5) + 5) % 5; if (ph !== 1 && ph !== 2) continue;
@@ -127677,10 +127705,10 @@ diffuseColor.rgb *= tx;`);
           }
         }
         VBM.n++;
-        if (q.v > 200000) { const m = addMesh(vxGeo(q), VBM.mat, dest); m.name = 'mcVoxBld'; m.userData.mcRole = 'wall'; q.p = []; q.n = []; q.c = []; q.i = []; q.v = 0; }
+        for (const ti in QS) { const z = QS[ti]; if (z.v > 200000) { vbEmit(z, +ti, addMesh, dest); QS[ti] = null; delete QS[ti]; } }
       }
     }
-    if (q.v) { const m = addMesh(vxGeo(q), VBM.mat, dest); m.name = 'mcVoxBld'; m.userData.mcRole = 'wall'; }
+    for (const ti in QS) if (QS[ti].v) vbEmit(QS[ti], +ti, addMesh, dest);
     MC.voxB = VBM.n;
     return true;
   }
@@ -127854,7 +127882,37 @@ diffuseColor.rgb *= tx;`);
   // ---- voxel parked cars (GLX-MICROCUBE271): real hatchback silhouette (sloped bonnet + windscreen, hatch, blocky wheels, chunky lights)
   // built from 0.25 m columns, one merged geometry, one InstancedMesh; body colour comes from the per-car instance colour.
   let CARV = null;
+  // v1.2.274 (Frankie t116): hatchback built from ~10 cm cubes: sloped windscreen/bonnet, hatch, rounded nose/tail in plan, round-ish wheels.
+  // Same geometry for parked and drivable cars (voxCars shell uses carVoxel()). Old 25 cm version kept as carVoxelV273.
   function carVoxel() {
+    if (CARV) return CARV;
+    const B = [], W0 = [1, 1, 1], glass = [0.12, 0.14, 0.17], tyre = [0.05, 0.05, 0.05], hub = [0.6, 0.61, 0.63], lamp = [1.6, 1.5, 1.2], tail = [1.4, 0.2, 0.15], trim = [0.14, 0.14, 0.15], s = 0.125, base = -0.375;   // 12.5 cm cubes: 2 per 0.25 m ground cube
+    const qz = v => Math.round(v / s) * s, L = 3.9;
+    const bodyTop = x => x > 1.0 ? 0.48 - (x - 1.0) * 0.16 - (x > 1.7 ? (x - 1.7) * 0.5 : 0) : x < -1.75 ? 0.52 - (-1.75 - x) * 0.6 : 0.5;
+    const cabTop = x => { if (x > 0.95 || x < -1.9) return null; if (x > 0.15) return 1.1 - (x - 0.15) / 0.8 * 0.58; if (x < -1.45) return 1.08 - (-1.45 - x) / 0.45 * 0.5; return 1.1; };
+    const wid = x => { const a = Math.abs(x); return a > 1.6 ? 1.70 - (a - 1.6) * 1.4 : 1.70; };
+    for (let xc = -L / 2 + s / 2; xc < L / 2; xc += s) {
+      const bt = qz(bodyTop(xc)), w = qz(wid(xc));
+      B.push({ x: xc, y: (base + 0.06 + bt) / 2, z: 0, w: s, h: bt - base - 0.06, d: w, c: W0, top: 1.05, bot: 0.7 });
+      B.push({ x: xc, y: base + 0.03, z: 0, w: s, h: 0.06, d: w - 0.2, c: trim });
+      const ct = cabTop(xc);
+      if (ct != null && ct > bt + 0.1) { const c2 = qz(ct), gw = qz(w - 0.22);
+        B.push({ x: xc, y: (bt + c2 - s) / 2, z: 0, w: s, h: c2 - s - bt, d: gw, c: glass });
+        B.push({ x: xc, y: c2 - s / 2, z: 0, w: s, h: s, d: gw, c: W0, top: 1.05 });
+        if (xc < 0.05 && xc > -1.35 && Math.abs(xc + 0.55) < 0.05) B.push({ x: xc, y: (bt + c2 - s) / 2, z: 0, w: s, h: c2 - s - bt, d: gw + 0.02, c: W0 }); }   // B-pillar
+    }
+    for (const sx of [1.22, -1.25]) for (const sz of [0.8, -0.8]) {   // round-ish wheels: rows of 10 cm cubes in a circle (r 0.31)
+      for (let yy = -0.3 + s / 2; yy < 0.31; yy += s) { const hw = qz(Math.sqrt(Math.max(0, 0.31 * 0.31 - yy * yy)) * 2); if (hw < s) continue; B.push({ x: sx, y: base + 0.2 + yy, z: sz, w: hw, h: s, d: 0.22, c: tyre }); }
+      B.push({ x: sx, y: base + 0.2, z: sz * 1.14, w: 0.2, h: 0.2, d: 0.04, c: hub });
+    }
+    for (const sz of [0.55, -0.55]) { B.push({ x: 1.93, y: 0.22, z: sz, w: 0.06, h: 0.12, d: 0.3, c: lamp }); B.push({ x: -1.93, y: 0.36, z: sz, w: 0.06, h: 0.2, d: 0.22, c: tail }); }
+    B.push({ x: 1.95, y: -0.16, z: 0, w: 0.08, h: 0.16, d: 1.4, c: trim }); B.push({ x: -1.95, y: -0.16, z: 0, w: 0.08, h: 0.16, d: 1.4, c: trim });
+    B.push({ x: 1.96, y: 0.06, z: 0, w: 0.04, h: 0.1, d: 0.6, c: trim });
+    for (const sz of [0.92, -0.92]) B.push({ x: 0.55, y: 0.62, z: sz, w: 0.14, h: 0.08, d: 0.1, c: trim });   // mirrors
+    CARV = { geo: mcMerge(B), mat: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+    return CARV;
+  }
+  function carVoxelV273() {
     if (CARV) return CARV;
     const B = [], W0 = [1, 1, 1], glass = [0.13, 0.15, 0.18], tyre = [0.05, 0.05, 0.05], hub = [0.55, 0.56, 0.58], lamp = [1.6, 1.5, 1.2], tail = [1.4, 0.2, 0.15], trim = [0.16, 0.16, 0.17];
     const L = 4.1, step = 0.25, base = -0.36;
