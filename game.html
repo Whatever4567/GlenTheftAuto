@@ -14061,7 +14061,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.278';
+const GAME_VERSION = '1.2.279';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -127526,8 +127526,28 @@ diffuseColor.rgb *= tx;`);
     for (let i = 0, o = 8; i < n; i++, o += 16) { const x = dv.getUint16(o, true) / 2, z = dv.getUint16(o + 2, true) / 2, k = (x >> 4) * 65536 + (z >> 4); let a = idx.get(k); if (!a) idx.set(k, a = []); a.push(x, z, o); }
     BREF.idx = idx; BREF.dv = dv; BREF.n = n; MC.bref = brefApply;
   }).catch(e => { MC.brefLoadErr = String(e); });
+  // v1.2.279 placement audit: per-building height fixes (world/microcube/height-fix.json, 219 entries, ~7 KB). L = LiDAR nDSM roof (p90) where
+  // buildings-ref has no medium+ height and the game was more than 3 m off; N = post-LiDAR new-build terraces seen on Esri World Imagery (2 storeys);
+  // T = Dalmuir Court towers, LiDAR height only (photo-matched look untouched). Matched by building id + centroid within 3 m. Off: __noMicroHeightFix
+  const HFX = { m: null, hit: 0 };
+  if (!W.__noMicroBuildings && !W.__noMicroHeightFix) {
+    const hp = fetch('world/microcube/height-fix.json?v=1.2.279').then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.b) return; const m = new Map(); for (const e of j.b) m.set(e[0], e); HFX.m = m; if (!MC.bref) MC.bref = brefApply;
+    }).catch(e => { MC.hfxErr = String(e); });
+    MC.brefP = Promise.all([MC.brefP, hp]);
+  }
+  function hfxApply(arr) {
+    const M = HFX.m; if (!M) return;
+    for (const b of arr) {
+      const e = M.get(b.id); if (!e) continue; if (b.ovr && e[4] !== 'T') continue;
+      const o = b.rings[0]; if (!o) continue; let cx = 0, cz = 0; const n = o.length / 2; for (let i = 0; i < n; i++) { cx += o[i * 2]; cz += o[i * 2 + 1]; } cx /= n; cz /= n;
+      if ((cx - e[1]) ** 2 + (cz - e[2]) ** 2 > 9) continue;
+      b.mcH0 = b.h; b.h = e[3]; HFX.hit++;
+    }
+    MC.hfxHit = HFX.hit;
+  }
   function brefApply(arr) {
-    if (!BREF.idx) return; const dv = BREF.dv;
+    if (!BREF.idx) { hfxApply(arr); return; } const dv = BREF.dv;
     for (const b of arr) {
       if (b.ovr) continue;   // hand overrides + photo-matched towers win
       const o = b.rings[0]; if (!o) continue; let cx = 0, cz = 0; const n = o.length / 2; for (let i = 0; i < n; i++) { cx += o[i * 2]; cz += o[i * 2 + 1]; } cx /= n; cz /= n;
@@ -127546,6 +127566,7 @@ diffuseColor.rgb *= tx;`);
       b.mcRef = 1; BREF.hit++;
     }
     MC.brefHit = BREF.hit; MC.brefN = BREF.n;
+    hfxApply(arr);
   }
 
   // ---- low cube hedges along front gardens: where a residential-garden cell (land cover group 7) meets pavement / road (group 3), near the
