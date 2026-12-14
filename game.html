@@ -127029,8 +127029,8 @@ diffuseColor.rgb *= tx;`);
     ground: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
     tree:  [[2.6667, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
     trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
-    wall:  [[4.0, 0.26, 0.04, 0.06], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
-    road:  [[2.0, 0.16, 0.03, 0.08], [0, 0.0, 0, 60]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
+    wall:  [[4.0, 0.45, 0.07, 0.2], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
+    road:  [[4.0, 0.36, 0.06, 0.18], [0, 0.0, 0, 60]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
     prop:  [[5.0, 0.14, 0.05, 0.10], [0, 0.0, 0, 40]],
     car:   [[8.0, 0.16, 0.04, 0.16], [1, 0.0, 0, 40]],    // object space, small visible cubes on the voxel car shapes
     npc:   [[10.0, 0.20, 0.06, 0.16], [1, 0.0, 0, 40]],    // NPC people: bind-pose object space, so the cubes ride on the skin as they walk
@@ -127177,12 +127177,13 @@ diffuseColor.rgb *= tx;`);
     const own = m.hasOwnProperty('onBeforeCompile') ? m.onBeforeCompile : null;
     const U = m.__mcU || (m.__mcU = { A: { value: new THREE.Vector4().fromArray(R[0]) }, B: { value: new THREE.Vector4().fromArray(R[1]) } });
     U.A.value.fromArray(R[0]); U.B.value.fromArray(R[1]);
+    if (m.userData && m.userData.mcSwapped) { U.A.value.y = 0; U.A.value.z = 0.02; U.A.value.w = 0; if (U.TI) U.TI.value = -1; }
     const w = function (shader, r) {
       if (own) own.call(this, shader, r);
       try {
         const lc = role === 'ground' && !W.__noMicroLand;
         if (lc) { shader.uniforms.mcLC = LCU.tex; shader.uniforms.mcLCb = LCU.box; shader.uniforms.mcLCk = LCU.k; loadLC(); }
-        if (!U.TI) U.TI = { value: (m.userData && m.userData.mcTI != null) ? m.userData.mcTI : (TEXROLE[role] != null ? TEXROLE[role] : -1) };
+        if (!U.TI) U.TI = { value: (m.userData && m.userData.mcSwapped) ? -1 : (m.userData && m.userData.mcTI != null) ? m.userData.mcTI : (TEXROLE[role] != null ? TEXROLE[role] : -1) };
         if (inject(shader, lc)) { shader.uniforms.mcAt = ATL.tex; shader.uniforms.mcTI = U.TI; loadAtlas(); shader.uniforms.mcA = U.A; shader.uniforms.mcB = U.B; shader.uniforms.mcOn = MC.on; shader.uniforms.mcGrade = MC.grade; shader.uniforms.mcQ = MC.q; shader.uniforms.mcPxK = MC.pxk; MC.n++; }
       } catch (e) { MC.err = String(e); }
     };
@@ -127777,6 +127778,76 @@ diffuseColor.rgb *= tx;`);
     MC.dynRes = { pr: +pr.toFixed(2), medMs: +med.toFixed(1), cap: +cap.toFixed(2) };
   }
   requestAnimationFrame(drFrame);
+
+  // ==== v1.2.274 PASS 1 (Frankie 7:16): ONE texture swap across the whole game. Every textured material gets its map replaced by a cube
+  // version of itself: a ~0.3 m world grid (scale measured from the mesh's own UVs), each cell one cube coloured from the original texture
+  // at that spot, lit top/left bevel, dark gaps + AO, varied per-cube shade. Mipmapped + anisotropic (no far shimmer). Original map kept in
+  // userData.mcMap0 and put back by the kill switch (__noMicroCubes or __noMicroSwap). Two textures per tick so nothing freezes.
+  const SW = { cache: new Map(), queue: [], done: 0, seen: new WeakSet() };
+  function swUvScale(o) {
+    try { const g = o.geometry, p = g.attributes.position, uv = g.attributes.uv; if (!p || !uv || p.count < 3) return 0;
+      const ix = g.index ? [g.index.getX(0), g.index.getX(1), g.index.getX(2)] : [0, 1, 2], s = new THREE.Vector3(); o.getWorldScale(s); const sc = (Math.abs(s.x) + Math.abs(s.y) + Math.abs(s.z)) / 3 || 1;
+      let best = 0; for (const [a, b] of [[0, 1], [1, 2], [0, 2]]) { const A = ix[a], B = ix[b];
+        const dw = Math.hypot(p.getX(A) - p.getX(B), p.getY(A) - p.getY(B), p.getZ(A) - p.getZ(B)) * sc, du = Math.hypot(uv.getX(A) - uv.getX(B), uv.getY(A) - uv.getY(B));
+        if (du > 1e-4 && dw > 1e-3) best = Math.max(best, dw / du); }
+      return best; } catch (_) { return 0; }
+  }
+  function swMake(tex, mPerUv) {
+    const im = tex.image; const w0 = im.videoWidth || im.naturalWidth || im.width, h0 = im.videoHeight || im.naturalHeight || im.height; if (!w0 || !h0) return null;
+    let cells = mPerUv > 0 ? Math.round(mPerUv / 0.3) : 16; cells = Math.max(4, Math.min(128, cells));
+    const S = Math.min(1024, Math.max(256, cells * 8)), cp = S / cells;
+    const c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d', { willReadFrequently: true });
+    g.imageSmoothingEnabled = true; g.drawImage(im, 0, 0, S, S);
+    const id = g.getImageData(0, 0, S, S), d = id.data;
+    const H = (i, j) => { let h = (i * 374761393 + j * 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    for (let cj = 0; cj < cells; cj++) for (let ci = 0; ci < cells; ci++) {
+      const x0 = Math.round(ci * cp), x1 = Math.round((ci + 1) * cp), y0 = Math.round(cj * cp), y1 = Math.round((cj + 1) * cp);
+      let r = 0, gg = 0, b = 0, n = 0; for (let y = y0; y < y1; y += 2) for (let x = x0; x < x1; x += 2) { const k = (y * S + x) * 4; r += d[k]; gg += d[k + 1]; b += d[k + 2]; n++; }
+      r /= n; gg /= n; b /= n; const v = 0.86 + H(ci, cj) * 0.28, bw = Math.max(1, Math.round((x1 - x0) * 0.12)), gap = Math.max(1, Math.round((x1 - x0) * 0.06));
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+        const k = (y * S + x) * 4, lx = x - x0, ly = y - y0, rx = x1 - 1 - x, ry = y1 - 1 - y;
+        let f = v;
+        if (lx < gap || ly < gap) f *= 0.42;                          // dark gap between cubes
+        else if (ly < gap + bw) f *= 1.22;                            // lit top bevel
+        else if (lx < gap + bw) f *= 1.12;                            // lit left bevel
+        else if (ry < bw) f *= 0.72;                                  // shaded bottom bevel
+        else if (rx < bw) f *= 0.8;                                   // shaded right bevel
+        else { const e = Math.min(lx, ly, rx, ry) / ((x1 - x0) * 0.5); f *= 0.94 + 0.06 * e; }   // soft AO toward the edges
+        const t = 0.72;   // keep 28% of the original texel detail inside each cube
+        d[k] = Math.min(255, (r * t + d[k] * (1 - t)) * f); d[k + 1] = Math.min(255, (gg * t + d[k + 1] * (1 - t)) * f); d[k + 2] = Math.min(255, (b * t + d[k + 2] * (1 - t)) * f);
+      }
+    }
+    g.putImageData(id, 0, 0);
+    const t = new THREE.CanvasTexture(c); t.wrapS = tex.wrapS; t.wrapT = tex.wrapT; t.repeat.copy(tex.repeat); t.offset.copy(tex.offset); t.rotation = tex.rotation; t.center.copy(tex.center);
+    t.flipY = tex.flipY; t.encoding = tex.encoding; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+    try { t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); } catch (_) {}
+    t.needsUpdate = true; t.userData = { mcCube: 1 }; return t;
+  }
+  function swapTick() {
+    if (typeof scene === 'undefined' || !scene) return;
+    const off = W.__noMicroCubes || W.__noMicroSwap;
+    if (off) { if (SW.done) { scene.traverse(o => { if (!o.isMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && m.userData && m.userData.mcMap0) { m.map = m.userData.mcMap0; m.userData.mcMap0 = null; m.needsUpdate = true; } }); SW.done = 0; } return; }
+    const cam = (typeof camera !== 'undefined') ? camera : null;
+    scene.traverse(o => {
+      if (!o.isMesh || o.isSkinnedMesh) return;
+      for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
+        if (!m || SW.seen.has(m) || !m.map || m.isShaderMaterial || m.transparent && m.opacity < 0.95) continue;
+        if (inCarOrCam(o, cam)) continue;   // first-person hand / held items stay as they are
+        const mp = m.map; if (mp.userData && mp.userData.mcCube) { SW.seen.add(m); continue; }
+        if (!mp.image || mp.isVideoTexture || mp.isDataTexture || mp.isCompressedTexture) continue;
+        SW.seen.add(m); SW.queue.push([m, o]);
+      }
+    });
+    const t0 = performance.now();
+    while (SW.queue.length && performance.now() - t0 < 12) {
+      const [m, o] = SW.queue.shift(), mp = m.map; let nt = SW.cache.get(mp.uuid);
+      if (nt === undefined) { try { nt = swMake(mp, swUvScale(o) / ((mp.repeat && mp.repeat.x) || 1)); } catch (e) { nt = null; MC.swapErr = String(e).slice(0, 200); } SW.cache.set(mp.uuid, nt); }
+      if (nt) { m.userData.mcMap0 = mp; m.map = nt; m.userData.mcSwapped = 1; if (m.__mcU) { m.__mcU.A.value.y = 0; m.__mcU.A.value.z = 0.02; m.__mcU.A.value.w = 0; if (m.__mcU.TI) m.__mcU.TI.value = -1; } m.needsUpdate = true; SW.done++; }   // the cube texture carries the look: no second grid on top
+    }
+    MC.swap = { done: SW.done, queue: SW.queue.length, tex: SW.cache.size };
+  }
+  setInterval(function () { try { swapTick(); } catch (e) { MC.swapErr = String(e && e.stack || e).slice(0, 300); } }, 250);
+  MC.swapTick = swapTick;
 
   // ---- Scotrail-style voxel EMU at Dalmuir station (Modelz GLBs, 25 cm cubes): driving + intermediate + driving (reversed), standing on the
   // through line by the platforms (OSM rail way, game coords). Static for now (no train sim in GTA yet). Off: __noMicroTrain
