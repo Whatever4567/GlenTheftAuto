@@ -57,6 +57,30 @@
   var art = document.createElement('div'); art.id = 'gtaBoot265'; art.setAttribute('aria-hidden', 'true');
   var img = document.createElement('img'); img.alt = ''; img.decoding = 'async'; img.fetchPriority = 'high'; img.src = window.__gtaArtSrc();
   art.appendChild(img); root.appendChild(art);
+  /* >>> GLX-BOOTLOAD279 (v1.2.279): while the site loads, the boot layer shows the standard GTA loading screen look (slide + "Loading Clydebank and Glasgow" + loading bar)
+     instead of the bare full-screen slide with "Tap for sound". The slide art files are unchanged. Once the main menu is on, the boot layer is removed as before, so the menu is unchanged.
+     Off: ?nobootload279 or window.__noBootLoad279 = 1 brings back the old bare boot picture. */
+  try {
+    var offBL279 = window.__noBootLoad279 || /[?&]nobootload279\b/.test(location.search);
+    if (!offBL279) {
+      var stBL = document.createElement('style'); stBL.id = 'gtaBootLoad279Css';
+      stBL.textContent = '#gtaBoot265 .gtaBootLoadBlur279{position:absolute;inset:-14%;background:#05060a center/cover no-repeat;filter:blur(26px) brightness(.48) saturate(1.08);transform:scale(1.15)}'
+        + '#gtaBoot265 img{z-index:1}'
+        + '#gtaBootTip279{position:absolute;left:8%;bottom:14.5%;z-index:2;color:#f3ead0;font:700 14px/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-shadow:0 2px 8px #000}'
+        + '#gtaBootBarWrap279{position:absolute;left:8%;right:8%;bottom:11%;z-index:2;height:8px;background:rgba(0,0,0,.55);border:1px solid rgba(255,220,160,.35);border-radius:6px;overflow:hidden}'
+        + '#gtaBootBar279{display:block;height:100%;width:8%;background:linear-gradient(90deg,#c9a44a,#f3e0a0);animation:gtaBootBar279 6s ease-out forwards}'
+        + '@keyframes gtaBootBar279{from{width:8%}to{width:60%}}'
+        + 'html.gtaBootLoad279 #gtaTapSound{display:none!important}';
+      (document.head || root).appendChild(stBL);
+      root.classList.add('gtaBootLoad279');
+      var srcBL = img.getAttribute('src');
+      var blurBL = document.createElement('div'); blurBL.className = 'gtaBootLoadBlur279'; blurBL.style.backgroundImage = 'url("' + srcBL + '")';
+      art.insertBefore(blurBL, img);
+      var tipBL = document.createElement('div'); tipBL.id = 'gtaBootTip279'; tipBL.textContent = 'Loading Clydebank and Glasgow'; art.appendChild(tipBL);
+      var wrapBL = document.createElement('div'); wrapBL.id = 'gtaBootBarWrap279'; var barBL = document.createElement('i'); barBL.id = 'gtaBootBar279'; wrapBL.appendChild(barBL); art.appendChild(wrapBL);
+    }
+  } catch (e) {}
+  /* <<< GLX-BOOTLOAD279 */
   var hint = document.createElement('div'); hint.id = 'gtaTapSound'; hint.textContent = 'Tap for sound'; root.appendChild(hint);
   window.__gtaBoot265 = { t0: performance.now(), artAt: 0, audioAt: 0, blocked: 0 };
   var B = window.__gtaBoot265;
@@ -14061,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.277';
+const GAME_VERSION = '1.2.279';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65747,6 +65771,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.279","d":"2026-12-14","notes":["GlenTheftAuto: while the site loads, the normal loading screen (picture, Loading Clydebank and Glasgow, loading bar) shows instead of the bare full-screen picture with Tap for sound. The main menu after it is unchanged. Off: ?nobootload279."]},
 {"v":"v1.2.276","d":"2026-12-14","notes":["GlenTheftAuto: sharper far-away edges and textures on phones. The picture the phone draws before it is stretched up now has smoothed edges (it had none), tower and flat windows and brick joins fade to their average colour in the distance instead of shimmering, and roads and walls stay crisper when seen at a slant. Off switch: ?nodistaa=1."]},
 {"v":"v1.2.273","d":"2026-12-14","notes":["GlenTheftAuto has a new original theme, Clyde Grey: a full 2 minute 26 second track with a Scottish pipe hook, strings, brass and a hip-hop beat, mixed to sound full on a phone and on a TV.","The theme starts when the game opens and plays the whole song. When the city has finished loading it is no longer faded out or stopped: it keeps playing to the end, then the game carries on as normal. It follows the music volume.","Off (back to Firth in Grey): window.__noGtaThemeV2 = 1, ?nogtathemev2, or localStorage glen_nogtathemev2 = 1. The old Firth in Grey files and the nogtaloadost switch are unchanged."]},
 {"v":"v1.2.267","d":"2026-12-10","notes":["GlenTheftAuto: after Play the loading screen shows the next picture, not the same one as the menu, and the pictures change every 1.8 seconds. The game remembers which picture was last shown.","The camera button cycles close, mid and far third person, then first person. D-pad up looks behind.","The minimap is now a rectangle, zoomed in close. On touch screens it sits at the top left.","Fix: the Pilot suit goes on even when the Pilot loads while you are on the menu."]},
