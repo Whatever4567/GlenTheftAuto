@@ -73,3 +73,4 @@ the Open Government Licence v3.0. Building footprints used as a mask: (c) OpenSt
 
 ### Building reference sheet (v1.2.273, flag only)
 - world/microcube/buildings-ref.bin.gz is baked by tools/gta-bake/bake-buildings-ref.py from Skulpter s buildings-ref.json: OSM footprints (ODbL), heights from Scottish Public Sector LiDAR Phase 5 (Contains Scottish Government data (c) Crown copyright, OGL v3), wall/roof notes from Geograph photos (CC BY-SA 2.0, reference only, no pixels) and local inference. Photo credits are listed in that sheet.
+- Building sheet reference photos (looked at only, no pixels used): Geograph, CC BY-SA 2.0, photographers Richard Sutcliffe and Stephen Sweeney.
