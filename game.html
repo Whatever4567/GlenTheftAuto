@@ -14045,7 +14045,11 @@ const SET = {sens: 1.8, pad: 1.8, sfx: 0.8, music: 0.6, fov: 75, bob: 1, touch: 
 try { Object.assign(SET, JSON.parse(localStorage.getItem('glen_set') || '{}')); } catch (_) {}
 function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET)); } catch (_) {} }
 // GLX-B7: one version string, bump on every push
-const GAME_VERSION = '1.2.272';
+/* GLX-DISTAA273 (v1.2.273, Visualz): sharper distant edges and textures on phones (kill switch: window.__noDistAA = 1 before load, or ?nodistaa=1). Helper first so every later block can ask it. */
+window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
+window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
+window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
+const GAME_VERSION = '1.2.273';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -14580,7 +14584,8 @@ function placeDecor() {
   THREE.ShaderChunk[k] = c.replace(a, 'pointLight = pointLights[ i ];\n\t\tif ( pointLight.color.r + pointLight.color.g + pointLight.color.b > 0.0005 && ( pointLight.distance <= 0.0 || length( pointLight.position - geometry.position ) < pointLight.distance ) ) {\n\t\tgetPointDirectLightIrradiance( pointLight, geometry, directLight );')
     .replace(b, 'RE_Direct( directLight, geometry, material, reflectedLight );\n\t\t}\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_SPOT_LIGHTS > 0 )'); window.__lightSkip = 1; })();
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({canvas, antialias: HIGH && !PERF && !(touchMode || /Android|iPhone|iPad|Mobile/i.test((typeof navigator!=='undefined'&&navigator.userAgent)||'')), powerPreference: 'high-performance'});
+const __daaMobile = !!(touchMode || /Android|iPhone|iPad|Mobile/i.test((typeof navigator!=='undefined'&&navigator.userAgent)||''));   // GLX-DISTAA273
+const renderer = new THREE.WebGLRenderer({canvas, antialias: (HIGH && !PERF && !__daaMobile) || (window.__distAAon() && !PERF && !__daaMobile), powerPreference: 'high-performance'});   // GLX-DISTAA273: desktop/laptop canvases get MSAA when not in Performance mode (phones get it on the FSR render target instead)
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const DPR = window.devicePixelRatio || 1;
 /* 1.2.44: __weakBoot1242 removed — 4K UHD matches 1.2.41 on all devices */
@@ -29246,7 +29251,7 @@ var C79 = {st: {cullBuilt: 0, fullBuilt: 0, caveFaces: 0, reb: 0, pr: []}};
   const bc = buildChunk; buildChunk = function (cx, cz) { const r = bc.apply(this, arguments); const g = chunkObjs.get(cx * 64 + cz); if (g) { if (g.userData.cav) C79.st.cullBuilt++; else C79.st.fullBuilt++; C79.st.caveFaces += g.userData.cavN || 0; } return r; };
   // ---- phone/touch: dynamic resolution (also under 4K UHD label; pixel ratio was uncapped and dynres was off when HIGH) ----
   const PHONE = !!touchMode;
-  const PRMAX = PHONE ? Math.min(DPR, 1.6) : (PERF ? 1 : HIGH ? DPR : Math.min(DPR, 2)), PRMIN = PHONE ? Math.min(0.7, PRMAX) : PRMAX;
+  const PRMAX = PHONE ? Math.min(DPR, window.__distAAon() ? 1.5 : 1.6) : (PERF ? 1 : HIGH ? DPR : Math.min(DPR, 2)), PRMIN = PHONE ? Math.min(0.7, PRMAX) : PRMAX;
   if (PHONE) { try { perfGuard.step = 2; torchCap = Math.min(torchCap, 3); renderer.setPixelRatio(Math.min(renderer.getPixelRatio(), PRMAX)); resize(); } catch (_) {} }
   let acc = 0, n = 0, slow = 0, last = performance.now(), hold = 0;
   (function tick() { requestAnimationFrame(tick); const t = performance.now(), dt = t - last; last = t;
@@ -51251,7 +51256,7 @@ window.__SSPAL = {"mercury": "lpWVlpSVmZiYlJOUkZCQk5KQlpWTm5qZmpmYm5qYo6KgpaSjoq
   const U = window.__c336 = {err: null, pr: [], lost: 0, sz: 0};
   const ERR = (w, e) => { if (!U.err) U.err = w + ' ' + String(e && e.stack || e).slice(0, 300); };
   const PHONE = typeof touchMode !== 'undefined' && touchMode && !(typeof HIGH !== 'undefined' && HIGH);
-  const PRMAX = PHONE ? Math.min(DPR, 1.6) : 0, PRMIN = PHONE ? Math.min(0.7, PRMAX) : 0;
+  const PRMAX = PHONE ? Math.min(DPR, window.__distAAon() ? 1.5 : 1.6) : 0, PRMIN = PHONE ? Math.min(0.7, PRMAX) : 0;   // GLX-DISTAA273: 1.5 cap
   window.__noDynRes = true;   // the old timer based resizer is off
   let want = 0, acc = 0, n = 0, slow = 0, last = performance.now(), lastCh = 0;
   (function tick() { requestAnimationFrame(tick); const t = performance.now(), dt = t - last; last = t;
@@ -119955,6 +119960,9 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const rt = new THREE.WebGLRenderTarget(w, h, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, format: THREE.RGBAFormat, depthBuffer: !linear, stencilBuffer: false });
     rt.texture.generateMipmaps = false;
     if (linear) { rt.texture.minFilter = THREE.LinearFilter; rt.texture.magFilter = THREE.LinearFilter; }
+    /* GLX-DISTAA273: the scene is drawn into this target on phones (FSR 1 is on by default there) and the target had no antialiasing at all,
+       so every roof, tower and road edge was a hard staircase that the upscaler then stretched. Multisample it (WebGL2 only, resolved on the GPU). */
+    if (!linear && window.__distAAon()) { try { if (renderer.capabilities.isWebGL2) { const gl = renderer.getContext(); rt.samples = Math.max(0, Math.min(4, gl.getParameter(gl.MAX_SAMPLES) || 0)); window.__distAA.fsrSamples = rt.samples; } } catch (e) { window.__distAA.err = 'msaa ' + e; } }
     return rt;
   }
   function fsrRender(pr, r, sc, cam) {
@@ -120030,7 +120038,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     t.magFilter = THREE.LinearFilter;
     t.minFilter = THREE.LinearMipmapLinearFilter;
     t.generateMipmaps = true;
-    t.anisotropy = 2;
+    t.anisotropy = window.__distAAon() ? window.__distAAaniso() : 2;   // GLX-DISTAA273: 4x on phones, 8x elsewhere (was 2x): roads, walls and roofs stay sharp at a slant
     t.needsUpdate = true;
     return t;
   }
@@ -120766,6 +120774,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const mk = (w, h, fn) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d')); const t = new T3.CanvasTexture(cv); t.encoding = T3.LinearEncoding; t.wrapS = t.wrapT = T3.RepeatWrapping; return t; };
     const ballast = mk(128, 64, c => { c.fillStyle = '#6f6b64'; c.fillRect(0, 0, 128, 64); for (let i = 0; i < 700; i++) { const l = 80 + Math.floor(rnd() * 70); c.fillStyle = 'rgb(' + l + ',' + (l - 2) + ',' + (l - 6) + ')'; c.fillRect(rnd() * 128, rnd() * 64, 2 + rnd() * 3, 2 + rnd() * 2); } c.fillStyle = '#8c8984'; c.fillRect(44, 5, 26, 54); c.fillStyle = '#74726e'; c.fillRect(44, 5, 26, 3); });
     ballast.repeat.set(9, 1);
+    if (window.__distAAon()) ballast.anisotropy = window.__distAAaniso();   // GLX-DISTAA273
     return (G._dpm = {
       ballast: new T3.MeshLambertMaterial({ map: ballast }), flat: new T3.MeshLambertMaterial({ vertexColors: true, side: T3.DoubleSide })
     });
@@ -122554,7 +122563,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   //  fa = (bay coord, height above ground m, eave height m, door bay or -1)   fb = (storey h, ground floor h, window width frac, window h m)
   //  fc = (sill m, bay width m, shopfront 0/1, close repeat in bays or 0)     fs = shop fascia / door rgb   ff = frame rgb
   const FP_VS = 'attribute vec4 fa;\nattribute vec4 fb;\nattribute vec4 fc;\nattribute vec3 fs;\nattribute vec3 ff;\nvarying vec4 vFa;\nvarying vec4 vFb;\nvarying vec4 vFc;\nvarying vec3 vFs;\nvarying vec3 vFf;\n';
-  const FP_FS = `
+  const DAA = window.__distAAon();   // GLX-DISTAA273
+  const FP_FS0 = `
 float fGlass = 0.0;
 {
   float bu = vFa.x, y = vFa.y, eave = vFa.z, doorBay = vFa.w;
@@ -122600,16 +122610,27 @@ float fGlass = 0.0;
   diffuseColor.rgb = c * ao;
 }
 `;
+  /* GLX-DISTAA273: band-limit the facade pattern. One pixel covers 'mpp' metres of wall (screen-space derivatives of the height and bay coordinates).
+     Once that is bigger than a window or a brick course the pattern would flicker / moire, so it fades to the wall's average colour (wall + a share of dark glass). */
+  const FP_FS = DAA ? FP_FS0.replace('vec3 c = diffuseColor.rgb;', 'vec3 c = diffuseColor.rgb; vec3 cB = c;').replace('  diffuseColor.rgb = c * ao;', `  {
+    float mpp = max(fwidth(y), fwidth(bu) * bw);
+    float fadeW = smoothstep(0.22, 0.85, mpp);
+    float cov = (y < eave - 0.25 && ww > 0.01) ? clamp(ww * min(wh, stH) / max(stH, 0.5), 0.0, 0.55) : 0.0;
+    vec3 avgC = mix(cB, cB * 0.62 + vec3(0.04, 0.05, 0.06), cov * 1.1);
+    c = mix(c, avgC, fadeW);
+    fGlass *= 1.0 - fadeW;
+  }
+  diffuseColor.rgb = c * ao;`) : FP_FS0;
   /* v1.2.270 GLX-DALPHOTO270 (Visualz, Dalmuir photo match): tower facade 'dp' = cream render, full-height orange brick corner / side strips,
      dark brown brick ground floor, white-framed windows (colours from Frankie's concept: cream #EDE6DA, orange brick #C8692E, base brick #7A4A30).
      Off: window.__noDalmuirPhoto = 1 or ?nodalmuirphoto=1 (takes effect on reload). */
   FP_SPECS.dp = Object.assign({}, FP_SPECS.render, { key: 'fpDp' });
-  const FP_FS_DP = FP_FS.replace('vec3 c = diffuseColor.rgb;', `vec3 c = diffuseColor.rgb;
+  const FP_FS_DP = FP_FS.replace(DAA ? 'vec3 c = diffuseColor.rgb; vec3 cB = c;' : 'vec3 c = diffuseColor.rgb;', (DAA ? 'vec3 cB = diffuseColor.rgb; ' : '') + `vec3 c = diffuseColor.rgb;
   {
     float Lw = vFk.x, sideW = vFk.y, sP = bu * bw;
     float grain = clamp(dot(diffuseColor.rgb, vec3(0.3333)) / 0.84, 0.85, 1.12);
     float amp = 1.0 - smoothstep(35.0, 95.0, vDpD);
-    bool baseRow = y < gf + 0.3;
+${DAA ? '    amp *= 1.0 - smoothstep(0.10, 0.34, max(fwidth(y), fwidth(sP)));   // GLX-DISTAA273: bricks and tile joints fade to their average once a pixel is bigger than a brick course\n' : ''}    bool baseRow = y < gf + 0.3;
     bool brickCol = sideW > 0.5 || sP < 2.5 || sP > Lw - 2.5;
     vec3 cream = vec3(0.929, 0.902, 0.855), orange = vec3(0.784, 0.412, 0.180), dark = vec3(0.478, 0.290, 0.188);
     vec3 pc = cream;
@@ -122625,6 +122646,7 @@ float fGlass = 0.0;
       float tl = max(step(fract(sP / 0.6), 0.05), step(fract(y / 0.6), 0.05)) * amp;
       pc = cream * (1.0 - 0.09 * tl);
     }
+    ${DAA ? 'cB = ((baseRow || brickCol) ? (baseRow ? dark : orange) : cream * 0.99) * grain;' : ''}
     c = pc * grain;
   }
 `).replace('diffuseColor.rgb = c * ao;', 'diffuseColor.rgb = c * ao;');
@@ -122637,7 +122659,8 @@ float fGlass = 0.0;
         sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (dpm ? FP_FS_DP : FP_FS))
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, fGlass);');
     };
-    m.customProgramCacheKey = () => 'gtaFacade' + (dpm ? 'DP' : '') + (m.isMeshStandardMaterial ? 'S' : 'L');
+    if (DAA) { try { m.extensions = Object.assign({}, m.extensions, { derivatives: true }); } catch (_) {} }   // GLX-DISTAA273: OES_standard_derivatives on WebGL1 (built in on WebGL2)
+    m.customProgramCacheKey = () => 'gtaFacade' + (dpm ? 'DP' : '') + (m.isMeshStandardMaterial ? 'S' : 'L') + (DAA ? 'A' : '');
     return m;
   }
   function bldTile(ti, noCache) {
