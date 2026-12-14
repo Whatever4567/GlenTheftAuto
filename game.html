@@ -127526,7 +127526,7 @@ diffuseColor.rgb *= tx;`);
     for (let i = 0, o = 8; i < n; i++, o += 16) { const x = dv.getUint16(o, true) / 2, z = dv.getUint16(o + 2, true) / 2, k = (x >> 4) * 65536 + (z >> 4); let a = idx.get(k); if (!a) idx.set(k, a = []); a.push(x, z, o); }
     BREF.idx = idx; BREF.dv = dv; BREF.n = n; MC.bref = brefApply;
   }).catch(e => { MC.brefLoadErr = String(e); });
-  // v1.2.279 placement audit: per-building height fixes (world/microcube/height-fix.json, 219 entries, ~7 KB). L = LiDAR nDSM roof (p90) where
+  // v1.2.279 placement audit: per-building height fixes (world/microcube/height-fix.json, 494 entries, ~16 KB). L = LiDAR nDSM roof (p90) where
   // buildings-ref has no medium+ height and the game was more than 3 m off; N = post-LiDAR new-build terraces seen on Esri World Imagery (2 storeys);
   // T = Dalmuir Court towers, LiDAR height only (photo-matched look untouched). Matched by building id + centroid within 3 m. Off: __noMicroHeightFix
   const HFX = { m: null, hit: 0 };
