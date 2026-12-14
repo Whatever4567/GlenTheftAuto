@@ -14061,7 +14061,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.277';
+const GAME_VERSION = '1.2.278';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -127084,6 +127084,10 @@ diffuseColor.rgb *= tx;`);
   if (W.__microCubes === undefined && qs.get('microcubes') !== '0' && qs.get('microcubes') !== 'false') W.__microCubes = 1;   // v1.2.276: ON by default (Frankie 7:28 go live); ?microcubes=0 or __noMicroCubes turns it off
   if (on1('mcvoxbld')) W.__microVoxBld = 1;
   if (on1('mcswap')) W.__microSwap = 1;
+  // v1.2.278 lane split (Frankie/Grook): ground, roads, pavements, car parks, track beds, grass, water, clouds belong to Grook (glx-cube-ground,
+  // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
+  if (on1('mcground')) W.__microGround = 1;
+  if (on1('mcclouds')) W.__microClouds = 1;
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
@@ -127288,9 +127292,10 @@ diffuseColor.rgb *= tx;`);
     if (geo.carBody && (o.geometry === geo.carBody || o.geometry === geo.carCabin)) return 'car';
     if (geo.treeCanopy && o.geometry === geo.treeCanopy) return 'tree';
     if (geo.treeTrunk && o.geometry === geo.treeTrunk) return 'trunk';
-    if (/^gtaTerrain/.test(n)) return 'ground';
-    if (/^gtaWater/.test(n)) return W.__noMicroWater ? null : 'water';   // v1.2.274: cube-tiled water (0.5 m tiles); old: return null
+    if (/^gtaTerrain/.test(n)) return W.__microGround ? 'ground' : null;   // Grook's ground
+    if (/^gtaWater/.test(n)) return (W.__noMicroWater || !W.__microGround) ? null : 'water';   // the Clyde is Grook's   // v1.2.274: cube-tiled water (0.5 m tiles); old: return null
     if (m === dm.path && m.userData) m.userData.mcTI = m.userData.mcTI != null ? m.userData.mcTI : 8;   // v1.2.274 pavement blocks
+    if (!W.__microGround && (m === dm.road || m === dm.roadK || m === dm.path || m === dm.kerb || m === dm.mark || m === dm.markStop || m === dm.markY || m === dm.rail || m.polygonOffset)) return null;   // roads/pavements/kerbs/markings/track beds: Grook's
     if (m === dm.road || m === dm.roadK || m === dm.path || m === dm.kerb || m === dm.mark || m === dm.markStop || m === dm.markY || m === dm.rail) return 'road';
     if (dm.wall) for (const k in dm.wall) if (dm.wall[k] === m) return 'wall';
     if (m === dm.shop || m === dm.roofSlate || m === dm.roofClay) return 'wall';
@@ -127331,9 +127336,9 @@ diffuseColor.rgb *= tx;`);
     MC.grade.value.w = (W.__noMicroCubes || W.__noMicroGrade) ? 0 : 1;
     // t104: mid-grey cube-paved roads (the old asphalt read near-black from above). Old colours saved and restored when off.
     const dm = G && G._dm;
-    if (dm) for (const [k, f] of [['road', 1.5], ['roadK', 1.55], ['path', 1.08]]) { const m = dm[k]; if (!m || !m.color) continue;
+    if (dm) for (const [k, f] of [['road', 1.5], ['roadK', 1.55], ['path', 1.08]]) { const m = dm[k]; if (!m || !m.color) continue; if (!W.__microGround && m.userData.mcOld == null) continue;   // Grook's roads: untouched
       if (m.userData.mcOld == null) m.userData.mcOld = m.color.getHex();
-      if (W.__noMicroCubes || W.__noMicroRoadTone) m.color.setHex(m.userData.mcOld); else { m.color.setHex(m.userData.mcOld); if (!m.isMeshBasicMaterial) m.color.multiplyScalar(f); } }
+      if (W.__noMicroCubes || W.__noMicroRoadTone || !W.__microGround) m.color.setHex(m.userData.mcOld); else { m.color.setHex(m.userData.mcOld); if (!m.isMeshBasicMaterial) m.color.multiplyScalar(f); } }
   }
   // ---- quality auto-fallback: once the city is up, time 3 s with the cube shading off and 3 s on (same spot, same everything else).
   // If on is more than 10% slower, drop to near-range only (half the cut-off distances), test again, and if it is still >10% slower turn
@@ -127668,7 +127673,7 @@ diffuseColor.rgb *= tx;`);
   }
   function vtTick() {
     const G = W.__gta1524;
-    const off = W.__noMicroCubes || W.__noMicroVoxTerrain || !!W.__cubeGround;   // Grook's glx-cube-ground owns the ground when present
+    const off = W.__noMicroCubes || W.__noMicroVoxTerrain || !!W.__cubeGround || !W.__microGround;   // Grook's glx-cube-ground owns the ground when present
     if (VT.grp) VT.grp.visible = !off;
     if (off || !G || !G.active || !G.heightAt || typeof P === 'undefined' || !P || !LCU.grp || typeof scene === 'undefined') return;
     if (!VT.grp) { VT.grp = new THREE.Group(); VT.grp.name = 'mcVoxTerrain'; scene.add(dcKeep(VT.grp)); VT.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); }
@@ -127906,6 +127911,7 @@ diffuseColor.rgb *= tx;`);
       for (const m of (Array.isArray(o.material) ? o.material : [o.material])) {
         if (!m || SW.seen.has(m) || !m.map || m.isShaderMaterial || m.transparent && m.opacity < 0.95) continue;
         if (inCarOrCam(o, cam)) continue;   // first-person hand / held items stay as they are
+        if (!W.__microGround && (/^gtaTerrain|^gtaWater/.test(o.name || '') || roleFor(o, m, W.__gta1524, false) === null)) continue;   // Grook's ground/roads
         const mp = m.map; if (mp.userData && mp.userData.mcCube) { SW.seen.add(m); continue; }
         if (!mp.image || mp.isVideoTexture || mp.isDataTexture || mp.isCompressedTexture) continue;
         SW.seen.add(m); SW.queue.push([m, o]);
@@ -127980,7 +127986,7 @@ diffuseColor.rgb *= tx;`);
   let CL = null;
   function ensureClouds() {
     const G = W.__gta1524;
-    const grookClouds = !!(W.__cubeClouds || (typeof document !== 'undefined' && document.getElementById('glx-cube-clouds')));   // Grook owns the clouds when his script is in
+    const grookClouds = !W.__microClouds || !!(W.__cubeClouds || (typeof document !== 'undefined' && document.getElementById('glx-cube-clouds')));   // Grook owns the clouds when his script is in
     if (CL) { CL.mesh.visible = !!(G && G.active) && !W.__noMicroCubes && !W.__noMicroClouds && !grookClouds; return; }
     if (grookClouds) return;
     if (!G || !G.active || typeof scene === 'undefined' || W.__noMicroClouds) return;
