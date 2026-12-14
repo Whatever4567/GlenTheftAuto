@@ -128191,7 +128191,8 @@ diffuseColor.rgb *= tx;`);
     const B = [], W0 = [1, 1, 1], glass = [0.12, 0.14, 0.17], tyre = [0.05, 0.05, 0.05], hub = [0.6, 0.61, 0.63], lamp = [1.6, 1.5, 1.2], tail = [1.4, 0.2, 0.15], trim = [0.14, 0.14, 0.15], s = 0.125, base = -0.375;   // 12.5 cm cubes: 2 per 0.25 m ground cube
     const qz = v => Math.round(v / s) * s, L = 3.9;
     const bodyTop = x => x > 1.0 ? 0.48 - (x - 1.0) * 0.16 - (x > 1.7 ? (x - 1.7) * 0.5 : 0) : x < -1.75 ? 0.52 - (-1.75 - x) * 0.6 : 0.5;
-    const cabTop = x => { if (x > 0.95 || x < -1.9) return null; if (x > 0.15) return 1.1 - (x - 0.15) / 0.8 * 0.58; if (x < -1.45) return 1.08 - (-1.45 - x) / 0.45 * 0.5; return 1.1; };
+    const cabLo = W.__noMicroCarFix ? 0 : 0.1;   // v1.2.281: measured 1.60 m tall, a supermini hatchback is 1.45-1.50 m; roof 10 cm lower. Off: __noMicroCarFix
+    const cabTop = x => { if (x > 0.95 || x < -1.9) return null; if (x > 0.15) return 1.1 - cabLo - (x - 0.15) / 0.8 * 0.58; if (x < -1.45) return 1.08 - cabLo - (-1.45 - x) / 0.45 * 0.5; return 1.1 - cabLo; };
     const wid = x => { const a = Math.abs(x); return a > 1.6 ? 1.70 - (a - 1.6) * 1.4 : 1.70; };
     for (let xc = -L / 2 + s / 2; xc < L / 2; xc += s) {
       const bt = qz(bodyTop(xc)), w = qz(wid(xc));
