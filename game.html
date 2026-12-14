@@ -127296,6 +127296,7 @@ diffuseColor.rgb *= tx;`);
     if (/^gtaWater/.test(n)) return (W.__noMicroWater || !W.__microGround) ? null : 'water';   // the Clyde is Grook's   // v1.2.274: cube-tiled water (0.5 m tiles); old: return null
     if (m === dm.path && m.userData) m.userData.mcTI = m.userData.mcTI != null ? m.userData.mcTI : 8;   // v1.2.274 pavement blocks
     if (!W.__microGround && (m === dm.road || m === dm.roadK || m === dm.path || m === dm.kerb || m === dm.mark || m === dm.markStop || m === dm.markY || m === dm.rail || m.polygonOffset)) return null;   // roads/pavements/kerbs/markings/track beds: Grook's
+    if (!W.__microGround && G && G._dpm && m === G._dpm.ballast) return null;   // v1.2.279: Dalmuir track-bed ballast is Grook's (track beds)
     if (m === dm.road || m === dm.roadK || m === dm.path || m === dm.kerb || m === dm.mark || m === dm.markStop || m === dm.markY || m === dm.rail) return 'road';
     if (dm.wall) for (const k in dm.wall) if (dm.wall[k] === m) return 'wall';
     if (m === dm.shop || m === dm.roofSlate || m === dm.roofClay) return 'wall';
