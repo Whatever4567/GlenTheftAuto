@@ -127027,7 +127027,7 @@ diffuseColor.rgb *= tx;`);
     water: [[2.0, 0.22, 0.10, 0.14], [0, 0, 0, 90]],   // v1.2.274 cube-tiled water, varied tile shades
     grass: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],
     ground: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
-    tree:  [[2.0, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
+    tree:  [[2.6667, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
     trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
     wall:  [[4.0, 0.26, 0.04, 0.06], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
     road:  [[2.0, 0.16, 0.03, 0.08], [0, 0.0, 0, 60]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
@@ -127622,6 +127622,8 @@ diffuseColor.rgb *= tx;`);
   function voxBld(a) {
     const { x0, z0, x1, z1, dest, G, bldTile, bldBase, TS, CELL, addMesh } = a;
     const B = G._bld; if (!B) return false;
+    { const ppx = (typeof P !== 'undefined' && P) ? P.x : 0, ppz = (typeof P !== 'undefined' && P) ? P.z : 0, rx = Math.max(x0 * CELL, Math.min(x1 * CELL, ppx)), rz = Math.max(z0 * CELL, Math.min(z1 * CELL, ppz));
+      if (Math.hypot(rx - ppx, rz - ppz) > (W.__mcVoxBldR || 180)) return false; }   // perf (phone A/B): far regions stay smooth
     if (!VBM.mat) VBM.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const tw = B.tilesX, tx0 = Math.floor(x0 / TS), tx1 = Math.ceil(x1 / TS), tz0 = Math.floor(z0 / TS), tz1 = Math.ceil(z1 / TS);
     const px = (typeof P !== 'undefined' && P) ? P.x : 0, pz = (typeof P !== 'undefined' && P) ? P.z : 0;
@@ -127906,18 +127908,25 @@ diffuseColor.rgb *= tx;`);
     if (CTG[seed]) return CTG[seed];
     const R = mcRng(1000 + seed), B = [], s = 0.375, ts = 0.125, th = 1.9 + R() * 0.5;
     const bark = [0.36, 0.23, 0.14];
-    for (let y = 0; y < th; y += ts * 2) for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) { const g = 0.85 + R() * 0.3; B.push({ x: i * ts, y: y + ts, z: k * ts, w: ts, h: ts * 2, d: ts, c: [bark[0] * g, bark[1] * g, bark[2] * g] }); }
+    { const g = 0.9 + R() * 0.2; B.push({ x: 0, y: th / 2, z: 0, w: ts * 3, h: th, d: ts * 3, c: [bark[0] * g, bark[1] * g, bark[2] * g] }); }   // 0.375 m trunk (3 cubes wide by the shader grid)
     const lumps = [[0, th + 0.9, 0, 1.15]]; const nl = 2 + (R() * 3 | 0);
     for (let l = 0; l < nl; l++) { const a = R() * 6.283, r = 0.55 + R() * 0.35; lumps.push([Math.cos(a) * r, th + 0.55 + R() * 0.9, Math.sin(a) * r, 0.65 + R() * 0.35]); }
     const inside = (x, y, z) => { for (const L of lumps) { const dx = x - L[0], dy = (y - L[1]) * 1.1, dz = z - L[2]; if (dx * dx + dy * dy + dz * dz < L[3] * L[3]) return true; } return false; };
     const base = [[0.20, 0.42, 0.13], [0.25, 0.48, 0.15], [0.17, 0.36, 0.11], [0.29, 0.52, 0.18]][seed & 3];
+    const q = vxQ(), hs = s / 2;
+    { const tb = B.length ? null : null; }
+    for (const b of B) vxBox(q, b.x - b.w / 2, b.y - b.h / 2, b.z - b.d / 2, b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2, b.c[0], b.c[1], b.c[2]);   // trunk
     for (let x = -2.25; x <= 2.25; x += s) for (let y = th - 0.2; y <= th + 2.6; y += s) for (let z = -2.25; z <= 2.25; z += s) {
       if (!inside(x, y, z)) continue;
-      if (inside(x + s, y, z) && inside(x - s, y, z) && inside(x, y + s, z) && inside(x, y - s, z) && inside(x, y, z + s) && inside(x, y, z - s)) continue;   // hidden inner cube
-      const g = 0.8 + R() * 0.4, top = y > th + 1.4 ? 1.08 : 1;
-      B.push({ x, y, z, w: s, h: s, d: s, c: [base[0] * g * top, base[1] * g * top, base[2] * g] });
+      const g = 0.8 + R() * 0.4, top = y > th + 1.4 ? 1.08 : 1, r = base[0] * g * top, gg = base[1] * g * top, bl = base[2] * g, x0 = x - hs, x1 = x + hs, y0 = y - hs, y1 = y + hs, z0 = z - hs, z1 = z + hs, sd = 0.8;
+      if (!inside(x, y + s, z)) vxQuad(q, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], 0, 1, 0, r, gg, bl);   // only faces that can be seen
+      if (!inside(x, y - s, z)) vxQuad(q, [x0, y0, z0], [x0, y0, z1], [x1, y0, z1], [x1, y0, z0], 0, -1, 0, r * 0.6, gg * 0.6, bl * 0.6);
+      if (!inside(x + s, y, z)) vxQuad(q, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], 1, 0, 0, r * sd, gg * sd, bl * sd);
+      if (!inside(x - s, y, z)) vxQuad(q, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], -1, 0, 0, r * sd, gg * sd, bl * sd);
+      if (!inside(x, y, z + s)) vxQuad(q, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], 0, 0, 1, r * sd, gg * sd, bl * sd);
+      if (!inside(x, y, z - s)) vxQuad(q, [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], 0, 0, -1, r * sd, gg * sd, bl * sd);
     }
-    return (CTG[seed] = mcMerge(B));
+    return (CTG[seed] = vxGeo(q));
   }
   MC.cubeTreeGeo = cubeTreeGeo;
 
@@ -127929,7 +127938,7 @@ diffuseColor.rgb *= tx;`);
     if (!inside || Math.hypot(px - LT.cx, pz - LT.cz) < 60) return;
     LT.cx = px; LT.cz = pz;
     const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
-    const NEAR = 90, FAR = 260, CAPN = 260, CAPF = 900;
+    const NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = 260, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
     const useCT = !W.__noMicroCubeTrees, nearNames = useCT ? ['ct0', 'ct1', 'ct2', 'ct3'] : useGlb ? GLBT.list : [], farGeo = V.far;   // v1.2.274: cube trees near (GLB trees kept for __noMicroCubeTrees)
     if (!LT.meshes) {
       LT.meshes = []; LT.near = {}; LT.far = [];
