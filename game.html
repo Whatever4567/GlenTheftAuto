@@ -127907,7 +127907,9 @@ diffuseColor.rgb *= tx;`);
   let CL = null;
   function ensureClouds() {
     const G = W.__gta1524;
-    if (CL) { CL.mesh.visible = !!(G && G.active) && !W.__noMicroCubes && !W.__noMicroClouds; return; }
+    const grookClouds = !!(W.__cubeClouds || (typeof document !== 'undefined' && document.getElementById('glx-cube-clouds')));   // Grook owns the clouds when his script is in
+    if (CL) { CL.mesh.visible = !!(G && G.active) && !W.__noMicroCubes && !W.__noMicroClouds && !grookClouds; return; }
+    if (grookClouds) return;
     if (!G || !G.active || typeof scene === 'undefined' || W.__noMicroClouds) return;
     // v2 (t104): Minecraft-style cube clouds. Each cloud is a blob on a 20 m grid, two layers (wide base + smaller top), one box per row run.
     const R = mcRng(4242), NCL = 120, boxes = [], CS = 14;   // v1.2.274: more, lower, chunkier 3-layer cube clouds (t128 station); was NCL 54, CS 20
