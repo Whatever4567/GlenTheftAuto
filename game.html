@@ -127525,7 +127525,7 @@ diffuseColor.rgb *= tx;`);
       const t = trunks[i], cn = canopies[i], sc = t.sx || 1, con = cn && cn.sy > cn.sx * 1.8;
       if (!far && MC.lidarIn(t.x, t.z) && !W.__noMicroLidarTrees) continue;   // real LiDAR trees are drawn there instead (lidarRing)
       const hx = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1, hy = Math.abs(Math.sin(t.x * 39.3468 + t.z * 11.135) * 24634.6345) % 1;
-      const v = con ? 3 : (hx < (far ? 0.16 : 0.08) ? 4 : hx < (far ? 0.24 : 0.16) ? 5 : (hx < 0.5 ? 0 : hx < 0.75 ? 1 : 2));   // mostly full voxel crowns, some copper beech, a few bare ones
+      const v = con ? 3 : (hx < (far ? 0.14 : 0.07) ? 4 : hx < (far ? 0.17 : 0.095) ? 5 : (hx < 0.5 ? 0 : hx < 0.75 ? 1 : 2));   // mostly full voxel crowns, some copper beech, a few bare ones
       const s = sc * (0.85 + 0.3 * hy), g = 0.9 + 0.2 * hx;
       const tint = new THREE.Color(g * (0.96 + 0.08 * hy), g, g * (0.95 + 0.06 * hx));
       buckets[v].push({ x: t.x, y: t.y - 1.2 * sc, z: t.z, sx: s, sy: s * (0.95 + 0.12 * hx), sz: s, ry: hy * 6.283, col: tint.getHex() });
@@ -127537,7 +127537,7 @@ diffuseColor.rgb *= tx;`);
       for (const k in pick) { const b = buckets[k]; if (!b.length) continue; for (let i = 0; i < b.length; i++) { const nm = pick[k][i & 1], it = b[i]; it.sx *= 0.8; it.sy *= 0.8; it.sz *= 0.8; (gb[nm] || (gb[nm] = [])).push(it); } buckets[k] = []; }
       for (const nm in gb) { const before = dest.children.length; tot += addInstanced(GLBT.geo[nm], V.mat, gb[nm], dest, gb[nm].length);
         for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'tree'; o.name = 'mcGlb_' + nm;
-          if (/copper/.test(nm) && o.setColorAt) { const cc = new THREE.Color(0.84, 0.66, 0.54); for (let q = 0; q < o.count; q++) o.setColorAt(q, cc); if (o.instanceColor) o.instanceColor.needsUpdate = true; } } }
+          if (/copper/.test(nm) && o.setColorAt) { const cc = new THREE.Color(0.66, 0.6, 0.56); for (let q = 0; q < o.count; q++) o.setColorAt(q, cc); if (o.instanceColor) o.instanceColor.needsUpdate = true; } } }
     }
     for (let k = 0; k < set.length; k++) if (buckets[k].length) {
       const before = dest.children.length;
@@ -127645,7 +127645,7 @@ diffuseColor.rgb *= tx;`);
           const nm = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_copper_beech', 'tree_copper_beech_b'] }[v][(hx * 100 | 0) & 1];
           const m = LT.near[nm], k = cntN[nm] || 0; if (k >= CAPN) continue;
           const sc = Math.max(0.4, Math.min(2.6, hh / 9.8)); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
-          if (v === 5) C.setRGB(0.84 * g, 0.66 * g, 0.54 * g);   // copper beech: deep red-brown, not magenta
+          if (v === 5) C.setRGB(0.66 * g, 0.6 * g, 0.56 * g);   // copper beech: deep red-brown, not magenta
           if (v === 4) C.setRGB(0.72 * g, 0.66 * g, 0.6 * g);   // winter trees: dark bark
           m.setColorAt(k, C); cntN[nm] = k + 1;
         } else {
