@@ -47,3 +47,31 @@ No Google data, Street View, aerial or 3D-tile imagery is used.
 # GlenTheftAuto per-building overrides (v1.2.269)
 
 `gta-overrides.json` holds hand-checked corrections for single buildings (height, storeys, roof, wall colour, bands). Ids are matched to **OpenStreetMap** footprints (© OpenStreetMap contributors, ODbL 1.0). Facts come from cited public sources: Structherm, The Construction Index, Tower Block UK (University of Edinburgh, CC BY 4.0) and SKYDB. Colours were read by eye and sampled from **Geograph** photos (CC BY-SA 2.0), which are listed per entry. No photo pixels, Street View or Mapillary imagery are used.
+
+# Micro-cubes look (v1.2.271, GLX-MICROCUBE, off by default: ?microcubes=1)
+
+The micro-cube / voxel look, voxel trees and voxel clouds are drawn procedurally in the game's own shaders and code. They use only the
+data already credited above (OpenStreetMap roads, buildings and trees; open elevation). No aerial imagery, no Google Earth, Google Maps,
+Google 3D tiles or Street View data is used. No new third-party assets were added.
+world/microcube/tree_*.glb are cube-built tree models made in-house for GlenTheftAuto by the Glencraft team (Modelz), procedurally
+generated with no third-party assets. They are loaded only when ?microcubes=1 is on.
+world/microcube/lidar-trees.bin.gz: about 42.9k real tree-top positions and canopy heights (Dalmuir, Mountblow, Duntocher) picked from the
+Scottish Public Sector LiDAR Phase 5 nDSM (remotesensingdata.gov.scot). Contains Scottish Government data (c) Crown copyright, licensed under
+the Open Government Licence v3.0. Building footprints used as a mask: (c) OpenStreetMap contributors, ODbL.
+
+### Micro-cube terrain-to-blocks land cover (v1.2.273, GLX-MICROCUBE, flag only)
+- world/microcube/landcover.png (1168 x 1168, 4 m cells, Dalmuir / Duntocher / Mountblow / Hardgate / Faifley / Clydebank) is baked by
+  tools/gta-bake/bake-landcover.py from the game's own OpenStreetMap surface layer in world/clydebank.bin.gz
+  (Map data (c) OpenStreetMap contributors, ODbL) and toned on vegetated cells with Copernicus Sentinel-2 L2A true colour
+  (scene S2A_30UVG_20260715_1_L2A, 10 m, via Skulpter's s2_overview.png). **Contains modified Copernicus Sentinel data 2026.**
+- Front-garden cube hedges are placed from the same OSM surface layer (residential garden next to pavement or road).
+- No Google data of any kind. Apple Maps and KartaView street photos were only looked at for reference; no pixels were used.
+
+### Micro-cube train (v1.2.273)
+- world/microcube/scotrail_emu_driving.glb and scotrail_emu_intermediate.glb: cube-built Scotrail-style EMU made by Modelz for GlenTheftAuto
+  (original work, no third-party assets). Placed on the OSM rail way at Dalmuir station.
+
+### Building reference sheet (v1.2.273, flag only)
+- world/microcube/buildings-ref.bin.gz is baked by tools/gta-bake/bake-buildings-ref.py from Skulpter s buildings-ref.json: OSM footprints (ODbL), heights from Scottish Public Sector LiDAR Phase 5 (Contains Scottish Government data (c) Crown copyright, OGL v3), wall/roof notes from Geograph photos (CC BY-SA 2.0, reference only, no pixels) and local inference. Photo credits are listed in that sheet.
+- Building sheet reference photos (looked at only, no pixels used): Geograph, CC BY-SA 2.0, photographers Richard Sutcliffe and Stephen Sweeney.
+- world/microcube/glx-atlas.webp (v1.2.274): block textures copied read-only from Frankie's own Glencraft repo (Whatever4567/glencraft, assets/tex: house_brick, sandstone, harl, concrete, slate_roof, tile_roof, stone, asphalt, pavement, kerb, grass_top, moss_block, peat, red_sandstone, stone_bricks, white_stone). Their credits are in that repo's CREDITS.md.
