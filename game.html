@@ -127142,7 +127142,7 @@ diffuseColor.rgb *= tx;`);
   // classes, gently toned by Copernicus Sentinel-2; A = cube look group. Game-space box x 0..4674.8, z 0..4613.8 (Dalmuir, Duntocher,
   // Mountblow, Hardgate, Faifley, Clydebank). Outside it the old ground colour stays. One texture, one fetch per pixel. Off: __noMicroLand
   const LCU = { tex: { value: null }, box: { value: new THREE.Vector4(0, 0, 1 / 4674.8, 1 / 4613.8) }, k: { value: 0 }, started: false };
-  MC.lcK = 1.12;
+  MC.lcK = 0.82;
   function loadLC() {
     if (LCU.started) return; LCU.started = true;
     new THREE.TextureLoader().load('world/microcube/landcover.png?v=1.2.273', t => { t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
@@ -127225,15 +127225,20 @@ diffuseColor.rgb *= tx;`);
       };
       d.__mcSky = ob;
     }
-    const L = [[G && G._gtaSun, 0xfff0d6, 1.0], [G && G._gtaHemi, 0xeef5ff, 0.72]];
+    const L = [[G && G._gtaSun, 0xfff0d6, 1.0], [G && G._gtaHemi, 0xeef5ff, 0.62]];
     for (const [l, col, k] of L) { if (!l) continue;
       if (!l.userData.mcOld) l.userData.mcOld = { c: l.color.getHex(), i: l.intensity, g: l.groundColor ? l.groundColor.getHex() : null };
       const o = l.userData.mcOld;
       if (off) { l.color.setHex(o.c); l.intensity = o.i; if (l.groundColor && o.g != null) l.groundColor.setHex(o.g); }
-      else { l.color.setHex(col); l.intensity = o.i * (l.isDirectionalLight ? 1.08 : k); if (l.groundColor) l.groundColor.setHex(0x6b6a52); }
+      else { l.color.setHex(col); l.intensity = o.i * (l.isDirectionalLight ? 0.96 : k); if (l.groundColor) l.groundColor.setHex(0x6b6a52); }
     }
     if (off) { try { if (scene.fog && scene.fog.__mcOld !== undefined) scene.fog.color.setHex(scene.fog.__mcOld); } catch (_) {} }
     MC.grade.value.w = (W.__noMicroCubes || W.__noMicroGrade) ? 0 : 1;
+    // t104: mid-grey cube-paved roads (the old asphalt read near-black from above). Old colours saved and restored when off.
+    const dm = G && G._dm;
+    if (dm) for (const [k, f] of [['road', 1.5], ['roadK', 1.55], ['path', 1.08]]) { const m = dm[k]; if (!m || !m.color) continue;
+      if (m.userData.mcOld == null) m.userData.mcOld = m.color.getHex();
+      if (W.__noMicroCubes || W.__noMicroRoadTone) m.color.setHex(m.userData.mcOld); else { m.color.setHex(m.userData.mcOld); if (!m.isMeshBasicMaterial) m.color.multiplyScalar(f); } }
   }
   // ---- quality auto-fallback: once the city is up, time 3 s with the cube shading off and 3 s on (same spot, same everything else).
   // If on is more than 10% slower, drop to near-range only (half the cut-off distances), test again, and if it is still >10% slower turn
@@ -127375,7 +127380,7 @@ diffuseColor.rgb *= tx;`);
   let TV = null;
   function treeVariants() {
     if (TV) return TV;
-    const mid = lin3(0x4f8a3c), mid2 = lin3(0x5a9440), dark = lin3(0x3f7834), beech = lin3(0x8a4446);   // beech = dark copper-beech purple
+    const mid = lin3(0x4f8a3c), mid2 = lin3(0x5a9440), dark = lin3(0x3f7834), beech = lin3(0x6e3a2a);   // beech = dark copper-beech red-brown (v1.2.273: was 0x8a4446, read magenta in the sun)
     TV = {
       near: [mkBall(11, 0, 4.6, 5.2, 3.4, mid), mkBall(23, 0, 4.2, 5.0, 3.1, mid2), mkBall(37, 0, 5.0, 5.6, 3.8, dark), mkConifer(5, 0), mkBare(71, 0), mkBall(53, 0, 5.2, 5.4, 3.3, beech)],
       far:  [mkBall(11, 1, 4.6, 5.2, 3.4, mid), mkBall(23, 1, 4.2, 5.0, 3.1, mid2), mkBall(37, 1, 5.0, 5.6, 3.8, dark), mkConifer(5, 1), mkBare(71, 1), mkBall(53, 1, 5.2, 5.4, 3.3, beech)]
@@ -127388,7 +127393,7 @@ diffuseColor.rgb *= tx;`);
   // COLOR_0 is linear (glTF); this renderer outputs linear with no sRGB encode and every other colour in the game is authored as
   // display (sRGB) values, so the vertex colours are converted linear -> sRGB once on load to look as Modelz painted them. Off: __noMicroGlbTrees
   const GLBT = { list: ['tree_oak', 'tree_oak_b', 'tree_birch', 'tree_birch_b', 'tree_copper_beech', 'tree_copper_beech_b', 'tree_winter', 'tree_winter_b'], geo: {}, ready: false };
-  const l2s0 = x => x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055, l2s = x => 0.45 * x + 0.55 * l2s0(x);   // half-way: full sRGB lift washed the cube trees out under the sunny light
+  const l2s0 = x => x <= 0.0031308 ? x * 12.92 : 1.055 * Math.pow(x, 1 / 2.4) - 0.055, l2s = x => 0.62 * x + 0.38 * l2s0(x);   // half-way: full sRGB lift washed the cube trees out under the sunny light
   async function glbGeo(url) {
     const ab = await (await fetch(url)).arrayBuffer(), dv = new DataView(ab), jl = dv.getUint32(12, true);
     const j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bin = 20 + jl + 8, pr = j.meshes[0].primitives[0];
@@ -127485,7 +127490,7 @@ diffuseColor.rgb *= tx;`);
       for (const k in pick) { const b = buckets[k]; if (!b.length) continue; for (let i = 0; i < b.length; i++) { const nm = pick[k][i & 1], it = b[i]; it.sx *= 0.8; it.sy *= 0.8; it.sz *= 0.8; (gb[nm] || (gb[nm] = [])).push(it); } buckets[k] = []; }
       for (const nm in gb) { const before = dest.children.length; tot += addInstanced(GLBT.geo[nm], V.mat, gb[nm], dest, gb[nm].length);
         for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'tree'; o.name = 'mcGlb_' + nm;
-          if (/copper/.test(nm) && o.setColorAt) { const cc = new THREE.Color(1.08, 0.96, 0.94); for (let q = 0; q < o.count; q++) o.setColorAt(q, cc); if (o.instanceColor) o.instanceColor.needsUpdate = true; } } }
+          if (/copper/.test(nm) && o.setColorAt) { const cc = new THREE.Color(0.84, 0.66, 0.54); for (let q = 0; q < o.count; q++) o.setColorAt(q, cc); if (o.instanceColor) o.instanceColor.needsUpdate = true; } } }
     }
     for (let k = 0; k < set.length; k++) if (buckets[k].length) {
       const before = dest.children.length;
@@ -127593,7 +127598,8 @@ diffuseColor.rgb *= tx;`);
           const nm = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_copper_beech', 'tree_copper_beech_b'] }[v][(hx * 100 | 0) & 1];
           const m = LT.near[nm], k = cntN[nm] || 0; if (k >= CAPN) continue;
           const sc = Math.max(0.4, Math.min(2.6, hh / 9.8)); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
-          if (v === 5) C.setRGB(1.08 * g, 0.96 * g, 0.94 * g);
+          if (v === 5) C.setRGB(0.84 * g, 0.66 * g, 0.54 * g);   // copper beech: deep red-brown, not magenta
+          if (v === 4) C.setRGB(0.72 * g, 0.66 * g, 0.6 * g);   // winter trees: dark bark
           m.setColorAt(k, C); cntN[nm] = k + 1;
         } else {
           const k = cntF[v]; if (k >= CAPF) continue;
@@ -127631,7 +127637,17 @@ diffuseColor.rgb *= tx;`);
   }
   MC.cars = function (cars, dest, cap, addInstanced) {
     if (W.__noMicroCubes || W.__noMicroCars) return -1;
-    const V = carVoxel(), before = dest.children.length;
+    const V = carVoxel(), before = dest.children.length, G = W.__gta1524;
+    // the parked-car items sit on the old whole-metre map heights (y = n + 0.5), so on the LiDAR ground many were sunk up to ~1 m into the
+    // car-park / road surface. Lift each one so its wheels sit on the real surface (terrain + ~0.32 m for the road / car-park deck).
+    if (G && G.heightAt) {
+      const dm = G._dm || {}, surf = []; for (const o of dest.children) if (o.isMesh && !o.isInstancedMesh && (o.material === dm.road || o.material === dm.roadK || o.material === dm.path || o.material === dm.kerb)) surf.push(o);
+      const rc = MC._rc || (MC._rc = new THREE.Raycaster()), O = new THREE.Vector3(), D = new THREE.Vector3(0, -1, 0);
+      for (let i = 0; i < Math.min(cars.length, cap || cars.length); i++) { const c = cars[i]; try {
+        let yb = G.heightAt(c.x, c.z) + 0.32;
+        if (surf.length) { O.set(c.x, yb + 3, c.z); rc.set(O, D); rc.far = 6; const h = rc.intersectObjects(surf, false)[0]; if (h) yb = h.point.y + 0.02; }
+        if (c.y - 0.5 < yb) c.y = yb + 0.5; } catch (_) {} }
+    }
     const n = addInstanced(V.geo, V.mat, cars, dest, cap);
     for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'car'; o.name = 'mcCarVox'; }
     return n;
@@ -127646,7 +127662,9 @@ diffuseColor.rgb *= tx;`);
     scene.traverse(function (g) {
       if (!g.userData || !g.userData.isCar) return;
       const V = carVoxel();
-      if (!g.__mcVox) { const sh = new THREE.Mesh(V.geo, V.mat.clone()); sh.name = 'mcCarVoxShell'; sh.userData.mcRole = 'car'; sh.rotation.y = -Math.PI / 2; sh.position.y = 0.5; sh.scale.set(1.05, 1.0, 1.05); g.add(sh); g.__mcVox = sh; }
+      if (!g.__mcVox) { const sh = new THREE.Mesh(V.geo, V.mat.clone()); sh.name = 'mcCarVoxShell'; sh.userData.mcRole = 'car'; sh.rotation.y = -Math.PI / 2; sh.position.y = 0.5; sh.scale.set(1.05, 1.0, 1.05); g.add(sh); g.__mcVox = sh;
+        sh.onBeforeRender = function () { const pp = g.userData && g.userData.pdPaint; if (pp && pp.color !== sh.__pc) { sh.__pc = pp.color; } const c = sh.__pc; if (c) sh.material.color.setRGB(Math.min(1, c.r / (0x3a / 255 * 1.9)), Math.min(1, c.g / (0x4a / 255 * 1.9)), Math.min(1, c.b / (0x5a / 255 * 1.9))); };   // same paint as the parked voxel car, every frame (no colour pop on swap)
+      }
       const sh = g.__mcVox; let paint = null;
       g.traverse(function (o) {
         if (!o.isMesh || o === sh) return;
