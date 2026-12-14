@@ -1,6 +1,6 @@
 {
  "v": 1,
- "note": "Per-building overrides (Visualz real-Dalmuir, v1.2.269). Keyed by game building id = tile*4096+index in gta-buildings.bin.gz; osm/lat/lon kept so the ids can be re-resolved after a re-bake. Off: window.__noGtaOverrides / ?nogtaoverrides",
+ "note": "Per-building overrides (Visualz real-Dalmuir, v1.2.269). Keyed by game building id = tile*4096+index in gta-buildings.bin.gz; osm/lat/lon kept so the ids can be re-resolved after a re-bake. Off: window.__noGtaOverrides / ?nogtaoverrides v1.2.270: dp=1 entries take the Dalmuir photo-match look (cream render, orange brick strips, brick base, roof band, railing); dpOnly entries only apply with it. Off: __noDalmuirPhoto / ?nodalmuirphoto=1",
  "attribution": "Footprint ids: OpenStreetMap contributors (ODbL). Facts from cited sources; photos are reference only, no pixels used.",
  "b": [
   {
@@ -28,7 +28,8 @@
     "h": 13.5,
     "cls": "sand",
     "roof": "gable"
-   }
+   },
+   "dp": 1
   },
   {
    "h": 44.0,
@@ -55,7 +56,8 @@
     "h": 13.5,
     "cls": "sand",
     "roof": "gable"
-   }
+   },
+   "dp": 1
   },
   {
    "h": 44.0,
@@ -82,7 +84,8 @@
     "h": 44.8,
     "cls": "sand",
     "roof": "gable"
-   }
+   },
+   "dp": 1
   },
   {
    "cls": 7,
@@ -113,7 +116,8 @@
     "cls": "tower",
     "roof": "flat"
    },
-   "floors": 16
+   "floors": 16,
+   "dp": 1
   },
   {
    "cls": 7,
@@ -144,7 +148,8 @@
     "cls": "tower",
     "roof": "flat"
    },
-   "floors": 15
+   "floors": 15,
+   "dp": 1
   },
   {
    "cls": 7,
@@ -175,7 +180,8 @@
     "cls": "tower",
     "roof": "flat"
    },
-   "floors": 16
+   "floors": 16,
+   "dp": 1
   },
   {
    "cls": 7,
@@ -206,7 +212,8 @@
     "cls": "tower",
     "roof": "flat"
    },
-   "floors": 16
+   "floors": 16,
+   "dp": 1
   },
   {
    "cls": 7,
@@ -237,7 +244,8 @@
     "cls": "tower",
     "roof": "flat"
    },
-   "floors": 16
+   "floors": 16,
+   "dp": 1
   },
   {
    "cls": 7,
@@ -268,7 +276,30 @@
     "cls": "tower",
     "roof": "flat"
    },
-   "floors": 16
+   "floors": 16,
+   "dp": 1
+  },
+  {
+   "mat": "render",
+   "col": "#cfd2d0",
+   "cls": 6,
+   "roof": 0,
+   "h": 4.4,
+   "floors": 1,
+   "gf": 3.4,
+   "canopy": 1,
+   "dpOnly": 1,
+   "id": 2404371,
+   "osm": "w1368103785",
+   "name": "Dalmuir station building (single storey, flat roof, light grey, canopy)",
+   "lat": 55.91194564,
+   "lon": -4.4266412,
+   "was": {
+    "h": 14.0,
+    "cls": 6,
+    "roof": 1
+   },
+   "src": "OSM building=train_station w1368103785; Geograph 3613271 (main building between platforms 3 and 4), Geograph 2352908 (Thomas Nugent, CC-BY-SA 2.0)"
   }
  ]
 }
