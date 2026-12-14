@@ -127142,7 +127142,7 @@ diffuseColor.rgb *= tx;`);
   // classes, gently toned by Copernicus Sentinel-2; A = cube look group. Game-space box x 0..4674.8, z 0..4613.8 (Dalmuir, Duntocher,
   // Mountblow, Hardgate, Faifley, Clydebank). Outside it the old ground colour stays. One texture, one fetch per pixel. Off: __noMicroLand
   const LCU = { tex: { value: null }, box: { value: new THREE.Vector4(0, 0, 1 / 4674.8, 1 / 4613.8) }, k: { value: 0 }, started: false };
-  MC.lcK = 0.66;
+  MC.lcK = 0.42;
   function loadLC() {
     if (LCU.started) return; LCU.started = true;
     new THREE.TextureLoader().load('world/microcube/landcover.png?v=1.2.273', t => { t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
@@ -127382,7 +127382,7 @@ diffuseColor.rgb *= tx;`);
   let TV = null;
   function treeVariants() {
     if (TV) return TV;
-    const mid = lin3(0x4f8a3c), mid2 = lin3(0x5a9440), dark = lin3(0x3f7834), beech = lin3(0x6e3a2a);   // beech = dark copper-beech red-brown (v1.2.273: was 0x8a4446, read magenta in the sun)
+    const mid = lin3(0x4f8a3c), mid2 = lin3(0x5a9440), dark = lin3(0x3f7834), beech = lin3(0x6a5a2c);   // beech = dark copper-beech red-brown (v1.2.273: was 0x8a4446, read magenta in the sun)
     TV = {
       near: [mkBall(11, 0, 4.6, 5.2, 3.4, mid), mkBall(23, 0, 4.2, 5.0, 3.1, mid2), mkBall(37, 0, 5.0, 5.6, 3.8, dark), mkConifer(5, 0), mkBare(71, 0), mkBall(53, 0, 5.2, 5.4, 3.3, beech)],
       far:  [mkBall(11, 1, 4.6, 5.2, 3.4, mid), mkBall(23, 1, 4.2, 5.0, 3.1, mid2), mkBall(37, 1, 5.0, 5.6, 3.8, dark), mkConifer(5, 1), mkBare(71, 1), mkBall(53, 1, 5.2, 5.4, 3.3, beech)]
@@ -127532,7 +127532,7 @@ diffuseColor.rgb *= tx;`);
     }
     let tot = 0;
     if (!far && GLBT.ready && !W.__noMicroGlbTrees) {   // near tiles: swap in Modelz GLB trees (conifers stay procedural: no conifer GLB)
-      const pick = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_copper_beech', 'tree_copper_beech_b'] };
+      const pick = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_oak_b', 'tree_oak'] };
       const gb = {};
       for (const k in pick) { const b = buckets[k]; if (!b.length) continue; for (let i = 0; i < b.length; i++) { const nm = pick[k][i & 1], it = b[i]; it.sx *= 0.8; it.sy *= 0.8; it.sz *= 0.8; (gb[nm] || (gb[nm] = [])).push(it); } buckets[k] = []; }
       for (const nm in gb) { const before = dest.children.length; tot += addInstanced(GLBT.geo[nm], V.mat, gb[nm], dest, gb[nm].length);
@@ -127642,10 +127642,10 @@ diffuseColor.rgb *= tx;`);
         const y = G.heightAt(x, z) - 0.25; E.set(0, hy * 6.283, 0); Q.setFromEuler(E);
         const g = 0.9 + 0.2 * hy; C.setRGB(g * (0.96 + 0.08 * hx), g, g * 0.97);
         if (d < NEAR && useGlb && v !== 3) {
-          const nm = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_copper_beech', 'tree_copper_beech_b'] }[v][(hx * 100 | 0) & 1];
+          const nm = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_oak_b', 'tree_oak'] }[v][(hx * 100 | 0) & 1];
           const m = LT.near[nm], k = cntN[nm] || 0; if (k >= CAPN) continue;
           const sc = Math.max(0.4, Math.min(2.6, hh / 9.8)); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
-          if (v === 5) C.setRGB(0.66 * g, 0.6 * g, 0.56 * g);   // copper beech: deep red-brown, not magenta
+          if (v === 5) C.setRGB(0.98 * g, 0.74 * g, 0.58 * g);   // copper beech: deep red-brown, not magenta
           if (v === 4) C.setRGB(0.72 * g, 0.66 * g, 0.6 * g);   // winter trees: dark bark
           m.setColorAt(k, C); cntN[nm] = k + 1;
         } else {
