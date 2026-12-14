@@ -53,3 +53,5 @@ No Google data, Street View, aerial or 3D-tile imagery is used.
 The micro-cube / voxel look, voxel trees and voxel clouds are drawn procedurally in the game's own shaders and code. They use only the
 data already credited above (OpenStreetMap roads, buildings and trees; open elevation). No aerial imagery, no Google Earth, Google Maps,
 Google 3D tiles or Street View data is used. No new third-party assets were added.
+world/microcube/tree_*.glb are cube-built tree models made in-house for GlenTheftAuto by the Glencraft team (Modelz), procedurally
+generated with no third-party assets. They are loaded only when ?microcubes=1 is on.
