@@ -58,3 +58,15 @@ generated with no third-party assets. They are loaded only when ?microcubes=1 is
 world/microcube/lidar-trees.bin.gz: about 42.9k real tree-top positions and canopy heights (Dalmuir, Mountblow, Duntocher) picked from the
 Scottish Public Sector LiDAR Phase 5 nDSM (remotesensingdata.gov.scot). Contains Scottish Government data (c) Crown copyright, licensed under
 the Open Government Licence v3.0. Building footprints used as a mask: (c) OpenStreetMap contributors, ODbL.
+
+### Micro-cube terrain-to-blocks land cover (v1.2.273, GLX-MICROCUBE, flag only)
+- world/microcube/landcover.png (1168 x 1168, 4 m cells, Dalmuir / Duntocher / Mountblow / Hardgate / Faifley / Clydebank) is baked by
+  bake-landcover.py (Visualz tools) from the game's own OpenStreetMap surface layer in world/clydebank.bin.gz
+  (Map data (c) OpenStreetMap contributors, ODbL) and toned on vegetated cells with Copernicus Sentinel-2 L2A true colour
+  (scene S2A_30UVG_20260715_1_L2A, 10 m, via Skulpter's s2_overview.png). **Contains modified Copernicus Sentinel data 2026.**
+- Front-garden cube hedges are placed from the same OSM surface layer (residential garden next to pavement or road).
+- No Google data of any kind. Apple Maps and KartaView street photos were only looked at for reference; no pixels were used.
+
+### Micro-cube train (v1.2.273)
+- world/microcube/scotrail_emu_driving.glb and scotrail_emu_intermediate.glb: cube-built Scotrail-style EMU made by Modelz for GlenTheftAuto
+  (original work, no third-party assets). Placed on the OSM rail way at Dalmuir station.
