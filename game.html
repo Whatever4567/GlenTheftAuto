@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.279';
+const GAME_VERSION = '1.2.280';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -122776,6 +122776,7 @@ ${DAA ? '    amp *= 1.0 - smoothstep(0.10, 0.34, max(fwidth(y), fwidth(sP)));   
     const o = b.ovr, r = r0 ? Object.assign({}, r0) : { gi: b.id & 4095, style: 5, mat: 'render', shop: 0, photo: 0, col: [0.8, 0.8, 0.8], frame: FP_FRAME[0], floors: 1, chim: 0, gf: 3.0, bay: 2.8, ww: 0.5, wh: 1.25, sill: 0.9, door: 1, doorF: 0.5, shopC: FP_SHOP[0] };
     r.style = 5; r.shop = 0; r.chim = 0;
     if (o.mat) r.mat = o.mat; if (o.rgb) r.col = o.rgb; if (o.floors) r.floors = o.floors; if (o.gf) r.gf = o.gf;
+    if (!W.__noMicroStoreyFix && !W.__noMicroCubes && (b.id === 2162719 || b.id === 2400278 || b.id === 2404352 || b.id === 2404354 || b.id === 2404367 || b.id === 2158594)) r.floors = 14;   // v1.2.280 GLX-MICROCUBE: Dalmuir Court towers are 14 storeys (LiDAR 41 m, Skulpter's check), not 15/16; off __noMicroStoreyFix
     if (o.cls === 7 || o.dpOnly) { r.bay = Math.max(2.4, Math.min(3.2, r.bay)); r.ww = Math.max(0.45, Math.min(0.6, r.ww)); r.wh = Math.max(1.1, Math.min(1.35, r.wh)); r.sill = 0.9; r.frame = FP_FRAME[0]; }
     if (o.dp && !W.__noDalmuirPhoto && o.cls === 7) { r.mat = 'dp'; r.col = [0.929, 0.902, 0.855]; r.frame = [0.96, 0.96, 0.94]; r.ww = Math.min(r.ww, 0.42); r.wh = Math.min(r.wh, 1.2); }   // v1.2.270 GLX-DALPHOTO270
     return r;
@@ -127557,7 +127558,7 @@ diffuseColor.rgb *= tx;`);
   // T = Dalmuir Court towers, LiDAR height only (photo-matched look untouched). Matched by building id + centroid within 3 m. Off: __noMicroHeightFix
   const HFX = { m: null, hit: 0 };
   if (!W.__noMicroBuildings && !W.__noMicroHeightFix) {
-    const hp = fetch('world/microcube/height-fix.json?v=1.2.279').then(r => r.ok ? r.json() : null).then(j => {
+    const hp = fetch('world/microcube/height-fix.json?v=1.2.280').then(r => r.ok ? r.json() : null).then(j => {
       if (!j || !j.b) return; const m = new Map(); for (const e of j.b) m.set(e[0], e); HFX.m = m; if (!MC.bref) MC.bref = brefApply;
     }).catch(e => { MC.hfxErr = String(e); });
     MC.brefP = Promise.all([MC.brefP, hp]);
