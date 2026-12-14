@@ -127012,7 +127012,8 @@ diffuseColor.rgb *= tx;`);
   const on1 = k => qs.get(k) === '1' || qs.get(k) === 'true';
   if (on1('nomicrocubes')) W.__noMicroCubes = 1;
   if (on1('microcubes')) W.__microCubes = 1;
-  if (on1('mcvoxbld')) W.__microVoxBld = 1;   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
+  if (on1('mcvoxbld')) W.__microVoxBld = 1;
+  if (on1('mcswap')) W.__microSwap = 1;   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
   const MC = W.__mc271 = { ver: 271, n: 0, roles: {}, on: { value: 1 } };
@@ -127030,8 +127031,8 @@ diffuseColor.rgb *= tx;`);
     ground: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
     tree:  [[2.6667, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
     trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
-    wall:  [[4.0, 0.45, 0.07, 0.2], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
-    road:  [[4.0, 0.36, 0.06, 0.18], [0, 0.0, 0, 60]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
+    wall:  [[4.0, 0.5, 0.08, 0.12], [0, 0.0, 1, 90]],   // v1.2.274 blueprint rule: one world-aligned 0.25 m grid, thin dark joints, one colour per cube (snap) near     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
+    road:  [[4.0, 0.42, 0.07, 0.1], [0, 0.0, 1, 70]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
     prop:  [[5.0, 0.14, 0.05, 0.10], [0, 0.0, 0, 40]],
     car:   [[8.0, 0.16, 0.04, 0.16], [1, 0.0, 0, 40]],    // object space, small visible cubes on the voxel car shapes
     npc:   [[10.0, 0.20, 0.06, 0.16], [1, 0.0, 0, 40]],    // NPC people: bind-pose object space, so the cubes ride on the skin as they walk
@@ -127092,7 +127093,7 @@ diffuseColor.rgb *= tx;`);
     '  vec2 q = vec2( dot( P, T ), dot( P, B ) ) * mcA.x;',
     '  vec2 c = floor( q ); vec2 f = q - c;',
     '  float h = mcH21( c + fid );',
-    '  float sw = clamp( 1.1 / px, 0.035, 0.22 );',
+    '  float sw = clamp( 1.1 / px, 0.03, 0.16 );',   // thin joint lines
     '  vec2 fe = min( f, 1.0 - f ); float e = min( fe.x, fe.y );',
     '  float ao = 1.0 - mcA.y * ( 1.0 - smoothstep( 0.0, sw, e ) );',
     '  float bw = 2.2 * sw;',
@@ -127112,7 +127113,7 @@ diffuseColor.rgb *= tx;`);
     '  float s = ao * bev * jit * side * ( 1.0 + mcA.y * sw * 1.2 );',
     '  mcShade = mcTm * vec3( mix( 1.0, s, fade ) );',
     '  if ( mcTI > -0.5 ) { vec2 tc = ( mcT0 + 0.0625 + clamp( f, 0.0, 1.0 ) * 0.875 ) / 4.0; mcShade = mix( mcTm, texture2D( mcAt, tc ).rgb * 2.0, fade ) * mix( 1.0, s, fade ); }',   // near: each cube face shows the whole Glencraft block texture, faded by pixel size (no shimmer)
-    '  if ( mcB.z > 0.0 && dist < 20.0 ) {',                             // held items only: one colour per cube (needs derivatives, so kept tiny)
+    '  if ( mcB.z > 0.0 && dist < ( mcB.w > 500.0 ? 20.0 : 24.0 ) ) {',                             // held items only: one colour per cube (needs derivatives, so kept tiny)
     '    vec3 dPx = dFdx( P ), dPy = dFdy( P );',
     '    vec3 d = ( T * ( c.x + 0.5 - q.x ) + B * ( c.y + 0.5 - q.y ) ) * cell;',
     '    float xx = dot( dPx, dPx ), xy = dot( dPx, dPy ), yy = dot( dPy, dPy ), det = xx * yy - xy * xy;',
@@ -127826,7 +127827,7 @@ diffuseColor.rgb *= tx;`);
   }
   function swapTick() {
     if (typeof scene === 'undefined' || !scene) return;
-    const off = W.__noMicroCubes || W.__noMicroSwap;
+    const off = W.__noMicroCubes || W.__noMicroSwap || !W.__microSwap;
     if (off) { if (SW.done) { scene.traverse(o => { if (!o.isMesh) return; for (const m of (Array.isArray(o.material) ? o.material : [o.material])) if (m && m.userData && m.userData.mcMap0) { m.map = m.userData.mcMap0; m.userData.mcMap0 = null; m.needsUpdate = true; } }); SW.done = 0; } return; }
     const cam = (typeof camera !== 'undefined') ? camera : null;
     scene.traverse(o => {
