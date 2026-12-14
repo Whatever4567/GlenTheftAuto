@@ -127231,7 +127231,7 @@ diffuseColor.rgb *= tx;`);
   }
 
   // ---- sunny look (flag only): clear blue sky gradient on the GTA sky dome, warm sun, a little more contrast. Old values saved. ----
-  const SKY = { top: 0x3f86d6, hor: 0xb9d9f2, clear: 0x9cc8ee, fog: 0xc2dcf0 };
+  const SKY = { top: 0x2a6fd0, hor: 0x8fc0ee, clear: 0x7fb4ea, fog: 0xa8ccef };   // v1.2.274 deeper blue (t128 station); was top 0x3f86d6 hor 0xb9d9f2 clear 0x9cc8ee fog 0xc2dcf0
   function sunny(G) {
     const off = !!(W.__noMicroCubes || W.__noMicroSunny || !W.__microSunny);
     const d = G && G._overcast;
@@ -127732,8 +127732,8 @@ diffuseColor.rgb *= tx;`);
             if (outside) { if (isTower) { const y3 = Math.min(split, g0 + 3.0); F(yn, y3, baseC, qb); F(Math.max(yn, y3), split, orn ? orC : wc, qw); } else F(yn, split, wc, qw); F(split, y, rcB, qr); }
             else F(yn, y, y > eaveQ + 1e-4 ? rcB : wc, y > eaveQ + 1e-4 ? qr : qw);
             if (outside && winOn) for (let c = bb; c < e; c++) {   // windows: dark glass with white frame cubes, 1 m wide every 2.5 m, one row per 3 m storey
-              const ua = u0 + (c - bb) * V, ub = ua + V, uq = Math.round(ua / V), ph = ((uq % 5) + 5) % 5; if (ph !== 1 && ph !== 2) continue;
-              for (let fy = g0 + (isTower ? 3.6 : 0.9); fy + 1.3 < Math.min(split, eaveQ) - 0.2; fy += 3) {
+              const ua = u0 + (c - bb) * V, ub = ua + V, uq = Math.round(ua / V), ph = ((uq % 4) + 4) % 4; if (ph !== 1 && ph !== 2) continue;
+              for (let fy = g0 + (isTower ? 3.6 : 0.9); fy + 1.3 < Math.min(split, eaveQ) - 0.2; fy += (isTower ? 2.8 : 3)) {
                 FU(ua, ub, fy, fy + 1.25, glassC, qx, 0.012);
                 FU(ua, ub, fy - 0.125, fy, frC, qx, 0.06); FU(ua, ub, fy + 1.25, fy + 1.375, frC, qx, 0.06);
                 if (ph === 1) FU(ua, ua + 0.125, fy, fy + 1.25, frC, qx, 0.06); else FU(ub - 0.125, ub, fy, fy + 1.25, frC, qx, 0.06);
@@ -127837,19 +127837,19 @@ diffuseColor.rgb *= tx;`);
     if (CL) { CL.mesh.visible = !!(G && G.active) && !W.__noMicroCubes && !W.__noMicroClouds; return; }
     if (!G || !G.active || typeof scene === 'undefined' || W.__noMicroClouds) return;
     // v2 (t104): Minecraft-style cube clouds. Each cloud is a blob on a 20 m grid, two layers (wide base + smaller top), one box per row run.
-    const R = mcRng(4242), NCL = 54, boxes = [], CS = 20;
+    const R = mcRng(4242), NCL = 120, boxes = [], CS = 14;   // v1.2.274: more, lower, chunkier 3-layer cube clouds (t128 station); was NCL 54, CS 20
     for (let c = 0; c < NCL; c++) {
-      const bx = (R() - 0.5) * 5200, bz = (R() - 0.5) * 5200, by = 300 + R() * 120, rx = 3 + Math.floor(R() * 6), rz = 2 + Math.floor(R() * 3);
+      const bx = (R() - 0.5) * 5200, bz = (R() - 0.5) * 5200, by = 170 + R() * 110, rx = 3 + Math.floor(R() * 7), rz = 2 + Math.floor(R() * 4);
       const ph = R() * 6.28;
-      for (let lay = 0; lay < 2; lay++) {
-        const sx = lay ? rx * 0.55 : rx, sz = lay ? rz * 0.6 : rz;
+      for (let lay = 0; lay < 3; lay++) {
+        const sx = rx * [1, 0.62, 0.32][lay], sz = rz * [1, 0.66, 0.4][lay];
         for (let j = -Math.ceil(sz); j <= Math.ceil(sz); j++) {
           let run = -1;
           for (let i = -Math.ceil(sx) - 1; i <= Math.ceil(sx) + 1; i++) {
             const e = (i * i) / (sx * sx + 0.01) + (j * j) / (sz * sz + 0.01) + 0.35 * Math.sin(i * 1.7 + j * 2.3 + ph);
             const inside = e < 1.0 && i <= Math.ceil(sx);
             if (inside && run < 0) run = i;
-            if (!inside && run >= 0) { const n = i - run; boxes.push({ bx, bz, ox: (run + n / 2 - 0.5) * CS, oz: j * CS, y: by + lay * 10, w: n * CS, h: 10, d: CS, g: lay ? 1.0 : 0.97 }); run = -1; }
+            if (!inside && run >= 0) { const n = i - run; boxes.push({ bx, bz, ox: (run + n / 2 - 0.5) * CS, oz: j * CS, y: by + lay * 7, w: n * CS, h: 7, d: CS, g: lay ? 1.0 : 0.95 }); run = -1; }
           }
         }
       }
@@ -127899,6 +127899,28 @@ diffuseColor.rgb *= tx;`);
       Object.assign(LT, { n, x, z, h, cells, ready: true }); MC.lidarTrees = n;
     }).catch(e => { MC.lidarErr = String(e); });
   }
+  // v1.2.274 (Frankie t128 / review): small detached cube trees for the near ring: trunk 3x3 cubes of 0.125 m (0.375 m wide), canopy a
+  // rounded cluster of 3-5 lumps voxelised in 0.375 m cubes (~2.6 m wide), varied greens; only the outer shell of cubes is kept. Off: __noMicroCubeTrees
+  const CTG = {};
+  function cubeTreeGeo(seed) {
+    if (CTG[seed]) return CTG[seed];
+    const R = mcRng(1000 + seed), B = [], s = 0.375, ts = 0.125, th = 1.9 + R() * 0.5;
+    const bark = [0.36, 0.23, 0.14];
+    for (let y = 0; y < th; y += ts * 2) for (let i = -1; i <= 1; i++) for (let k = -1; k <= 1; k++) { const g = 0.85 + R() * 0.3; B.push({ x: i * ts, y: y + ts, z: k * ts, w: ts, h: ts * 2, d: ts, c: [bark[0] * g, bark[1] * g, bark[2] * g] }); }
+    const lumps = [[0, th + 0.9, 0, 1.15]]; const nl = 2 + (R() * 3 | 0);
+    for (let l = 0; l < nl; l++) { const a = R() * 6.283, r = 0.55 + R() * 0.35; lumps.push([Math.cos(a) * r, th + 0.55 + R() * 0.9, Math.sin(a) * r, 0.65 + R() * 0.35]); }
+    const inside = (x, y, z) => { for (const L of lumps) { const dx = x - L[0], dy = (y - L[1]) * 1.1, dz = z - L[2]; if (dx * dx + dy * dy + dz * dz < L[3] * L[3]) return true; } return false; };
+    const base = [[0.20, 0.42, 0.13], [0.25, 0.48, 0.15], [0.17, 0.36, 0.11], [0.29, 0.52, 0.18]][seed & 3];
+    for (let x = -2.25; x <= 2.25; x += s) for (let y = th - 0.2; y <= th + 2.6; y += s) for (let z = -2.25; z <= 2.25; z += s) {
+      if (!inside(x, y, z)) continue;
+      if (inside(x + s, y, z) && inside(x - s, y, z) && inside(x, y + s, z) && inside(x, y - s, z) && inside(x, y, z + s) && inside(x, y, z - s)) continue;   // hidden inner cube
+      const g = 0.8 + R() * 0.4, top = y > th + 1.4 ? 1.08 : 1;
+      B.push({ x, y, z, w: s, h: s, d: s, c: [base[0] * g * top, base[1] * g * top, base[2] * g] });
+    }
+    return (CTG[seed] = mcMerge(B));
+  }
+  MC.cubeTreeGeo = cubeTreeGeo;
+
   function lidarRing() {
     const G = W.__gta1524;
     if (!LT.ready || W.__noMicroLidarTrees || !G || !G.active || typeof P === 'undefined' || !P || !G.heightAt) { if (LT.meshes) for (const m of LT.meshes) m.visible = false; return; }
@@ -127908,14 +127930,14 @@ diffuseColor.rgb *= tx;`);
     LT.cx = px; LT.cz = pz;
     const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
     const NEAR = 90, FAR = 260, CAPN = 260, CAPF = 900;
-    const nearNames = useGlb ? GLBT.list : [], farGeo = V.far;
+    const useCT = !W.__noMicroCubeTrees, nearNames = useCT ? ['ct0', 'ct1', 'ct2', 'ct3'] : useGlb ? GLBT.list : [], farGeo = V.far;   // v1.2.274: cube trees near (GLB trees kept for __noMicroCubeTrees)
     if (!LT.meshes) {
       LT.meshes = []; LT.near = {}; LT.far = [];
-      for (const nm of nearNames) { const m = new THREE.InstancedMesh(GLBT.geo[nm], V.mat, CAPN); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(dcKeep(m)); }
+      for (const nm of nearNames) { const m = new THREE.InstancedMesh(useCT ? cubeTreeGeo(+nm.slice(2)) : GLBT.geo[nm], V.mat, CAPN); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(dcKeep(m)); }
       for (let k = 0; k < farGeo.length; k++) { const m = new THREE.InstancedMesh(farGeo[k], V.mat, CAPF); m.name = 'mcLidarF' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); }
     }
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), C = new THREE.Color();
-    const cntN = {}, cntF = LT.far.map(() => 0);
+    const cntN = {}, cntF = LT.far.map(() => 0), taken = new Set();
     const c0x = Math.max(0, (px - FAR) >> 6), c1x = (px + FAR) >> 6, c0z = Math.max(0, (pz - FAR) >> 6), c1z = (pz + FAR) >> 6;
     for (let cx = c0x; cx <= c1x; cx++) for (let cz = c0z; cz <= c1z; cz++) { const a = LT.cells.get(cx * 4096 + cz); if (!a) continue;
       for (const i of a) { const x = LT.x[i], z = LT.z[i], d = Math.hypot(x - px, z - pz); if (d > FAR) continue;
@@ -127924,7 +127946,12 @@ diffuseColor.rgb *= tx;`);
         const v = hx < 0.08 ? 3 : hx < 0.14 ? 4 : hx < 0.24 ? 5 : (hh < 8 ? 1 : (hy < 0.5 ? 0 : 2));
         const y = G.heightAt(x, z) - 0.25; E.set(0, hy * 6.283, 0); Q.setFromEuler(E);
         const g = 0.9 + 0.2 * hy; C.setRGB(g * (0.96 + 0.08 * hx), g, g * 0.97);
-        if (d < NEAR && useGlb && v !== 3) {
+        if (d < NEAR && useCT) {   // detached small cube trees: at most one per 3.5 m cell so belts read as rows of separate trees
+          const tk = Math.floor(x / 3.5) * 100003 + Math.floor(z / 3.5); if (taken.has(tk)) continue; taken.add(tk);
+          const nm = 'ct' + ((hx * 100 | 0) & 3), m = LT.near[nm], k = cntN[nm] || 0; if (!m || k >= CAPN) continue;
+          const sy = Math.max(0.8, Math.min(2.0, hh / 6)), sx = Math.max(0.85, Math.min(1.3, Math.sqrt(sy))); S.set(sx, sy, sx); Pv.set(x, y + 0.2, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
+          C.setRGB(g, g, g); m.setColorAt(k, C); cntN[nm] = k + 1;
+        } else if (d < NEAR && useGlb && v !== 3) {
           const nm = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_oak_b', 'tree_oak'] }[v][(hx * 100 | 0) & 1];
           const m = LT.near[nm], k = cntN[nm] || 0; if (k >= CAPN) continue;
           const sc = Math.max(0.4, Math.min(2.6, hh / 9.8)); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
