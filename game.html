@@ -120954,8 +120954,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       }
       const fr = lmFrame(contour.flatMap(q => [q.x, q.y]));                               // canopy + posts along the platform's long axis
       if (fr.a > 12) {
-        lmBox(g, fr.a * 1.5, 0.25, Math.max(2.4, fr.c * 1.2), 0x3d5a4a, fr.cx, ym + 3.5, fr.cz, fr.ry);
-        for (let u = -fr.a * 0.7; u <= fr.a * 0.7; u += 7) for (const v of [-fr.c * 0.5, fr.c * 0.5]) lmBox(g, 0.22, 3.5, 0.22, 0x30363a, fr.cx + fr.ux * u - fr.uz * v, ym + 1.75, fr.cz + fr.uz * u + fr.ux * v, fr.ry);
+        lmBox(g, W.__noDalmuirPhoto ? fr.a * 1.5 : fr.a * 0.9, 0.25, W.__noDalmuirPhoto ? Math.max(2.4, fr.c * 1.2) : Math.max(2.4, fr.c * 0.9), W.__noDalmuirPhoto ? 0x3d5a4a : 0x8f989e, fr.cx, ym + 3.5, fr.cz, fr.ry);   // v1.2.270 GLX-DALPHOTO270: shorter light-grey canopy
+        for (let u = -fr.a * (W.__noDalmuirPhoto ? 0.7 : 0.4); u <= fr.a * (W.__noDalmuirPhoto ? 0.7 : 0.4); u += 7) for (const v of [-fr.c * 0.5, fr.c * 0.5]) lmBox(g, 0.22, 3.5, 0.22, 0x30363a, fr.cx + fr.ux * u - fr.uz * v, ym + 1.75, fr.cz + fr.uz * u + fr.ux * v, fr.ry);
       }
     }
     if (pP.length) { const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.Float32BufferAttribute(pP, 3)); pg.setAttribute('uv', new T3.Float32BufferAttribute(pU, 2)); pg.computeVertexNormals(); if (dpOn) addMesh(pg, dpMats().paving, g); else addMesh(pg, dm.path, g).material.side = T3.DoubleSide; }
@@ -122635,7 +122635,7 @@ float fGlass = 0.0;
     float grain = clamp(dot(diffuseColor.rgb, vec3(0.3333)) / 0.84, 0.85, 1.12);
     float amp = 1.0 - smoothstep(35.0, 95.0, vDpD);
     bool baseRow = y < gf + 0.3;
-    bool brickCol = sideW > 0.5 || sP < 2.5 || sP > Lw - 2.5;
+    bool brickCol = (sideW > 0.5 && abs(xm) > bw * 0.5 - 0.4) || sP < 2.5 || sP > Lw - 2.5;
     vec3 cream = vec3(0.929, 0.902, 0.855), orange = vec3(0.784, 0.412, 0.180), dark = vec3(0.478, 0.290, 0.188);
     vec3 pc = cream;
     if (baseRow || brickCol) {
