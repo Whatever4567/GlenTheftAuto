@@ -120815,23 +120815,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       }
       for (const e of [p[0], p[p.length - 1]]) { const gy = heightAt(e.x, e.z); lmBox(g, 2.6, hy - gy + 2.4, 2.6, 0x7a7e84, e.x, gy + (hy - gy + 2.4) / 2 - 0.1, e.z, 0); }
     }
-    // v1.2.271 GLX-MICROCUBE (flag on only): thick voxel tree belt on the railway embankments (rails from gta-dalmuir.json), kept clear of
-    // tracks, buildings, roads, water and the station itself. Same instanced voxel tree variants as the street trees.
-    if (W.__mc271 && W.__mc271.trees && !W.__mc271.disabled && !W.__noMicroCubes && !(W.__mc271.lidarIn && W.__mc271.lidarIn(1950, 2640))) { try {   // skipped once the real LiDAR trees are in
-      const segs = []; for (const r of D.rail) { const q = P2(r); for (let i = 1; i < q.length; i++) segs.push([q[i - 1].x, q[i - 1].z, q[i].x, q[i].z]); }
-      const dSeg = (x, z) => { let m = 1e9; for (const sg of segs) { const dx = sg[2] - sg[0], dz = sg[3] - sg[1], L2 = dx * dx + dz * dz || 1; let t = ((x - sg[0]) * dx + (z - sg[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = sg[0] + dx * t - x, ez = sg[1] + dz * t - z, d = ex * ex + ez * ez; if (d < m) m = d; } return Math.sqrt(m); };
-      const st = D.station || [], tr = [], cn = []; let hsh = 1;
-      for (const r of D.rail) { const p = dens(P2(r), 4.5); if (p.length < 2) continue;
-        for (const o of [7.5, 10.5, 13.5, -7.5, -10.5, -13.5]) { const q = off(p, o);
-          for (let i = 0; i < q.length && tr.length < 1500; i++) { hsh = (hsh * 16807) % 2147483647; const jx = (hsh % 1000) / 1000 - 0.5, jz = ((hsh >> 10) % 1000) / 1000 - 0.5;
-            const x = q[i].x + jx * 2.6, z = q[i].z + jz * 2.6, cx = Math.floor(x / CELL), cz = Math.floor(z / CELL);
-            if (st.length >= 2 && Math.hypot(x - st[0], z - st[1]) < 90) continue;
-            if (cellBld(cx, cz) || cellWater(cx, cz) || (surf && isRoad(surf[cz * NX + cx]))) continue;
-            if (dSeg(x, z) < 6.5) continue;
-            const sc = 0.8 + ((hsh >> 4) % 100) / 100 * 0.6, y = heightAt(x, z) - 0.25, con = ((hsh >> 6) % 7) === 0;
-            tr.push({ x, y: y + 1.2 * sc, z, sx: sc, sy: sc, sz: sc }); cn.push(con ? { sx: sc * 0.7, sy: sc * 1.5 } : { sx: sc, sy: sc }); } } }
-      G.nRailBelt = W.__mc271.trees(tr, cn, g, 700, 1, addInstanced);   // low-detail set: a belt of hundreds of trees must stay cheap on a 2 GB phone
-    } catch (e) { console.warn('GLX-MICROCUBE rail belt', e); } }
     dest.add(g);
   }
 
@@ -123252,8 +123235,11 @@ float fGlass = 0.0;
     G.nRail = addInstanced(G._geo.rail, railMat, rails, dest, 500);
     if (G._polyChims) for (let k = 0; k < G._polyChims.length && chims.length < 350; k++) chims.push(G._polyChims[k]);
     G.nChimney = addInstanced(G._geo.chimney, chimMat, chims, dest, 350);
+    const mcC271 = (W.__mc271 && W.__mc271.cars) ? W.__mc271.cars(cars, dest, 280, addInstanced) : -1;   // v1.2.271 GLX-MICROCUBE: voxel hatchbacks when ?microcubes=1
+    if (mcC271 >= 0) G.nParked = mcC271; else {   // old box cars, unchanged
     G.nParked = addInstanced(G._geo.carBody, carMat, cars, dest, 280);
     addInstanced(G._geo.carCabin, cabinMat, cabins, dest, 280);
+    }
     const mcT271 = (W.__mc271 && W.__mc271.trees) ? W.__mc271.trees(trunks, canopies, dest, 1400, 0, addInstanced) : -1;   // v1.2.271 GLX-MICROCUBE: voxel trees when ?microcubes=1
     if (mcT271 >= 0) G.nTreeNear = mcT271; else {   // old lollipop trees, unchanged
     addInstanced(G._geo.treeTrunk, trunkMat, trunks, dest, 1400);
@@ -126692,37 +126678,42 @@ diffuseColor.rgb *= tx;`);
   const on1 = k => qs.get(k) === '1' || qs.get(k) === 'true';
   if (on1('nomicrocubes')) W.__noMicroCubes = 1;
   if (on1('microcubes')) W.__microCubes = 1;
+  if (on1('mcsunny')) W.__microSunny = 1;   // sky option: default overcast (master target t98); ?mcsunny=1 = clear blue sky + warm sun
   const MC = W.__mc271 = { ver: 271, n: 0, roles: {}, on: { value: 1 } };
   if (!W.__microCubes || W.__noMicroCubes) { MC.disabled = 1; return; }
 
-  // role -> [cells per metre, seam AO, colour jitter, bevel], [space 0 world / 1 object, raised height (cells), snap 0..1, -]
+  // role -> [cells per metre, seam AO, colour jitter, bevel], [space 0 world / 1 object, raised height (cells), snap 0..1, max distance m]
+  // v2 (perf): no derivatives except the held-item snap, normal from the vertex shader, pixel size from distance, per-role cut-off distance.
   const ROLE = {
-    grass: [[3.33, 0.30, 0.13, 0.16], [0, 0.40, 1, 0]],   // ~0.3 m raised bumpy cubes
-    tree:  [[2.0, 0.38, 0.20, 0.26], [0, 0.0, 1, 0]],     // ~0.5 m chunky canopy/trunk cubes
-    trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 1, 0]],
-    wall:  [[2.5, 0.22, 0.05, 0.12], [0, 0.0, 0, 0]],    // ~0.4 m fine grid, texture kept (windows/frames stay sharp)
-    road:  [[2.5, 0.05, 0.02, 0.03], [0, 0.0, 0, 0]],     // smooth, very faint cubing
-    prop:  [[5.0, 0.14, 0.05, 0.10], [0, 0.0, 0, 0]],
-    car:   [[6.0, 0.13, 0.03, 0.16], [1, 0.0, 0, 0]],     // object space, light bevelled blocks
-    npc:   [[10.0, 0.20, 0.06, 0.16], [1, 0.0, 1, 0]],    // NPC people: bind-pose object space, so the cubes ride on the skin as they walk
-    held:  [[16.0, 0.22, 0.06, 0.20], [1, 0.0, 1, 0]]     // camera-held items: finer cubes
+    grass: [[2.5, 0.36, 0.22, 0.18], [0, 0.60, 0, 70]],    // ~0.4 m raised cubes in varied shades (master target t98)
+    tree:  [[2.0, 0.38, 0.20, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
+    trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
+    wall:  [[2.0, 0.26, 0.04, 0.06], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
+    road:  [[2.0, 0.07, 0.02, 0.03], [0, 0.0, 0, 35]],     // car parks / pavements faintly cube-tiled, roads near smooth
+    prop:  [[5.0, 0.14, 0.05, 0.10], [0, 0.0, 0, 40]],
+    car:   [[10.0, 0.16, 0.04, 0.16], [1, 0.0, 0, 40]],    // object space, small visible cubes on the voxel car shapes
+    npc:   [[10.0, 0.20, 0.06, 0.16], [1, 0.0, 0, 40]],    // NPC people: bind-pose object space, so the cubes ride on the skin as they walk
+    held:  [[16.0, 0.22, 0.06, 0.20], [1, 0.0, 1, 1000]]   // camera-held items: finer cubes, one colour per cube
   };
   MC.ROLE = ROLE;
+  MC.q = { value: 1 };          // quality: 1 full, 0.5 near-range only, 0 = cube shading off (auto fallback)
+  MC.pxk = { value: 0.003 };    // radians per screen pixel (from fov and canvas height), so pixel size needs no derivatives
 
   const PARS = [
-    'varying vec3 mcWP;', 'varying vec3 mcOP;',
-    'uniform vec4 mcA;', 'uniform vec4 mcB;', 'uniform float mcOn;'
+    'varying vec3 mcWP;', 'varying vec3 mcOP;', 'varying vec3 mcN;',
+    'uniform vec4 mcA;', 'uniform vec4 mcB;', 'uniform float mcOn;', 'uniform float mcQ;', 'uniform float mcPxK;'
   ].join('\n');
 
   const VERT_TAIL = [
     'void main() {', '  mcMainV271();',
-    '  vec4 mcP = vec4( position, 1.0 );', '  mcOP = mcP.xyz;',
-    '#ifdef USE_INSTANCING', '  mcP = instanceMatrix * mcP;', '#endif',
-    '  mcWP = ( modelMatrix * mcP ).xyz;', '}'
+    '  vec4 mcP = vec4( position, 1.0 );', '  mcOP = mcP.xyz;', '  vec3 mcNn = normal;',
+    '#ifdef USE_INSTANCING', '  mcP = instanceMatrix * mcP;', '  mcNn = mat3( instanceMatrix ) * mcNn;', '#endif',
+    '  mcWP = ( modelMatrix * mcP ).xyz;',
+    '  mcN = mcB.x > 0.5 ? normal : mat3( modelMatrix ) * mcNn;', '}'
   ].join('\n');
 
   const FRAG_PRE = [
-    'float mcH21( vec2 p ) { p = mod( p, 4096.0 ); vec3 q = fract( vec3( p.xyx ) * 0.1031 ); q += dot( q, q.yzx + 33.33 ); return fract( ( q.x + q.y ) * q.z ); }',
+    'float mcH21( vec2 p ) { p = fract( p * vec2( 0.1031, 0.1030 ) ); p += dot( p, p.yx + 33.33 ); return fract( ( p.x + p.y ) * p.x ); }',
     '#if ( defined( USE_UV ) && ! defined( UVS_VERTEX_ONLY ) )',
     'vec2 mcRawUv() { return vUv; }', 'vec2 mcUv;', '#define vUv mcUv', '#define MC_UV 1', '#endif',
     '#if defined( USE_COLOR_ALPHA )', 'vec4 mcRawCol() { return vColor; }', 'vec4 mcCol;', '#define vColor mcCol', '#define MC_COL 1',
@@ -126733,70 +126724,60 @@ diffuseColor.rgb *= tx;`);
     '#ifdef MC_UV', '  mcUv = mcRawUv();', '#endif',
     '#ifdef MC_COL', '  mcCol = mcRawCol();', '#endif',
     '  if ( mcOn < 0.5 ) return;',
+    '  float dist = length( cameraPosition - mcWP );',
+    '  if ( mcB.y > 0.0 ) mcDry = smoothstep( 0.35, 0.8, sin( mcWP.x * 0.041 + mcWP.z * 0.013 ) * sin( mcWP.z * 0.037 - mcWP.x * 0.011 ) ) * 0.55;',   // dry grass patches, seen from afar too
+    '  float maxD = mcB.w * mcQ;',
+    '  if ( dist > maxD ) return;',                                   // most of the screen stops here: no cube maths past the role cut-off
+    '  float cell = 1.0 / mcA.x; float px = cell / max( dist * mcPxK, 1e-5 );',
+    '  float fade = ( 1.0 - smoothstep( maxD * 0.45, maxD, dist ) ) * smoothstep( 1.2, 3.0, px );',
+    '  if ( fade <= 0.0 ) return;',
     '  bool obj = mcB.x > 0.5;',
     '  vec3 P = obj ? mcOP : mcWP;',
-    '  vec3 dPx = dFdx( P ), dPy = dFdy( P );',
-    '  vec3 nn = cross( dPx, dPy ); float nl = length( nn ); if ( nl < 1e-12 ) return; nn /= nl;',
-    '  vec3 an = abs( nn ); vec3 T; vec3 B;',
-    '  if ( !obj && an.y < 0.35 ) { T = normalize( vec3( -nn.z, 0.0, nn.x ) ); B = vec3( 0.0, 1.0, 0.0 ); }',   // walls: grid follows the wall
-    '  else if ( an.y >= an.x && an.y >= an.z ) { T = vec3( 1.0, 0.0, 0.0 ); B = vec3( 0.0, 0.0, 1.0 ); }',
-    '  else if ( an.x >= an.z ) { T = vec3( 0.0, 0.0, 1.0 ); B = vec3( 0.0, 1.0, 0.0 ); }',
-    '  else { T = vec3( 1.0, 0.0, 0.0 ); B = vec3( 0.0, 1.0, 0.0 ); }',
-    '  float wpp = 0.5 * ( length( dPx ) + length( dPy ) );',     // metres per pixel here
-    '  float cell = 1.0 / mcA.x; float px = cell / max( wpp, 1e-6 );',
-    '  float lod = 0.0;',   // cubes never get bigger far away: real life from a distance, cubes only up close
-    '  float dist = length( cameraPosition - mcWP );',
-    '  float fade = ( 1.0 - smoothstep( 35.0, 120.0, dist ) ) * smoothstep( 1.2, 3.0, px );',   // strong inside ~35 m, smooth real colour by 120 m, never under ~1.5 px (no shimmer)
-    '  if ( fade <= 0.0 && mcB.y <= 0.0 ) return;',
-    '  vec2 q = vec2( dot( P, T ), dot( P, B ) ) / cell;',
+    '  vec3 an = abs( mcN ); vec3 T; vec3 B; float fid;',
+    '  if ( !obj && an.y < 0.35 * length( mcN ) ) { T = normalize( vec3( -mcN.z, 0.0, mcN.x ) ); B = vec3( 0.0, 1.0, 0.0 ); fid = 2026.0; }',   // walls: grid follows the wall
+    '  else if ( an.y >= an.x && an.y >= an.z ) { T = vec3( 1.0, 0.0, 0.0 ); B = vec3( 0.0, 0.0, 1.0 ); fid = 1013.0; }',
+    '  else if ( an.x >= an.z ) { T = vec3( 0.0, 0.0, 1.0 ); B = vec3( 0.0, 1.0, 0.0 ); fid = 3039.0; }',
+    '  else { T = vec3( 1.0, 0.0, 0.0 ); B = vec3( 0.0, 1.0, 0.0 ); fid = 4052.0; }',
+    '  vec2 q = vec2( dot( P, T ), dot( P, B ) ) * mcA.x;',
     '  vec2 c = floor( q ); vec2 f = q - c;',
-    '  float faceId = dot( an, vec3( 17.0, 31.0, 53.0 ) ) > 0.0 ? ( an.y > 0.7 ? 1.0 : ( an.x > an.z ? 2.0 : 3.0 ) ) : 0.0;',
-    '  float h = mcH21( c + faceId * 1013.0 + lod * 77.0 );',
-    '  float sw = clamp( 1.1 / px, 0.035, 0.22 );',              // seam ~1 px wide, never wider than a fifth of a cube
-    '  float e = min( min( f.x, 1.0 - f.x ), min( f.y, 1.0 - f.y ) );',
+    '  float h = mcH21( c + fid );',
+    '  float sw = clamp( 1.1 / px, 0.035, 0.22 );',
+    '  vec2 fe = min( f, 1.0 - f ); float e = min( fe.x, fe.y );',
     '  float ao = 1.0 - mcA.y * ( 1.0 - smoothstep( 0.0, sw, e ) );',
-    '  vec2 dx = f - 0.5;',
-    '  float bx = smoothstep( 0.5 - 2.4 * sw, 0.5, abs( dx.x ) ) * sign( dx.x );',
-    '  float by = smoothstep( 0.5 - 2.4 * sw, 0.5, abs( dx.y ) ) * sign( dx.y );',
-    '  float bev = 1.0 + mcA.w * ( 0.6 * by - 0.4 * bx );',
+    '  float bw = 2.2 * sw;',
+    '  float bev = 1.0 + mcA.w * ( 0.6 * ( step( 1.0 - bw, f.y ) - step( f.y, bw ) ) - 0.4 * ( step( 1.0 - bw, f.x ) - step( f.x, bw ) ) );',
     '  float jit = 1.0 + mcA.z * ( h - 0.5 ) * 2.0;',
     '  float side = 1.0;',
-    '  if ( mcB.y > 0.0 && !obj && an.y > 0.6 ) {',                // raised cubes on the ground: one-step side test
+    '  if ( mcB.y > 0.0 && an.y > 0.6 * length( mcN ) ) {',            // raised cubes on the ground: one-step side test (grass only)
     '    float hc = mcB.y * ( 0.25 + 0.75 * h );',
-    '    vec3 V = normalize( cameraPosition - P );',
-    '    float vn = max( abs( dot( V, nn ) ), 0.12 );',
-    '    vec2 p1 = q + vec2( dot( V, T ), dot( V, B ) ) / vn * hc;',
+    '    vec3 V = ( cameraPosition - P ) / dist;',
+    '    vec2 p1 = q + vec2( V.x, V.z ) / max( abs( V.y ), 0.12 ) * hc;',
     '    if ( floor( p1 ) != c ) side = 0.70; else jit *= 0.94 + 0.16 * h;',
     '  }',
-    '  float s = ao * bev * jit * side * ( 1.0 + mcA.y * sw * 1.2 );',   // small lift keeps the average colour where it was
-    '  vec3 tint = vec3( 1.0 );',
-    '  if ( mcB.y > 0.0 && !obj ) {',   // grass: patches of dry straw-coloured grass (low-frequency, also seen from afar so kept outside the fade)
-    '    vec2 g = P.xz * 0.045; vec2 gi = floor( g ); vec2 gf = fract( g ); gf = gf * gf * ( 3.0 - 2.0 * gf );',
-    '    float nz = mix( mix( mcH21( gi ), mcH21( gi + vec2( 1.0, 0.0 ) ), gf.x ), mix( mcH21( gi + vec2( 0.0, 1.0 ) ), mcH21( gi + 1.0 ), gf.x ), gf.y );',
-    '    mcDry = smoothstep( 0.62, 0.86, nz ) * 0.55;',
-    '  }',
-    '  mcShade = tint * mix( 1.0, s, fade );',
-    '  if ( mcB.z > 0.0 && fade > 0.5 && dist < 60.0 ) {',   // snap only at full cube size: far cubes would extrapolate past the triangle                            // snap colour to the cube centre: one colour per cube
+    '  float s = ao * bev * jit * side * ( 1.0 + mcA.y * sw * 1.2 );',
+    '  mcShade = vec3( mix( 1.0, s, fade ) );',
+    '  if ( mcB.z > 0.0 && dist < 20.0 ) {',                             // held items only: one colour per cube (needs derivatives, so kept tiny)
+    '    vec3 dPx = dFdx( P ), dPy = dFdy( P );',
     '    vec3 d = ( T * ( c.x + 0.5 - q.x ) + B * ( c.y + 0.5 - q.y ) ) * cell;',
     '    float xx = dot( dPx, dPx ), xy = dot( dPx, dPy ), yy = dot( dPy, dPy ), det = xx * yy - xy * xy;',
     '    if ( abs( det ) > 1e-20 ) {',
     '      float r1 = dot( d, dPx ), r2 = dot( d, dPy );',
     '      float a = ( yy * r1 - xy * r2 ) / det, b = ( xx * r2 - xy * r1 ) / det;',
     '      float lim = clamp( px * 0.75, 1.0, 40.0 ); a = clamp( a, -lim, lim ); b = clamp( b, -lim, lim );',
-    '#ifdef MC_UV', '      vec2 ru = mcRawUv(); mcUv = ru + ( a * dFdx( ru ) + b * dFdy( ru ) ) * mcB.z;', '#endif',
-    '#ifdef MC_COL', '      mcCol = mcRawCol(); mcCol += ( a * dFdx( mcCol ) + b * dFdy( mcCol ) ) * mcB.z; mcCol = clamp( mcCol, mcRawCol() * 0.6, mcRawCol() * 1.5 + 0.02 );', '#endif',
+    '#ifdef MC_UV', '      vec2 ru = mcRawUv(); mcUv = ru + ( a * dFdx( ru ) + b * dFdy( ru ) );', '#endif',
+    '#ifdef MC_COL', '      mcCol = mcRawCol(); mcCol += ( a * dFdx( mcCol ) + b * dFdy( mcCol ) ); mcCol = clamp( mcCol, mcRawCol() * 0.6, mcRawCol() * 1.5 + 0.02 );', '#endif',
     '    }',
     '  }',
     '}'
   ].join('\n');
 
-  // colour grade in the same pass (no extra post-process): x saturation, y warmth, z contrast, w on
-  const FRAG_TAIL = 'uniform vec4 mcGrade;\nvoid main() {\n  mcPre();\n  mcMain0271();\n  gl_FragColor.rgb *= mcShade;\n' +
-    '  if ( mcDry > 0.0 ) { vec3 c = gl_FragColor.rgb; float gr = smoothstep( 0.0, 0.06, c.g - max( c.r, c.b ) ); gl_FragColor.rgb = mix( c, c * vec3( 1.10, 1.0, 0.72 ), mcDry * gr ); }\n' +
-    '  if ( mcGrade.w > 0.5 ) { vec3 c = gl_FragColor.rgb; float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n' +
-    '    c = mix( vec3( l ), c, mcGrade.x ); c *= vec3( 1.0 + mcGrade.y, 1.0 + mcGrade.y * 0.25, 1.0 - mcGrade.y );\n' +
-    '    c = ( c - 0.45 ) * mcGrade.z + 0.45; gl_FragColor.rgb = max( c, 0.0 ); }\n}';
-  MC.grade = { value: new THREE.Vector4(1.12, 0.02, 1.05, W.__noMicroGrade ? 0 : 1) };
+  // colour grade in the same pass (no extra post-process, ~8 ALU ops): x saturation, y warmth, z contrast, w on
+  const FRAG_TAIL = 'uniform vec4 mcGrade;\nvoid main() {\n  mcPre();\n  mcMain0271();\n  vec3 c = gl_FragColor.rgb * mcShade;\n' +
+    '  c = mix( c, c * vec3( 1.10, 1.0, 0.72 ), mcDry * clamp( ( c.g - max( c.r, c.b ) ) * 16.0, 0.0, 1.0 ) );\n' +
+    '  float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n' +
+    '  vec3 g = ( mix( vec3( l ), c, mcGrade.x ) * vec3( 1.0 + mcGrade.y, 1.0 + mcGrade.y * 0.25, 1.0 - mcGrade.y ) - 0.45 ) * mcGrade.z + 0.45;\n' +
+    '  gl_FragColor.rgb = mix( c, max( g, 0.0 ), mcGrade.w );\n}';
+  MC.grade = { value: new THREE.Vector4(1.12, 0.0, 1.05, W.__noMicroGrade ? 0 : 1) };   // no warm/tan cast (master target t98)
   const RE_MAIN = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/;
 
   function inject(shader) {
@@ -126817,7 +126798,7 @@ diffuseColor.rgb *= tx;`);
     const w = function (shader, r) {
       if (own) own.call(this, shader, r);
       try {
-        if (inject(shader)) { shader.uniforms.mcA = U.A; shader.uniforms.mcB = U.B; shader.uniforms.mcOn = MC.on; shader.uniforms.mcGrade = MC.grade; MC.n++; }
+        if (inject(shader)) { shader.uniforms.mcA = U.A; shader.uniforms.mcB = U.B; shader.uniforms.mcOn = MC.on; shader.uniforms.mcGrade = MC.grade; shader.uniforms.mcQ = MC.q; shader.uniforms.mcPxK = MC.pxk; MC.n++; }
       } catch (e) { MC.err = String(e); }
     };
     const okey = own ? String(own) : '';
@@ -126866,13 +126847,13 @@ diffuseColor.rgb *= tx;`);
   // ---- sunny look (flag only): clear blue sky gradient on the GTA sky dome, warm sun, a little more contrast. Old values saved. ----
   const SKY = { top: 0x3f86d6, hor: 0xb9d9f2, clear: 0x9cc8ee, fog: 0xc2dcf0 };
   function sunny(G) {
-    const off = !!(W.__noMicroCubes || W.__noMicroSunny);
+    const off = !!(W.__noMicroCubes || W.__noMicroSunny || !W.__microSunny);
     const d = G && G._overcast;
     if (d && !d.__mcSky) {
       const ob = d.onBeforeRender;
       d.onBeforeRender = function (r, sc, cam) {
         ob.apply(this, arguments);
-        if (W.__noMicroCubes || W.__noMicroSunny) return;
+        if (W.__noMicroCubes || W.__noMicroSunny || !W.__microSunny) return;
         try { const u = this.material && this.material.uniforms; if (u && u.top) { u.top.value.setHex(SKY.top); u.hor.value.setHex(SKY.hor); }
           if (sc && sc.background && sc.background.isColor) sc.background.setHex(SKY.clear); if (r && r.setClearColor) r.setClearColor(SKY.clear, 1);
           if (sc && sc.fog && sc.fog.color) { if (sc.fog.__mcOld === undefined) sc.fog.__mcOld = sc.fog.color.getHex(); sc.fog.color.setHex(SKY.fog); } } catch (_) {}
@@ -126887,7 +126868,26 @@ diffuseColor.rgb *= tx;`);
       else { l.color.setHex(col); l.intensity = o.i * (l.isDirectionalLight ? 1.35 : k); if (l.groundColor) l.groundColor.setHex(0x6b6a52); }
     }
     if (off) { try { if (scene.fog && scene.fog.__mcOld !== undefined) scene.fog.color.setHex(scene.fog.__mcOld); } catch (_) {} }
-    MC.grade.value.w = (off || W.__noMicroGrade) ? 0 : 1;
+    MC.grade.value.w = (W.__noMicroCubes || W.__noMicroGrade) ? 0 : 1;
+  }
+  // ---- quality auto-fallback: once the city is up, time 3 s with the cube shading off and 3 s on (same spot, same everything else).
+  // If on is more than 10% slower, drop to near-range only (half the cut-off distances), test again, and if it is still >10% slower turn
+  // the cube shading off (trees, sky and grade stay). Result in __mc271.auto. Off: __noMicroAuto
+  const AQ = { st: 0, t0: 0, ft: [], base: 0 };
+  function frameAvg(ms, cb) { const ft = []; let last = performance.now(); const t0 = last; (function f() { requestAnimationFrame(() => { const t = performance.now(); ft.push(t - last); last = t; if (t - t0 < ms) f(); else { ft.sort((a, b) => a - b); const k = ft.slice(0, Math.max(1, Math.floor(ft.length * 0.9))); cb(k.reduce((a, b) => a + b, 0) / k.length); } }); })(); }
+  function autoQuality() {
+    if (W.__noMicroAuto || AQ.st < 0 || AQ.busy) return;
+    const G = W.__gta1524; if (!G || !G.active) return;
+    if (!AQ.t0) { AQ.t0 = performance.now(); return; }
+    if (performance.now() - AQ.t0 < 12000) return;      // let shaders compile and tiles settle first
+    AQ.busy = 1;
+    const run = () => { AQ.force = 0; MC.on.value = 0; frameAvg(3000, off => { AQ.force = 1; MC.on.value = 1; setTimeout(() => frameAvg(3000, on => {
+      AQ.force = -1; const ratio = on / off; (MC.auto = MC.auto || []).push({ q: MC.q.value, offMs: +off.toFixed(1), onMs: +on.toFixed(1), ratio: +ratio.toFixed(3) });
+      if (ratio > 1.10 && MC.q.value > 0.6) { MC.q.value = 0.5; setTimeout(run, 1500); }
+      else if (ratio > 1.10) { MC.q.value = 0; AQ.st = -1; AQ.busy = 0; }
+      else { AQ.st = -1; AQ.busy = 0; }
+    }), 600); }); };
+    run();
   }
   function isPlayerRig(o) {
     let root = o; while (root.parent && root.parent !== scene) root = root.parent;
@@ -126902,7 +126902,9 @@ diffuseColor.rgb *= tx;`);
   function sweep() {
     const G = W.__gta1524;
     if (W.__noMicroCubes) { MC.on.value = 0; return; }
-    MC.on.value = 1;
+    MC.on.value = AQ.force === 0 ? 0 : 1;
+    try { const h = (renderer && renderer.domElement && renderer.domElement.height) || 390, fov = (typeof camera !== 'undefined' && camera.fov) || 60; MC.pxk.value = 2 * Math.tan(fov * Math.PI / 360) / h; } catch (_) {}
+    try { autoQuality(); } catch (e) { MC.err = 'auto ' + e; }
     try { ensureClouds(); } catch (e) { MC.err = 'clouds ' + e; }
     try { sunny(W.__gta1524); } catch (e) { MC.err = 'sunny ' + e; }
     try { lidarRing(); } catch (e) { MC.err = 'lidar ' + e; }
@@ -127167,6 +127169,38 @@ diffuseColor.rgb *= tx;`);
     MC.lidarShown = { near: Object.values(cntN).reduce((a, b) => a + b, 0), far: cntF.reduce((a, b) => a + b, 0) };
   }
   MC.lidarRing = lidarRing;
+
+  // ---- voxel parked cars (GLX-MICROCUBE271): real hatchback silhouette (sloped bonnet + windscreen, hatch, blocky wheels, chunky lights)
+  // built from 0.25 m columns, one merged geometry, one InstancedMesh; body colour comes from the per-car instance colour.
+  let CARV = null;
+  function carVoxel() {
+    if (CARV) return CARV;
+    const B = [], W0 = [1, 1, 1], glass = [0.13, 0.15, 0.18], tyre = [0.05, 0.05, 0.05], hub = [0.55, 0.56, 0.58], lamp = [1.6, 1.5, 1.2], tail = [1.4, 0.2, 0.15], trim = [0.16, 0.16, 0.17];
+    const L = 4.1, step = 0.25, base = -0.36;
+    const bodyTop = x => x > 1.25 ? 0.42 - (x - 1.25) * 0.22 : (x < -1.85 ? 0.40 : 0.42);
+    const cabTop = x => { if (x > 1.45 || x < -1.95) return null; if (x > 0.75) return 1.05 - (x - 0.75) / 0.7 * 0.55; if (x < -1.75) return 1.0; return 1.05; };
+    for (let xc = -L / 2 + step / 2; xc < L / 2; xc += step) {
+      const bt = Math.round(bodyTop(xc) / 0.1) * 0.1;
+      B.push({ x: xc, y: (base + bt) / 2, z: 0, w: step, h: bt - base, d: 1.72, c: W0, top: 1.05, bot: 0.7 });
+      const ct = cabTop(xc);
+      if (ct != null && ct > bt + 0.1) { const c2 = Math.round(ct / 0.1) * 0.1, gTop = c2 - 0.1;
+        B.push({ x: xc, y: (bt + gTop) / 2, z: 0, w: step, h: gTop - bt, d: 1.52, c: glass });
+        B.push({ x: xc, y: gTop + 0.05, z: 0, w: step, h: 0.1, d: 1.52, c: W0, top: 1.05 }); }
+    }
+    for (const sx of [1.28, -1.3]) for (const sz of [0.78, -0.78]) { B.push({ x: sx, y: base + 0.17, z: sz, w: 0.62, h: 0.62, d: 0.24, c: tyre }); B.push({ x: sx, y: base + 0.17, z: sz * 1.16, w: 0.26, h: 0.26, d: 0.04, c: hub }); }
+    for (const sz of [0.6, -0.6]) { B.push({ x: 2.04, y: 0.12, z: sz, w: 0.06, h: 0.14, d: 0.34, c: lamp }); B.push({ x: -2.04, y: 0.2, z: sz, w: 0.06, h: 0.18, d: 0.28, c: tail }); }
+    B.push({ x: 2.05, y: -0.18, z: 0, w: 0.08, h: 0.18, d: 1.6, c: trim }); B.push({ x: -2.05, y: -0.18, z: 0, w: 0.08, h: 0.18, d: 1.6, c: trim });
+    B.push({ x: 2.06, y: 0.0, z: 0, w: 0.04, h: 0.12, d: 0.7, c: trim });   // grille
+    CARV = { geo: mcMerge(B), mat: new THREE.MeshLambertMaterial({ vertexColors: true }) };
+    return CARV;
+  }
+  MC.cars = function (cars, dest, cap, addInstanced) {
+    if (W.__noMicroCubes || W.__noMicroCars) return -1;
+    const V = carVoxel(), before = dest.children.length;
+    const n = addInstanced(V.geo, V.mat, cars, dest, cap);
+    for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'car'; o.name = 'mcCarVox'; }
+    return n;
+  };
   MC.sweep = sweep;
   setInterval(function () { try { sweep(); } catch (e) { MC.err = String(e); } }, 1500);
 })(window);
