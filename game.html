@@ -127142,7 +127142,7 @@ diffuseColor.rgb *= tx;`);
   // classes, gently toned by Copernicus Sentinel-2; A = cube look group. Game-space box x 0..4674.8, z 0..4613.8 (Dalmuir, Duntocher,
   // Mountblow, Hardgate, Faifley, Clydebank). Outside it the old ground colour stays. One texture, one fetch per pixel. Off: __noMicroLand
   const LCU = { tex: { value: null }, box: { value: new THREE.Vector4(0, 0, 1 / 4674.8, 1 / 4613.8) }, k: { value: 0 }, started: false };
-  MC.lcK = 0.82;
+  MC.lcK = 0.66;
   function loadLC() {
     if (LCU.started) return; LCU.started = true;
     new THREE.TextureLoader().load('world/microcube/landcover.png?v=1.2.273', t => { t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter;
