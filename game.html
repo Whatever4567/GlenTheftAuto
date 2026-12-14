@@ -128248,6 +128248,10 @@ diffuseColor.rgb *= tx;`);
   MC.cars = function (cars, dest, cap, addInstanced) {
     if (W.__noMicroCubes || W.__noMicroCars) return -1;
     const V = carVoxel(), before = dest.children.length, G = W.__gta1524;
+    if (!W.__noGlxCarPalette) {   // v1.2.282 (target t128): parked hatchbacks are blue, black or silver (deterministic by position; the same item objects feed the drivable car's paint). Off: __noGlxCarPalette
+      const PAL = [0x2b5fa8, 0x1b1d22, 0xb9bec6, 0x2b5fa8, 0x1b1d22, 0xb9bec6, 0x6d7279];
+      for (let i = 0; i < Math.min(cars.length, cap || cars.length); i++) { const c = cars[i]; if (c.col0 === undefined) c.col0 = c.col; const hh = Math.abs(Math.sin(c.x * 12.9898 + c.z * 78.233) * 43758.5453) % 1; c.col = PAL[Math.floor(hh * PAL.length)]; }
+    }
     // the parked-car items sit on the old whole-metre map heights (y = n + 0.5), so on the LiDAR ground many were sunk up to ~1 m into the
     // car-park / road surface. Lift each one so its wheels sit on the real surface (terrain + ~0.32 m for the road / car-park deck).
     if (G && G.heightAt) {
