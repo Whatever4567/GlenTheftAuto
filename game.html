@@ -118537,6 +118537,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   if (qs.get('nogtafacades') === '1' || qs.get('nogtafacades') === 'true') W.__noGtaFacades = 1;
   if (qs.get('nogtaprops') === '1' || qs.get('nogtaprops') === 'true') W.__noGtaProps = 1;
   if (qs.get('nogtaoverrides') === '1' || qs.get('nogtaoverrides') === 'true') W.__noGtaOverrides = 1;   // v1.2.269 GLX-GTAOVR269
+  if (qs.get('nodalmuirphoto') === '1' || qs.get('nodalmuirphoto') === 'true') W.__noDalmuirPhoto = 1;   // v1.2.270 GLX-DALPHOTO270
 
   function $(id) { return document.getElementById(id); }
   function readyTHREE() { return typeof THREE !== 'undefined' && typeof scene !== 'undefined' && scene; }
@@ -120755,6 +120756,129 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     G._dalP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-dalmuir.json')).then(r => r.ok ? r.json() : null).then(j => { G._dal = j; return j; }).catch(() => null);
     return G._dalP;
   }
+    /* v1.2.270 GLX-DALPHOTO270 (Visualz): Dalmuir station dressing from OSM positions (platforms, tracks, footbridge, station point), reference photos only
+     (Geograph, CC-BY-SA, see CREDITS.md): grey block-paving platforms with a yellow tactile edge, grey palisade fence on the back edges, ballast+sleeper track,
+     numbered Platform signs (building sits between platforms 3 and 4), dark steel lattice gantries across the tracks with a messenger wire and droppers,
+     and a white enclosed footbridge. Merged geometry, a handful of draw calls. Off: window.__noDalmuirPhoto = 1 or ?nodalmuirphoto=1. */
+  function dpMats() {
+    if (G._dpm) return G._dpm;
+    const T3 = THREE; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const mk = (w, h, fn) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d')); const t = new T3.CanvasTexture(cv); t.encoding = T3.LinearEncoding; t.wrapS = t.wrapT = T3.RepeatWrapping; return t; };
+    const ballast = mk(128, 64, c => { c.fillStyle = '#6f6b64'; c.fillRect(0, 0, 128, 64); for (let i = 0; i < 700; i++) { const l = 80 + Math.floor(rnd() * 70); c.fillStyle = 'rgb(' + l + ',' + (l - 2) + ',' + (l - 6) + ')'; c.fillRect(rnd() * 128, rnd() * 64, 2 + rnd() * 3, 2 + rnd() * 2); } c.fillStyle = '#8c8984'; c.fillRect(44, 5, 26, 54); c.fillStyle = '#74726e'; c.fillRect(44, 5, 26, 3); });
+    ballast.repeat.set(9, 1);
+    return (G._dpm = {
+      ballast: new T3.MeshLambertMaterial({ map: ballast }), flat: new T3.MeshLambertMaterial({ vertexColors: true, side: T3.DoubleSide })
+    });
+  }
+  function dpQ(P, C, a, b, c, d, col) { P.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); if (C) for (let k = 0; k < 6; k++) C.push(col[0], col[1], col[2]); }
+  function dpBox(P, C, cx, cy, cz, w, h, d, ry, col) {
+    const cs = Math.cos(ry), sn = Math.sin(ry), hx = w / 2, hy = h / 2, hz = d / 2, V = (x, y, z) => [cx + x * cs + z * sn, cy + y, cz - x * sn + z * cs];
+    const c = [V(-hx, -hy, -hz), V(hx, -hy, -hz), V(hx, hy, -hz), V(-hx, hy, -hz), V(-hx, -hy, hz), V(hx, -hy, hz), V(hx, hy, hz), V(-hx, hy, hz)];
+    for (const f of [[0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]]) dpQ(P, C, c[f[0]], c[f[1]], c[f[2]], c[f[3]], col);
+  }
+  function dpGeo(P, C, U) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+    if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); if (U) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.computeVertexNormals(); return g;
+  }
+  // true when the footbridge (OSM way, 2+ points) is the Dalmuir one: draws a white enclosed bridge with stair / lift towers
+  function dpFoot(g, p, F) {
+    const D = G._dal, sc = D && D.station; if (!sc) return false;
+    const A = p[0], B = p[p.length - 1], mx = (A.x + B.x) / 2, mz = (A.z + B.z) / 2; if (Math.hypot(mx - sc[0], mz - sc[1]) > 130) return false;
+    const L = Math.hypot(B.x - A.x, B.z - A.z); if (L < 8) return false;
+    let gm = -1e9; for (let k = 0; k <= 8; k++) gm = Math.max(gm, heightAt(A.x + (B.x - A.x) * k / 8, A.z + (B.z - A.z) * k / 8)); const hy = gm + 6.4;
+    const ry = Math.atan2(-(B.z - A.z), B.x - A.x), ux = (B.x - A.x) / L, uz = (B.z - A.z) / L, WH = [0.91, 0.925, 0.935], GL = [0.17, 0.22, 0.27], GR = [0.5, 0.52, 0.55];
+    dpBox(F.P, F.C, mx, hy, mz, L, 0.35, 2.7, ry, GR);               // deck
+    dpBox(F.P, F.C, mx, hy + 1.45, mz, L, 2.3, 2.7, ry, WH);          // white enclosure
+    dpBox(F.P, F.C, mx, hy + 1.5, mz, L + 0.04, 0.75, 2.78, ry, GL);  // dark glazing band
+    dpBox(F.P, F.C, mx, hy + 2.72, mz, L + 0.3, 0.18, 3.0, ry, GR);  // roof
+    for (let k = 1; k < 4; k++) { const t = k / 4, x = A.x + (B.x - A.x) * t, z = A.z + (B.z - A.z) * t, gy = heightAt(x, z); dpBox(F.P, F.C, x, (gy + hy) / 2, z, 0.6, hy - gy, 0.6, ry, GR); }
+    for (const [e, s] of [[A, -1], [B, 1]]) {                          // stair / lift tower at each end
+      const x = e.x + ux * s * 1.7, z = e.z + uz * s * 1.7, gy = heightAt(x, z), th = hy - gy + 3.0;
+      dpBox(F.P, F.C, x, gy + th / 2 - 0.1, z, 3.4, th, 3.4, ry, WH); dpBox(F.P, F.C, x, gy + th * 0.62, z, 3.44, 1.1, 3.44, ry, GL); dpBox(F.P, F.C, x, gy + th + 0.0, z, 3.7, 0.18, 3.7, ry, GR);
+    }
+    return true;
+  }
+  function dpStation(g, D, F) {
+    const T3 = THREE, M = dpMats(), sc = { x: D.station[0], z: D.station[1] };
+    const P2 = f => { const o = []; for (let i = 0; i + 1 < f.length; i += 2) o.push({ x: f[i], z: f[i + 1] }); return o; };
+    const off = (pts, d) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let tx = b.x - a.x, tz = b.z - a.z; const L = Math.hypot(tx, tz) || 1; return { x: p.x - tz / L * d, z: p.z + tx / L * d }; });
+    const ringOf = pl => { let ring = P2(pl.pts); if (ring.length < 2) return []; if (!pl.closed) ring = off(ring, 1.7).concat(off(ring, -1.7).reverse()); else ring = ring.slice(0, -1); return ring; };
+    // rail points within 450 m of the station, for "is this platform edge a track edge"
+    const RP = []; for (const r of D.rail) for (let i = 0; i + 3 < r.length; i += 2) { const x1 = r[i], z1 = r[i + 1], x2 = r[i + 2], z2 = r[i + 3], L = Math.hypot(x2 - x1, z2 - z1), k = Math.max(1, Math.ceil(L / 3)); if (Math.hypot(x1 - sc.x, z1 - sc.z) > 450) continue; for (let j = 0; j <= k; j++) RP.push(x1 + (x2 - x1) * j / k, z1 + (z2 - z1) * j / k); }
+    const railD = (x, z) => { let m = 1e9; for (let i = 0; i < RP.length; i += 2) { const d = Math.hypot(RP[i] - x, RP[i + 1] - z); if (d < m) m = d; } return m; };
+    const FP = [], FC = [], FU = [], TP = [], TC = [], SP = [], SU = [], PH = 0.92, YEL = [0.93, 0.78, 0.08], DK = [0.17, 0.18, 0.2];
+    const near = [];
+    for (const pl of D.platform) {
+      const ring = ringOf(pl); if (ring.length < 3) continue;
+      let cx = 0, cz = 0; for (const q of ring) { cx += q.x; cz += q.z; } cx /= ring.length; cz /= ring.length;
+      const topY = ring.map(q => heightAt(q.x, q.z) + PH);
+      if (Math.hypot(cx - sc.x, cz - sc.z) < 100) near.push({ ring, cx, cz, topY, fr: lmFrame(ring.flatMap(q => [q.x, q.z])) });
+      for (let i = 0; i < ring.length; i++) {
+        const j = (i + 1) % ring.length, a = ring[i], b = ring[j], L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 6) continue;
+        let nx = -(b.z - a.z) / L, nz = (b.x - a.x) / L; if (((a.x + b.x) / 2 - cx) * nx + ((a.z + b.z) / 2 - cz) * nz > 0) { nx = -nx; nz = -nz; }   // inward
+        const dm = railD((a.x + b.x) / 2, (a.z + b.z) / 2);
+        if (dm < 4.2) {
+          const ya = topY[i] + 0.03, yb = topY[j] + 0.03;
+          dpQ(TP, TC, [a.x + nx * 0.12, ya, a.z + nz * 0.12], [b.x + nx * 0.12, yb, b.z + nz * 0.12], [b.x + nx * 0.62, yb, b.z + nz * 0.62], [a.x + nx * 0.62, ya, a.z + nz * 0.62], YEL);
+        }
+      }
+    }
+    if (TP.length) g.add(new T3.Mesh(dpGeo(TP, TC), M.flat));
+    // axis of the station, from the platforms
+    let ux = 0, uz = 0; for (const n of near) { let ax = n.fr.ux, az = n.fr.uz; if (ax < 0) { ax = -ax; az = -az; } ux += ax; uz += az; }
+    const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul; const nx0 = -uz, nz0 = ux;
+    // gantries across the tracks + messenger wire and droppers
+    const gans = [];
+    if (near.length) {
+      let tmin = 1e9, tmax = -1e9; for (const n of near) for (const q of n.ring) { const t = (q.x - sc.x) * ux + (q.z - sc.z) * uz; tmin = Math.min(tmin, t); tmax = Math.max(tmax, t); }
+      for (let t = tmin - 24; t <= tmax + 24; t += 52) {
+        const cr = [];
+        for (const r of D.rail) for (let i = 0; i + 3 < r.length; i += 2) {
+          const x1 = r[i], z1 = r[i + 1], x2 = r[i + 2], z2 = r[i + 3], t1 = (x1 - sc.x) * ux + (z1 - sc.z) * uz, t2 = (x2 - sc.x) * ux + (z2 - sc.z) * uz;
+          if ((t1 - t) * (t2 - t) > 0 || t1 === t2) continue; const k = (t - t1) / (t2 - t1), x = x1 + (x2 - x1) * k, z = z1 + (z2 - z1) * k, v = (x - sc.x) * nx0 + (z - sc.z) * nz0;
+          if (Math.abs(v) < 36) cr.push({ v, x, z });
+        }
+        cr.sort((a, b) => a.v - b.v); const tr = []; for (const c of cr) if (!tr.length || c.v - tr[tr.length - 1].v > 1.8) tr.push(c);
+        if (tr.length >= 2) gans.push({ t, tr });
+      }
+    }
+    const GP = [], GC = [], STEEL = [0.2, 0.22, 0.25], LP = [];
+    const rib = (P, Q, w, nrm) => {      // flat strut in the portal plane (double sided)
+      const dx = Q[0] - P[0], dy = Q[1] - P[1], dz = Q[2] - P[2]; let sx = nrm[1] * dz - nrm[2] * dy, sy = nrm[2] * dx - nrm[0] * dz, sz = nrm[0] * dy - nrm[1] * dx; const sl = Math.hypot(sx, sy, sz) || 1; sx *= w / 2 / sl; sy *= w / 2 / sl; sz *= w / 2 / sl;
+      dpQ(GP, GC, [P[0] - sx, P[1] - sy, P[2] - sz], [P[0] + sx, P[1] + sy, P[2] + sz], [Q[0] + sx, Q[1] + sy, Q[2] + sz], [Q[0] - sx, Q[1] - sy, Q[2] - sz], STEEL);
+    };
+    const nrm = [ux, 0, uz];
+    for (const gn of gans) {
+      const t = gn.t, base = (v) => [sc.x + ux * t + nx0 * v, sc.z + uz * t + nz0 * v], vL = gn.tr[0].v - 3.6, vR = gn.tr[gn.tr.length - 1].v + 3.6;
+      let yb = -1e9; for (const c of gn.tr) yb = Math.max(yb, heightAt(c.x, c.z)); yb += 7.4; gn.yb = yb;
+      const pt = (v, y) => { const b = base(v); return [b[0], y, b[1]]; };
+      for (const v of [vL, vR]) {
+        const b = base(v), y0 = heightAt(b[0], b[1]) - 0.3, hgt = yb + 0.7 - y0, n = Math.max(3, Math.round(hgt / 1.1));
+        rib(pt(v - 0.35, y0), pt(v - 0.35, yb + 0.7), 0.12, nrm); rib(pt(v + 0.35, y0), pt(v + 0.35, yb + 0.7), 0.12, nrm);
+        for (let k = 0; k < n; k++) { const ya = y0 + hgt * k / n, yc = y0 + hgt * (k + 1) / n; rib(pt(v - 0.35 + 0.7 * (k % 2), ya), pt(v + 0.35 - 0.7 * (k % 2), yc), 0.07, nrm); }
+      }
+      const span = vR - vL, ns = Math.max(4, Math.round(span / 1.5));
+      rib(pt(vL, yb), pt(vR, yb), 0.14, nrm); rib(pt(vL, yb + 0.9), pt(vR, yb + 0.9), 0.14, nrm);
+      for (let k = 0; k < ns; k++) { const va = vL + span * k / ns, vb = vL + span * (k + 1) / ns; rib(pt(va, k % 2 ? yb + 0.9 : yb), pt(vb, k % 2 ? yb : yb + 0.9), 0.07, nrm); }
+    }
+    for (let gi = 0; gi + 1 < gans.length; gi++) {      // messenger wire between neighbouring gantries, droppers down to the contact wire
+      const a = gans[gi], b = gans[gi + 1];
+      for (const ca of a.tr) {
+        let cb = null, bd = 4; for (const c of b.tr) if (Math.abs(c.v - ca.v) < bd) { bd = Math.abs(c.v - ca.v); cb = c; }
+        if (!cb) continue; const N = 8; let prev = null;
+        for (let k = 0; k <= N; k++) {
+          const f = k / N, x = ca.x + (cb.x - ca.x) * f, z = ca.z + (cb.z - ca.z) * f, ym = a.yb + (b.yb - a.yb) * f - 0.35 - 0.9 * 4 * f * (1 - f), p = [x, ym, z];
+          if (prev) LP.push(prev[0], prev[1], prev[2], p[0], p[1], p[2]);
+          if (k > 0 && k < N && k % 1 === 0) { const yc = heightAt(x, z) + 5.6; LP.push(x, ym, z, x, yc, z); }
+          prev = p;
+        }
+      }
+    }
+    if (GP.length) g.add(new T3.Mesh(dpGeo(GP, GC), M.flat));
+    if (LP.length) { const wg = new T3.BufferGeometry(); wg.setAttribute('position', new T3.Float32BufferAttribute(LP, 3)); g.add(new T3.LineSegments(wg, new T3.LineBasicMaterial({ color: 0x2a2f34 }))); }
+    G.nDpGantry = gans.length;
+  }
   function buildDalmuir(dest) {
     G._geo = G._geo || {};
     const D = G._dal; if (!D || typeof THREE === 'undefined') return;
@@ -120762,6 +120886,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const P2 = f => { const o = []; for (let i = 0; i + 1 < f.length; i += 2) o.push({ x: f[i], z: f[i + 1] }); return o; };
     const dens = (pts, st) => { const o = [pts[0]]; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b.x - a.x, b.z - a.z), k = Math.max(1, Math.ceil(L / st)); for (let j = 1; j <= k; j++) o.push({ x: a.x + (b.x - a.x) * j / k, z: a.z + (b.z - a.z) * j / k }); } return o; };
     const off = (pts, d) => pts.map((p, i) => { const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)]; let tx = b.x - a.x, tz = b.z - a.z; const L = Math.hypot(tx, tz) || 1; return { x: p.x - tz / L * d, z: p.z + tx / L * d }; });
+    const dpOn = !W.__noDalmuirPhoto, dpF = { P: [], C: [] };   // GLX-DALPHOTO270
     const bP = [], bN = [], bU = [], bI = [], rP = [], rN = [], rU = [], rI = [], poles = [], wire = [];
     for (const r of D.rail) {
       const p = dens(P2(r), 5); if (p.length < 2) continue;
@@ -120774,7 +120899,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       }
       for (let i = 1; i < p.length; i += 1) { const a = off(p, 0)[i - 1]; wire.push(p[i - 1].x, heightAt(p[i - 1].x, p[i - 1].z) + 5.6, p[i - 1].z, p[i].x, heightAt(p[i].x, p[i].z) + 5.6, p[i].z); }
     }
-    const bg = geoFromBuffers(bP, bN, bU, bI); if (bg) addMesh(bg, kit.roofFlat, g);
+    const bg = geoFromBuffers(bP, bN, bU, bI); if (bg) addMesh(bg, dpOn ? dpMats().ballast : kit.roofFlat, g);
     const rg = geoFromBuffers(rP, rN, rU, rI); if (rg) addMesh(rg, lmMat(0xb4b8bc), g);
     if (poles.length) { if (!G._geo.dalPole) { G._geo.dalPole = new T3.BoxGeometry(0.22, 6.4, 0.22); G._geo.dalPole.userData.shared = 1; } addInstanced(G._geo.dalPole, lmMat(0x6a7076), poles, g, 160); }
     if (wire.length) { const wg = new T3.BufferGeometry(); wg.setAttribute('position', new T3.Float32BufferAttribute(wire, 3)); g.add(new T3.LineSegments(wg, new T3.LineBasicMaterial({ color: 0x20242a }))); }
@@ -120800,21 +120925,26 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         pP.push(a.x, ta, a.z, b.x, tb, b.z, b.x, yb, b.z, a.x, ta, a.z, b.x, yb, b.z, a.x, ya, a.z); pU.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
       }
       const fr = lmFrame(contour.flatMap(q => [q.x, q.y]));                               // canopy + posts along the platform's long axis
-      if (fr.a > 12) {
-        lmBox(g, fr.a * 1.5, 0.25, Math.max(2.4, fr.c * 1.2), 0x3d5a4a, fr.cx, ym + 3.5, fr.cz, fr.ry);
-        for (let u = -fr.a * 0.7; u <= fr.a * 0.7; u += 7) for (const v of [-fr.c * 0.5, fr.c * 0.5]) lmBox(g, 0.22, 3.5, 0.22, 0x30363a, fr.cx + fr.ux * u - fr.uz * v, ym + 1.75, fr.cz + fr.uz * u + fr.ux * v, fr.ry);
+      const dpSh = dpOn && pl.ref != null;   // GLX-DALPHOTO270: OSM says which platforms have a shelter (1, 2, 4, 5 yes; 3 no): a small shelter, not a platform-long roof
+      if (fr.a > 12 && !(dpSh && !pl.shelter)) {
+        const cl = dpSh ? 11 : fr.a * 1.5, cw = dpSh ? 2.6 : Math.max(2.4, fr.c * 1.2), us = [];
+        lmBox(g, cl, 0.25, cw, dpSh ? 0x8f989e : 0x3d5a4a, fr.cx, ym + 3.5, fr.cz, fr.ry);
+        if (dpSh) us.push(-cl / 2 + 0.4, 0, cl / 2 - 0.4); else for (let u = -fr.a * 0.7; u <= fr.a * 0.7; u += 7) us.push(u);
+        for (const u of us) for (const v of [-(dpSh ? cw * 0.4 : fr.c * 0.5), dpSh ? cw * 0.4 : fr.c * 0.5]) lmBox(g, 0.22, 3.5, 0.22, 0x30363a, fr.cx + fr.ux * u - fr.uz * v, ym + 1.75, fr.cz + fr.uz * u + fr.ux * v, fr.ry);
       }
     }
     if (pP.length) { const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.Float32BufferAttribute(pP, 3)); pg.setAttribute('uv', new T3.Float32BufferAttribute(pU, 2)); pg.computeVertexNormals(); addMesh(pg, dm.path, g).material.side = T3.DoubleSide; }
+    if (dpOn) { try { dpStation(g, D, dpF); } catch (e) { console.warn('dpStation', e); } }
     // footbridges: deck 5.2 m above the rails with a parapet and a stair enclosure at each end
     for (const br of D.bridge) {
-      const p = P2(br); if (p.length < 2) continue; let hy = 0; for (const q of p) hy = Math.max(hy, heightAt(q.x, q.z)); hy += 5.2;
+      const p = P2(br); if (p.length < 2) continue; if (dpOn) { try { if (dpFoot(g, p, dpF)) continue; } catch (e) {} } let hy = 0; for (const q of p) hy = Math.max(hy, heightAt(q.x, q.z)); hy += 5.2;
       for (let i = 1; i < p.length; i++) {
         const a = p[i - 1], b = p[i], L = Math.hypot(b.x - a.x, b.z - a.z); if (L < 0.5) continue; const ry = Math.atan2(-(b.z - a.z), b.x - a.x), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2;
         lmBox(g, L, 0.3, 2.2, 0x6a7078, mx, hy, mz, ry); lmBox(g, L, 1.1, 0.12, 0x4a5058, mx - Math.sin(ry) * 1.05, hy + 0.7, mz - Math.cos(ry) * 1.05, ry); lmBox(g, L, 1.1, 0.12, 0x4a5058, mx + Math.sin(ry) * 1.05, hy + 0.7, mz + Math.cos(ry) * 1.05, ry);
       }
       for (const e of [p[0], p[p.length - 1]]) { const gy = heightAt(e.x, e.z); lmBox(g, 2.6, hy - gy + 2.4, 2.6, 0x7a7e84, e.x, gy + (hy - gy + 2.4) / 2 - 0.1, e.z, 0); }
     }
+    if (dpOn && dpF.P.length) g.add(new T3.Mesh(dpGeo(dpF.P, dpF.C), dpMats().flat));
     dest.add(g);
   }
 
@@ -122470,15 +122600,44 @@ float fGlass = 0.0;
   diffuseColor.rgb = c * ao;
 }
 `;
+  /* v1.2.270 GLX-DALPHOTO270 (Visualz, Dalmuir photo match): tower facade 'dp' = cream render, full-height orange brick corner / side strips,
+     dark brown brick ground floor, white-framed windows (colours from Frankie's concept: cream #EDE6DA, orange brick #C8692E, base brick #7A4A30).
+     Off: window.__noDalmuirPhoto = 1 or ?nodalmuirphoto=1 (takes effect on reload). */
+  FP_SPECS.dp = Object.assign({}, FP_SPECS.render, { key: 'fpDp' });
+  const FP_FS_DP = FP_FS.replace('vec3 c = diffuseColor.rgb;', `vec3 c = diffuseColor.rgb;
+  {
+    float Lw = vFk.x, sideW = vFk.y, sP = bu * bw;
+    float grain = clamp(dot(diffuseColor.rgb, vec3(0.3333)) / 0.84, 0.85, 1.12);
+    float amp = 1.0 - smoothstep(35.0, 95.0, vDpD);
+    bool baseRow = y < gf + 0.3;
+    bool brickCol = sideW > 0.5 || sP < 2.5 || sP > Lw - 2.5;
+    vec3 cream = vec3(0.929, 0.902, 0.855), orange = vec3(0.784, 0.412, 0.180), dark = vec3(0.478, 0.290, 0.188);
+    vec3 pc = cream;
+    if (baseRow || brickCol) {
+      float row = floor(y / 0.21), offs = mod(row, 2.0) * 0.23, bxi = floor((sP + offs) / 0.46);
+      float hh = fract(sin(bxi * 12.9898 + row * 78.233) * 43758.5453);
+      vec3 avg = baseRow ? dark : orange;
+      vec3 bc = avg * (0.86 + 0.28 * hh);
+      float mortar = max(step(fract(y / 0.21), 0.12), step(fract((sP + offs) / 0.46), 0.06));
+      bc = mix(bc, vec3(0.72, 0.68, 0.62), mortar * 0.5);
+      pc = mix(avg, bc, amp);
+    } else {
+      float tl = max(step(fract(sP / 0.6), 0.05), step(fract(y / 0.6), 0.05)) * amp;
+      pc = cream * (1.0 - 0.09 * tl);
+    }
+    c = pc * grain;
+  }
+`).replace('diffuseColor.rgb = c * ao;', 'diffuseColor.rgb = c * ao;');
   function fpMat(name) {
+    const dpm = name === 'dp';
     const m = mkStd(mkKit(FP_SPECS[name]), { vc: true, env: 0.15 });
     m.onBeforeCompile = sh => {
-      sh.vertexShader = FP_VS + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFa = fa; vFb = fb; vFc = fc; vFs = fs; vFf = ff;');
-      sh.fragmentShader = 'varying vec4 vFa;\nvarying vec4 vFb;\nvarying vec4 vFc;\nvarying vec3 vFs;\nvarying vec3 vFf;\n' +
-        sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + FP_FS)
+      sh.vertexShader = FP_VS + (dpm ? 'attribute vec4 fk;\nvarying vec4 vFk;\nvarying float vDpD;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvFa = fa; vFb = fb; vFc = fc; vFs = fs; vFf = ff;' + (dpm ? ' vFk = fk; vDpD = length((modelViewMatrix * vec4(position, 1.0)).xyz);' : ''));
+      sh.fragmentShader = 'varying vec4 vFa;\nvarying vec4 vFb;\nvarying vec4 vFc;\nvarying vec3 vFs;\nvarying vec3 vFf;\n' + (dpm ? 'varying vec4 vFk;\nvarying float vDpD;\n' : '') +
+        sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' + (dpm ? FP_FS_DP : FP_FS))
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.12, fGlass);');
     };
-    m.customProgramCacheKey = () => 'gtaFacade' + (m.isMeshStandardMaterial ? 'S' : 'L');
+    m.customProgramCacheKey = () => 'gtaFacade' + (dpm ? 'DP' : '') + (m.isMeshStandardMaterial ? 'S' : 'L');
     return m;
   }
   function bldTile(ti, noCache) {
@@ -122523,10 +122682,12 @@ float fGlass = 0.0;
     const M = G._ovr;
     for (const b of arr) {
       const o = M.get(b.id); if (!o) continue;
+      if (o.dpOnly && W.__noDalmuirPhoto) continue;   // v1.2.270 GLX-DALPHOTO270
       if (o.h != null) b.h = o.h;
       if (o.cls != null) b.cls = o.cls;
       if (o.roof != null) b.roof = o.roof;
       if (o.rgb) b.col = o.rgb.map(v => Math.round(v * 255));
+      if (o.dp && !W.__noDalmuirPhoto) b.col = [237, 230, 218];   // v1.2.270 GLX-DALPHOTO270: cream render (far / fallback colour)
       b.ovr = o;
     }
   }
@@ -122535,7 +122696,8 @@ float fGlass = 0.0;
     const o = b.ovr, r = r0 ? Object.assign({}, r0) : { gi: b.id & 4095, style: 5, mat: 'render', shop: 0, photo: 0, col: [0.8, 0.8, 0.8], frame: FP_FRAME[0], floors: 1, chim: 0, gf: 3.0, bay: 2.8, ww: 0.5, wh: 1.25, sill: 0.9, door: 1, doorF: 0.5, shopC: FP_SHOP[0] };
     r.style = 5; r.shop = 0; r.chim = 0;
     if (o.mat) r.mat = o.mat; if (o.rgb) r.col = o.rgb; if (o.floors) r.floors = o.floors; if (o.gf) r.gf = o.gf;
-    if (o.cls === 7) { r.bay = Math.max(2.4, Math.min(3.2, r.bay)); r.ww = Math.max(0.45, Math.min(0.6, r.ww)); r.wh = Math.max(1.1, Math.min(1.35, r.wh)); r.sill = 0.9; r.frame = FP_FRAME[0]; }
+    if (o.cls === 7 || o.dpOnly) { r.bay = Math.max(2.4, Math.min(3.2, r.bay)); r.ww = Math.max(0.45, Math.min(0.6, r.ww)); r.wh = Math.max(1.1, Math.min(1.35, r.wh)); r.sill = 0.9; r.frame = FP_FRAME[0]; }
+    if (o.dp && !W.__noDalmuirPhoto && o.cls === 7) { r.mat = 'dp'; r.col = [0.929, 0.902, 0.855]; r.frame = [0.96, 0.96, 0.94]; r.ww = Math.min(r.ww, 0.42); r.wh = Math.min(r.wh, 1.2); }   // v1.2.270 GLX-DALPHOTO270
     return r;
   }
   function bldBase(b) {
@@ -122673,7 +122835,7 @@ float fGlass = 0.0;
       tri(dst, a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2], w[0], w[1], w[2], col[0], col[1], col[2], uv && [uv[0], uv[1], uv[4], uv[5], uv[6], uv[7]]);
     }
     // facade-param wall / gable: one quad (or triangle) per wall, params as vertex attributes for the facade shader
-    function fpPack(name) { return fpk[name] || (fpk[name] = { p: [], c: [], uv: [], fa: [], fb: [], fc: [], fs: [], ff: [], sc: name === 'ashlar' ? 10 : 7 }); }
+    function fpPack(name) { return fpk[name] || (fpk[name] = { p: [], c: [], uv: [], fa: [], fb: [], fc: [], fs: [], ff: [], sc: name === 'ashlar' ? 10 : 7, fk: name === 'dp' ? [] : null, fkv: [0, 0, 0, 0] }); }
     function fpVerts(dst, P, w, col, g0, A, Bv, C, S, F) {
       const ux = P[1][0] - P[0][0], uy = P[1][1] - P[0][1], uz = P[1][2] - P[0][2], vx = P[2][0] - P[0][0], vy = P[2][1] - P[0][1], vz = P[2][2] - P[0][2];
       const flip = (uy * vz - uz * vy) * w[0] + (uz * vx - ux * vz) * w[1] + (ux * vy - uy * vx) * w[2] < 0;
@@ -122682,15 +122844,16 @@ float fGlass = 0.0;
         const q = P[ord[k]];
         dst.p.push(q[0], q[1], q[2]); dst.c.push(col[0], col[1], col[2]); dst.uv.push(q[4] / dst.sc, (q[1] - g0) / dst.sc);   // metres of kit texture per repeat (ashlar 10 m, others 7 m)
         dst.fa.push(q[3], q[1] - g0, A[0], A[1]); dst.fb.push(Bv[0], Bv[1], Bv[2], Bv[3]); dst.fc.push(C[0], C[1], C[2], C[3]);
-        dst.fs.push(S[0], S[1], S[2]); dst.ff.push(F[0], F[1], F[2]);
+        dst.fs.push(S[0], S[1], S[2]); dst.ff.push(F[0], F[1], F[2]); if (dst.fk) dst.fk.push(dst.fkv[0], dst.fkv[1], dst.fkv[2], dst.fkv[3]);
       }
     }
     for (let tz = tz0; tz < tz1; tz++) for (let tx = tx0; tx < tx1; tx++) {
       if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
-      const near = Math.max(Math.abs(tx - ptx), Math.abs(tz - ptz)) <= 1;
+      const nearT = Math.max(Math.abs(tx - ptx), Math.abs(tz - ptz)) <= 1;
       const arr = bldTile(tz * tw + tx);
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
+        const near = nearT || !!(b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && !W.__noGtaOverrides);   // v1.2.270 GLX-DALPHOTO270: the Dalmuir towers always get the full facade, even far away
         const hv = hash01(b.id & 4095, b.id >> 12, 41), hv2 = hash01(b.id & 4095, b.id >> 12, 53);
         const lm = lmAt(b);
         let fam;
@@ -122701,13 +122864,14 @@ float fGlass = 0.0;
         const fp = (fpUse && !lm) ? fpGet(b) : null, wc = fp ? fp.col.map(v => v * 255) : b.col;
         const col = [Math.min(1, wc[0] / base[0] * j * wj), Math.min(1, wc[1] / base[1] * j), Math.min(1, wc[2] / base[2] * j / wj)];
         const fpNear = fp && near, fpb = fpNear ? FP_SPECS[fp.mat].base : null;
-        const fcol = fpNear ? [fp.col[0] * 255 / fpb[0] * j * wj, fp.col[1] * 255 / fpb[1] * j, fp.col[2] * 255 / fpb[2] * j / wj] : null;
+        const fcol = (fpNear && fp.mat === 'dp') ? [1, 1, 1] : fpNear ? [fp.col[0] * 255 / fpb[0] * j * wj, fp.col[1] * 255 / fpb[1] * j, fp.col[2] * 255 / fpb[2] * j / wj] : null;
         let fpDoorDone = false;
         let pk = packs[fam]; if (!pk) pk = packs[fam] = { p: [], c: [], uv: [] };
         const g0 = bldBase(b), y0 = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0); let top = g0 + Math.max(2.5, b.h) + (b.id % 8) * 0.012;
         const RP = ((b.cls === 2 || b.cls === 3) && hv2 < 0.5) ? roofT : roofP;
         const rows = spec.storeys || 4, bays = spec.bays || 4;
         const o = b.rings[0], n = o.length / 2;
+        let dpLmax = 0; if (fp && fp.mat === 'dp') for (let i = 0; i < n; i++) dpLmax = Math.max(dpLmax, Math.hypot(o[((i + 1) % n) * 2] - o[i * 2], o[((i + 1) % n) * 2 + 1] - o[i * 2 + 1]));   // GLX-DALPHOTO270
         // roof form: gabled / hipped on near-rectangles, flat elsewhere
         let ridge = null;
         const rect = (b.roof && b.rings.length === 1) ? bldRect(o) : null;
@@ -122762,6 +122926,7 @@ float fGlass = 0.0;
               const gfE = shopOn ? fp.gf : Math.min(fp.gf, eave / fl * 1.1);
               const stH = fl > 1 ? Math.max(2.3, Math.min(4.6, (eave - gfE) / (fl - 1))) : 99;
               const S = shopOn ? fp.shopC : (doorBay >= 0 ? fp.frame.map((v, k) => [0.42, 0.12, 0.12][k] * (fp.gi & 1) + v * (1 - (fp.gi & 1)) * 0.6) : fp.frame);
+              if (fp.mat === 'dp') fpPack('dp').fkv = [L, L < dpLmax * 0.7 ? 1 : 0, 0, 0];   // GLX-DALPHOTO270: short side faces are all orange brick
               fpVerts(fpPack(fp.mat), [[ax, y0, az, 0, 0], [bx, y0, bz, nBay, L], [bx, wallTop, bz, nBay, L], [ax, wallTop, az, 0, 0]], [nx, 0, nz], fcol, g0,
                 [eave, doorBay], [stH, gfE, L < 1.2 ? 0 : fp.ww, fp.wh], [fp.sill, bw, shopOn ? 1 : 0, close && nBay >= 6 ? 4 : 0], S, fp.frame);
               u = u1; continue;
@@ -122836,10 +123001,37 @@ float fGlass = 0.0;
         }
         if (near && b.cls === 7 && b.rings.length === 1) {                       // 60s/70s block: lift motor room + stair head on the roof
           const f2 = lmFrame(b.rings[0]), uu = f2.a * 0.3, vv = f2.c * 0.2;
-          lmBox(dest, Math.min(5, f2.a * 0.6), 2.7, Math.min(4, f2.c * 0.9), 0x77736c, f2.cx + f2.ux * uu - f2.uz * vv, top + 1.35, f2.cz + f2.uz * uu + f2.ux * vv, f2.ry);
-          lmBox(dest, Math.min(2.2, f2.a * 0.3), 1.6, Math.min(2.2, f2.c * 0.5), 0x60646a, f2.cx - f2.ux * uu + f2.uz * vv, top + 0.8, f2.cz - f2.uz * uu - f2.ux * vv, f2.ry);
+          lmBox(dest, Math.min(5, f2.a * 0.6), 2.7, Math.min(4, f2.c * 0.9), (b.ovr && b.ovr.dp && !W.__noDalmuirPhoto ? 0x3a3836 : 0x77736c), f2.cx + f2.ux * uu - f2.uz * vv, top + 1.35, f2.cz + f2.uz * uu + f2.ux * vv, f2.ry);
+          lmBox(dest, Math.min(2.2, f2.a * 0.3), 1.6, Math.min(2.2, f2.c * 0.5), (b.ovr && b.ovr.dp && !W.__noDalmuirPhoto ? 0x2f2e2e : 0x60646a), f2.cx - f2.ux * uu + f2.uz * vv, top + 0.8, f2.cz - f2.uz * uu - f2.ux * vv, f2.ry);
         }
-        if (near && b.ovr && b.ovr.bands && b.rings.length && !W.__noGtaOverrides) {    // v1.2.269 GLX-GTAOVR269: brick-slip base / parapet bands, 6 cm proud of the wall
+        if (near && b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && b.rings.length === 1) {   // v1.2.270 GLX-DALPHOTO270: brown roof-edge band (parapet) + dark grey railing, merged quads
+          const p = b.rings[0], m = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < m; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } cx /= m; cz /= m;
+          const pcO = [0.43, 0.25, 0.15], pcI = [0.34, 0.2, 0.12], rl = [0.2, 0.21, 0.23], pH = 1.2, rH = 1.1;
+          for (let i = 0; i < m; i++) {
+            const ax = p[i * 2], az = p[i * 2 + 1], bx = p[((i + 1) % m) * 2], bz = p[((i + 1) % m) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
+            let nx = (bz - az) / L, nz = -(bx - ax) / L; if (((ax + bx) / 2 - cx) * nx + ((az + bz) / 2 - cz) * nz < 0) { nx = -nx; nz = -nz; }
+            const tx = (bx - ax) / L, tz = (bz - az) / L, ox = nx * 0.1, oz = nz * 0.1, y1 = top + pH, y2 = y1 + rH;
+            quad(hedgeP, [ax + ox, top - 0.6, az + oz], [bx + ox, top - 0.6, bz + oz], [bx + ox, y1, bz + oz], [ax + ox, y1, az + oz], [nx, 0, nz], pcO);
+            quad(hedgeP, [ax, top, az], [bx, top, bz], [bx, y1, bz], [ax, y1, az], [-nx, 0, -nz], pcI);
+            quad(hedgeP, [ax - tx * 0.02 + ox, y1, az - tz * 0.02 + oz], [bx + tx * 0.02 + ox, y1, bz + tz * 0.02 + oz], [bx, y1 + 0.01, bz], [ax, y1 + 0.01, az], [0, 1, 0], pcO);
+            for (const hh of [0.55, 1.05]) { quad(hedgeP, [ax, y1 + hh, az], [bx, y1 + hh, bz], [bx, y1 + hh + 0.07, bz], [ax, y1 + hh + 0.07, az], [nx, 0, nz], rl); quad(hedgeP, [ax, y1 + hh, az], [bx, y1 + hh, bz], [bx, y1 + hh + 0.07, bz], [ax, y1 + hh + 0.07, az], [-nx, 0, -nz], rl); }
+            const ns = Math.max(1, Math.round(L / 2.4));
+            for (let k = 0; k <= ns; k++) {
+              const px = ax + (bx - ax) * k / ns, pz = az + (bz - az) * k / ns;
+              quad(hedgeP, [px - tx * 0.05, y1, pz - tz * 0.05], [px + tx * 0.05, y1, pz + tz * 0.05], [px + tx * 0.05, y2, pz + tz * 0.05], [px - tx * 0.05, y2, pz - tz * 0.05], [nx, 0, nz], rl);
+              quad(hedgeP, [px - nx * 0.05, y1, pz - nz * 0.05], [px + nx * 0.05, y1, pz + nz * 0.05], [px + nx * 0.05, y2, pz + nz * 0.05], [px - nx * 0.05, y2, pz - nz * 0.05], [tx, 0, tz], rl);
+            }
+          }
+        }
+        if (near && b.ovr && b.ovr.canopy && !W.__noDalmuirPhoto && b.rings.length === 1) {   // v1.2.270 GLX-DALPHOTO270: station building canopy all round + DALMUIR sign
+          const f = lmFrame(b.rings[0]);
+          let sv = 1; const p3 = G._dal && G._dal.platform.find(q => q.ref === 3);   // doors face platform 3 (Geograph 3613271)
+          if (p3) { let qx = 0, qz = 0; for (let k = 0; k + 1 < p3.pts.length; k += 2) { qx += p3.pts[k]; qz += p3.pts[k + 1]; } const nq = p3.pts.length / 2; qx /= nq; qz /= nq; sv = ((qx - f.cx) * -f.uz + (qz - f.cz) * f.ux) >= 0 ? 1 : -1; }
+          const W2 = (u, v) => [f.cx + f.ux * u - f.uz * v, f.cz + f.uz * u + f.ux * v], cp = W2(0, sv * (f.c + 0.9)), sp = W2(-f.a * 0.35, sv * (f.c + 0.12));
+          lmBox(dest, 5.5, 0.18, 1.8, 0xe4e8ea, cp[0], g0 + 3.1, cp[1], f.ry);                                  // door canopy, white fascia
+          const sg = addMesh(new THREE.PlaneGeometry(5, 0.7), lmMat(0xffffff, { map: lmTex('dalmuir') }), dest); sg.position.set(sp[0], g0 + 3.9, sp[1]); sg.rotation.y = f.ry + (sv > 0 ? 0 : Math.PI);
+        }
+        if (near && b.ovr && b.ovr.bands && b.rings.length && !W.__noGtaOverrides && !(b.ovr.dp && !W.__noDalmuirPhoto)) {    // v1.2.269 GLX-GTAOVR269: brick-slip base / parapet bands, 6 cm proud of the wall
           const p = b.rings[0], m = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < m; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } cx /= m; cz /= m;
           for (const bd of b.ovr.bands) {
             const ya = (bd.top ? top : g0) + bd.y0, yb = (bd.top ? top : g0) + bd.y1;
@@ -122891,7 +123083,7 @@ float fGlass = 0.0;
       g.setAttribute('position', new T3.Float32BufferAttribute(pk.p, 3)); g.setAttribute('color', new T3.Float32BufferAttribute(pk.c, 3));
       g.setAttribute('uv', new T3.Float32BufferAttribute(pk.uv, 2)); g.setAttribute('fa', new T3.Float32BufferAttribute(pk.fa, 4));
       g.setAttribute('fb', new T3.Float32BufferAttribute(pk.fb, 4)); g.setAttribute('fc', new T3.Float32BufferAttribute(pk.fc, 4));
-      g.setAttribute('fs', new T3.Float32BufferAttribute(pk.fs, 3)); g.setAttribute('ff', new T3.Float32BufferAttribute(pk.ff, 3));
+      g.setAttribute('fs', new T3.Float32BufferAttribute(pk.fs, 3)); g.setAttribute('ff', new T3.Float32BufferAttribute(pk.ff, 3)); if (pk.fk) g.setAttribute('fk', new T3.Float32BufferAttribute(pk.fk, 4));
       g.computeVertexNormals(); addMesh(g, kit.facadeMat(f), dest);
     });
     emit(roofF, kit.roofFlat, true);
