@@ -281,10 +281,10 @@
   },
   {
    "mat": "render",
-   "col": "#cfd2d0",
+   "col": "#b4babc",
    "cls": 6,
    "roof": 0,
-   "h": 4.4,
+   "h": 4.8,
    "floors": 1,
    "gf": 3.4,
    "canopy": 1,
@@ -299,7 +299,7 @@
     "cls": 6,
     "roof": 1
    },
-   "src": "OSM building=train_station w1368103785; Geograph 3613271 (main building between platforms 3 and 4), Geograph 2352908 (Thomas Nugent, CC-BY-SA 2.0)"
+   "src": "OSM building=train_station w1368103785; Geograph 3613271 (main building between platforms 3 and 4), Geograph 2352908 (Thomas Nugent, CC-BY-SA 2.0); flat roof, light grey cladding panels, one-storey, small white door canopy, blue Dalmuir ScotRail sign: Geograph 3613271"
   }
  ]
 }

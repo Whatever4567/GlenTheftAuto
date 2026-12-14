@@ -120764,16 +120764,10 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (G._dpm) return G._dpm;
     const T3 = THREE; let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
     const mk = (w, h, fn) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; fn(cv.getContext('2d')); const t = new T3.CanvasTexture(cv); t.encoding = T3.LinearEncoding; t.wrapS = t.wrapT = T3.RepeatWrapping; return t; };
-    const paving = mk(128, 128, c => { c.fillStyle = '#767b80'; c.fillRect(0, 0, 128, 128); for (let by = 0; by < 8; by++) for (let bx = 0; bx < 8; bx++) { const l = 150 + Math.floor(rnd() * 24); c.fillStyle = 'rgb(' + l + ',' + (l + 3) + ',' + (l + 6) + ')'; c.fillRect(bx * 16 + 1, by * 16 + 1, 14, 14); } });
     const ballast = mk(128, 64, c => { c.fillStyle = '#6f6b64'; c.fillRect(0, 0, 128, 64); for (let i = 0; i < 700; i++) { const l = 80 + Math.floor(rnd() * 70); c.fillStyle = 'rgb(' + l + ',' + (l - 2) + ',' + (l - 6) + ')'; c.fillRect(rnd() * 128, rnd() * 64, 2 + rnd() * 3, 2 + rnd() * 2); } c.fillStyle = '#8c8984'; c.fillRect(44, 5, 26, 54); c.fillStyle = '#74726e'; c.fillRect(44, 5, 26, 3); });
     ballast.repeat.set(9, 1);
-    const fence = mk(64, 64, c => { c.clearRect(0, 0, 64, 64); c.fillStyle = '#5a636a'; for (let i = 0; i < 8; i++) { c.fillRect(i * 8 + 2, 10, 3, 54); c.beginPath(); c.moveTo(i * 8 + 1, 10); c.lineTo(i * 8 + 3.5, 3); c.lineTo(i * 8 + 6, 10); c.fill(); } c.fillRect(0, 20, 64, 3); c.fillRect(0, 50, 64, 3); });
-    const sign = mk(256, 320, c => { for (let k = 0; k < 5; k++) { const y = k * 64; c.fillStyle = '#1b4f9c'; c.fillRect(0, y, 256, 64); c.strokeStyle = '#ffffff'; c.lineWidth = 3; c.strokeRect(3, y + 3, 250, 58); c.fillStyle = '#ffffff'; c.font = 'bold 34px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Platform ' + (k + 1), 128, y + 33); } });
-    sign.wrapS = sign.wrapT = T3.ClampToEdgeWrapping;
     return (G._dpm = {
-      paving: new T3.MeshLambertMaterial({ map: paving }), ballast: new T3.MeshLambertMaterial({ map: ballast }),
-      fence: new T3.MeshLambertMaterial({ map: fence, alphaTest: 0.5, side: T3.DoubleSide }),
-      flat: new T3.MeshLambertMaterial({ vertexColors: true, side: T3.DoubleSide }), sign: new T3.MeshLambertMaterial({ map: sign })
+      ballast: new T3.MeshLambertMaterial({ map: ballast }), flat: new T3.MeshLambertMaterial({ vertexColors: true, side: T3.DoubleSide })
     });
   }
   function dpQ(P, C, a, b, c, d, col) { P.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], a[0], a[1], a[2], c[0], c[1], c[2], d[0], d[1], d[2]); if (C) for (let k = 0; k < 6; k++) C.push(col[0], col[1], col[2]); }
@@ -120827,35 +120821,13 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         if (dm < 4.2) {
           const ya = topY[i] + 0.03, yb = topY[j] + 0.03;
           dpQ(TP, TC, [a.x + nx * 0.12, ya, a.z + nz * 0.12], [b.x + nx * 0.12, yb, b.z + nz * 0.12], [b.x + nx * 0.62, yb, b.z + nz * 0.62], [a.x + nx * 0.62, ya, a.z + nz * 0.62], YEL);
-        } else if (L >= 12) {
-          const ox = nx * 0.2, oz = nz * 0.2, n = Math.max(1, Math.round(L / 1.6));
-          dpQ(FP, null, [a.x + ox, topY[i], a.z + oz], [b.x + ox, topY[j], b.z + oz], [b.x + ox, topY[j] + 1.8, b.z + oz], [a.x + ox, topY[i] + 1.8, a.z + oz]);
-          FU.push(0, 0, n, 0, n, 1, 0, 0, n, 1, 0, 1);
         }
       }
     }
-    if (FP.length) g.add(new T3.Mesh(dpGeo(FP, null, FU), M.fence));
     if (TP.length) g.add(new T3.Mesh(dpGeo(TP, TC), M.flat));
-    // axis of the station (from the platforms) and platform numbers: ascending across the line, the building sits between 3 and 4
+    // axis of the station, from the platforms
     let ux = 0, uz = 0; for (const n of near) { let ax = n.fr.ux, az = n.fr.uz; if (ax < 0) { ax = -ax; az = -az; } ux += ax; uz += az; }
     const ul = Math.hypot(ux, uz) || 1; ux /= ul; uz /= ul; const nx0 = -uz, nz0 = ux;
-    near.sort((p, q) => ((p.cx - sc.x) * nx0 + (p.cz - sc.z) * nz0) - ((q.cx - sc.x) * nx0 + (q.cz - sc.z) * nz0));
-    G._dpPlat = near.map((n, k) => ({ num: k + 1, x: n.cx, z: n.cz }));
-    // platform signs: blue and white, one at each quarter of the platform, readable looking along the platform
-    
-    near.slice(0, 5).forEach((n, k) => {
-      const ym = n.topY.reduce((a, b) => a + b, 0) / n.topY.length;
-      for (const f of [-0.4, 0.4]) {
-        const x = n.cx + ux * n.fr.a * f, z = n.cz + uz * n.fr.a * f, y0 = heightAt(x, z) + PH;
-        dpBox(F.P, F.C, x, y0 + 1.3, z, 0.1, 2.6, 0.1, Math.atan2(-uz, ux), [0.2, 0.21, 0.23]);
-        for (const s of [1, -1]) {
-          const fx = ux * s, fz = uz * s, rx = fz, rz = -fx, w = 0.95, y1 = y0 + 2.25, y2 = y0 + 2.85, cx2 = x + fx * 0.06, cz2 = z + fz * 0.06, v0 = 1 - (k + 1) / 5, v1 = 1 - k / 5;
-          dpQ(SP, null, [cx2 - rx * w, y1, cz2 - rz * w], [cx2 + rx * w, y1, cz2 + rz * w], [cx2 + rx * w, y2, cz2 + rz * w], [cx2 - rx * w, y2, cz2 - rz * w]);
-          SU.push(0, v0, 1, v0, 1, v1, 0, v0, 1, v1, 0, v1);
-        }
-      }
-    });
-    if (SP.length) g.add(new T3.Mesh(dpGeo(SP, null, SU), M.sign));
     // gantries across the tracks + messenger wire and droppers
     const gans = [];
     if (near.length) {
@@ -120953,12 +120925,15 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         pP.push(a.x, ta, a.z, b.x, tb, b.z, b.x, yb, b.z, a.x, ta, a.z, b.x, yb, b.z, a.x, ya, a.z); pU.push(0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1);
       }
       const fr = lmFrame(contour.flatMap(q => [q.x, q.y]));                               // canopy + posts along the platform's long axis
-      if (fr.a > 12) {
-        lmBox(g, W.__noDalmuirPhoto ? fr.a * 1.5 : fr.a * 0.9, 0.25, W.__noDalmuirPhoto ? Math.max(2.4, fr.c * 1.2) : Math.max(2.4, fr.c * 0.9), W.__noDalmuirPhoto ? 0x3d5a4a : 0x8f989e, fr.cx, ym + 3.5, fr.cz, fr.ry);   // v1.2.270 GLX-DALPHOTO270: shorter light-grey canopy
-        for (let u = -fr.a * (W.__noDalmuirPhoto ? 0.7 : 0.4); u <= fr.a * (W.__noDalmuirPhoto ? 0.7 : 0.4); u += 7) for (const v of [-fr.c * 0.5, fr.c * 0.5]) lmBox(g, 0.22, 3.5, 0.22, 0x30363a, fr.cx + fr.ux * u - fr.uz * v, ym + 1.75, fr.cz + fr.uz * u + fr.ux * v, fr.ry);
+      const dpSh = dpOn && pl.ref != null;   // GLX-DALPHOTO270: OSM says which platforms have a shelter (1, 2, 4, 5 yes; 3 no): a small shelter, not a platform-long roof
+      if (fr.a > 12 && !(dpSh && !pl.shelter)) {
+        const cl = dpSh ? 11 : fr.a * 1.5, cw = dpSh ? 2.6 : Math.max(2.4, fr.c * 1.2), us = [];
+        lmBox(g, cl, 0.25, cw, dpSh ? 0x8f989e : 0x3d5a4a, fr.cx, ym + 3.5, fr.cz, fr.ry);
+        if (dpSh) us.push(-cl / 2 + 0.4, 0, cl / 2 - 0.4); else for (let u = -fr.a * 0.7; u <= fr.a * 0.7; u += 7) us.push(u);
+        for (const u of us) for (const v of [-(dpSh ? cw * 0.4 : fr.c * 0.5), dpSh ? cw * 0.4 : fr.c * 0.5]) lmBox(g, 0.22, 3.5, 0.22, 0x30363a, fr.cx + fr.ux * u - fr.uz * v, ym + 1.75, fr.cz + fr.uz * u + fr.ux * v, fr.ry);
       }
     }
-    if (pP.length) { const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.Float32BufferAttribute(pP, 3)); pg.setAttribute('uv', new T3.Float32BufferAttribute(pU, 2)); pg.computeVertexNormals(); if (dpOn) addMesh(pg, dpMats().paving, g); else addMesh(pg, dm.path, g).material.side = T3.DoubleSide; }
+    if (pP.length) { const pg = new T3.BufferGeometry(); pg.setAttribute('position', new T3.Float32BufferAttribute(pP, 3)); pg.setAttribute('uv', new T3.Float32BufferAttribute(pU, 2)); pg.computeVertexNormals(); addMesh(pg, dm.path, g).material.side = T3.DoubleSide; }
     if (dpOn) { try { dpStation(g, D, dpF); } catch (e) { console.warn('dpStation', e); } }
     // footbridges: deck 5.2 m above the rails with a parapet and a stair enclosure at each end
     for (const br of D.bridge) {
@@ -123050,9 +123025,11 @@ float fGlass = 0.0;
         }
         if (near && b.ovr && b.ovr.canopy && !W.__noDalmuirPhoto && b.rings.length === 1) {   // v1.2.270 GLX-DALPHOTO270: station building canopy all round + DALMUIR sign
           const f = lmFrame(b.rings[0]);
-          lmBox(dest, f.a * 2 + 3.4, 0.2, f.c * 2 + 3.4, 0x6f7a82, f.cx, g0 + 3.5, f.cz, f.ry);
-          for (const [su, sv] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) lmBox(dest, 0.18, 3.4, 0.18, 0x30363a, f.cx + f.ux * su * (f.a + 1.5) - f.uz * sv * (f.c + 1.5), g0 + 1.7, f.cz + f.uz * su * (f.a + 1.5) + f.ux * sv * (f.c + 1.5), f.ry);
-          for (const sv of [1, -1]) { const sg = addMesh(new THREE.PlaneGeometry(6, 0.75), lmMat(0xffffff, { map: lmTex('dalmuir') }), dest); sg.position.set(f.cx - f.uz * sv * (f.c + 0.12), g0 + 3.95, f.cz + f.ux * sv * (f.c + 0.12)); sg.rotation.y = f.ry + (sv > 0 ? 0 : Math.PI) + Math.PI / 2 * 0; }
+          let sv = 1; const p3 = G._dal && G._dal.platform.find(q => q.ref === 3);   // doors face platform 3 (Geograph 3613271)
+          if (p3) { let qx = 0, qz = 0; for (let k = 0; k + 1 < p3.pts.length; k += 2) { qx += p3.pts[k]; qz += p3.pts[k + 1]; } const nq = p3.pts.length / 2; qx /= nq; qz /= nq; sv = ((qx - f.cx) * -f.uz + (qz - f.cz) * f.ux) >= 0 ? 1 : -1; }
+          const W2 = (u, v) => [f.cx + f.ux * u - f.uz * v, f.cz + f.uz * u + f.ux * v], cp = W2(0, sv * (f.c + 0.9)), sp = W2(-f.a * 0.35, sv * (f.c + 0.12));
+          lmBox(dest, 5.5, 0.18, 1.8, 0xe4e8ea, cp[0], g0 + 3.1, cp[1], f.ry);                                  // door canopy, white fascia
+          const sg = addMesh(new THREE.PlaneGeometry(5, 0.7), lmMat(0xffffff, { map: lmTex('dalmuir') }), dest); sg.position.set(sp[0], g0 + 3.9, sp[1]); sg.rotation.y = f.ry + (sv > 0 ? 0 : Math.PI);
         }
         if (near && b.ovr && b.ovr.bands && b.rings.length && !W.__noGtaOverrides && !(b.ovr.dp && !W.__noDalmuirPhoto)) {    // v1.2.269 GLX-GTAOVR269: brick-slip base / parapet bands, 6 cm proud of the wall
           const p = b.rings[0], m = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < m; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } cx /= m; cz /= m;
