@@ -123137,7 +123137,8 @@ float fGlass = 0.0;
     const byKey = new Map();
     const allBuild = [];
     G._polyChims = null;
-    if (sculptOn()) { try { meshPolyBuildings(x0, z0, x1, z1, dest); } catch (e) { console.warn('GTA sculpt mesh', e); } }
+    if (sculptOn()) { let mcVx = false; try { mcVx = !!(W.__mc271 && W.__mc271.voxBld && !W.__noMicroCubes && !W.__noMicroVoxBld && W.__mc271.voxBld({ x0, z0, x1, z1, dest, G, bldTile, bldBase, TS, CELL, addMesh })); } catch (e) { mcVx = false; if (W.__mc271) W.__mc271.voxBErr = String(e && e.stack || e).slice(0, 300); }   // v1.2.274 GLX-MICROCUBE: voxel buildings (flag only)
+      if (!mcVx) { try { meshPolyBuildings(x0, z0, x1, z1, dest); } catch (e) { console.warn('GTA sculpt mesh', e); } } }
     else {
     vis.fill(0);
     greedy(NX, NZ, (ax, az, x, z) => {
@@ -125755,6 +125756,7 @@ diffuseColor.rgb *= tx;`);
   G.padTrigger = padTrigger;
   G.findPlace = findPlace;
   G.heightAt = function (x, z) { return heightAt(x, z); };
+  G._mcFlat = function (x, z) { return cellRoad(x, z) || cellWater(x, z) || cellBld(x, z) || (x >= 0 && z >= 0 && x < NX && z < NZ && (isPath(surf[z * NX + x]) || isRail(surf[z * NX + x]))); };   // v1.2.274 GLX-MICROCUBE: cells the voxel terrain leaves to the road/path/water meshes
   G.setCam = function (x, y, z, lx, ly, lz) {
     G.inCar = 0;
     G.lockCam = { x: x, y: y, z: z, lx: lx, ly: ly, lz: lz };
@@ -127022,8 +127024,8 @@ diffuseColor.rgb *= tx;`);
   // role -> [cells per metre, seam AO, colour jitter, bevel], [space 0 world / 1 object, raised height (cells), snap 0..1, max distance m]
   // v2 (perf): no derivatives except the held-item snap, normal from the vertex shader, pixel size from distance, per-role cut-off distance.
   const ROLE = {
-    grass: [[2.5, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],
-    ground: [[2.5, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
+    grass: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],
+    ground: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
     tree:  [[2.0, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
     trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
     wall:  [[2.0, 0.26, 0.04, 0.06], [0, 0.0, 0, 90]],     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
@@ -127492,6 +127494,197 @@ diffuseColor.rgb *= tx;`);
       if (ch) o.instanceMatrix.needsUpdate = true; MC.carGround = (MC.carGround || 0) + ch;
     });
   }
+
+  // ==== v1.2.274 GLX-MICROCUBE BUILT FROM BLOCKS (Frankie t110/t116): real small-cube geometry near the player, not just painted.
+  // Terrain: stepped 0.5 m cube columns with 0.25 m height steps from the DTM (greedy rows per chunk, 16 m chunks, ~56 m ring), raised
+  // grass cubes poking up. Buildings: voxelised from the OSM footprints + heights (+ buildings-ref) on a 0.5 m world grid, roofs stepped
+  // in 0.25 m, inset-look windows with white frame cubes, flat-roof railing posts. Further out the cube-faced shading carries on at the
+  // same tile size. Off: __noMicroVoxTerrain, __noMicroVoxBld (buildings: takes effect when an area rebuilds), or __noMicroCubes.
+  function vxQ() { return { p: [], n: [], c: [], i: [], v: 0 }; }
+  function vxQuad(q, a, b, c, d, nx, ny, nz, r, g, bl) {
+    const v = q.v; q.p.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]);
+    for (let k = 0; k < 4; k++) { q.n.push(nx, ny, nz); q.c.push(r, g, bl); }
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
+    const s = (uy * wz - uz * wy) * nx + (uz * wx - ux * wz) * ny + (ux * wy - uy * wx) * nz;
+    if (s >= 0) q.i.push(v, v + 1, v + 2, v, v + 2, v + 3); else q.i.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    q.v += 4;
+  }
+  function vxBox(q, x0, y0, z0, x1, y1, z1, r, g, b) {
+    vxQuad(q, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], 0, 1, 0, r, g, b);
+    const s = 0.82;
+    vxQuad(q, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], 0, 0, 1, r * s, g * s, b * s);
+    vxQuad(q, [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0], 0, 0, -1, r * s, g * s, b * s);
+    vxQuad(q, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], 1, 0, 0, r * s, g * s, b * s);
+    vxQuad(q, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], -1, 0, 0, r * s, g * s, b * s);
+  }
+  function vxGeo(q) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(q.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q.c, 3));
+    g.setIndex(q.v > 65000 ? new THREE.Uint32BufferAttribute(q.i, 1) : new THREE.Uint16BufferAttribute(q.i, 1)); g.computeBoundingSphere(); return g;
+  }
+  const vxH = (a, b, s) => { let h = (a * 374761393 + b * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  const VXPAL = { 0: [0.30, 0.46, 0.20], 1: [0.29, 0.48, 0.19], 2: [0.40, 0.36, 0.28], 3: [0.47, 0.47, 0.46], 4: [0.2, 0.35, 0.5], 5: [0.21, 0.36, 0.15], 6: [0.42, 0.47, 0.24], 7: [0.31, 0.49, 0.21] };
+  const VT = { grp: null, chunks: new Map(), mat: null, CS: 16, V: 0.5, VY: 0.25, built: 0, ms: 0 };
+  function vtChunk(cx, cz) {
+    const G = W.__gta1524, CS = VT.CS, V = VT.V, VY = VT.VY, N = CS / V, M = N + 3, x0 = cx * CS, z0 = cz * CS;
+    const hc = new Float32Array(M * M);
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) hc[j * M + i] = G.heightAt(x0 + (i - 1) * V, z0 + (j - 1) * V);
+    const NN = N + 2, top = new Float32Array(NN * NN), flat = new Uint8Array(NN * NN), grp = new Uint8Array(NN * NN), road = new Float32Array(NN * NN);
+    const lg = LCU.grp, lw = LCU.w || 1168, fl = G._mcFlat;
+    for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) {
+      const k = j * NN + i, a = hc[j * M + i], b = hc[j * M + i + 1], c = hc[(j + 1) * M + i], d = hc[(j + 1) * M + i + 1];
+      const wx = x0 + (i - 1 + 0.5) * V, wz = z0 + (j - 1 + 0.5) * V, ci = Math.floor(wx / 4), cj = Math.floor(wz / 4);
+      grp[k] = lg ? lg[cj * lw + ci] || 0 : 0;
+      flat[k] = (fl && fl(ci, cj)) || grp[k] === 4 ? 1 : 0;
+      road[k] = Math.min(a, b, c, d);
+      top[k] = Math.ceil((Math.max(a, b, c, d) + 0.04) / VY) * VY;
+    }
+    const q = vxQ();
+    for (let j = 1; j <= N; j++) {
+      let i = 1;
+      while (i <= N) {
+        const k = j * NN + i; if (flat[k]) { i++; continue; }
+        let e = i + 1; while (e <= N && !flat[j * NN + e] && top[j * NN + e] === top[k] && grp[j * NN + e] === grp[k]) e++;
+        const y = top[k], xa = x0 + (i - 1) * V, xb = x0 + (e - 1) * V, za = z0 + (j - 1) * V, zb = za + V, p = VXPAL[grp[k]] || VXPAL[0], jt = 0.9 + vxH(i, j, cx * 7 + cz) * 0.2;
+        vxQuad(q, [xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb], 0, 1, 0, p[0] * jt, p[1] * jt, p[2] * jt);
+        i = e;
+      }
+    }
+    const NB = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let j = 1; j <= N; j++) for (let i = 1; i <= N; i++) {
+      const k = j * NN + i; if (flat[k]) continue;
+      const y = top[k], p = VXPAL[grp[k]] || VXPAL[0], xa = x0 + (i - 1) * V, za = z0 + (j - 1) * V, xb = xa + V, zb = za + V;
+      for (const [dx, dz] of NB) {
+        const kn = (j + dz) * NN + i + dx, yn = flat[kn] ? road[kn] - 0.1 : top[kn]; if (yn >= y - 1e-4) continue;
+        const s = 0.72;
+        if (dx === 1) vxQuad(q, [xb, yn, za], [xb, y, za], [xb, y, zb], [xb, yn, zb], 1, 0, 0, p[0] * s, p[1] * s, p[2] * s);
+        else if (dx === -1) vxQuad(q, [xa, yn, za], [xa, yn, zb], [xa, y, zb], [xa, y, za], -1, 0, 0, p[0] * s, p[1] * s, p[2] * s);
+        else if (dz === 1) vxQuad(q, [xa, yn, zb], [xb, yn, zb], [xb, y, zb], [xa, y, zb], 0, 0, 1, p[0] * s, p[1] * s, p[2] * s);
+        else vxQuad(q, [xa, yn, za], [xa, y, za], [xb, y, za], [xb, yn, za], 0, 0, -1, p[0] * s, p[1] * s, p[2] * s);
+      }
+      const gk = grp[k];
+      if ((gk === 1 || gk === 2 || gk === 6 || gk === 7 || gk === 0) && vxH(i + cx * 64, j + cz * 64, 5) < 0.16) {   // raised grass cubes 0.25-0.4 m, varied height/shade
+        const h1 = vxH(i, j, 9), s = 0.25 + h1 * 0.12, ox = xa + vxH(i, j, 11) * (V - s), oz = za + vxH(i, j, 13) * (V - s), ht = 0.12 + vxH(i, j, 17) * 0.24, t = 0.85 + h1 * 0.35;
+        vxBox(q, ox, y - 0.02, oz, ox + s, y + ht, oz + s, p[0] * t, p[1] * t * 1.04, p[2] * t);
+      }
+    }
+    if (!q.v) return null;
+    const m = new THREE.Mesh(vxGeo(q), VT.mat); m.name = 'gtaTerrainVox'; m.userData.mcRole = 'ground'; m.matrixAutoUpdate = false; m.updateMatrix();
+    return m;
+  }
+  function vtTick() {
+    const G = W.__gta1524;
+    const off = W.__noMicroCubes || W.__noMicroVoxTerrain;
+    if (VT.grp) VT.grp.visible = !off;
+    if (off || !G || !G.active || !G.heightAt || typeof P === 'undefined' || !P || !LCU.grp || typeof scene === 'undefined') return;
+    if (!VT.grp) { VT.grp = new THREE.Group(); VT.grp.name = 'mcVoxTerrain'; scene.add(dcKeep(VT.grp)); VT.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); }
+    if (VT.grp.parent !== scene) scene.add(VT.grp);
+    const CS = VT.CS, R = W.__mcVoxR || ((typeof touchMode !== 'undefined' && touchMode) ? 48 : 60), pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS), rc = Math.ceil(R / CS) + 1;
+    for (const [key, m] of VT.chunks) { const [a, b] = key.split(',').map(Number); if (Math.hypot((a + 0.5) * CS - P.x, (b + 0.5) * CS - P.z) > R + 40) { if (m) { VT.grp.remove(m); m.geometry.dispose(); } VT.chunks.delete(key); } }
+    const need = [];
+    for (let b = pcz - rc; b <= pcz + rc; b++) for (let a = pcx - rc; a <= pcx + rc; a++) { const d = Math.hypot((a + 0.5) * CS - P.x, (b + 0.5) * CS - P.z); if (d <= R + CS * 0.71 && !VT.chunks.has(a + ',' + b)) need.push([d, a, b]); }
+    need.sort((u, v) => u[0] - v[0]);
+    const t0 = performance.now();
+    for (const [, a, b] of need) { const m = vtChunk(a, b); VT.chunks.set(a + ',' + b, m); if (m) VT.grp.add(m); VT.built++; if (performance.now() - t0 > 7) break; }
+    VT.ms = +(performance.now() - t0).toFixed(1); MC.voxT = { chunks: VT.chunks.size, built: VT.built, ms: VT.ms };
+  }
+  setInterval(function () { try { vtTick(); } catch (e) { MC.voxTErr = String(e && e.stack || e).slice(0, 300); } }, 60);
+  MC.vtTick = vtTick;
+
+  // ---- voxel buildings, built per map region in place of the smooth building meshes (old builder kept, used when off)
+  const VBM = { mat: null, n: 0 };
+  function vbPip(rings, x, z) { let ins = false; for (const p of rings) { const m = p.length; for (let i = 0, j = m - 2; i < m; j = i, i += 2) { const zi = p[i + 1], zj = p[j + 1]; if ((zi > z) !== (zj > z) && x < (p[j] - p[i]) * (z - zi) / (zj - zi) + p[i]) ins = !ins; } } return ins; }
+  function vbSeg(px, pz, ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, L2 = dx * dx + dz * dz || 1; let t = ((px - ax) * dx + (pz - az) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.hypot(px - ax - t * dx, pz - az - t * dz); }
+  function voxBld(a) {
+    const { x0, z0, x1, z1, dest, G, bldTile, bldBase, TS, CELL, addMesh } = a;
+    const B = G._bld; if (!B) return false;
+    if (!VBM.mat) VBM.mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    const tw = B.tilesX, tx0 = Math.floor(x0 / TS), tx1 = Math.ceil(x1 / TS), tz0 = Math.floor(z0 / TS), tz1 = Math.ceil(z1 / TS);
+    const px = (typeof P !== 'undefined' && P) ? P.x : 0, pz = (typeof P !== 'undefined' && P) ? P.z : 0;
+    const q = vxQ(), VY = 0.25;
+    for (let tz = tz0; tz < tz1; tz++) for (let tx = tx0; tx < tx1; tx++) {
+      if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
+      for (const b of bldTile(tz * tw + tx)) {
+        const o = b.rings[0], n = o.length / 2; if (n < 3) continue;
+        let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, cxs = 0, czs = 0;
+        for (let i = 0; i < n; i++) { const x = o[i * 2], z = o[i * 2 + 1]; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mnz = Math.min(mnz, z); mxz = Math.max(mxz, z); cxs += x; czs += z; }
+        const near = Math.hypot(cxs / n - px, czs / n - pz) < 160;
+        let V = near ? 0.5 : 1.0;
+        if ((mxx - mnx) * (mxz - mnz) / (V * V) > 60000) V = 1.0;
+        const ix0 = Math.floor(mnx / V), ix1 = Math.ceil(mxx / V), iz0 = Math.floor(mnz / V), iz1 = Math.ceil(mxz / V), NX = ix1 - ix0 + 2, NZ = iz1 - iz0 + 2;
+        if (NX * NZ > 250000) continue;
+        const ins = new Uint8Array(NX * NZ), dist = new Float32Array(NX * NZ);
+        let lx = 0, lz = 0, lL = 0; for (let i = 0; i < n; i++) { const ax = o[i * 2], az = o[i * 2 + 1], bx = o[((i + 1) % n) * 2], bz = o[((i + 1) % n) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L > lL) { lL = L; lx = (bx - ax) / L; lz = (bz - az) / L; } }
+        const gable = b.roof === 1;
+        let maxd = 0, cnt = 0;
+        for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
+          const x = (ix0 + i - 1 + 0.5) * V, z = (iz0 + j - 1 + 0.5) * V; if (!vbPip(b.rings, x, z)) continue;
+          const k = j * NX + i; ins[k] = 1; cnt++;
+          let d = 1e9; for (let e = 0; e < n; e++) { const ax = o[e * 2], az = o[e * 2 + 1], bx = o[((e + 1) % n) * 2], bz = o[((e + 1) % n) * 2 + 1];
+            if (gable) { const L = Math.hypot(bx - ax, bz - az) || 1; if (Math.abs(((bx - ax) * lx + (bz - az) * lz) / L) < 0.7) continue; }
+            d = Math.min(d, vbSeg(x, z, ax, az, bx, bz)); }
+          if (d > 1e8) d = 0; dist[k] = d; if (d > maxd) maxd = d;
+        }
+        if (!cnt) continue;
+        const g0 = bldBase(b), top = g0 + Math.max(2.5, b.h), sh = maxd * 2;
+        const rh = (b.roof && sh > 3 && sh < 26) ? Math.min(sh * 0.42, 4.5) : 0, eave = top - rh, slope = rh > 0 ? rh / Math.max(0.5, maxd) : 0;
+        const eaveQ = g0 + Math.round((eave - g0) / VY) * VY, bot = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0);
+        const H = new Float32Array(NX * NZ).fill(-1e9);
+        for (let k = 0; k < H.length; k++) if (ins[k]) { const y = rh > 0 ? eave + Math.min(rh, dist[k] * slope) : top; H[k] = g0 + Math.max(VY, Math.round((y - g0) / VY) * VY); }
+        const wj = 0.94 + vxH(b.id & 4095, b.id >> 12, 3) * 0.1, wc = b.col ? [b.col[0] / 255 * wj, b.col[1] / 255 * wj, b.col[2] / 255 * wj] : [0.7, 0.66, 0.6];
+        const tile = b.mcRoof === 'tile' || (!b.mcRoof && b.cls === 1);
+        let rcB = rh > 0 ? (tile ? [0.52, 0.27, 0.19] : [0.30, 0.31, 0.35]) : [0.40, 0.40, 0.41];
+        if (rh > 0 && b.mcRoofTint) rcB = rcB.map((v, i) => Math.min(1, v * b.mcRoofTint[i]));
+        const glass = [0.10, 0.13, 0.17], frame = [0.92, 0.92, 0.9];
+        for (let j = 1; j < NZ - 1; j++) for (let i = 1; i < NX - 1; i++) {
+          const k = j * NX + i; if (!ins[k]) continue;
+          const y = H[k], xa = (ix0 + i - 1) * V, za = (iz0 + j - 1) * V, xb = xa + V, zb = za + V, rj = 0.93 + vxH(i, j, b.id) * 0.12;
+          const rc = [rcB[0] * rj, rcB[1] * rj, rcB[2] * rj];
+          vxQuad(q, [xa, y, za], [xb, y, za], [xb, y, zb], [xa, y, zb], 0, 1, 0, rc[0], rc[1], rc[2]);
+          for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const kn = (j + dz) * NX + i + dx, outside = !ins[kn], yn = outside ? bot : H[kn]; if (yn >= y - 1e-4) continue;
+            const nx = dx, nz = dz;
+            const face = (ya, yb, c) => {
+              if (yb <= ya) return;
+              if (dx === 1) vxQuad(q, [xb, ya, za], [xb, yb, za], [xb, yb, zb], [xb, ya, zb], 1, 0, 0, c[0], c[1], c[2]);
+              else if (dx === -1) vxQuad(q, [xa, ya, za], [xa, ya, zb], [xa, yb, zb], [xa, yb, za], -1, 0, 0, c[0], c[1], c[2]);
+              else if (dz === 1) vxQuad(q, [xa, ya, zb], [xb, ya, zb], [xb, yb, zb], [xa, yb, zb], 0, 0, 1, c[0], c[1], c[2]);
+              else vxQuad(q, [xa, ya, za], [xa, yb, za], [xb, yb, za], [xb, ya, za], 0, 0, -1, c[0], c[1], c[2]);
+            };
+            const wTop = Math.min(y, outside ? eaveQ : y), split = outside ? Math.min(y, eaveQ) : yn;
+            if (outside) { face(yn, split, wc); face(split, y, rc); } else face(yn, y, y > eaveQ + 1e-4 ? rc : wc);
+            // windows: 1 m wide (2 cells at 0.5 m), every 2.5 m along the wall, one row per 3 m storey, white frame cubes (sill, lintel, sides)
+            if (outside && near && V === 0.5) {
+              const u = Math.round((dx !== 0 ? za : xa) / V), ph = ((u % 5) + 5) % 5; if (ph !== 1 && ph !== 2) continue;
+              const fx = dx === 1 ? xb : xa, fz = dz === 1 ? zb : za, o1 = 0.012, ofx = nx * o1, ofz = nz * o1, fo = 0.07;
+              for (let fy = g0 + 0.9; fy + 1.3 < eaveQ - 0.2; fy += 3) {
+                const y1 = fy, y2 = fy + 1.25;
+                if (dx !== 0) {
+                  vxQuad(q, [fx + ofx, y1, za], [fx + ofx, y2, za], [fx + ofx, y2, zb], [fx + ofx, y1, zb], nx, 0, 0, glass[0], glass[1], glass[2]);
+                  const ox0 = Math.min(fx, fx + nx * fo), ox1 = Math.max(fx, fx + nx * fo);
+                  vxBox(q, ox0, y1 - 0.12, za, ox1, y1, zb, frame[0], frame[1], frame[2]); vxBox(q, ox0, y2, za, ox1, y2 + 0.1, zb, frame[0], frame[1], frame[2]);
+                  const ze = ph === 1 ? za : zb - 0.08; vxBox(q, ox0, y1, ze, ox1, y2, ze + 0.08, frame[0], frame[1], frame[2]);
+                } else {
+                  vxQuad(q, [xa, y1, fz + ofz], [xa, y2, fz + ofz], [xb, y2, fz + ofz], [xb, y1, fz + ofz], 0, 0, nz, glass[0], glass[1], glass[2]);
+                  const oz0 = Math.min(fz, fz + nz * fo), oz1 = Math.max(fz, fz + nz * fo);
+                  vxBox(q, xa, y1 - 0.12, oz0, xb, y1, oz1, frame[0], frame[1], frame[2]); vxBox(q, xa, y2, oz0, xb, y2 + 0.1, oz1, frame[0], frame[1], frame[2]);
+                  const xe = ph === 1 ? xa : xb - 0.08; vxBox(q, xe, y1, oz0, xe + 0.08, y2, oz1, frame[0], frame[1], frame[2]);
+                }
+              }
+            }
+            // flat-roof railing: thin cube posts every 1 m on the roof edge
+            if (outside && near && rh === 0 && b.h > 9 && ((i + j) & 1) === 0) { const cxp = (xa + xb) / 2 + dx * (V / 2 - 0.06), czp = (za + zb) / 2 + dz * (V / 2 - 0.06); vxBox(q, cxp - 0.04, y, czp - 0.04, cxp + 0.04, y + 0.9, czp + 0.04, 0.55, 0.56, 0.58); }
+          }
+        }
+        VBM.n++;
+        if (q.v > 200000) { const m = addMesh(vxGeo(q), VBM.mat, dest); m.name = 'mcVoxBld'; m.userData.mcRole = 'wall'; q.p = []; q.n = []; q.c = []; q.i = []; q.v = 0; }
+      }
+    }
+    if (q.v) { const m = addMesh(vxGeo(q), VBM.mat, dest); m.name = 'mcVoxBld'; m.userData.mcRole = 'wall'; }
+    MC.voxB = VBM.n;
+    return true;
+  }
+  MC.voxBld = voxBld;
 
   // ---- Scotrail-style voxel EMU at Dalmuir station (Modelz GLBs, 25 cm cubes): driving + intermediate + driving (reversed), standing on the
   // through line by the platforms (OSM rail way, game coords). Static for now (no train sim in GTA yet). Off: __noMicroTrain
