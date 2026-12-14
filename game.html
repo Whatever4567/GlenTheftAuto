@@ -128007,7 +128007,7 @@ diffuseColor.rgb *= tx;`);
   let CL = null;
   function ensureClouds() {
     const G = W.__gta1524;
-    const grookClouds = !W.__microClouds || !!(W.__cubeClouds || (typeof document !== 'undefined' && document.getElementById('glx-cube-clouds')));   // Grook owns the clouds when his script is in
+    const grookClouds = !!W.__mcNoClouds || !W.__microClouds || !!(W.__cubeClouds || W.__glxCubeClouds || (typeof document !== 'undefined' && document.getElementById('glx-cube-clouds')));   // Grook owns the clouds when his script is in; v1.2.279: window.__mcNoClouds forces mine off (code kept)
     if (CL) { CL.mesh.visible = !!(G && G.active) && !W.__noMicroCubes && !W.__noMicroClouds && !grookClouds; return; }
     if (grookClouds) return;
     if (!G || !G.active || typeof scene === 'undefined' || W.__noMicroClouds) return;
