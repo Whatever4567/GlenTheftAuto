@@ -127114,6 +127114,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
+  if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
@@ -127132,7 +127133,7 @@ diffuseColor.rgb *= tx;`);
     ground: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
     tree:  [[2.6667, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
     trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
-    wall:  [[4.0, 0.5, 0.08, 0.12], [0, 0.0, 1, 90]],   // v1.2.274 blueprint rule: one world-aligned 0.25 m grid, thin dark joints, one colour per cube (snap) near     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
+    wall:  [[4.0, W.__noMicroJoint ? 0.5 : 0.74, 0.08, 0.12], [0, 0.0, 1, 90]],   // v1.2.282 stronger joints on walls (0.5 before)   // v1.2.274 blueprint rule: one world-aligned 0.25 m grid, thin dark joints, one colour per cube (snap) near     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
     road:  [[4.0, 0.42, 0.07, 0.1], [0, 0.0, 1, 70]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
     prop:  [[5.0, 0.14, 0.05, 0.10], [0, 0.0, 0, 40]],
     car:   [[8.0, 0.16, 0.04, 0.16], [1, 0.0, 0, 40]],    // object space, small visible cubes on the voxel car shapes
@@ -127196,7 +127197,7 @@ diffuseColor.rgb *= tx;`);
     '  float h = mcH21( c + fid );',
     '  float sw = clamp( 1.1 / px, 0.03, 0.16 );',   // thin joint lines
     '  vec2 fe = min( f, 1.0 - f ); float e = min( fe.x, fe.y );',
-    '  float ao = 1.0 - mcA.y * ( 1.0 - smoothstep( 0.0, sw, e ) );',
+    W.__noMicroJoint ? '  float ao = 1.0 - mcA.y * ( 1.0 - smoothstep( 0.0, sw, e ) );' : '  float ao = 1.0 - mcA.y * ( 1.0 - smoothstep( sw * 0.3, sw, e ) );',   // v1.2.282: crisp thin dark joint (a ~1 px line, width follows the pixel size so it never shimmers); off __noMicroJoint
     '  float bw = 2.2 * sw;',
     '  float bev = 1.0 + mcA.w * ( 0.6 * ( step( 1.0 - bw, f.y ) - step( f.y, bw ) ) - 0.4 * ( step( 1.0 - bw, f.x ) - step( f.x, bw ) ) );',
     '  float jit = 1.0 + mcA.z * ( h - 0.5 ) * 2.0;',
