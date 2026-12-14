@@ -120817,7 +120817,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     // v1.2.271 GLX-MICROCUBE (flag on only): thick voxel tree belt on the railway embankments (rails from gta-dalmuir.json), kept clear of
     // tracks, buildings, roads, water and the station itself. Same instanced voxel tree variants as the street trees.
-    if (W.__mc271 && W.__mc271.trees && !W.__mc271.disabled && !W.__noMicroCubes) { try {
+    if (W.__mc271 && W.__mc271.trees && !W.__mc271.disabled && !W.__noMicroCubes && !(W.__mc271.lidarIn && W.__mc271.lidarIn(1950, 2640))) { try {   // skipped once the real LiDAR trees are in
       const segs = []; for (const r of D.rail) { const q = P2(r); for (let i = 1; i < q.length; i++) segs.push([q[i - 1].x, q[i - 1].z, q[i].x, q[i].z]); }
       const dSeg = (x, z) => { let m = 1e9; for (const sg of segs) { const dx = sg[2] - sg[0], dz = sg[3] - sg[1], L2 = dx * dx + dz * dz || 1; let t = ((x - sg[0]) * dx + (z - sg[1]) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t; const ex = sg[0] + dx * t - x, ez = sg[1] + dz * t - z, d = ex * ex + ez * ez; if (d < m) m = d; } return Math.sqrt(m); };
       const st = D.station || [], tr = [], cn = []; let hsh = 1;
@@ -126727,9 +126727,9 @@ diffuseColor.rgb *= tx;`);
     'vec2 mcRawUv() { return vUv; }', 'vec2 mcUv;', '#define vUv mcUv', '#define MC_UV 1', '#endif',
     '#if defined( USE_COLOR_ALPHA )', 'vec4 mcRawCol() { return vColor; }', 'vec4 mcCol;', '#define vColor mcCol', '#define MC_COL 1',
     '#elif defined( USE_COLOR )', 'vec3 mcRawCol() { return vColor; }', 'vec3 mcCol;', '#define vColor mcCol', '#define MC_COL 1', '#endif',
-    'vec3 mcShade;',
+    'vec3 mcShade; float mcDry;',
     'void mcPre() {',
-    '  mcShade = vec3( 1.0 );',
+    '  mcShade = vec3( 1.0 ); mcDry = 0.0;',
     '#ifdef MC_UV', '  mcUv = mcRawUv();', '#endif',
     '#ifdef MC_COL', '  mcCol = mcRawCol();', '#endif',
     '  if ( mcOn < 0.5 ) return;',
@@ -126773,7 +126773,7 @@ diffuseColor.rgb *= tx;`);
     '  if ( mcB.y > 0.0 && !obj ) {',   // grass: patches of dry straw-coloured grass (low-frequency, also seen from afar so kept outside the fade)
     '    vec2 g = P.xz * 0.045; vec2 gi = floor( g ); vec2 gf = fract( g ); gf = gf * gf * ( 3.0 - 2.0 * gf );',
     '    float nz = mix( mix( mcH21( gi ), mcH21( gi + vec2( 1.0, 0.0 ) ), gf.x ), mix( mcH21( gi + vec2( 0.0, 1.0 ) ), mcH21( gi + 1.0 ), gf.x ), gf.y );',
-    '    tint = mix( vec3( 1.0 ), vec3( 1.16, 1.03, 0.62 ), smoothstep( 0.62, 0.86, nz ) * 0.8 );',
+    '    mcDry = smoothstep( 0.62, 0.86, nz ) * 0.55;',
     '  }',
     '  mcShade = tint * mix( 1.0, s, fade );',
     '  if ( mcB.z > 0.0 && fade > 0.5 && dist < 60.0 ) {',   // snap only at full cube size: far cubes would extrapolate past the triangle                            // snap colour to the cube centre: one colour per cube
@@ -126792,10 +126792,11 @@ diffuseColor.rgb *= tx;`);
 
   // colour grade in the same pass (no extra post-process): x saturation, y warmth, z contrast, w on
   const FRAG_TAIL = 'uniform vec4 mcGrade;\nvoid main() {\n  mcPre();\n  mcMain0271();\n  gl_FragColor.rgb *= mcShade;\n' +
+    '  if ( mcDry > 0.0 ) { vec3 c = gl_FragColor.rgb; float gr = smoothstep( 0.0, 0.06, c.g - max( c.r, c.b ) ); gl_FragColor.rgb = mix( c, c * vec3( 1.10, 1.0, 0.72 ), mcDry * gr ); }\n' +
     '  if ( mcGrade.w > 0.5 ) { vec3 c = gl_FragColor.rgb; float l = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );\n' +
     '    c = mix( vec3( l ), c, mcGrade.x ); c *= vec3( 1.0 + mcGrade.y, 1.0 + mcGrade.y * 0.25, 1.0 - mcGrade.y );\n' +
     '    c = ( c - 0.45 ) * mcGrade.z + 0.45; gl_FragColor.rgb = max( c, 0.0 ); }\n}';
-  MC.grade = { value: new THREE.Vector4(1.22, 0.035, 1.07, W.__noMicroGrade ? 0 : 1) };
+  MC.grade = { value: new THREE.Vector4(1.12, 0.02, 1.05, W.__noMicroGrade ? 0 : 1) };
   const RE_MAIN = /void\s+main\s*\(\s*(void)?\s*\)\s*\{/;
 
   function inject(shader) {
@@ -126904,6 +126905,7 @@ diffuseColor.rgb *= tx;`);
     MC.on.value = 1;
     try { ensureClouds(); } catch (e) { MC.err = 'clouds ' + e; }
     try { sunny(W.__gta1524); } catch (e) { MC.err = 'sunny ' + e; }
+    try { lidarRing(); } catch (e) { MC.err = 'lidar ' + e; }
     if (!G || !G.active || typeof scene === 'undefined' || !scene || typeof THREE === 'undefined') return;
     const cam = (typeof camera !== 'undefined') ? camera : null;
     const t0 = performance.now();
@@ -127003,7 +127005,7 @@ diffuseColor.rgb *= tx;`);
   let TV = null;
   function treeVariants() {
     if (TV) return TV;
-    const mid = lin3(0x4f8a3c), mid2 = lin3(0x5a9440), dark = lin3(0x3f7834), beech = lin3(0x6a2f36);   // beech = dark copper-beech purple
+    const mid = lin3(0x4f8a3c), mid2 = lin3(0x5a9440), dark = lin3(0x3f7834), beech = lin3(0x8a4446);   // beech = dark copper-beech purple
     TV = {
       near: [mkBall(11, 0, 4.6, 5.2, 3.4, mid), mkBall(23, 0, 4.2, 5.0, 3.1, mid2), mkBall(37, 0, 5.0, 5.6, 3.8, dark), mkConifer(5, 0), mkBare(71, 0), mkBall(53, 0, 5.2, 5.4, 3.3, beech)],
       far:  [mkBall(11, 1, 4.6, 5.2, 3.4, mid), mkBall(23, 1, 4.2, 5.0, 3.1, mid2), mkBall(37, 1, 5.0, 5.6, 3.8, dark), mkConifer(5, 1), mkBare(71, 1), mkBall(53, 1, 5.2, 5.4, 3.3, beech)]
@@ -127041,6 +127043,7 @@ diffuseColor.rgb *= tx;`);
     const n = Math.min(trunks.length, cap || trunks.length);
     for (let i = 0; i < n; i++) {
       const t = trunks[i], cn = canopies[i], sc = t.sx || 1, con = cn && cn.sy > cn.sx * 1.8;
+      if (!far && MC.lidarIn(t.x, t.z) && !W.__noMicroLidarTrees) continue;   // real LiDAR trees are drawn there instead (lidarRing)
       const hx = Math.abs(Math.sin(t.x * 12.9898 + t.z * 78.233) * 43758.5453) % 1, hy = Math.abs(Math.sin(t.x * 39.3468 + t.z * 11.135) * 24634.6345) % 1;
       const v = con ? 3 : (hx < (far ? 0.16 : 0.08) ? 4 : hx < (far ? 0.24 : 0.16) ? 5 : (hx < 0.5 ? 0 : hx < 0.75 ? 1 : 2));   // mostly full voxel crowns, some copper beech, a few bare ones
       const s = sc * (0.85 + 0.3 * hy), g = 0.9 + 0.2 * hx;
@@ -127053,7 +127056,8 @@ diffuseColor.rgb *= tx;`);
       const gb = {};
       for (const k in pick) { const b = buckets[k]; if (!b.length) continue; for (let i = 0; i < b.length; i++) { const nm = pick[k][i & 1], it = b[i]; it.sx *= 0.8; it.sy *= 0.8; it.sz *= 0.8; (gb[nm] || (gb[nm] = [])).push(it); } buckets[k] = []; }
       for (const nm in gb) { const before = dest.children.length; tot += addInstanced(GLBT.geo[nm], V.mat, gb[nm], dest, gb[nm].length);
-        for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'tree'; o.name = 'mcGlb_' + nm; } }
+        for (let j = before; j < dest.children.length; j++) { const o = dest.children[j]; o.userData.mcRole = 'tree'; o.name = 'mcGlb_' + nm;
+          if (/copper/.test(nm) && o.setColorAt) { const cc = new THREE.Color(1.7, 1.35, 1.1); for (let q = 0; q < o.count; q++) o.setColorAt(q, cc); if (o.instanceColor) o.instanceColor.needsUpdate = true; } } }
     }
     for (let k = 0; k < set.length; k++) if (buckets[k].length) {
       const before = dest.children.length;
@@ -127104,6 +127108,65 @@ diffuseColor.rgb *= tx;`);
     MC.clouds = boxes.length;
   }
   MC.ensureClouds = ensureClouds;
+
+  // ---- real LiDAR tree tops (world/microcube/lidar-trees.bin.gz, from Skulpter's nDSM: 42.9k [x, z, h]) placed around the player ----
+  // Inside the LiDAR area (x 512..5632, z 0..4096: Dalmuir, Mountblow, Duntocher) the near OSM trees and the rail belt are skipped and
+  // these real trees are drawn instead: Modelz GLB trees within ~90 m, cheap procedural low-detail trees out to ~260 m. One InstancedMesh
+  // per variant, allocated once; rebuilt only when the player has moved 60 m. Off: __noMicroLidarTrees
+  const LT = { box: [512, 0, 5632, 4096], ready: false, cx: 1e9, cz: 1e9, meshes: null };
+  MC.lidarIn = (x, z) => LT.ready && x >= LT.box[0] && x <= LT.box[2] && z >= LT.box[1] && z <= LT.box[3];
+  if (!W.__noMicroLidarTrees) {
+    fetch('world/microcube/lidar-trees.bin.gz?v=1.2.271').then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
+      if (!ab) return;
+      const buf = new Uint8Array(await new Response(new Blob([ab]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength), n = dv.getUint32(0, true);
+      const x = new Uint16Array(n), z = new Uint16Array(n), h = new Float32Array(n);
+      for (let i = 0, o = 4; i < n; i++, o += 5) { x[i] = dv.getUint16(o, true); z[i] = dv.getUint16(o + 2, true); h[i] = Math.min(30, dv.getUint8(o + 4) / 4); }
+      // bucket into 64 m cells for fast ring queries
+      const cells = new Map(); for (let i = 0; i < n; i++) { const k = (x[i] >> 6) * 4096 + (z[i] >> 6); let a = cells.get(k); if (!a) cells.set(k, a = []); a.push(i); }
+      Object.assign(LT, { n, x, z, h, cells, ready: true }); MC.lidarTrees = n;
+    }).catch(e => { MC.lidarErr = String(e); });
+  }
+  function lidarRing() {
+    const G = W.__gta1524;
+    if (!LT.ready || W.__noMicroLidarTrees || !G || !G.active || typeof P === 'undefined' || !P || !G.heightAt) { if (LT.meshes) for (const m of LT.meshes) m.visible = false; return; }
+    const px = P.x, pz = P.z, inside = MC.lidarIn(px, pz) || MC.lidarIn(px + 260, pz) || MC.lidarIn(px - 260, pz) || MC.lidarIn(px, pz + 260) || MC.lidarIn(px, pz - 260);
+    if (LT.meshes) for (const m of LT.meshes) m.visible = inside;
+    if (!inside || Math.hypot(px - LT.cx, pz - LT.cz) < 60) return;
+    LT.cx = px; LT.cz = pz;
+    const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
+    const NEAR = 90, FAR = 260, CAPN = 260, CAPF = 900;
+    const nearNames = useGlb ? GLBT.list : [], farGeo = V.far;
+    if (!LT.meshes) {
+      LT.meshes = []; LT.near = {}; LT.far = [];
+      for (const nm of nearNames) { const m = new THREE.InstancedMesh(GLBT.geo[nm], V.mat, CAPN); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(m); }
+      for (let k = 0; k < farGeo.length; k++) { const m = new THREE.InstancedMesh(farGeo[k], V.mat, CAPF); m.name = 'mcLidarF' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far.push(m); LT.meshes.push(m); scene.add(m); }
+    }
+    const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), C = new THREE.Color();
+    const cntN = {}, cntF = LT.far.map(() => 0);
+    const c0x = Math.max(0, (px - FAR) >> 6), c1x = (px + FAR) >> 6, c0z = Math.max(0, (pz - FAR) >> 6), c1z = (pz + FAR) >> 6;
+    for (let cx = c0x; cx <= c1x; cx++) for (let cz = c0z; cz <= c1z; cz++) { const a = LT.cells.get(cx * 4096 + cz); if (!a) continue;
+      for (const i of a) { const x = LT.x[i], z = LT.z[i], d = Math.hypot(x - px, z - pz); if (d > FAR) continue;
+        const hh = LT.h[i], hx = Math.abs(Math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1, hy = Math.abs(Math.sin(x * 39.3468 + z * 11.135) * 24634.6345) % 1;
+        // variant: small trees lean birch, tall ones oak/beech, ~8% conifer, a few bare winter trees
+        const v = hx < 0.08 ? 3 : hx < 0.14 ? 4 : hx < 0.24 ? 5 : (hh < 8 ? 1 : (hy < 0.5 ? 0 : 2));
+        const y = G.heightAt(x, z) - 0.25; E.set(0, hy * 6.283, 0); Q.setFromEuler(E);
+        const g = 0.9 + 0.2 * hy; C.setRGB(g * (0.96 + 0.08 * hx), g, g * 0.97);
+        if (d < NEAR && useGlb && v !== 3) {
+          const nm = { 0: ['tree_oak', 'tree_oak_b'], 1: ['tree_birch', 'tree_birch_b'], 2: ['tree_oak_b', 'tree_oak'], 4: ['tree_winter', 'tree_winter_b'], 5: ['tree_copper_beech', 'tree_copper_beech_b'] }[v][(hx * 100 | 0) & 1];
+          const m = LT.near[nm], k = cntN[nm] || 0; if (k >= CAPN) continue;
+          const sc = Math.max(0.4, Math.min(2.6, hh / 9.8)); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
+          if (v === 5) C.setRGB(1.7 * g, 1.35 * g, 1.1 * g);
+          m.setColorAt(k, C); cntN[nm] = k + 1;
+        } else {
+          const k = cntF[v]; if (k >= CAPF) continue;
+          const sc = Math.max(0.4, Math.min(2.6, hh / (v === 3 ? 8.0 : 8.6))); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far[v].setMatrixAt(k, M4); LT.far[v].setColorAt(k, C); cntF[v] = k + 1;
+        } } }
+    for (const nm in LT.near) { const m = LT.near[nm]; m.count = cntN[nm] || 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    LT.far.forEach((m, k) => { m.count = cntF[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
+    MC.lidarShown = { near: Object.values(cntN).reduce((a, b) => a + b, 0), far: cntF.reduce((a, b) => a + b, 0) };
+  }
+  MC.lidarRing = lidarRing;
   MC.sweep = sweep;
   setInterval(function () { try { sweep(); } catch (e) { MC.err = String(e); } }, 1500);
 })(window);

@@ -55,3 +55,6 @@ data already credited above (OpenStreetMap roads, buildings and trees; open elev
 Google 3D tiles or Street View data is used. No new third-party assets were added.
 world/microcube/tree_*.glb are cube-built tree models made in-house for GlenTheftAuto by the Glencraft team (Modelz), procedurally
 generated with no third-party assets. They are loaded only when ?microcubes=1 is on.
+world/microcube/lidar-trees.bin.gz: about 42.9k real tree-top positions and canopy heights (Dalmuir, Mountblow, Duntocher) picked from the
+Scottish Public Sector LiDAR Phase 5 nDSM (remotesensingdata.gov.scot). Contains Scottish Government data (c) Crown copyright, licensed under
+the Open Government Licence v3.0. Building footprints used as a mask: (c) OpenStreetMap contributors, ODbL.
