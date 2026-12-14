@@ -127570,14 +127570,21 @@ diffuseColor.rgb *= tx;`);
     MC.brefP = Promise.all([MC.brefP, hp]);
   }
   function hfxApply(arr) {
-    const M = HFX.m; if (!M) return;
+    const M = HFX.m;
+    if (!M) { hfxTrim(arr); return; }
     for (const b of arr) {
       const e = M.get(b.id); if (!e) continue; if (b.ovr && e[4] !== 'T') continue;
       const o = b.rings[0]; if (!o) continue; let cx = 0, cz = 0; const n = o.length / 2; for (let i = 0; i < n; i++) { cx += o[i * 2]; cz += o[i * 2 + 1]; } cx /= n; cz /= n;
       if ((cx - e[1]) ** 2 + (cz - e[2]) ** 2 > 9) continue;
       b.mcH0 = b.h; b.h = e[3]; HFX.hit++;
     }
-    MC.hfxHit = HFX.hit;
+    MC.hfxHit = HFX.hit; hfxTrim(arr);
+  }
+  // v1.2.282: the Dalmuir Court towers' LiDAR height (41 m) already includes the roof edge band, railing and lift room, which the game draws ON TOP
+  // of the wall height (1.2 m band + 1.1 m railing, 2.7 m lift head), so they measured 43.7 m. Drop the wall top by 2.3 m. Off: __noMicroTowerTrim
+  function hfxTrim(arr) {
+    if (W.__noMicroTowerTrim || W.__noDalmuirPhoto) return;
+    for (const b of arr) { if (b.mcTrim || !b.ovr || !b.ovr.dp || b.cls !== 7 || b.h < 30) continue; b.mcTrim = 1; b.h -= 2.3; MC.towerTrim = (MC.towerTrim || 0) + 1; }
   }
   function brefApply(arr) {
     if (!BREF.idx) { hfxApply(arr); return; } const dv = BREF.dv;
