@@ -128189,11 +128189,12 @@ diffuseColor.rgb *= tx;`);
   function carVoxel() {
     if (CARV) return CARV;
     const B = [], W0 = [1, 1, 1], glass = [0.12, 0.14, 0.17], tyre = [0.05, 0.05, 0.05], hub = [0.6, 0.61, 0.63], lamp = [1.6, 1.5, 1.2], tail = [1.4, 0.2, 0.15], trim = [0.14, 0.14, 0.15], s = 0.125, base = -0.375;   // 12.5 cm cubes: 2 per 0.25 m ground cube
-    const qz = v => Math.round(v / s) * s, L = 3.9;
+    const CF = !W.__noMicroCarFix, E = CF ? 0.25 : 0, WD = CF ? 1.62 : 1.70, WZ = CF ? 0.72 : 0.8, MZ = CF ? 0.86 : 0.92;   // v1.2.281 scale fix: 4.4 x 1.5 x 1.8 m (was 3.98 x 1.6 x 1.94), off __noMicroCarFix
+    const qz = v => Math.round(v / s) * s, L = 3.9 + 2 * E;
     const bodyTop = x => x > 1.0 ? 0.48 - (x - 1.0) * 0.16 - (x > 1.7 ? (x - 1.7) * 0.5 : 0) : x < -1.75 ? 0.52 - (-1.75 - x) * 0.6 : 0.5;
     const cabLo = W.__noMicroCarFix ? 0 : 0.1;   // v1.2.281: measured 1.60 m tall, a supermini hatchback is 1.45-1.50 m; roof 10 cm lower. Off: __noMicroCarFix
     const cabTop = x => { if (x > 0.95 || x < -1.9) return null; if (x > 0.15) return 1.1 - cabLo - (x - 0.15) / 0.8 * 0.58; if (x < -1.45) return 1.08 - cabLo - (-1.45 - x) / 0.45 * 0.5; return 1.1 - cabLo; };
-    const wid = x => { const a = Math.abs(x); return a > 1.6 ? 1.70 - (a - 1.6) * 1.4 : 1.70; };
+    const wid = x => { const a = Math.abs(x); return a > 1.6 + E * 0.5 ? WD - (a - 1.6 - E * 0.5) * 1.4 : WD; };
     for (let xc = -L / 2 + s / 2; xc < L / 2; xc += s) {
       const bt = qz(bodyTop(xc)), w = qz(wid(xc));
       B.push({ x: xc, y: (base + 0.06 + bt) / 2, z: 0, w: s, h: bt - base - 0.06, d: w, c: W0, top: 1.05, bot: 0.7 });
@@ -128204,14 +128205,14 @@ diffuseColor.rgb *= tx;`);
         B.push({ x: xc, y: c2 - s / 2, z: 0, w: s, h: s, d: gw, c: W0, top: 1.05 });
         if (xc < 0.05 && xc > -1.35 && Math.abs(xc + 0.55) < 0.05) B.push({ x: xc, y: (bt + c2 - s) / 2, z: 0, w: s, h: c2 - s - bt, d: gw + 0.02, c: W0 }); }   // B-pillar
     }
-    for (const sx of [1.22, -1.25]) for (const sz of [0.8, -0.8]) {   // round-ish wheels: rows of 10 cm cubes in a circle (r 0.31)
+    for (const sx of [1.22 + E * 0.3, -1.25 - E * 0.3]) for (const sz of [WZ, -WZ]) {   // round-ish wheels: rows of 10 cm cubes in a circle (r 0.31)
       for (let yy = -0.3 + s / 2; yy < 0.31; yy += s) { const hw = qz(Math.sqrt(Math.max(0, 0.31 * 0.31 - yy * yy)) * 2); if (hw < s) continue; B.push({ x: sx, y: base + 0.2 + yy, z: sz, w: hw, h: s, d: 0.22, c: tyre }); }
       B.push({ x: sx, y: base + 0.2, z: sz * 1.14, w: 0.2, h: 0.2, d: 0.04, c: hub });
     }
-    for (const sz of [0.55, -0.55]) { B.push({ x: 1.93, y: 0.22, z: sz, w: 0.06, h: 0.12, d: 0.3, c: lamp }); B.push({ x: -1.93, y: 0.36, z: sz, w: 0.06, h: 0.2, d: 0.22, c: tail }); }
-    B.push({ x: 1.95, y: -0.16, z: 0, w: 0.08, h: 0.16, d: 1.4, c: trim }); B.push({ x: -1.95, y: -0.16, z: 0, w: 0.08, h: 0.16, d: 1.4, c: trim });
-    B.push({ x: 1.96, y: 0.06, z: 0, w: 0.04, h: 0.1, d: 0.6, c: trim });
-    for (const sz of [0.92, -0.92]) B.push({ x: 0.55, y: 0.62, z: sz, w: 0.14, h: 0.08, d: 0.1, c: trim });   // mirrors
+    for (const sz of [0.55, -0.55]) { B.push({ x: 1.93 + E, y: 0.22, z: sz, w: 0.06, h: 0.12, d: 0.3, c: lamp }); B.push({ x: -1.93 - E, y: 0.36, z: sz, w: 0.06, h: 0.2, d: 0.22, c: tail }); }
+    B.push({ x: 1.95 + E, y: -0.16, z: 0, w: 0.08, h: 0.16, d: 1.4, c: trim }); B.push({ x: -1.95 - E, y: -0.16, z: 0, w: 0.08, h: 0.16, d: 1.4, c: trim });
+    B.push({ x: 1.96 + E, y: 0.06, z: 0, w: 0.04, h: 0.1, d: 0.6, c: trim });
+    for (const sz of [MZ, -MZ]) B.push({ x: 0.55, y: 0.62, z: sz, w: 0.14, h: 0.08, d: 0.1, c: trim });   // mirrors
     CARV = { geo: mcMerge(B), mat: new THREE.MeshLambertMaterial({ vertexColors: true }) };
     return CARV;
   }
