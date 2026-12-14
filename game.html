@@ -122610,7 +122610,7 @@ float fGlass = 0.0;
     float grain = clamp(dot(diffuseColor.rgb, vec3(0.3333)) / 0.84, 0.85, 1.12);
     float amp = 1.0 - smoothstep(35.0, 95.0, vDpD);
     bool baseRow = y < gf + 0.3;
-    bool brickCol = (sideW > 0.5 && abs(xm) > bw * 0.5 - 0.4) || sP < 2.5 || sP > Lw - 2.5;
+    bool brickCol = sideW > 0.5 || sP < 2.5 || sP > Lw - 2.5;
     vec3 cream = vec3(0.929, 0.902, 0.855), orange = vec3(0.784, 0.412, 0.180), dark = vec3(0.478, 0.290, 0.188);
     vec3 pc = cream;
     if (baseRow || brickCol) {
@@ -122622,8 +122622,8 @@ float fGlass = 0.0;
       bc = mix(bc, vec3(0.72, 0.68, 0.62), mortar * 0.5);
       pc = mix(avg, bc, amp);
     } else {
-      float pln = step(fract((y - gf) / max(vFb.x, 2.0)), 0.025) * amp;
-      pc = cream * (1.0 - 0.14 * pln);
+      float tl = max(step(fract(sP / 0.6), 0.05), step(fract(y / 0.6), 0.05)) * amp;
+      pc = cream * (1.0 - 0.09 * tl);
     }
     c = pc * grain;
   }
@@ -122697,7 +122697,7 @@ float fGlass = 0.0;
     r.style = 5; r.shop = 0; r.chim = 0;
     if (o.mat) r.mat = o.mat; if (o.rgb) r.col = o.rgb; if (o.floors) r.floors = o.floors; if (o.gf) r.gf = o.gf;
     if (o.cls === 7 || o.dpOnly) { r.bay = Math.max(2.4, Math.min(3.2, r.bay)); r.ww = Math.max(0.45, Math.min(0.6, r.ww)); r.wh = Math.max(1.1, Math.min(1.35, r.wh)); r.sill = 0.9; r.frame = FP_FRAME[0]; }
-    if (o.dp && !W.__noDalmuirPhoto && o.cls === 7) { r.mat = 'dp'; r.col = [0.929, 0.902, 0.855]; r.frame = [0.96, 0.96, 0.94]; }   // v1.2.270 GLX-DALPHOTO270
+    if (o.dp && !W.__noDalmuirPhoto && o.cls === 7) { r.mat = 'dp'; r.col = [0.929, 0.902, 0.855]; r.frame = [0.96, 0.96, 0.94]; r.ww = Math.min(r.ww, 0.42); r.wh = Math.min(r.wh, 1.2); }   // v1.2.270 GLX-DALPHOTO270
     return r;
   }
   function bldBase(b) {
@@ -123006,7 +123006,7 @@ float fGlass = 0.0;
         }
         if (near && b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && b.rings.length === 1) {   // v1.2.270 GLX-DALPHOTO270: brown roof-edge band (parapet) + dark grey railing, merged quads
           const p = b.rings[0], m = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < m; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } cx /= m; cz /= m;
-          const pcO = [0.545, 0.29, 0.15], pcI = [0.4, 0.22, 0.12], rl = [0.2, 0.21, 0.23], pH = 0.9, rH = 1.1;
+          const pcO = [0.43, 0.25, 0.15], pcI = [0.34, 0.2, 0.12], rl = [0.2, 0.21, 0.23], pH = 1.2, rH = 1.1;
           for (let i = 0; i < m; i++) {
             const ax = p[i * 2], az = p[i * 2 + 1], bx = p[((i + 1) % m) * 2], bz = p[((i + 1) % m) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
             let nx = (bz - az) / L, nz = -(bx - ax) / L; if (((ax + bx) / 2 - cx) * nx + ((az + bz) / 2 - cz) * nz < 0) { nx = -nx; nz = -nz; }
