@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.334';
+const GAME_VERSION = '1.2.335';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65819,6 +65819,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.335", "d": "2026-12-15", "notes": "GlenTheftAuto: people now walk the pavements round you, six outfits made of little cubes (hoodie, tracksuit, hi-vis, smart suit, mustard coat, older man in a cardigan). Off with ?noMzModels=1."},
 {"v":"v1.2.334","d":"2026-12-15","notes":["GlenTheftAuto: on foot, the camera is now the same as Glencraft's own first-person and third-person camera, and looking around turns the same way as in Glencraft (drag right looks right, drag up looks up, same on the controller). The camera button swaps between first person and third person. The car camera is unchanged. To get the old GTA camera back: ?gtacam=1."]},
 {"v":"v1.2.332","d":"2026-12-15","notes":["GlenTheftAuto has a new version of its theme: the same hook and the lift in the final section, now played by warmer lead synths, a talkbox-style lead, strings, choir, harmonica, sax, electric piano and a funk bass, with softer, simpler drums.","The theme still starts when the game opens, loops on the title and loading screens, and after the city has loaded it plays the whole song once to the end. It is not faded out or restarted.","Off (back to the previous theme): window.__noGtaThemeV3 = 1, ?nogtathemev3, or localStorage glen_nogtathemev3 = 1. The older theme switches still work as before."]},
 {"v":"v1.2.331","d":"2026-12-15","notes":["GlenTheftAuto: the touch sticks are back to the Glencraft ones. The move stick appears where your thumb lands at the bottom left, and you look around by dragging anywhere on the screen. The newer look stick is hidden. Jump, enter and exit car, menu, camera and the car pedals stay where they are. To get the newer sticks back: ?newsticks=1.","Steering now follows the stick straight away, like a real steering wheel: push a bit, turn a bit, hold it and it holds, let go and it straightens. The front wheels turn with it. At high speed the steering is gentler and the car grips the road, so it no longer slides out from normal steering. Only the handbrake gives a real slide. Smooth traction control stops wheelspin when pulling away hard. Off switches: ?nohsgrip=1 and ?nowheelsteer=1."]},
@@ -131271,6 +131272,137 @@ diffuseColor.rgb *= tx;`);
   function voxCarsOff() { if (typeof scene === 'undefined') return; scene.traverse(o => { if (o.__mcHid) { o.visible = true; o.__mcHid = 0; } if (o.__mcVox) o.__mcVox.visible = false; }); }
   MC.sweep = sweep;
   setInterval(function () { try { sweep(); } catch (e) { MC.err = String(e); } }, 1500);
+})(window);
+</script>
+<script id="glx-mznpc334">
+/* v1.2.335 GLX-MZNPC334 (Frankie 15 Dec 19:26 "Aye, do it now"): Modelz cube people (world/microcube/npc_*.glb, 6 outfits, 276-642 tris each,
+   rigid parts on a node tree, no skinning) walking the pavements near the player in GTA. Phone-cheap: one InstancedMesh per body part per outfit
+   (36 small draws), one shared Lambert material, no textures, 18 people on phones / 24 elsewhere, only within ~85 m, the ones past 40 m only
+   move every 8th frame. Pavement = road centreline pushed out by half-width + 1.3 m (both sides), or the middle of a footpath.
+   New feature only (no old people existed), nothing replaced. Off: ?noMzModels=1 or ?noMzNpc=1 (or window.__noMzNpc = 1). */
+(function (W) {
+  'use strict';
+  try { if (/[?&](noMzModels|noMzNpc|nomzmodels|nomznpc)=1/.test(W.location.search || '')) W.__noMzNpc = 1; } catch (_) {}
+  const NPC = W.__mzNpc = { ver: '1.2.335', on: 0, n: 0, drawn: 0, err: null, ready: false, segs: 0 };
+  if (W.__noMzNpc) return;
+  const LIST = ['npc_casual_m', 'npc_casual_f', 'npc_tracksuit', 'npc_hivis', 'npc_elder', 'npc_smart'];
+  const PARTS = ['torso', 'head', 'arm_L', 'arm_R', 'leg_L', 'leg_R'];
+  const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent || '');
+  const PER = PHN ? 3 : 4, R_SPAWN = 65, R_KILL = 90, R_ANIM = 40;
+  const l2s = v => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  async function glbParts(url) {
+    const ab = await (await fetch(url)).arrayBuffer(), dv = new DataView(ab), jl = dv.getUint32(12, true);
+    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bin = 20 + jl + 8;
+    const acc = i => { const a = j.accessors[i], bv = j.bufferViews[a.bufferView], off = bin + (bv.byteOffset || 0) + (a.byteOffset || 0), nc = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], n = a.count * nc;
+      return a.componentType === 5126 ? new Float32Array(ab.slice(off, off + n * 4)) : a.componentType === 5123 ? new Uint16Array(ab.slice(off, off + n * 2)) : a.componentType === 5125 ? new Uint32Array(ab.slice(off, off + n * 4)) : new Uint8Array(ab.slice(off, off + n)); };
+    const out = {};
+    for (const nd of j.nodes) {
+      if (nd.mesh === undefined || PARTS.indexOf(nd.name) < 0) continue;
+      const pr = j.meshes[nd.mesh].primitives[0], P = acc(pr.attributes.POSITION), N = acc(pr.attributes.NORMAL), C = acc(pr.attributes.COLOR_0), I = acc(pr.indices);
+      const ca = j.accessors[pr.attributes.COLOR_0], cs = ca.type === 'VEC4' ? 4 : 3, nv = P.length / 3, col = new Float32Array(nv * 3);
+      for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) { const v = C instanceof Float32Array ? C[i * cs + k] : C[i * cs + k] / 255; col[i * 3 + k] = l2s(v); }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingSphere(); out[nd.name] = g;
+    }
+    return out;
+  }
+  let grp = null, meshes = null, walkers = [], segs = [], segX = 1e9, segZ = 1e9, frame = 0, lastT = 0;
+  const m0 = new THREE.Matrix4(), mh = new THREE.Matrix4(), mt = new THREE.Matrix4(), mp = new THREE.Matrix4(), rx = new THREE.Matrix4();
+  function build(geos) {
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    grp = new THREE.Group(); grp.name = 'mzNpc334'; grp.visible = false; meshes = [];
+    for (let o = 0; o < LIST.length; o++) {
+      const row = [];
+      for (const pn of PARTS) {
+        const g = geos[o][pn]; if (!g) { row.push(null); continue; }
+        const im = new THREE.InstancedMesh(g, mat, PER); im.frustumCulled = false; im.count = 0; im.castShadow = false; im.receiveShadow = false;
+        im.__mcSkip = 1; im.userData.mcRole = 'none'; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); grp.add(im); row.push(im);
+      }
+      meshes.push(row);
+    }
+    grp.userData.__dcK = grp.children.length; grp.userData.__dcR = 1e9;   // the c79dc draw-time cull reads the group origin (0,0): mark it big so it is never skipped
+    scene.add(grp); NPC.ready = true;
+  }
+  // pavement segments near (px, pz): [ax, az, bx, bz, off]
+  function gatherSegs(G, px, pz) {
+    segs = []; segX = px; segZ = pz;
+    const R = G._roads; if (!R || !R.ways) return;
+    const RR = R_SPAWN + 40;
+    for (const w of R.ways) {
+      const bb = w.bb; if (!bb || bb[0] > px + RR || bb[2] < px - RR || bb[1] > pz + RR || bb[3] < pz - RR) continue;
+      const hw = w.hw || 0; let off;
+      if (hw > 0 && hw < 1.6) off = 0; else if (hw >= 2.4 && hw <= 8) off = hw + 1.3; else continue;
+      const P = w.pts, n = w.n || P.length / 2;
+      for (let i = 0; i < n - 1; i++) {
+        const ax = P[i * 2], az = P[i * 2 + 1], bx = P[i * 2 + 2], bz = P[i * 2 + 3];
+        if (Math.hypot(bx - ax, bz - az) < 3) continue;
+        const mx = (ax + bx) / 2 - px, mz = (az + bz) / 2 - pz; if (mx * mx + mz * mz > RR * RR) continue;
+        segs.push([ax, az, bx, bz, off]);
+      }
+    }
+    NPC.segs = segs.length;
+  }
+  let seed = 1234567;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  function spawn(wk, px, pz, first) {
+    for (let tries = 0; tries < 12 && segs.length; tries++) {
+      const s = segs[(rnd() * segs.length) | 0], L = Math.hypot(s[2] - s[0], s[3] - s[1]), t = rnd() * L;
+      const ux = (s[2] - s[0]) / L, uz = (s[3] - s[1]) / L, side = s[4] ? (rnd() < 0.5 ? -1 : 1) : 0;
+      const x = s[0] + ux * t - uz * s[4] * side + (rnd() - 0.5) * 0.6, z = s[1] + uz * t + ux * s[4] * side + (rnd() - 0.5) * 0.6;
+      const d = Math.hypot(x - px, z - pz); if (d > R_SPAWN || (!first && d < 25)) continue;
+      const dir = rnd() < 0.5 ? -1 : 1;
+      wk.x = x; wk.z = z; wk.fx = ux * dir; wk.fz = uz * dir; wk.left = dir > 0 ? L - t : t; wk.sp = 1.1 + rnd() * 0.5; wk.ph = rnd() * 6.283; wk.idle = rnd() < 0.15 ? 2 + rnd() * 4 : 0; wk.ok = 1;
+      return;
+    }
+    wk.ok = 0;
+  }
+  function put(im, k, M) { im.setMatrixAt(k, M); }
+  function step() {
+    W.requestAnimationFrame(step);
+    try {
+      const G = W.__gta1524, now = performance.now(), dt = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
+      if (!NPC.ready || !G || !G.active || typeof P === 'undefined' || !P || !G.heightAt) { if (grp) grp.visible = false; NPC.on = 0; return; }
+      if (G._roads && Math.hypot(P.x - segX, P.z - segZ) > 40) gatherSegs(G, P.x, P.z);
+      const px = P.x, pz = P.z, n = PER * LIST.length; frame++;
+      if (!walkers.length) { for (let i = 0; i < n; i++) { const wk = { o: i % LIST.length, ok: 0 }; spawn(wk, px, pz, true); walkers.push(wk); } }
+      grp.visible = true; NPC.on = 1;
+      const cnt = LIST.map(() => 0); let drawn = 0;
+      for (let i = 0; i < walkers.length; i++) {
+        const wk = walkers[i];
+        if (!wk.ok || Math.hypot(wk.x - px, wk.z - pz) > R_KILL) { spawn(wk, px, pz, false); if (!wk.ok) continue; wk.y = undefined; }
+        const d = Math.hypot(wk.x - px, wk.z - pz), live = d < R_ANIM || ((frame + i) & 7) === 0, dd = d < R_ANIM ? dt : dt * 8;
+        if (live) {
+          if (wk.idle > 0) wk.idle -= dd;
+          else {
+            const s = wk.sp * dd; wk.x += wk.fx * s; wk.z += wk.fz * s; wk.left -= s; wk.ph += s * 6.283 / 1.35;
+            if (wk.left <= 0) { wk.fx = -wk.fx; wk.fz = -wk.fz; wk.left = 20 + rnd() * 40; if (rnd() < 0.3) wk.idle = 1 + rnd() * 3; }
+          }
+          wk.y = G.heightAt(wk.x, wk.z);
+        }
+        if (wk.y === undefined) wk.y = G.heightAt(wk.x, wk.z);
+        const k = cnt[wk.o]++, row = meshes[wk.o], walk = wk.idle > 0 ? 0 : 1, sn = Math.sin(wk.ph);
+        const leg = 0.56 * sn * walk, arm = 0.45 * sn * walk, bob = walk ? 0.014 * Math.abs(Math.cos(wk.ph)) : 0;
+        m0.makeRotationY(Math.atan2(wk.fx, wk.fz)); m0.setPosition(wk.x, wk.y, wk.z);
+        mh.makeTranslation(0, 0.75 + bob, 0).premultiply(m0);
+        if (row[0]) put(row[0], k, mh);
+        if (row[1]) { mt.makeTranslation(0, 0.6, 0).premultiply(mh); put(row[1], k, mt); }
+        if (row[2]) { rx.makeRotationX(-arm); mp.makeTranslation(-0.225, 0.6, 0).multiply(rx).premultiply(mh); put(row[2], k, mp); }
+        if (row[3]) { rx.makeRotationX(arm); mp.makeTranslation(0.225, 0.6, 0).multiply(rx).premultiply(mh); put(row[3], k, mp); }
+        if (row[4]) { rx.makeRotationX(leg); mp.makeTranslation(-0.1, 0, 0).multiply(rx).premultiply(mh); put(row[4], k, mp); }
+        if (row[5]) { rx.makeRotationX(-leg); mp.makeTranslation(0.1, 0, 0).multiply(rx).premultiply(mh); put(row[5], k, mp); }
+        drawn++;
+      }
+      for (let o = 0; o < LIST.length; o++) for (const im of meshes[o]) if (im) { im.count = cnt[o]; im.instanceMatrix.needsUpdate = true; }
+      NPC.n = walkers.length; NPC.drawn = drawn; NPC.w = walkers;
+    } catch (e) { NPC.err = String(e && e.stack || e).slice(0, 200); }
+  }
+  function start() {
+    if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) { setTimeout(start, 1000); return; }
+    Promise.all(LIST.map(nm => glbParts('world/microcube/' + nm + '.glb?v=1.2.335'))).then(geos => { build(geos); W.requestAnimationFrame(step); })
+      .catch(e => { NPC.err = 'load ' + String(e); });
+  }
+  setTimeout(start, 1500);
 })(window);
 </script>
 </body>
