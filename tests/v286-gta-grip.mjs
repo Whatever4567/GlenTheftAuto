@@ -66,5 +66,8 @@ if (!before) {
   ok(now.coast.secondsToStop < 12 && Math.abs(now.coast.creep) < 0.01, 'coasts to a stop with nothing held');
   ok(now.brakeReverse.reversed && now.brakeReverse.secondsToStopped < 4, 'left trigger brakes then reverses');
   const f = now.fpsYawDegS; ok(Math.abs(f['20fps'] - f['60fps']) / f['60fps'] < 0.1, 'same turn rate at 20 and 60 fps');
+  ok(['gtaPedAcc', 'gtaPedBrk', 'gtaPedRvs', 'pBrk', 'pRvs', 'glx286car'].every(k => html.includes(k)), 'pedal HUD present (ACC / BRK / RVS wired)');
+  ok(html.includes('id="gtaAccel">Accel') && html.includes('id="gtaBrake">Brake'), 'old Accel / Brake buttons still in the page (shown again with ?nogrip)');
+  ok(/'ACC'/.test(html) && /'BRK'/.test(html) && /'RVS'/.test(html), 'pedal labels ACC / BRK / RVS');
   process.exit(fails ? 1 : 0);
 }

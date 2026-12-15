@@ -14085,11 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-<<<<<<< HEAD
 const GAME_VERSION = '1.2.307';
-=======
-const GAME_VERSION = '1.2.286';
->>>>>>> 4681787 (v1.2.286: cars grip the road - strong sideways grip, quicker steering, coast to a stop, analog triggers (GLX-GRIP286, off: ?nogrip / __noGrip))
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65776,12 +65772,8 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-<<<<<<< HEAD
 {"v":"v1.2.291","d":"2026-12-14","notes":["GlenTheftAuto: the ground round Dalmuir, Mountblow, Duntocher and Hardgate is now the real ground from laser-scan survey data, built from thousands of mini cubes near you, using the game's own grass, dirt and stone textures.","Roads, buildings, the railway, you and the car all sit on the real ground.","Off switch: ?noCubeTerrain=1.","Contains Scottish Government data \u00a9 Crown copyright, OGL v3. Contains modified Copernicus Sentinel data 2026."]},
 {"v":"v1.2.289","d":"2026-12-15","notes":["GlenTheftAuto touch controls tidied up: LB and LT stacked top left with a money counter and the coordinates beside them, the minimap under them with a clean orange frame, VIEW and MENU in the top middle, RB and RT top right, the place name and hint in one small panel under VIEW and MENU, the d-pad and move stick bottom left, the look stick and the four round buttons bottom right, and the jetpack and car buttons in their own column on the right. Nothing overlaps any more and every button still does what it did. Off: add ?noTidyHud=1 to the address (or window.__noTidyHud = 1) to get the old layout back."]},
-=======
-{"v":"v1.2.286","d":"2026-12-15","notes":["GlenTheftAuto: cars now grip the road. They no longer slide around like on ice, they turn much quicker at low and medium speed (a bit less at very top speed), and only the handbrake gives a small drift. Let go of the triggers and the car slows down and stops by itself. The harder you press the left trigger the harder it brakes, then it reverses once stopped. Off: ?nogrip."]},
->>>>>>> 4681787 (v1.2.286: cars grip the road - strong sideways grip, quicker steering, coast to a stop, analog triggers (GLX-GRIP286, off: ?nogrip / __noGrip))
 {"v":"v1.2.279","d":"2026-12-14","notes":["GlenTheftAuto: while the site loads, the normal loading screen (picture, Loading Clydebank and Glasgow, loading bar) shows instead of the bare full-screen picture with Tap for sound. The main menu after it is unchanged. Off: ?nobootload279."]},
 {"v":"v1.2.276","d":"2026-12-14","notes":["GlenTheftAuto: sharper far-away edges and textures on phones. The picture the phone draws before it is stretched up now has smoothed edges (it had none), tower and flat windows and brick joins fade to their average colour in the distance instead of shimmering, and roads and walls stay crisper when seen at a slant. Off switch: ?nodistaa=1."]},
 {"v":"v1.2.273","d":"2026-12-14","notes":["GlenTheftAuto has a new original theme, Clyde Grey: a full 2 minute 26 second track with a Scottish pipe hook, strings, brass and a hip-hop beat, mixed to sound full on a phone and on a TV.","The theme starts when the game opens and plays the whole song. When the city has finished loading it is no longer faded out or stopped: it keeps playing to the end, then the game carries on as normal. It follows the music volume.","Off (back to Firth in Grey): window.__noGtaThemeV2 = 1, ?nogtathemev2, or localStorage glen_nogtathemev2 = 1. The old Firth in Grey files and the nogtaloadost switch are unchanged."]},
@@ -118771,6 +118763,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       tog.style.display = jp ? '' : 'none';
       tog.classList.toggle('on', !!(G.jetpack && G.jetpack.on));
     }
+    try { gripHud286(inCar); } catch (_) {} // GLX-GRIP286 pedals (only changes the page when you get in or out of a car)
   }
 
   function injectUI() {
@@ -125335,7 +125328,8 @@ diffuseColor.rgb *= tx;`);
   function sfOn() { return !(W.__noSteerFix || /[?&]nosteerfix\b/i.test((W.location && W.location.search) || '')); }
   function sfClearInputs() {
     try { if (typeof tjx !== 'undefined') { tjx = 0; tjy = 0; } } catch (_) {}
-    try { if (G.padUI) { G.padUI.accel = 0; G.padUI.brake = 0; } } catch (_) {}
+    try { if (G.padUI) { G.padUI.accel = 0; G.padUI.brake = 0; G.padUI.pBrk = 0; G.padUI.pRvs = 0; } } catch (_) {}
+    try { for (const id of ['gtaPedAcc', 'gtaPedBrk', 'gtaPedRvs']) { const el = document.getElementById(id); if (el) el.classList.remove('held'); } } catch (_) {}
     try { for (const id of ['gtaAccel', 'gtaBrake']) { const el = document.getElementById(id); if (el) el.classList.remove('held'); } } catch (_) {}
   }
   try {
@@ -125364,6 +125358,50 @@ diffuseColor.rgb *= tx;`);
      OFF: window.__noGrip = 1 or ?nogrip (restores the old handling exactly). <<< */
   const GRIP = { AY: 21, steer: 0.62, steerFall: 40, steerRate: 14, kLat: 9, kLatHb: 1.6, kYaw: 10, yawFall: 55, coast: 2.6, coastLow: 2.4, lt: 13, slipHb: 0.4 };
   function gripOn() { return !(W.__noGrip || /[?&]nogrip\b/i.test((W.location && W.location.search) || '')); }
+
+  /* GLX-GRIP286 touch HUD (same off switch): while driving on a touch screen the old Accel / Brake buttons are swapped for three chunky pedals (ACC green, BRK red, RVS yellow),
+     bottom right, with the steering stick bottom left. On-foot buttons that do nothing in a car are tucked away and Exit car (Y) and the camera flip (up arrow) move to the top
+     right, clear of the pedals, the minimap (top left) and the screen edges. Pure CSS, no pictures. The page is only touched when you get in or out of a car, never per frame. */
+  const PED286_CSS = [
+    '#gtaPad .gtaPed{display:none}',
+    'body.glx286 #gtaAccel,body.glx286 #gtaBrake{display:none!important}',
+    'body.glx286car #gtaPad{flex-direction:row;align-items:flex-end;gap:12px;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px))}',
+    'body.glx286car #gtaPad .gtaPed{display:flex}',
+    '.gtaPed{--c1:#6be85a;--c2:#1d9a2c;--lab:#fff;position:relative;box-sizing:border-box;appearance:none;-webkit-appearance:none;border:0;margin:0;padding:9px 0 0;align-items:flex-start;justify-content:center;',
+    ' width:var(--pw);height:var(--ph);border-radius:18px 18px 13px 13px;color:var(--lab);font:900 var(--pf)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.05em;',
+    ' text-shadow:0 2px 0 rgba(0,0,0,.5);-webkit-text-stroke:.6px rgba(0,0,0,.35);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;outline:0;',
+    ' background:repeating-linear-gradient(180deg,rgba(0,0,0,.34) 0 4px,rgba(255,255,255,.16) 4px 5px,rgba(0,0,0,0) 5px 11px) 50% 100%/78% 60% no-repeat,linear-gradient(180deg,var(--c1),var(--c2));',
+    ' box-shadow:inset 0 3px 0 rgba(255,255,255,.55),inset 0 -6px 0 rgba(0,0,0,.28),0 0 0 3px #1a1c21,0 0 0 5px #b9c0ca,0 8px 0 5px #0b0c0f,0 14px 14px rgba(0,0,0,.45);',
+    ' transform:rotate(-7deg);transform-origin:50% 100%;transition:transform .07s ease-out,box-shadow .07s ease-out,filter .07s}',
+    '.gtaPed.held,.gtaPed:active{transform:rotate(-7deg) translateY(7px) scale(.94);filter:brightness(.88) saturate(1.1);',
+    ' box-shadow:inset 0 2px 0 rgba(255,255,255,.35),inset 0 -3px 0 rgba(0,0,0,.35),0 0 0 3px #1a1c21,0 0 0 5px #b9c0ca,0 2px 0 5px #0b0c0f,0 4px 6px rgba(0,0,0,.4)}',
+    '.gtaPed span{pointer-events:none}',
+    '#gtaPedAcc{--pw:92px;--ph:128px;--pf:23px}',
+    '#gtaPedBrk{--pw:66px;--ph:96px;--pf:17px;--c1:#ff6a58;--c2:#c3151c}',
+    '#gtaPedRvs{--pw:58px;--ph:80px;--pf:16px;--c1:#ffe650;--c2:#e5a300;--lab:#2c2000;text-shadow:0 1px 0 rgba(255,255,255,.55);-webkit-text-stroke:0}',
+    'body.glx286car #touch #bJump,body.glx286car #touch #bB,body.glx286car #touch #bCraft,body.glx286car #touch #bMine,body.glx286car #touch #bPlace,body.glx286car #touch #bDrop,',
+    'body.glx286car #touch #dL,body.glx286car #touch #dR,body.glx286car #touch #bLB,body.glx286car #touch #bRB,body.glx286car #touch #bSprint,body.glx286car #touch #rStick{display:none!important}',
+    'body.glx286car #touch #bY.xb{left:auto!important;bottom:auto!important;right:var(--ex)!important;top:calc(58px + var(--sat))!important}',
+    'body.glx286car #touch #dU.xb{left:auto!important;bottom:auto!important;right:var(--ex)!important;top:calc(58px + var(--sat) + var(--u) + 10px)!important;width:var(--u)!important;height:var(--u)!important}',
+    '@media (orientation:portrait){body.glx286car #gtaHudSpeed{left:auto;right:calc(16px + env(safe-area-inset-right,0px));transform:none;bottom:calc(14px + 140px + env(safe-area-inset-bottom,0px))}}'
+  ].join('');
+  const H286 = { on: null, car: null };
+  function gripHud286(inCar) {
+    const on = !!(sfOn() && gripOn());
+    if (H286.on === on && H286.car === inCar) return;       // nothing changed: no page work
+    if (on && !$('gtaPedAcc')) {
+      const pad = $('gtaPad'); if (!pad) return;
+      const st = document.createElement('style'); st.id = 'gtaPed286Css'; st.textContent = PED286_CSS; document.head.appendChild(st);
+      const mkp = (id, txt, setter) => { const b = document.createElement('button'); b.type = 'button'; b.id = id; b.className = 'gtaPed'; b.innerHTML = '<span>' + txt + '</span>'; pad.appendChild(b); holdBtn(b, setter); };
+      mkp('gtaPedRvs', 'RVS', v => { G.padUI.pRvs = v; });
+      mkp('gtaPedBrk', 'BRK', v => { G.padUI.pBrk = v; });
+      mkp('gtaPedAcc', 'ACC', v => { G.padUI.accel = v; });
+    }
+    H286.on = on; H286.car = inCar;
+    document.body.classList.toggle('glx286', on);
+    document.body.classList.toggle('glx286car', on && inCar);
+    if (!(on && inCar)) { try { G.padUI.pBrk = 0; G.padUI.pRvs = 0; } catch (_) {} }
+  }
 
   function drive(dt, mx, mz) {
     dt = Math.min(dt, 0.05);
@@ -125398,6 +125436,7 @@ diffuseColor.rgb *= tx;`);
       if (keysObj.Space || keysObj.ShiftLeft || keysObj.ShiftRight) hb = 1;
       if (G.padUI && G.padUI.accel) th = 1;
       if (G.padUI && G.padUI.brake) rev = 1;
+      if (G.padUI && gripOn()) { if (G.padUI.pBrk) abr = 1; if (G.padUI.pRvs) rev = 1; } // GLX-GRIP286 pedals: BRK = brake only, RVS = reverse
       if (gp) {
         th = Math.max(th, sfTrig(gp, 7));          // RT: forward, only while held
         rev = Math.max(rev, sfTrig(gp, 6));        // LT: reverse, only while held
