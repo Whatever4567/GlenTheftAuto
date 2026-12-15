@@ -125197,6 +125197,7 @@ diffuseColor.rgb *= tx;`);
     greedy(NX, NZ, (x0, z0, x, z) => isWater(Ls[z * NX + x]) && isWater(Ls[z0 * NX + x0]) && (x % 2 === 0) && (z % 2 === 0), wvis, (x, z, w, d) => {
       const i = z * NX + x;
       const wl = Lwl ? Math.max(ground[i] - 1, Math.round(elevM(Lwl[i]))) : ground[i] - 0.4;
+      { const cx = (x + Math.max(2, w) / 2) * CELL, cz = (z + Math.max(2, d) / 2) * CELL; if (window.__smoothWater && __smoothWater.on && cx > 1638 && cx < 1693 && cz > 2235 && cz < 2383) { G._swPondY = wl + 0.2; return; } }   // v1.2.333 GLX-SMOOTHWATER: the Dalmuir Park pond's old square boxes are not built (kept with ?noSmoothWater=1)
       waterBoxes.push({ x: x * CELL, y: wl - 0.6, z: z * CELL, w: Math.max(2, w) * CELL, h: 0.8, d: Math.max(2, d) * CELL });
     });
     if (waterBoxes.length) {
@@ -127760,7 +127761,7 @@ diffuseColor.rgb *= tx;`);
   }
   function swTick() {
     if (!SW.on || SW.ready || SW.tried) return; const G = W.__gta1524; if (!G || !G._cgWater || !G._wat1581 || !G._wat1581.geometry || !G._wat1581.geometry.index) return;
-    if (!SW.ep && SW.eTry === 0) { SW.eTry = 1; const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); SW.ep = { x0: 1632, z0: 2320, w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; } catch (e) { SW.eTry = 2; } }; im.onerror = () => { SW.eTry = 2; }; im.src = D.base + 'g2-earth-pond.png' + VQ; return; }
+    if (!SW.ep && SW.eTry === 0) { SW.eTry = 1; const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); SW.ep = { x0: 1632, z0: 2228, w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; } catch (e) { SW.eTry = 2; } }; im.onerror = () => { SW.eTry = 2; }; im.src = D.base + 'g2-earth-pond.png' + VQ; return; }
     if (!SW.ep && SW.eTry === 1) return;   // wait for the traced outline (or its failure)
     SW.tried = 1;
     try {
@@ -127771,15 +127772,15 @@ diffuseColor.rgb *= tx;`);
       while (q.length) { const [i, j] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + b, k = ni + ',' + nj; if (cells.has(k) || !wc(ni, nj)) continue; cells.add(k); q.push([ni, nj]); if (cells.size > 3000) { SW.err = 'pond joins bigger water'; return; } if (ni < bx0) bx0 = ni; if (ni > bx1) bx1 = ni; if (nj < bz0) bz0 = nj; if (nj > bz1) bz1 = nj; } }
       const g0 = G._wat1581.geometry, src = g0.index.array, pos = g0.getAttribute('position').array, nb = Math.floor(src.length / 36), ys = [];
       for (let b = 0; b < nb; b++) { const v = src[b * 36] * 3, v2 = src[b * 36 + 2] * 3; if (cells.has(Math.floor((pos[v] + pos[v2]) / 8) + ',' + Math.floor((pos[v + 2] + pos[v2 + 2]) / 8))) ys.push(pos[v + 1]); }
-      if (!ys.length) { SW.err = 'no old pond boxes'; return; } ys.sort((a, b) => a - b); SW.y = ys[ys.length >> 1];
-      const X0 = bx0 * 4 - 8, Z0 = bz0 * 4 - 8, nx = ((bx1 - bx0 + 1) * 4 + 16) * 2, nz = ((bz1 - bz0 + 1) * 4 + 16) * 2, f = new Float32Array(nx * nz);
+      if (!ys.length && G._swPondY != null) ys.push(G._swPondY); if (!ys.length) { SW.err = 'no old pond boxes'; return; } ys.sort((a, b) => a - b); SW.y = ys[ys.length >> 1];
+      const X0 = Math.min(bx0 * 4 - 8, SW.ep ? SW.ep.x0 : 1e9), Z0 = Math.min(bz0 * 4 - 8, SW.ep ? SW.ep.z0 : 1e9), nx = Math.round((Math.max(bx1 * 4 + 12, SW.ep ? SW.ep.x0 + SW.ep.w / 2 : -1e9) - X0) * 2), nz = Math.round((Math.max(bz1 * 4 + 12, SW.ep ? SW.ep.z0 + SW.ep.h / 2 : -1e9) - Z0) * 2), f = new Float32Array(nx * nz);
       const cw = (i, j) => cells.has(i + ',' + j) ? 1 : 0;
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const wx = X0 + (i + 0.5) / 2, wz = Z0 + (j + 0.5) / 2, gx = wx / 4 - 0.5, gz = wz / 4 - 0.5, ci = Math.floor(gx), cj = Math.floor(gz), fx = gx - ci, fz = gz - cj;
         let v = (cw(ci, cj) * (1 - fx) + cw(ci + 1, cj) * fx) * (1 - fz) + (cw(ci, cj + 1) * (1 - fx) + cw(ci + 1, cj + 1) * fx) * fz;
-        const E = SW.ep; if (E) { const ei = Math.floor((wx - E.x0) * 2), ej = Math.floor((wz - E.z0) * 2); if (ei >= 0 && ej >= 0 && ei < E.w && ej < E.h) { const ev = E.d[(ej * E.w + ei) * 4] / 255, eb = Math.min(1, (wz - E.z0) / 6, (E.x0 + E.w / 2 - wx) / 6, (wx - E.x0) / 6); v = v + (ev - v) * Math.max(0, eb); } }   // traced outline, blended in over 6 m at its window edge
+        const E = SW.ep; if (E) { const ei = Math.floor((wx - E.x0) * 2), ej = Math.floor((wz - E.z0) * 2); if (ei >= 0 && ej >= 0 && ei < E.w && ej < E.h) { const ev = E.d[(ej * E.w + ei) * 4] / 255, eb = Math.min(1, (wz - E.z0) / 4, (E.z0 + E.h / 2 - wz) / 4, (E.x0 + E.w / 2 - wx) / 4, (wx - E.x0) / 4); v = v + (ev - v) * Math.max(0, eb); } }   // Earth Accuracy LiDAR pond outline (EAD-4 v1, 0.25 m median error, island cut out), blended in over 4 m at its crop edge
         f[j * nx + i] = v; }
-      for (let pass = 0; pass < 3; pass++) {   // round the corners: a 7 x 7 (3.5 m) box blur, three times (close to a gaussian)
-        const t = new Float32Array(nx * nz), R = 3;
+      for (let pass = 0; pass < (SW.ep ? 1 : 3); pass++) {   // round the corners: a 7 x 7 (3.5 m) box blur, three times (close to a gaussian); the traced outline only gets a 1.5 m soften
+        const t = new Float32Array(nx * nz), R = SW.ep ? 1 : 3;
         for (let j = 0; j < nz; j++) { let a = 0; for (let k = -R; k <= R; k++) a += f[j * nx + Math.max(0, Math.min(nx - 1, k))]; for (let i = 0; i < nx; i++) { t[j * nx + i] = a / (2 * R + 1); a += f[j * nx + Math.min(nx - 1, i + R + 1)] - f[j * nx + Math.max(0, i - R)]; } }
         for (let i = 0; i < nx; i++) { let a = 0; for (let k = -R; k <= R; k++) a += t[Math.max(0, Math.min(nz - 1, k)) * nx + i]; for (let j = 0; j < nz; j++) { f[j * nx + i] = a / (2 * R + 1); a += t[Math.min(nz - 1, j + R + 1) * nx + i] - t[Math.max(0, j - R) * nx + i]; } }
       }
@@ -127865,8 +127866,8 @@ diffuseColor.rgb *= tx;`);
     '  float n1 = g2Ns(wl / 8.0 + g2Off * 2.0), n2 = g2Ns(wl / 2.0 + g2Off * 8.0);',
     '  vec3 gr = texture2D(g2Gr, wl / 1.6, -0.6).rgb, gr2 = texture2D(g2Gr, mat2(0.8, 0.6, -0.6, 0.8) * wl / 3.2, -0.6).rgb;',   // two lawn samples (one turned) so the repeat does not show
     '  vec3 grm = texture2D(g2Gr, wl / 1.6, 7.0).rgb;',   // the lawn's mean colour (coarse mip): blade detail is lifted against it, still filtered
-    '  gr = mix(gr, gr2, 0.35); gr = max(grm + (gr - grm) * 1.7, vec3(0.0)) * (0.80 + 0.36 * n1) * (0.80 + 0.30 * g2Ns(wl * 1.0 + g2Off * 16.0)) * 0.84 * (0.66 + 0.58 * nz.r) * (0.88 + 0.24 * nz.g) * 0.9; gr *= mix(vec3(0.80, 0.95, 0.62), vec3(0.98, 1.0, 0.72), nz.g); gr = max(mix(vec3(dot(gr, vec3(0.333))), gr, 1.2), vec3(0.0));',
-    '  vec3 pv = texture2D(g2Pv, wl / 2.0).rgb * (0.95 + 0.08 * n1) * (0.88 + 0.24 * nz.b);',
+    '  gr = mix(gr, gr2, 0.35); gr = max(grm + (gr - grm) * 1.7, vec3(0.0)) * (0.80 + 0.36 * n1) * (0.80 + 0.30 * g2Ns(wl * 1.0 + g2Off * 16.0)) * 0.84 * (0.66 + 0.58 * nz.r) * (0.88 + 0.24 * nz.g) * 0.9; gr *= mix(vec3(0.66, 0.84, 0.58), vec3(0.86, 0.95, 0.66), nz.g) * (0.74 + 0.16 * nz.r); gr = max(mix(vec3(dot(gr, vec3(0.333))), gr, 1.05), vec3(0.0));',
+    '  vec3 pv = texture2D(g2Pv, wl / 2.0).rgb * (0.95 + 0.08 * n1) * (0.86 + 0.28 * nz.b) * 0.6;',   // mid-grey setts: the lit ground came out near white in the sun (refs 74e0c9b4/17efc444)
     '  vec3 bl = texture2D(g2Bl, wl).rgb * (0.92 + 0.14 * n1);',
     '  float sdP = max(sd.r, sd.g), wP = clamp(sdP / pw + 0.5, 0.0, 1.0), wB = clamp(sd.b / pw + 0.5, 0.0, 1.0);',
     '  vec3 col = mix(gr, vec3(0.31, 0.25, 0.18) * (0.88 + 0.24 * n2), 0.8 * smoothstep(-0.24 - 0.12 * n2, -0.03, sdP) * (1.0 - wB));',   // a soil edge where the lawn meets the kerb
@@ -132068,7 +132069,8 @@ html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opaci
         try {
           const t0 = performance.now(); this.getDrawingBufferSize(v2); const w = v2.x | 0, h = v2.y | 0;
           if (!tex || tw !== w || th !== h) { if (tex) tex.dispose(); tex = new T.DataTexture(null, w, h, T.RGBAFormat); tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.userData = tex.userData || {}; tex.userData.noAS = 1; tex.needsUpdate = true; tw = w; th = h; mat.uniforms.tD.value = tex; mat.uniforms.rs.value.set(1 / w, 1 / h); this.initTexture ? this.initTexture(tex) : 0; }
-          this.copyFramebufferToTexture(org, tex);
+          const gl = this.getContext(), pt = this.properties.get(tex);   // after the first full copy, copy into the same storage (no new allocation every frame)
+          if (!pt || !pt.__webglTexture || !tex.__sh333) { this.copyFramebufferToTexture(org, tex); tex.__sh333 = 1; } else { this.state.activeTexture(gl.TEXTURE0); this.state.bindTexture(gl.TEXTURE_2D, pt.__webglTexture); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); }
           const ac = this.autoClear; this.autoClear = false; rd.call(this, PS, PC); this.autoClear = ac; U.passes++;
           U.ms = +(U.ms * 0.95 + (performance.now() - t0) * 0.05).toFixed(2);
         } catch (e) { if (!U.err) U.err = String(e && e.stack || e).slice(0, 300); W.__noSharp = 1; }
