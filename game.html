@@ -127781,7 +127781,10 @@ diffuseColor.rgb *= tx;`);
   if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopyclip')) W.__noGlxCanopyClip = 1; if (on1('noglxrailwoods')) W.__noGlxRailWoods = 1; if (on1('noglxcanopyjoin')) W.__noGlxCanopyJoin = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
-  if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
+  if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;
+  // v1.2.304 GLX-OVERCAST: grey Scottish overcast from Frankie's target pics is the default sky. Off (back to the blue sunny sky): window.__noGlxOvercast = 1 or ?noglxovercast=1
+  if (on1('noglxovercast')) W.__noGlxOvercast = 1;
+  if (!W.__noGlxOvercast && !on1('mcsunny')) W.__microSunny = 0;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
   const MC = W.__mc271 = { ver: 271, n: 0, roles: {}, on: { value: 1 } };
   // the old c79dc draw-time cull hides small top-level scene objects that sit far from the camera (it reads the mesh origin, which is 0,0 for
   // world-space InstancedMeshes). Mark our world-spanning instanced meshes as big so they are never skipped (this hid clouds + LiDAR trees).
@@ -128011,6 +128014,13 @@ diffuseColor.rgb *= tx;`);
       const ob = d.onBeforeRender;
       d.onBeforeRender = function (r, sc, cam) {
         ob.apply(this, arguments);
+        if (!W.__noGlxOvercast && !W.__noMicroCubes && (W.__noMicroSunny || !W.__microSunny)) { try { const u2 = this.material && this.material.uniforms;   // v1.2.304 GLX-OVERCAST: target sky top rgb(168,178,194), horizon rgb(203,208,216)
+          if (u2 && u2.top) { u2.top.value.setHex(0xa8b2c2); u2.hor.value.setHex(0xcbd0d8); }
+          if (sc && sc.background && sc.background.isColor) sc.background.setHex(0xcbd0d8); if (r && r.setClearColor) r.setClearColor(0xcbd0d8, 1);
+          if (sc && sc.fog && sc.fog.color) { if (sc.fog.__mcOld === undefined) sc.fog.__mcOld = sc.fog.color.getHex(); sc.fog.color.setHex(0xc6cbd3); } } catch (_) {} }
+        if (!W.__noGlxOvercast && !W.__noMicroCubes && (W.__noMicroSunny || !W.__microSunny)) { try { const G2 = W.__gta1524;   // applyGtaFog resets the hemi every tick, so set the overcast sky light here, right before the draw
+          const h2 = G2 && G2._gtaHemi; if (h2) { h2.color.setHex(0xe2e5e9); h2.intensity = 1.06; if (h2.groundColor) h2.groundColor.setHex(0x7c7d78); }
+          const s2 = G2 && G2._gtaSun; if (s2) { s2.color.setHex(0xf6f3ee); s2.intensity = 0.385; } } catch (_) {} }
         if (W.__noMicroCubes || W.__noMicroSunny || !W.__microSunny) return;
         try { const u = this.material && this.material.uniforms; if (u && u.top) { u.top.value.setHex(SKY.top); u.hor.value.setHex(SKY.hor); }
           if (sc && sc.background && sc.background.isColor) sc.background.setHex(SKY.clear); if (r && r.setClearColor) r.setClearColor(SKY.clear, 1);
@@ -128023,10 +128033,13 @@ diffuseColor.rgb *= tx;`);
       if (!l.userData.mcOld) l.userData.mcOld = { c: l.color.getHex(), i: l.intensity, g: l.groundColor ? l.groundColor.getHex() : null };
       const o = l.userData.mcOld;
       if (off) { l.color.setHex(o.c); l.intensity = o.i; if (l.groundColor && o.g != null) l.groundColor.setHex(o.g); }
+      if (off && !W.__noGlxOvercast && !W.__noMicroCubes && o) {   // v1.2.304 GLX-OVERCAST: low even light, weak soft sun, strong grey sky light
+        if (l.isDirectionalLight) { l.color.setHex(0xf6f3ee); l.intensity = o.i * 0.55; } else { l.color.setHex(0xe2e5e9); l.intensity = o.i * 1.12; if (l.groundColor) l.groundColor.setHex(0x7c7d78); } }
       else { l.color.setHex(col); l.intensity = o.i * (l.isDirectionalLight ? 0.96 : k); if (l.groundColor) l.groundColor.setHex(0x6b6a52); }
     }
     if (off) { try { if (scene.fog && scene.fog.__mcOld !== undefined) scene.fog.color.setHex(scene.fog.__mcOld); } catch (_) {} }
     MC.grade.value.w = (W.__noMicroCubes || W.__noMicroGrade) ? 0 : 1;
+    if (!W.__noMicroGrade) { const ovg = off && !W.__noGlxOvercast && !W.__noMicroCubes; MC.grade.value.x = ovg ? 0.94 : 1.04; MC.grade.value.z = ovg ? 0.95 : 1.04; }   // v1.2.304 GLX-OVERCAST: lower contrast + slightly muted
     // t104: mid-grey cube-paved roads (the old asphalt read near-black from above). Old colours saved and restored when off.
     const dm = G && G._dm;
     if (dm) for (const [k, f] of [['road', 1.5], ['roadK', 1.55], ['path', 1.08]]) { const m = dm[k]; if (!m || !m.color) continue; if (!W.__microGround && m.userData.mcOld == null) continue;   // Grook's roads: untouched
