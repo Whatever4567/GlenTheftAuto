@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.319';
+const GAME_VERSION = '1.2.320';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -123155,6 +123155,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             // chimney stacks on gable ends of tenements and houses
             if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 5) {
               const t = 0.1;
+              if (window.__mcSample) { const MCS = window.__mc271 || {}, sm = MCS.hipSample || (MCS.hipSample = []); if (sm.length < 600) sm.push([(m1[0] + (m2[0] - m1[0]) * t) | 0, (m1[2] + (m2[2] - m1[2]) * t) | 0, yR + 0.4, 'gable']); }
               chims.push({ x: m1[0] + (m2[0] - m1[0]) * t, y: yR + 0.4, z: m1[2] + (m2[2] - m1[2]) * t });
               chims.push({ x: m2[0] + (m1[0] - m2[0]) * t, y: yR + 0.4, z: m2[2] + (m1[2] - m2[2]) * t });
             }
@@ -129374,6 +129375,7 @@ diffuseColor.rgb *= tx;`);
     else if (b.cls === 1) { w = rdPick(RD.redS, id, 3); mat = 'ashlar'; rf = rdPick(RD.slate, id, 17); }
     else if (b.cls === 2) { w = u < 0.3 ? rdPick(RD.harlG, id, 5) : rdPick(RD.harlC, id, 5); mat = 'render'; const v = rdH(id, 13); rf = v < 0.6 ? rdPick(RD.tGrey, id, 17) : v < 0.8 ? rdPick(RD.tBrown, id, 17) : rdPick(RD.tRed, id, 17); }
     else { w = u < 0.65 ? rdPick(RD.brickR, id, 5) : rdPick(RD.brickB, id, 5); mat = 'brick'; rf = rdH(id, 13) < 0.7 ? rdPick(RD.tGrey, id, 17) : rdPick(RD.tBrown, id, 17); }
+    if (!W.__noGlxEstateTone && b.cls >= 2 && b.cls <= 3 && b.roof !== 0) { try { const E = MC.rsEstAt(b); if (E && E.br != null) { const v2 = rdH(id, 13); rf = v2 < E.br ? (rdH(id, 15) < 0.5 ? rdPick(RD.tBrown, id, 17) : rdPick(RD.tRed, id, 17)) : (v2 < E.br + 0.5 ? rdPick(RD.tGrey, id, 17) : rdPick(RD.slate, id, 17)); MC.estRoof = (MC.estRoof || 0) + 1; } } catch (_) { } }   // GLX-ESTATE2 roofs: Esri brown-tile share per place
     if (!b.roof && A > 220) rf = rdPick(RD.felt, id, 19);
     const j = 0.94 + rdH(id, 7) * 0.12; w = [Math.min(1, w[0] * j), Math.min(1, w[1] * j), Math.min(1, w[2] * j)];
     const kind = (b.cls <= 1 && b.h > 10) ? 2 : (A < 220 && b.h < 10) ? 1 : (b.h >= 7 ? 3 : 1);
@@ -129516,15 +129518,31 @@ diffuseColor.rgb *= tx;`);
   /* GLX-ESTATE v1.2.314: wall tones per estate from the Geograph refs (gh_*): Faifley pale grey harl houses + mid-grey harl blocks (8336217, 900995), Mountblow buff roughcast (667437),
      Duntocher grey stone cottages and cream harl (900110, 900995), Hardgate red brick bungalows / buff harl (6822250), Dalmuir red brick flats (7585993). Blend 65% toward the tone, keep the building's own jitter. Off: __noGlxEstateTone */
   const EST = [
-    { x: 3940, z: 990, r: 950, t: { 1: [[0.80, 0.79, 0.75, 'render']], 3: [[0.66, 0.66, 0.64, 'render']] } },
-    { x: 825, z: 1640, r: 950, t: { 1: [[0.82, 0.75, 0.60, 'render']], 3: [[0.74, 0.68, 0.56, 'render']] } },
-    { x: 2500, z: 1250, r: 520, t: { 1: [[0.62, 0.58, 0.50, 'ashlar'], [0.62, 0.58, 0.50, 'ashlar'], [0.85, 0.81, 0.71, 'render']], 3: [[0.62, 0.58, 0.52, 'ashlar']] } },
-    { x: 2900, z: 1600, r: 560, t: { 1: [[0.58, 0.34, 0.27, 'brick'], [0.58, 0.34, 0.27, 'brick'], [0.82, 0.76, 0.62, 'render']], 3: [[0.60, 0.35, 0.28, 'brick']] } },
-    { x: 1650, z: 2600, r: 420, t: { 1: [[0.80, 0.76, 0.66, 'render']], 3: [[0.60, 0.34, 0.27, 'brick']] } }];
-  MC.rsEstate = function (b, k) {
+    { x: 3940, z: 990, r: 950, br: 0.33, t: { 1: [[0.80, 0.79, 0.75, 'render']], 3: [[0.66, 0.66, 0.64, 'render']] } },
+    { x: 825, z: 1640, r: 950, br: 0.44, t: { 1: [[0.82, 0.75, 0.60, 'render']], 3: [[0.74, 0.68, 0.56, 'render']] } },
+    { x: 2500, z: 1250, r: 520, br: 0.09, t: { 1: [[0.62, 0.58, 0.50, 'ashlar'], [0.62, 0.58, 0.50, 'ashlar'], [0.85, 0.81, 0.71, 'render']], 3: [[0.62, 0.58, 0.52, 'ashlar']] } },
+    { x: 2900, z: 1600, r: 560, br: 0.28, t: { 1: [[0.58, 0.34, 0.27, 'brick'], [0.58, 0.34, 0.27, 'brick'], [0.82, 0.76, 0.62, 'render']], 3: [[0.60, 0.35, 0.28, 'brick']] } },
+    { x: 1650, z: 2600, r: 420, br: 0.15, t: { 1: [[0.80, 0.76, 0.66, 'render']], 3: [[0.60, 0.34, 0.27, 'brick']] } },
+    /* GLX-ESTATE2 v1.2.319: Clydebank inner suburbs + Glasgow side. Refs: Geograph 603709 / 603752 (Kilbowie Rd: red sandstone cottages, brown harl step-down houses), 6822908 + 1236775 (Parkhall white harl),
+       593374 (Linnvale cream render), 702149 (Whitecrook white render), 3951733 + 7185806 (Knightswood white / cream harl semis), 6347675 + 7770924 (Scotstoun buff harl, orange-buff brick flats),
+       6864683 + 3462702 (Yoker red brick, pink-buff flats), 4536480 + 515062 (Drumchapel cream render blocks). br = share of brown / red tile roofs, Esri World Imagery z18 (no pixels kept). */
+    { x: 4335, z: 4244, r: 450, br: 0.19, t: { 1: [[0.86, 0.84, 0.78, 'render']], 3: [[0.74, 0.70, 0.64, 'render']] } },   // Whitecrook
+    { x: 4597, z: 3648, r: 380, br: 0.13, t: { 1: [[0.88, 0.86, 0.80, 'render']], 3: [[0.78, 0.76, 0.70, 'render']] } },   // Linnvale
+    { x: 3496, z: 2865, r: 380, br: 0.08, t: { 1: [[0.58, 0.34, 0.27, 'ashlar'], [0.84, 0.80, 0.72, 'render']], 3: [[0.60, 0.35, 0.28, 'brick']] } },   // Kilbowie
+    { x: 2583, z: 1972, r: 360, br: 0.24, t: { 1: [[0.88, 0.87, 0.83, 'render']], 3: [[0.80, 0.79, 0.75, 'render']] } },   // Parkhall
+    { x: 3163, z: 2359, r: 380, br: 0.27, t: { 1: [[0.84, 0.80, 0.72, 'render']], 3: [[0.55, 0.33, 0.27, 'brick']] } },   // Radnor Park
+    { x: 4036, z: 3087, r: 380, br: 0.27, t: { 1: [[0.82, 0.76, 0.64, 'render']], 3: [[0.76, 0.70, 0.60, 'render']] } },   // Drumry
+    { x: 3432, z: 3868, r: 420, br: 0.05, t: null },   // Clydebank centre: roofs only
+    { x: 7528, z: 4448, r: 1100, br: 0.06, t: { 1: [[0.88, 0.86, 0.80, 'render']], 3: [[0.80, 0.76, 0.68, 'render']] } },   // Knightswood
+    { x: 7116, z: 5559, r: 1000, br: 0.03, t: { 1: [[0.80, 0.74, 0.62, 'render']], 3: [[0.72, 0.48, 0.32, 'brick']] } },   // Scotstoun
+    { x: 4476, z: 4570, r: 700, br: 0.05, t: { 1: [[0.58, 0.35, 0.28, 'brick'], [0.84, 0.78, 0.68, 'render']], 3: [[0.80, 0.66, 0.60, 'render']] } },   // Yoker
+    { x: 5000, z: 3215, r: 1300, br: 0.25, t: { 1: [[0.84, 0.74, 0.64, 'render']], 3: [[0.80, 0.68, 0.60, 'render']] } }];   // Drumchapel (Esri read 0.01 but Geograph 4536480 shows terracotta tiles; 0.25 is a compromise)
+  MC.rsEstAt = function (b) {
     const p = b.rings[0], n = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } cx /= n; cz /= n;
     let best = null, bd = 1e9; for (const e of EST) { const d = Math.hypot(cx - e.x, cz - e.z); if (d < e.r && d < bd) { bd = d; best = e; } }
-    if (!best) return null; const L = best.t[k]; if (!L) return null; const T = L[Math.floor(rdH(b.id, 97) * L.length) % L.length], j = 0.94 + rdH(b.id, 99) * 0.12, w = (b.mcRs && b.mcRs.wc) || [0.8, 0.8, 0.8];
+    return best; };
+  MC.rsEstate = function (b, k) {
+    const best = MC.rsEstAt(b); if (!best || !best.t) return null; const L = best.t[k]; if (!L) return null; const T = L[Math.floor(rdH(b.id, 97) * L.length) % L.length], j = 0.94 + rdH(b.id, 99) * 0.12, w = (b.mcRs && b.mcRs.wc) || [0.8, 0.8, 0.8];
     MC.estHit = (MC.estHit || 0) + 1;
     return { col: [Math.min(1, (w[0] * 0.35 + T[0] * 0.65) * j), Math.min(1, (w[1] * 0.35 + T[1] * 0.65) * j), Math.min(1, (w[2] * 0.35 + T[2] * 0.65) * j)], mat: T[3] };
   };
