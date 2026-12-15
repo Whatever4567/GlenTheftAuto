@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.330';
+const GAME_VERSION = '1.2.331';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65802,6 +65802,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.331","d":"2026-12-15","notes":["GlenTheftAuto: the touch sticks are back to the Glencraft ones. The move stick appears where your thumb lands at the bottom left, and you look around by dragging anywhere on the screen. The newer look stick is hidden. Jump, enter and exit car, menu, camera and the car pedals stay where they are. To get the newer sticks back: ?newsticks=1.","Steering now follows the stick straight away, like a real steering wheel: push a bit, turn a bit, hold it and it holds, let go and it straightens. The front wheels turn with it. At high speed the steering is gentler and the car grips the road, so it no longer slides out from normal steering. Only the handbrake gives a real slide. Smooth traction control stops wheelspin when pulling away hard. Off switches: ?nohsgrip=1 and ?nowheelsteer=1."]},
 {"v":"v1.2.317","d":"2026-12-15","notes":["GlenTheftAuto: the on-screen touch sticks work properly again. The move stick is now a fixed stick right on its round base: the knob sits in the middle, follows your thumb exactly, stops at the edge of the circle, has a small dead zone in the middle, and springs back to centre when you let go. The look stick on the right now works too (push it to turn the view; it was only a picture before). Touching the stick no longer just turns the camera. Each stick follows its own finger, so using both at once is fine. Off: ?nostickfix=1."]},
 {"v":"v1.2.308","d":"2026-12-15","notes":["GlenTheftAuto: cars now grip the road. They no longer slide around like on ice, they turn much quicker at low and medium speed (a bit less at very top speed), and only the handbrake gives a small drift. On a touch screen the driving buttons are now three chunky pedals (ACC green, RVS yellow, BRK red) at the bottom right, with the exit-car button moved up out of the way. Let go of the triggers or pedals and the car slows down and stops by itself. The left trigger is reverse, and while you are still moving forward it slows the car down gently and smoothly without sliding or spinning, then reverses once you are nearly stopped. Off: ?nogrip."]},
 {"v":"v1.2.291","d":"2026-12-14","notes":["GlenTheftAuto: the ground round Dalmuir, Mountblow, Duntocher and Hardgate is now the real ground from laser-scan survey data, built from thousands of mini cubes near you, using the game's own grass, dirt and stone textures.","Roads, buildings, the railway, you and the car all sit on the real ground.","Off switch: ?noCubeTerrain=1.","Contains Scottish Government data \u00a9 Crown copyright, OGL v3. Contains modified Copernicus Sentinel data 2026."]},
@@ -125999,6 +126000,11 @@ diffuseColor.rgb *= tx;`);
      pressed. All rates use dt so it feels the same at 20 fps and 60 fps. Touch buttons, stick, keyboard and controller triggers all feed the same inputs as before.
      OFF: window.__noGrip = 1 or ?nogrip (restores the old handling exactly). <<< */
   const GRIP = { AY: 21, steer: 0.62, steerFall: 40, steerRate: 14, kLat: 9, kLatHb: 1.6, kYaw: 10, yawFall: 55, coast: 2.6, coastLow: 2.4, lt: 6.5, ltFloor: 1.6, ltK: 12, slipHb: 0.4 };
+  // >>> GLX-HSGRIP330 (v1.2.331): high-speed stability, smooth traction control, instant steering. Off: ?nohsgrip=1 or window.__noHsGrip = 1 (then the GLX-GRIP286 behaviour is exactly as before).
+  const HSG = { lock: 0.60, lockFall: 15, limK: 1.0, tcSlip: 0.07, tcK: 9, launch: 0.35 };
+  function hsOn330() { return gripOn() && !(W.__noHsGrip || /[?&]nohsgrip\b/i.test((W.location && W.location.search) || '')); }
+  function wheelSteerOn330() { return !(W.__noWheelSteer || /[?&]nowheelsteer\b/i.test((W.location && W.location.search) || '')); }
+  // <<< GLX-HSGRIP330
   function gripOn() { return !(W.__noGrip || /[?&]nogrip\b/i.test((W.location && W.location.search) || '')); }
 
   /* GLX-GRIP286 touch HUD (same off switch): while driving on a touch screen the old Accel / Brake buttons are swapped for three chunky pedals (ACC green, BRK red, RVS yellow),
@@ -126132,9 +126138,22 @@ diffuseColor.rgb *= tx;`);
       const lim2 = Math.atan(GRIP.AY * C.wb / Math.max(au0 * au0, 9));
       const w2 = stIn * Math.min(dMax, lim2);
       c.steerAng = steer0g + (w2 - steer0g) * (1 - Math.exp(-GRIP.steerRate * dt));
+      if (hsOn330()) { // >>> GLX-HSGRIP330: steer angle follows the stick straight away (like a steering wheel), lock shrinks with speed; no smoothing, so no lag and no build-up
+        const lockH = HSG.lock / (1 + Math.pow(au0 / HSG.lockFall, 2));
+        c.steerAng = stIn * Math.min(lockH, lim2 * HSG.limK);
+      } // <<< GLX-HSGRIP330
     }
     let u = c.u || 0, vlat = c.v || 0, r = c.yawRate || 0;
     const signU = u >= 0 ? 1 : -1;
+    if (gr && hsOn330() && th > 0.01 && !hb) { // >>> GLX-HSGRIP330 traction control: ease the throttle smoothly when the rear starts to slip, and ramp it in at launch (no on/off pulsing)
+      const slipR = Math.abs(c.alphaR || 0), ex = Math.max(0, slipR - HSG.tcSlip);
+      const cut = 1 / (1 + ex * HSG.tcK);
+      const prev = c.hsTh == null ? 0 : c.hsTh;
+      const rise = Math.min(1, dt / HSG.launch);
+      let tgt = th * cut;
+      c.hsTh = tgt > prev ? prev + (tgt - prev) * rise : tgt;
+      th = c.hsTh;
+    } else if (c.hsTh) { c.hsTh = 0; } // <<< GLX-HSGRIP330
     // engine / brakes / drag (power-limited, ~4 s to 100 mph and ~10 s to 230 on a flat)
     const GT = [16, 32, 52, 75, 102.8], av = Math.abs(u);
     const gi = Math.min(4, GT.findIndex(t => av < t) < 0 ? 4 : GT.findIndex(t => av < t));
@@ -126214,6 +126233,13 @@ diffuseColor.rgb *= tx;`);
       r += (rDes - r) * (1 - Math.exp(-kY * dt));
       if (rev > 0.02 && !hb && u < 1.2 && u > -4.5) { if (u < 0.6 && u > -2.6) r *= Math.exp(-16 * dt); const rIn = c.yawRate || 0, mx = 2.2 * dt; if (r > rIn + mx) r = rIn + mx; else if (r < rIn - mx) r = rIn - mx; } // LT held near a standstill: the turn can only change gently, so going from forward to reverse never snaps // crossing into reverse: let the turn settle before it swings the other way
       if (hb) { const sl = au2 * GRIP.slipHb + 1; if (Math.abs(vlat) > sl) vlat -= (vlat - Math.sign(vlat) * sl) * Math.min(1, 8 * dt); }
+      if (hsOn330() && !hb) { // >>> GLX-HSGRIP330: keep sideways grip high at speed and add mild yaw damping so the car straightens instead of spinning; handbrake still slides
+        const kHs = 4 + 8 * Math.min(1, au2 / 25);
+        vlat -= vlat * (1 - Math.exp(-kHs * dt));
+        if (Math.abs(stIn) < 0.04) r *= Math.exp(-3.0 * dt);
+        const rMaxH = Math.max(0.55, Math.min(2.2, 11 / Math.max(au2, 5)));
+        if (r > rMaxH) r = rMaxH; else if (r < -rMaxH) r = -rMaxH;
+      } // <<< GLX-HSGRIP330
       if (th <= 0.02 && rev <= 0.02 && abr <= 0.05 && au2 < 0.25) { u = 0; if (Math.abs(vlat) < 0.3) vlat = 0; }
     }
     u = Math.max(-16, Math.min(C.vmax, u));
@@ -126290,6 +126316,7 @@ diffuseColor.rgb *= tx;`);
     u.wheels.forEach((w, i) => {
       const front = w.userData.front, side = w.userData.side; // +1 left
       if (front) w.rotation.y = ackermann(steerSign * dlt, side);
+      if (front && !wheelSteerOn330()) w.rotation.y = 0; // GLX-HSGRIP330 wheel steer off: ?nowheelsteer=1
       else w.rotation.y = 0;
       const spin = w.userData.spin;
       const vWheel = (c.u || 0);
@@ -131806,5 +131833,40 @@ html.tidyHud body.gta1524.touch:has(#gtaPad.show .gtaPadBtn:not([style*="none"])
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
 })();
 /* <<< GLX-STICKFIX309 */
+</script>
+<script id="glx-oldsticks330">
+/* >>> GLX-OLDSTICKS330 (v1.2.331): the touch sticks go back to the Glencraft ones.
+   Default on touch: the original Glencraft move joystick (it appears where your thumb lands in the lower-left, drag to move / steer) plus drag-to-look
+   anywhere on the screen. The newer gamepad-style look stick and our GLX-STICKFIX309 fixed sticks are switched off and hidden.
+   The part of the screen that listens for the move stick (#stickZone) is stretched down to the bottom edge, so nothing invisible sits over the drawn stick
+   and eats the touch (that was the earlier bug). Buttons on top of it still get their own touches.
+   Buttons stay: jump, enter/exit car, menu, camera, and the three car pedals (ACC / RVS / BRK).
+   Switch: ?newsticks=1 in the address, or window.__newSticks = 1, brings the newer sticks back. Nothing above is deleted. */
+(function () {
+  'use strict';
+  var W = window, D = document, HTML = D.documentElement;
+  var urlNew = false; try { urlNew = /[?&]newsticks(=1|=true|=on)?(&|#|$)/i.test(location.search); } catch (_) {}
+  var U = W.__oldSticks330 = { v: '1.2.331', urlNew: urlNew, on: false };
+  var forced = false, prevNo = undefined;
+  function wantNew() { return !!(W.__newSticks || urlNew); }
+  function css() {
+    var st = D.createElement('style'); st.id = 'glx-oldsticks330-css';
+    st.textContent =
+      'html.oldsticks330 body.gta1524.touch #stickZone{top:auto!important;bottom:0!important;height:62%!important;pointer-events:auto!important}' +
+      'html.oldsticks330 body.gta1524.touch #rStick,html.oldsticks330 #glxLook309,html.oldsticks330 #glxKnob309{display:none!important}';
+    D.head.appendChild(st);
+  }
+  function sync() {
+    try {
+      var on = !wantNew(); U.on = on;
+      HTML.classList.toggle('oldsticks330', on);
+      if (on) { if (!forced) { prevNo = W.__noStickFix; forced = true; } W.__noStickFix = 1; }
+      else if (forced) { W.__noStickFix = prevNo; forced = false; }
+    } catch (_) {}
+  }
+  function init() { css(); sync(); setInterval(sync, 700); }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
+})();
+/* <<< GLX-OLDSTICKS330 */
 </script>
 </html>
