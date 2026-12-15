@@ -127721,6 +127721,21 @@ diffuseColor.rgb *= tx;`);
   //      Off: ?noSmoothGround=1 (or window.__noSmoothGround = 1), and with everything else by ?noAntiShimmer=1
   const G2 = { mk: null, mkD: null, x0: 1e9, z0: 1e9, tex: null, mat: null, orgU: { value: new THREE.Vector2() }, offU: { value: new THREE.Vector2() }, mkU: { value: null }, mkO: { value: new THREE.Vector2() }, gain: { value: 1.05 }, built: 0, err: null };
   const G2N = 128, G2BW = [1, 4, 6, 4, 1];
+  // v1.2.333 GLX-EARTHGROUND (Earth Accuracy traced map, 15 Dec): Dalmuir X1604-2244, Z2320-2960. The 4 m cover fractions (edge at 128) replace the
+  //   cell flags in the mask, and the 0.5 m mask (softened ~0.6 m) draws the real curved edges in the shader, blended into our own mask over the last 16 m.
+  //   Off: ?noEarthGround=1 (or window.__noEarthGround = 1). Files: world/cube-ground/g2-earth-4m.png, g2-earth-0p5m.png (R paving, G road, B ballast).
+  const G2E = { on: false, x0: 1604, z0: 2320, S: 640, f4: null, u: { value: null }, onU: { value: 0 }, oU: { value: new THREE.Vector2() }, req: 0, err: null };
+  try { G2E.on = SM && !(W.__noEarthGround || /[?&]noEarthGround=1/.test(location.search)); } catch (_) {}
+  W.__earthGround = G2E;
+  function g2Earth() {
+    if (!G2E.on || G2E.req) return; G2E.req = 1;
+    const ld = (f, cb) => { const im = new Image(); im.onload = () => { try { cb(im); } catch (e) { G2E.err = String(e).slice(0, 200); } }; im.onerror = () => { G2E.err = 'load ' + f; }; im.src = D.base + f + VQ; };
+    ld('g2-earth-4m.png', im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); G2E.f4 = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; G2.x0 = 1e9; });
+    ld('g2-earth-0p5m.png', im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); try { x.filter = 'blur(1.2px)'; } catch (_) {} x.drawImage(im, 0, 0);
+      const t = new THREE.CanvasTexture(c); t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.userData = t.userData || {}; t.userData.noAS = 1; t.needsUpdate = true;
+      G2E.u.value = t; G2E.onU.value = 1; });
+  }
+  const G2E_GLSL = 'uniform sampler2D g2E; uniform float g2EOn; uniform vec2 g2EO;\n';
   // traced ground layout override (Earth Accuracy hand-off): world/cube-ground/g2-override.json {x0, z0, mpp, png, classes: {"r,g,b": 0 grass | 1 paving | 2 road verge | 3 ballast}}
   // + the PNG. Opt-in: ?g2map=1 or window.__g2Map = 1 (or an object with the same fields). Missing file = ignored, the OSM cells are used.
   function g2Ov() {
@@ -127739,9 +127754,10 @@ diffuseColor.rgb *= tx;`);
     const G = W.__gta1524; if (!G) return;
     const x0 = Math.floor(px / 256) * 256 - 256, z0 = Math.floor(pz / 256) * 256 - 256;
     if (G2.mkD && x0 === G2.x0 && z0 === G2.z0) return;
-    const pth = G._cgPath, rl = G._cgRail, rd = G.cellRoad, N = G2N, ox = x0 / 4, oz = z0 / 4, M = N + 4, raw = new Uint8Array(M * M * 3), ov = g2Ov();
+    const pth = G._cgPath, rl = G._cgRail, rd = G.cellRoad, N = G2N, ox = x0 / 4, oz = z0 / 4, M = N + 4, raw = new Float32Array(M * M * 3), ov = g2Ov(); g2Earth(); const E4 = G2E.on && G2E.f4;
     if (!G2.mkD) { G2.mkD = new Uint8Array(N * N * 4); G2.mk = new THREE.DataTexture(G2.mkD, N, N, THREE.RGBAFormat); G2.mk.magFilter = G2.mk.minFilter = THREE.LinearFilter; G2.mk.generateMipmaps = false; G2.mk.userData = G2.mk.userData || {}; G2.mk.userData.noAS = 1; G2.mkU.value = G2.mk; }
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const ci = ox + i - 2, cj = oz + j - 2, o = (j * M + i) * 3, oc = ov ? ov(ci * 4 + 2, cj * 4 + 2) : -1;
+      if (E4) { const ei = ci - 401, ej = cj - 580; if (ei >= 0 && ej >= 0 && ei < E4.w && ej < E4.h) { const q = (ej * E4.w + ei) * 4; raw[o] = E4.d[q] / 255; raw[o + 1] = E4.d[q + 1] / 255; raw[o + 2] = E4.d[q + 2] / 255; continue; } }   // Earth traced cover fractions
       if (oc >= 0) { raw[o] = oc === 1 ? 1 : 0; raw[o + 1] = oc === 2 ? 1 : 0; raw[o + 2] = oc === 3 ? 1 : 0; continue; }   // traced ground map override (when loaded)
       raw[o] = pth && pth(ci, cj) ? 1 : 0; raw[o + 1] = rd && rd(ci * 4 + 2, cj * 4 + 2) ? 1 : 0; raw[o + 2] = rl && rl(ci, cj) ? 1 : 0; }
     const d = G2.mkD;
@@ -127759,7 +127775,7 @@ diffuseColor.rgb *= tx;`);
   }
   function g2Cam(renderer, scene_, camera) {
     if (!camera || !camera.isPerspectiveCamera) return; const p = camera.position, ox = Math.floor(p.x / 64) * 64, oz = Math.floor(p.z / 64) * 64;
-    G2.orgU.value.set(ox, oz); G2.offU.value.set((((ox / 16) % 128) + 128) % 128, (((oz / 16) % 128) + 128) % 128); G2.mkO.value.set(ox - G2.x0, oz - G2.z0);
+    G2.orgU.value.set(ox, oz); G2.offU.value.set((((ox / 16) % 128) + 128) % 128, (((oz / 16) % 128) + 128) % 128); G2.mkO.value.set(ox - G2.x0, oz - G2.z0); G2E.oU.value.set(ox - G2E.x0, oz - G2E.z0);
   }
   const G2_GLSL = [
     'uniform sampler2D g2Gr; uniform sampler2D g2Pv; uniform sampler2D g2Bl; uniform sampler2D g2Mk; uniform vec2 g2MkO; uniform vec2 g2Off; uniform float g2Gain;',
@@ -127776,6 +127792,10 @@ diffuseColor.rgb *= tx;`);
     '  vec3 mk = g2Mk4(mu), mx = g2Mk4(mu + vec2(0.5 / 512.0, 0.0)), mz = g2Mk4(mu + vec2(0.0, 0.5 / 512.0));',
     '  vec3 gl = max(sqrt((mx - mk) * (mx - mk) + (mz - mk) * (mz - mk)) / 0.5, vec3(0.01));',
     '  vec3 sd = (mk - vec3(0.36, 0.36, 0.34)) / gl + (nz.g - 0.5) * vec3(1.1, 0.6, 0.6) + (nz.b - 0.5) * 0.25;',   // edges wobble a little (no straight cell lines)               // signed distance in metres to the path / road verge / track bed edge (+ inside)
+    '  if (g2EOn > 0.5) { vec2 eu = (wl + g2EO) / 640.0; float ed = min(min(eu.x, 1.0 - eu.x), min(eu.y, 1.0 - eu.y)) * 640.0;',
+    '    if (ed > 0.0) { float et = 1.0 / 1280.0; vec3 e0 = texture2D(g2E, eu).rgb, ex = texture2D(g2E, eu + vec2(et, 0.0)).rgb, ez = texture2D(g2E, eu + vec2(0.0, et)).rgb;',
+    '      vec3 eg = max(sqrt((ex - e0) * (ex - e0) + (ez - e0) * (ez - e0)) / 0.5, vec3(0.02));',
+    '      vec3 sdE = (e0 - 0.5) / eg + (nz.b - 0.5) * 0.12; sd = mix(sd, sdE, smoothstep(0.0, 16.0, ed)); } }',
     '  vec2 fw = fwidth(wl); float pw = max(max(fw.x, fw.y), 1e-4);',   // metres per pixel
     '  float n1 = g2Ns(wl / 8.0 + g2Off * 2.0), n2 = g2Ns(wl / 2.0 + g2Off * 8.0);',
     '  vec3 gr = texture2D(g2Gr, wl / 1.6, -0.6).rgb, gr2 = texture2D(g2Gr, mat2(0.8, 0.6, -0.6, 0.8) * wl / 3.2, -0.6).rgb;',   // two lawn samples (one turned) so the repeat does not show
@@ -127795,9 +127815,9 @@ diffuseColor.rgb *= tx;`);
     if (G2.mat) return G2.mat; const T = g2Tex();
     const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
     m.onBeforeCompile = function (sh) {
-      sh.uniforms.g2Gr = { value: T.gr }; sh.uniforms.g2Pv = { value: T.pv }; sh.uniforms.g2Bl = { value: T.bl }; sh.uniforms.g2Mk = G2.mkU; sh.uniforms.g2MkO = G2.mkO; sh.uniforms.g2Org = G2.orgU; sh.uniforms.g2Off = G2.offU; sh.uniforms.g2Gain = G2.gain; sh.uniforms.g2Nz = { value: T.nz };
+      sh.uniforms.g2Gr = { value: T.gr }; sh.uniforms.g2Pv = { value: T.pv }; sh.uniforms.g2Bl = { value: T.bl }; sh.uniforms.g2Mk = G2.mkU; sh.uniforms.g2MkO = G2.mkO; sh.uniforms.g2Org = G2.orgU; sh.uniforms.g2Off = G2.offU; sh.uniforms.g2Gain = G2.gain; sh.uniforms.g2Nz = { value: T.nz }; sh.uniforms.g2E = G2E.u; sh.uniforms.g2EOn = G2E.onU; sh.uniforms.g2EO = G2E.oU;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 g2Org;\nvarying vec2 vG2L;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG2L = position.xz - g2Org;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + G2_GLSL).replace('#include <map_fragment>', G2FRAG);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + G2_GLSL + G2E_GLSL).replace('#include <map_fragment>', G2FRAG);
     };
     m.customProgramCacheKey = function () { return 'GLX-GROUND2'; };
     G2.mat = m; return m;
