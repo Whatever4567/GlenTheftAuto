@@ -14085,7 +14085,11 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
+<<<<<<< HEAD
 const GAME_VERSION = '1.2.307';
+=======
+const GAME_VERSION = '1.2.286';
+>>>>>>> 4681787 (v1.2.286: cars grip the road - strong sideways grip, quicker steering, coast to a stop, analog triggers (GLX-GRIP286, off: ?nogrip / __noGrip))
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65772,8 +65776,12 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+<<<<<<< HEAD
 {"v":"v1.2.291","d":"2026-12-14","notes":["GlenTheftAuto: the ground round Dalmuir, Mountblow, Duntocher and Hardgate is now the real ground from laser-scan survey data, built from thousands of mini cubes near you, using the game's own grass, dirt and stone textures.","Roads, buildings, the railway, you and the car all sit on the real ground.","Off switch: ?noCubeTerrain=1.","Contains Scottish Government data \u00a9 Crown copyright, OGL v3. Contains modified Copernicus Sentinel data 2026."]},
 {"v":"v1.2.289","d":"2026-12-15","notes":["GlenTheftAuto touch controls tidied up: LB and LT stacked top left with a money counter and the coordinates beside them, the minimap under them with a clean orange frame, VIEW and MENU in the top middle, RB and RT top right, the place name and hint in one small panel under VIEW and MENU, the d-pad and move stick bottom left, the look stick and the four round buttons bottom right, and the jetpack and car buttons in their own column on the right. Nothing overlaps any more and every button still does what it did. Off: add ?noTidyHud=1 to the address (or window.__noTidyHud = 1) to get the old layout back."]},
+=======
+{"v":"v1.2.286","d":"2026-12-15","notes":["GlenTheftAuto: cars now grip the road. They no longer slide around like on ice, they turn much quicker at low and medium speed (a bit less at very top speed), and only the handbrake gives a small drift. Let go of the triggers and the car slows down and stops by itself. The harder you press the left trigger the harder it brakes, then it reverses once stopped. Off: ?nogrip."]},
+>>>>>>> 4681787 (v1.2.286: cars grip the road - strong sideways grip, quicker steering, coast to a stop, analog triggers (GLX-GRIP286, off: ?nogrip / __noGrip))
 {"v":"v1.2.279","d":"2026-12-14","notes":["GlenTheftAuto: while the site loads, the normal loading screen (picture, Loading Clydebank and Glasgow, loading bar) shows instead of the bare full-screen picture with Tap for sound. The main menu after it is unchanged. Off: ?nobootload279."]},
 {"v":"v1.2.276","d":"2026-12-14","notes":["GlenTheftAuto: sharper far-away edges and textures on phones. The picture the phone draws before it is stretched up now has smoothed edges (it had none), tower and flat windows and brick joins fade to their average colour in the distance instead of shimmering, and roads and walls stay crisper when seen at a slant. Off switch: ?nodistaa=1."]},
 {"v":"v1.2.273","d":"2026-12-14","notes":["GlenTheftAuto has a new original theme, Clyde Grey: a full 2 minute 26 second track with a Scottish pipe hook, strings, brass and a hip-hop beat, mixed to sound full on a phone and on a TV.","The theme starts when the game opens and plays the whole song. When the city has finished loading it is no longer faded out or stopped: it keeps playing to the end, then the game carries on as normal. It follows the music volume.","Off (back to Firth in Grey): window.__noGtaThemeV2 = 1, ?nogtathemev2, or localStorage glen_nogtathemev2 = 1. The old Firth in Grey files and the nogtaloadost switch are unchanged."]},
@@ -125348,6 +125356,14 @@ diffuseColor.rgb *= tx;`);
     return v < 0.08 ? 0 : Math.min(1, (v - 0.08) / 0.92);
   }
   function sfDead(x) { const a = Math.abs(x); return a < 0.15 ? 0 : Math.sign(x) * Math.min(1, (a - 0.15) / 0.85); }
+  /* >>> GLX-GRIP286 (v1.2.286): car handling that grips the road. The old model let the car slide sideways for a long time (the tyres could only hold about 1 g and the wheels
+     turned very little above about 15 m/s), so it felt like driving on ice and turned slowly. This block (a) kills most of the sideways slide every step, (b) points the car at
+     the steering angle quickly (arcade, GTA style), (c) turns the wheels faster with a bigger angle at low and medium speed and a little less at very high speed, (d) keeps a
+     small controlled drift only with the handbrake at speed, (e) makes a released trigger coast and stop by itself (no creeping) and the left trigger brake harder the more it is
+     pressed. All rates use dt so it feels the same at 20 fps and 60 fps. Touch buttons, stick, keyboard and controller triggers all feed the same inputs as before.
+     OFF: window.__noGrip = 1 or ?nogrip (restores the old handling exactly). <<< */
+  const GRIP = { AY: 21, steer: 0.62, steerFall: 40, steerRate: 14, kLat: 9, kLatHb: 1.6, kYaw: 10, yawFall: 55, coast: 2.6, coastLow: 2.4, lt: 13, slipHb: 0.4 };
+  function gripOn() { return !(W.__noGrip || /[?&]nogrip\b/i.test((W.location && W.location.search) || '')); }
 
   function drive(dt, mx, mz) {
     dt = Math.min(dt, 0.05);
@@ -125422,12 +125438,19 @@ diffuseColor.rgb *= tx;`);
   }
   function driveSub(dt, th, stIn, brake, hb, sf, rev, abr) {
     const c = G.car, C = CAR;
+    const gr = !!sf && gripOn(), steer0g = c.steerAng || 0; // GLX-GRIP286
     // smooth steer (eases to centre), then bicycle angle
     let want = stIn * C.steerMax / Math.sqrt(1 + Math.pow(Math.abs(c.u) / 28, 2));
     // GLX-GTASTEER: never ask for more steering angle than the tyres can hold at this speed (about 16 m/s2 sideways), with a small floor
     if (sf) { const lim = Math.max(0.02, Math.atan(SFX.AY * C.wb / Math.max(c.u * c.u, 9))); if (Math.abs(want) > lim) want = Math.sign(want) * lim; }
     c.steerAng = (c.steerAng || 0) + (want - (c.steerAng || 0)) * Math.min(1, dt * 7);
     c.steer = stIn;
+    if (gr) { // GLX-GRIP286: quicker steering, bigger wheel angle at low and medium speed, a bit less at very high speed
+      const au0 = Math.abs(c.u || 0), dMax = GRIP.steer / (1 + Math.pow(au0 / GRIP.steerFall, 2));
+      const lim2 = Math.atan(GRIP.AY * C.wb / Math.max(au0 * au0, 9));
+      const w2 = stIn * Math.min(dMax, lim2);
+      c.steerAng = steer0g + (w2 - steer0g) * (1 - Math.exp(-GRIP.steerRate * dt));
+    }
     let u = c.u || 0, vlat = c.v || 0, r = c.yawRate || 0;
     const signU = u >= 0 ? 1 : -1;
     // engine / brakes / drag (power-limited, ~4 s to 100 mph and ~10 s to 230 on a flat)
@@ -125459,6 +125482,10 @@ diffuseColor.rgb *= tx;`);
       Fx = pull * th * C.mass;
       if (u < 0) Fx += 18 * th * C.mass;
     }
+    if (gr) { // GLX-GRIP286: nothing held = coast to a stop on its own; left trigger brakes harder the more it is pressed, then reverses once stopped
+      if (abr <= 0.05 && th <= 0.02 && rev <= 0.02 && av > 0.25) Fx = -signU * Math.min((GRIP.coast + (av < 4 ? GRIP.coastLow : 0)) * C.mass, av * C.mass / dt);
+      else if (abr <= 0.05 && th <= 0.02 && rev > 0.02 && u > 0.8) Fx = -Math.min(GRIP.lt * rev * C.mass, av * C.mass / dt);
+    }
     if (!sf || av > 0.25) Fx -= (C.drag * av * av + 0.45) * C.mass * signU;
     // slip angles (Monster bicycle). Small-u guard avoids blow-ups when parked.
     // GLX-GTASTEER: slip is always worked out with a positive speed (the old sign flip made reversing and creeping at a standstill spin up on their own); in reverse the wheel angle is mirrored so the car turns the way a real one does
@@ -125488,6 +125515,17 @@ diffuseColor.rgb *= tx;`);
       const rCap = hb ? 2.2 : Math.max(0.9, Math.min(1.9, 1.3 * SFX.AY / Math.max(Math.abs(u), 6)));
       if (r > rCap) r = rCap; else if (r < -rCap) r = -rCap;
       if (th <= 0.02 && rev <= 0.02 && Math.abs(u) < 0.25) { u = 0; if (Math.abs(vlat) < 0.3) vlat = 0; }
+    }
+    if (gr) { // GLX-GRIP286: lateral grip + yaw follows the steering quickly; handbrake at speed lets a small drift through
+      const au2 = Math.abs(u), d = hb ? Math.min(1, Math.max(0, (au2 - 8) / 12)) : 0;
+      const kL = GRIP.kLat + (GRIP.kLatHb - GRIP.kLat) * d;
+      vlat -= vlat * (1 - Math.exp(-kL * dt));
+      const rCapG = Math.max(1.0, Math.min(2.6, GRIP.AY / Math.max(au2, 6)));
+      const rDes = Math.max(-rCapG, Math.min(rCapG, u * Math.tan(c.steerAng) / C.wb));
+      const kY = GRIP.kYaw / (1 + Math.pow(au2 / GRIP.yawFall, 2)) * (1 - 0.65 * d);
+      r += (rDes - r) * (1 - Math.exp(-kY * dt));
+      if (hb) { const sl = au2 * GRIP.slipHb + 1; if (Math.abs(vlat) > sl) vlat -= (vlat - Math.sign(vlat) * sl) * Math.min(1, 8 * dt); }
+      if (th <= 0.02 && rev <= 0.02 && abr <= 0.05 && au2 < 0.25) { u = 0; if (Math.abs(vlat) < 0.3) vlat = 0; }
     }
     u = Math.max(-16, Math.min(C.vmax, u));
     c.ax = du; c.ay = dv + u * r;
