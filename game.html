@@ -127761,9 +127761,9 @@ diffuseColor.rgb *= tx;`);
     '  vec3 sd = (mk - vec3(0.5, 0.5, 0.42)) / gl;',               // signed distance in metres to the path / road verge / track bed edge (+ inside)
     '  vec2 fw = fwidth(wl); float pw = max(max(fw.x, fw.y), 1e-4);',   // metres per pixel
     '  float n1 = g2Ns(wl / 8.0 + g2Off * 2.0), n2 = g2Ns(wl / 2.0 + g2Off * 8.0);',
-    '  vec3 gr = texture2D(g2Gr, wl / 1.6).rgb, gr2 = texture2D(g2Gr, mat2(0.8, 0.6, -0.6, 0.8) * wl / 3.2).rgb;',   // two lawn samples (one turned) so the repeat does not show
+    '  vec3 gr = texture2D(g2Gr, wl / 1.6, -0.6).rgb, gr2 = texture2D(g2Gr, mat2(0.8, 0.6, -0.6, 0.8) * wl / 3.2, -0.6).rgb;',   // two lawn samples (one turned) so the repeat does not show
     '  vec3 grm = texture2D(g2Gr, wl / 1.6, 7.0).rgb;',   // the lawn's mean colour (coarse mip): blade detail is lifted against it, still filtered
-    '  gr = mix(gr, gr2, 0.35); gr = max(grm + (gr - grm) * 1.7, vec3(0.0)) * (0.80 + 0.36 * n1) * (0.93 + 0.14 * n2) * 0.8; gr = max(mix(vec3(dot(gr, vec3(0.333))), gr, 1.2), vec3(0.0));',
+    '  gr = mix(gr, gr2, 0.35); gr = max(grm + (gr - grm) * 1.7, vec3(0.0)) * (0.80 + 0.36 * n1) * (0.80 + 0.30 * g2Ns(wl * 1.0 + g2Off * 16.0)) * 0.95; gr = max(mix(vec3(dot(gr, vec3(0.333))), gr, 1.2), vec3(0.0));',
     '  vec3 pv = texture2D(g2Pv, wl / 2.0).rgb * (0.95 + 0.08 * n1);',
     '  vec3 bl = texture2D(g2Bl, wl).rgb * (0.92 + 0.14 * n1);',
     '  float sdP = max(sd.r, sd.g), wP = clamp(sdP / pw + 0.5, 0.0, 1.0), wB = clamp(sd.b / pw + 0.5, 0.0, 1.0);',
@@ -127815,6 +127815,43 @@ diffuseColor.rgb *= tx;`);
     m.onBeforeRender = function (r, s, c) { cgCamU(r, s, c); g2Cam(r, s, c); }; m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = true;
     rec.m = m; rec.tris = I.length / 3; G2.built++; return rec;
   }
+  // v1.2.331 GLX-GROUND2: a light-grey bevelled kerb strip along the long straight edges of station platform tops (Frankie's platform refs)
+  function g2KerbPass() {
+    if (!SM || typeof scene === 'undefined') return; G2.kb = G2.kb || { n: 0, segs: 0, err: null };
+    scene.traverse(function (o) {
+      if (!o.isMesh || o.isInstancedMesh || !/Rail$/.test(o.name || '') || (o.userData && o.userData.g2k)) return;
+      const g = o.geometry, pos = g && g.attributes && g.attributes.position; if (!pos || pos.count > 60000) return;
+      o.userData.g2k = 1; o.updateMatrixWorld(true);
+      const e = o.matrixWorld.elements, idx = g.index ? g.index.array : null, nT = (idx ? idx.length : pos.count) / 3, V = [];
+      const wv = i => { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; };
+      const edges = new Map(), key = p => Math.round(p[0] * 20) + ',' + Math.round(p[2] * 20) + ',' + Math.round(p[1] * 20);
+      for (let t = 0; t < nT; t++) {
+        const a = wv(idx ? idx[t * 3] : t * 3), b = wv(idx ? idx[t * 3 + 1] : t * 3 + 1), c = wv(idx ? idx[t * 3 + 2] : t * 3 + 2);
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz); if (nl < 1e-9 || Math.abs(ny) / nl < 0.9) continue;
+        const cx = (a[0] + b[0] + c[0]) / 3, cz = (a[2] + b[2] + c[2]) / 3;
+        for (const [p, q] of [[a, b], [b, c], [c, a]]) { const k1 = key(p), k2 = key(q), k = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1; const r = edges.get(k); if (r) r.n++; else edges.set(k, { n: 1, p, q, cx, cz, ar: nl / 2 }); }
+      }
+      const P = [], C = [], I = []; let v = 0;
+      for (const r of edges.values()) {
+        if (r.n !== 1) continue; const dx = r.q[0] - r.p[0], dz = r.q[2] - r.p[2], L = Math.hypot(dx, dz); if (L < 1.5 || 2 * r.ar / L < 0.6) continue;   // long edges of wide faces only (not rail heads)
+        let ix = -dz / L, iz = dx / L; const mx = (r.p[0] + r.q[0]) / 2, mz = (r.p[2] + r.q[2]) / 2; if ((r.cx - mx) * ix + (r.cz - mz) * iz < 0) { ix = -ix; iz = -iz; }
+        const W1 = 0.06, W2 = 0.32, y1 = 0.025;   // outer bevel 6 cm, kerb top to 32 cm in, 2.5 cm proud of the setts
+        const pts = [[0, 0.0, 0.62], [W1, y1, 0.86], [W2 - 0.02, y1, 0.80], [W2, 0.004, 0.55]];
+        for (let s = 0; s < 3; s++) {
+          const A = pts[s], B = pts[s + 1];
+          for (const [w, h, sh] of [A, B]) { P.push(r.p[0] + ix * w, r.p[1] + h, r.p[2] + iz * w, r.q[0] + ix * w, r.q[1] + h, r.q[2] + iz * w); C.push(sh, sh, sh * 0.98, sh, sh, sh * 0.98); }
+          I.push(v, v + 1, v + 2, v + 1, v + 3, v + 2, v, v + 2, v + 1, v + 1, v + 2, v + 3); v += 4;   // both windings (edge direction is arbitrary)
+        }
+        G2.kb.segs++;
+      }
+      if (!v) return;
+      const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); kg.setIndex(I); kg.computeVertexNormals(); kg.computeBoundingSphere();
+      if (!G2.kMat) G2.kMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xd8d8d2 });
+      const km = new THREE.Mesh(kg, G2.kMat); km.name = 'gtaG2Kerb'; km.matrixAutoUpdate = false; km.updateMatrix(); scene.add(km); G2.kb.n++;
+      const rm = () => { try { if (!o.parent) { scene.remove(km); kg.dispose(); clearInterval(tm); } } catch (_) {} }, tm = setInterval(rm, 5000);
+    });
+  }
   function g2At(c, x, z) {   // smooth surface height (walk, cars, snapping)
     const gx = (x - c.x0) / c.Vm, gz = (z - c.z0) / c.Vm, i = Math.min(c.M1 - 2, Math.max(0, Math.floor(gx))), j = Math.min(c.M1 - 2, Math.max(0, Math.floor(gz))), fx = Math.min(1, Math.max(0, gx - i)), fz = Math.min(1, Math.max(0, gz - j)), h = c.hv, M1 = c.M1, k = j * M1 + i;
     return (h[k] * (1 - fx) + h[k + 1] * fx) * (1 - fz) + (h[k + M1] * (1 - fx) + h[k + M1 + 1] * fx) * fz;
@@ -127835,7 +127872,7 @@ diffuseColor.rgb *= tx;`);
     if (!GRP) { GRP = new THREE.Group(); GRP.name = 'gtaCubeGroundGroup'; }
     if (GRP.parent !== scene) scene.add(GRP);
     tilesTick(P.x, P.z);
-    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); try { snapPass(P.x, P.z); } catch (e) { CG.snapErr = String(e && e.message || e).slice(0, 200); } }
+    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); try { g2KerbPass(); } catch (e) { if (G2.kb) G2.kb.err = String(e && e.message || e).slice(0, 200); } try { snapPass(P.x, P.z); } catch (e) { CG.snapErr = String(e && e.message || e).slice(0, 200); } }
     try { if (!W.__noCubeStreet) stTick(G); } catch (e) { CG.stErr = String(e && e.stack || e).slice(0, 200); }   // lights, fences, walls (off: ?noCubeTerrain=1 or window.__noCubeStreet = 1)   // new tiles / meshes stream in: patch their materials too
     const tv = !(typeof touchMode !== 'undefined' && touchMode);
     const R1 = W.__cubeGroundR1 || (tv ? 40 : 26), R2 = W.__cubeGroundR2 || (tv ? 80 : 44);
@@ -131769,6 +131806,36 @@ html.tidyHud body.gta1524.touch:has(#gtaPad.show .gtaPadBtn:not([style*="none"])
  html.tidyHud body.gta1524.touch #gtaHudSpeed{left:calc(50% + 14px)!important;bottom:calc(var(--b2) + var(--tg))!important}
 }
 </style>
+<style id="glx-hud331-css">
+/* GLX-HUD331 (Frankie 15 Dec 16:36/16:37): area banner shows ~3 s when you enter a new area, then fades out (the controls line goes with it);
+   RB on top / RT below, mirroring LB / LT, and the UP / DOWN / JETPACK column moved in beside them so nothing overlaps.
+   Off switch: ?noHud331=1 or window.__noHud331 = 1 (the html.hud331 class is never added and the old always-on banner + side-by-side RB/RT stay). */
+html.hud331 body.gta1524 #gtaHud{opacity:0!important;transition:opacity .9s ease!important;pointer-events:none!important}
+html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opacity .25s ease!important}
+@media (orientation:landscape){
+ html.hud331.tidyHud body.gta1524.touch #touch #bRB.xb{right:var(--pr)!important;top:var(--pt)!important}
+ html.hud331.tidyHud body.gta1524.touch #touch #bMine.xb{right:var(--pr)!important;top:calc(var(--pt) + var(--tt) + var(--tg))!important}
+ html.hud331.tidyHud body.gta1524.touch #gtaPad{right:calc(var(--pr) + var(--pw) + var(--tg))!important;top:calc(var(--pt) + var(--tt) + var(--tg))!important}
+ html.hud331.tidyHud body.gta1524.touch #fsBtn{top:calc(var(--pt) + (var(--tt) + var(--tg)) * 2)!important}
+}
+</style>
+<script id="glx-hud331">
+(function (W) {
+  'use strict';
+  let off = false; try { off = !!(W.__noHud331 || /[?&]noHud331=1\b/.test(location.search)); } catch (_) {}
+  const H = W.__hud331 = { on: !off, shows: 0, last: '' };
+  if (off) return;
+  document.documentElement.classList.add('hud331');
+  let tmr = 0;
+  function flash() { const h = document.getElementById('gtaHud'); if (!h) return; h.classList.add('hud331show'); H.shows++; clearTimeout(tmr); tmr = setTimeout(() => h.classList.remove('hud331show'), 3000); }
+  function watch() {
+    const chk = () => { const p = document.getElementById('gtaHudPlace'); if (!p) return; const t = (p.textContent || '').trim(); if (t && t !== H.last) { H.last = t; flash(); } };
+    chk(); setInterval(chk, 400);
+  }
+  watch();
+})(window);
+</script>
+
 <script id="glx-tidyHud289">
 /* GLX-TIDYHUD289 (v1.2.289): tidy GTA touch controls. Only positions and restyles the existing buttons (every handler is untouched) and adds a display-only money counter.
    Off switch: ?noTidyHud=1 in the address, or window.__noTidyHud = 1 (also works while playing). Off = the old layout exactly as before. */
