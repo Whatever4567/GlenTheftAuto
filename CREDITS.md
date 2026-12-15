@@ -1,5 +1,11 @@
 # Credits
 
+## GlenTheftAuto real ground from mini cubes (v1.2.283, GLX-CUBEGROUND)
+- Contains Scottish Government data © Crown copyright, OGL v3. Ground heights (`world/cube-ground/`, `tools/gta-bake/bake-cube-ground.py`) are the Scottish Public Sector LiDAR Phase 5 bare-earth DTM (Fugro for SPEN, 2020-2021; Phase 3 fills tiny gaps), Crown copyright Scottish Government, SEPA and Fugro, licensed under the Open Government Licence v3.0, resampled onto the game grid by Skulpter.
+- Contains modified Copernicus Sentinel data 2026 (Sentinel-2 reference tiles used alongside the height data).
+- Cube textures are the game's own grass top, dirt and stone (`assets/tex/grass_top-1393.webp`, `dirt-1478.webp`, `stone-1403.webp`), shrunk to 32x32.
+- The cube terrain builder is upgraded from the GLX-MICROCUBE voxel terrain chunks (Visualz).
+
 ## v1.2.232 GlenTheftAuto Pilot suit, steering wheel, Dalmuir crossings
 
 The GTA player uses the approved Pilot GLB, recoloured as a black suit after it loads. Pedestrian crossing marks on Dumbarton Road at Dalmuir are from OpenStreetMap (`world/gta-dalmuir-crossings.json`, © OpenStreetMap contributors, ODbL).

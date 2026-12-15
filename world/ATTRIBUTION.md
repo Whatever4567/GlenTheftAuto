@@ -76,3 +76,10 @@ the Open Government Licence v3.0. Building footprints used as a mask: (c) OpenSt
 - Building sheet reference photos (looked at only, no pixels used): Geograph, CC BY-SA 2.0, photographers Richard Sutcliffe and Stephen Sweeney.
 - world/microcube/glx-atlas.webp (v1.2.274): block textures copied read-only from Frankie's own Glencraft repo (Whatever4567/glencraft, assets/tex: house_brick, sandstone, harl, concrete, slate_roof, tile_roof, stone, asphalt, pavement, kerb, grass_top, moss_block, peat, red_sandstone, stone_bricks, white_stone). Their credits are in that repo's CREDITS.md.
 - world/microcube/height-fix.json (v1.2.279): building heights from Skulpter's nDSM (Scottish Public Sector LiDAR, Contains Scottish Government data (c) Crown copyright, OGL v3) on OSM footprints (ODbL). Footprints and new-build houses checked by eye against Esri World Imagery (Esri, Maxar, Earthstar Geographics and the GIS User Community), reference only, no imagery pixels used or shipped. No Google data.
+
+# GlenTheftAuto real ground (cube-ground/, v1.2.283)
+
+`cube-ground/dtm4.bin.gz` (4 m) and `cube-ground/dtm1_x*_z*.bin.gz` (1 m, 512 m tiles) hold bare-earth ground heights for game x 512-5632, z 0-4096 (Dalmuir, Mountblow, Duntocher, Hardgate, Clydebank), in 5 cm steps, baked by `tools/gta-bake/bake-cube-ground.py` from Skulpter's terrain share. `cube-ground/tex32.png` is the game's own grass, dirt and stone textures shrunk to 32x32.
+
+- Contains Scottish Government data © Crown copyright, OGL v3 (Scottish Public Sector LiDAR Phase 5 DTM, Crown copyright Scottish Government, SEPA and Fugro; https://remotesensingdata.gov.scot/).
+- Contains modified Copernicus Sentinel data 2026.
