@@ -127752,7 +127752,7 @@ diffuseColor.rgb *= tx;`);
   //   0.5 m, X1632-1696 Z2320-2400), a soft fade into the new ground at the shore, the ground under it dipped into a bed. The old square
   //   water boxes of that pond are left out of the water sectors. Needs GLX-GROUND2. Off: ?noSmoothWater=1 (or window.__noSmoothWater = 1)
   const SW = { on: false, tried: 0, ready: false, cells: null, ver: 0, err: null, m: null, y: 0, X0: 0, Z0: 0, nx: 0, nz: 0, fd: null, seed: [1665, 2352], ep: null, eTry: 0, t: { value: 0 } };
-  try { SW.on = SM && !(W.__noSmoothWater || /[?&]noSmoothWater=1/.test(location.search)); } catch (_) {}
+  try { SW.on = SM && !(W.__noSmoothWater || /[?&]noSmoothWater=1/.test(location.search)) && !!(W.__smoothWaterOn || /[?&]smoothWater=1/.test(location.search)); } catch (_) {}   // parked for the go-live (15 Dec 19:20): the water level read back was not checked in a clear view yet, so it is opt-in (?smoothWater=1) for now
   W.__smoothWater = SW;
   function swF(wx, wz) {   // 0..1 water cover (0.5 = shoreline), bilinear on the 0.5 m field
     const d = SW.fd; if (!d) return 0; const gx = (wx - SW.X0) * 2 - 0.5, gz = (wz - SW.Z0) * 2 - 0.5, i = Math.floor(gx), j = Math.floor(gz);
