@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.314';
+const GAME_VERSION = '1.2.315';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -120678,7 +120678,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     G._geo.lightPost.userData.shared = 1;
     G._geo.rail = new T3.BoxGeometry(1.6, 0.9, 0.08);
     G._geo.rail.userData.shared = 1;
-    G._geo.chimney = new T3.BoxGeometry(0.7, 1.4, 0.55);
+    G._geo.chimney = window.__noGlxChimTune ? new T3.BoxGeometry(0.7, 1.4, 0.55) : new T3.BoxGeometry(0.5, 1.0, 0.4);   /* GLX-CHIMTUNE v1.2.314: shorter, slimmer stacks (Geograph 900995 / 900110 / 6822250). Off: __noGlxChimTune */
     G._geo.chimney.userData.shared = 1;
     G._geo.treeCanopy = new T3.SphereGeometry(2.3, 7, 5);
     G._geo.treeCanopy.userData.shared = 1;
@@ -123099,6 +123099,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
           if (R.hip) {
             tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rc[0], rc[1], rc[2]);
             tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rc[0], rc[1], rc[2]);
+            if (window.__mcSample && near) { const sm = MC.hipSample || (MC.hipSample = []); if (sm.length < 400) sm.push([((R.r1[0] + R.r2[0]) / 2) | 0, ((R.r1[1] + R.r2[1]) / 2) | 0, yR + 0.4, 'hip']); }
             /* GLX-HIPCHIM: hip roofs get one or two stacks on the ridge (semis: one at the party end, detached: near both ends) */
             if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 5 && !W.__noGlxHipChims) {
               const rL = Math.hypot(R.r2[0] - R.r1[0], R.r2[1] - R.r1[1]);
@@ -123138,6 +123139,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             quad(RP, A, Bq, r1, r2, up(A, Bq), rcS); quad(RP, Cq, D, r2, r1, up(Cq, D), rcS);
             tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rcS[0], rcS[1], rcS[2]);
             tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rcS[0], rcS[1], rcS[2]);
+            if (window.__mcSample && near) { const sm = MC.hipSample || (MC.hipSample = []); if (sm.length < 400) sm.push([((r1[0] + r2[0]) / 2) | 0, ((r1[2] + r2[2]) / 2) | 0, yR + 0.4, 'LT']); }
             /* GLX-HIPCHIM: L / T / U houses get a stack near the outer end of each wing ridge */
             if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 4.5 && !W.__noGlxHipChims) {
               const cc0 = lmCen(o), d1 = (r1[0] - cc0[0]) ** 2 + (r1[2] - cc0[1]) ** 2, d2 = (r2[0] - cc0[0]) ** 2 + (r2[2] - cc0[1]) ** 2;
@@ -123561,7 +123563,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     const busMat = mk1575('busMat', { color: 0xc0b8a0 });
     const reds = mk1575('reds', { color: 0x8a2a1c, emissive: 0x3a0808 });
     const railMat = mk1575('railMat', { color: 0x7a8088 });
-    const chimMat = mk1575('chimMat', { color: 0x8a5a48 });
+    const chimMat = window.__noGlxChimTune ? mk1575('chimMat', { color: 0x8a5a48 }) : mk1575('chimMat2', { color: 0x6b4d3b });   /* GLX-CHIMTUNE: buff-brown stone / brick */
     const trunkMat = mk1575('trunkMat', { color: 0x5a3a1c });
     const leafMat = mk1575('leafMat', { color: 0x3a7a34 });
     const carCols = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030];
@@ -129179,7 +129181,8 @@ diffuseColor.rgb *= tx;`);
       let prev = null, cur = h, idx = 0; const chain = [];
       while (cur && !seen.has(cur) && cur.nb.length <= 2) { seen.add(cur); chain.push(cur); const nx = cur.nb.find(q => q.o !== prev); prev = cur; cur = nx ? nx.o : null; }
       for (let q = 0; q + 1 < chain.length; q += 2) for (const [A, B] of [[chain[q], chain[q + 1]], [chain[q + 1], chain[q]]]) { const link = A.nb.find(z => z.o === B); if (!link) continue; const pe = link.e, dfe = []; for (let i = 0; i < A.m; i++) dfe[i] = null;
-          dfe[(pe + A.m - 1) % A.m] = 0.92; dfe[(pe + 1) % A.m] = 0.08; A.b.mcDfe = dfe; MC.partyPairs = (MC.partyPairs || 0) + 0.5; }
+          dfe[(pe + A.m - 1) % A.m] = 0.92; dfe[(pe + 1) % A.m] = 0.08; A.b.mcDfe = dfe; MC.partyPairs = (MC.partyPairs || 0) + 0.5;
+          if (window.__mcSample && A === chain[q]) { const ps = MC.partySample || (MC.partySample = []); ps.push([A.cx, A.cz, B.cx, B.cz, A.p[((pe + 1) % A.m) * 2] - A.p[pe * 2], A.p[((pe + 1) % A.m) * 2 + 1] - A.p[pe * 2 + 1]]); } }
       MC.partyRows = (MC.partyRows || 0) + 1; }
   };
   function rscApply(arr) {
@@ -129363,6 +129366,21 @@ diffuseColor.rgb *= tx;`);
     if (flat && !W.__noGlxFlatRoofTrim) { const f = 0.86 + rdH(b.id, 23) * 0.28, wv = (rdH(b.id, 29) - 0.5) * 0.08; return [c[0] / k[0] * f * (1 + wv), c[1] / k[1] * f, c[2] / k[2] * f * (1 - wv)]; }   // v1.2.303 felt / membrane / chippings tone spread
     return [c[0] / k[0] * j, c[1] / k[1] * j, c[2] / k[2] * j]; };
   // facade params: real wall colour, material and measured storeys
+  /* GLX-ESTATE v1.2.314: wall tones per estate from the Geograph refs (gh_*): Faifley pale grey harl houses + mid-grey harl blocks (8336217, 900995), Mountblow buff roughcast (667437),
+     Duntocher grey stone cottages and cream harl (900110, 900995), Hardgate red brick bungalows / buff harl (6822250), Dalmuir red brick flats (7585993). Blend 65% toward the tone, keep the building's own jitter. Off: __noGlxEstateTone */
+  const EST = [
+    { x: 3940, z: 990, r: 950, t: { 1: [[0.80, 0.79, 0.75, 'render']], 3: [[0.66, 0.66, 0.64, 'render']] } },
+    { x: 825, z: 1640, r: 950, t: { 1: [[0.82, 0.75, 0.60, 'render']], 3: [[0.74, 0.68, 0.56, 'render']] } },
+    { x: 2500, z: 1250, r: 520, t: { 1: [[0.62, 0.58, 0.50, 'ashlar'], [0.62, 0.58, 0.50, 'ashlar'], [0.85, 0.81, 0.71, 'render']], 3: [[0.62, 0.58, 0.52, 'ashlar']] } },
+    { x: 2900, z: 1600, r: 560, t: { 1: [[0.58, 0.34, 0.27, 'brick'], [0.58, 0.34, 0.27, 'brick'], [0.82, 0.76, 0.62, 'render']], 3: [[0.60, 0.35, 0.28, 'brick']] } },
+    { x: 1650, z: 2600, r: 420, t: { 1: [[0.80, 0.76, 0.66, 'render']], 3: [[0.60, 0.34, 0.27, 'brick']] } }];
+  MC.rsEstate = function (b, k) {
+    const p = b.rings[0], n = p.length / 2; let cx = 0, cz = 0; for (let i = 0; i < n; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } cx /= n; cz /= n;
+    let best = null, bd = 1e9; for (const e of EST) { const d = Math.hypot(cx - e.x, cz - e.z); if (d < e.r && d < bd) { bd = d; best = e; } }
+    if (!best) return null; const L = best.t[k]; if (!L) return null; const T = L[Math.floor(rdH(b.id, 97) * L.length) % L.length], j = 0.94 + rdH(b.id, 99) * 0.12, w = (b.mcRs && b.mcRs.wc) || [0.8, 0.8, 0.8];
+    MC.estHit = (MC.estHit || 0) + 1;
+    return { col: [Math.min(1, (w[0] * 0.35 + T[0] * 0.65) * j), Math.min(1, (w[1] * 0.35 + T[1] * 0.65) * j), Math.min(1, (w[2] * 0.35 + T[2] * 0.65) * j)], mat: T[3] };
+  };
   MC.rsFp = function (b, r) { const s = b.mcRs; if (!s || W.__noGlxBldgRescan) return r; const o = Object.assign({}, r); if (s.wc) o.col = s.wc; if (s.mat) o.mat = s.mat; if (s.fl && o.style !== 5 && o.style !== 6) o.floors = s.fl;
     // window grid by building kind, real UK spacing (keeps each building's own small jitter): houses ~2.7 m bays, 1.2 m casements; tenements
     // 3.1 m bays with tall 1.75 m sashes and a 3.6 m shop/close storey; flats 2.8 m bays
@@ -129374,6 +129392,7 @@ diffuseColor.rgb *= tx;`);
     // v1.2.312 house details: chimneys on tenements and most houses (stacks sit on the gable ends = the party walls), a front door on every house, door pairs on semis / terraces
     if (!W.__noGlxChimneys && (k === 1 || k === 2)) o.chim = k === 2 ? 1 : (rdH(b.id, 83) < 0.8 ? 1 : 0);
     if (!W.__noGlxHouseDoors && k === 1) { o.door = 1; o.doorF = 0.2 + rdH(b.id, 89) * 0.6; if (b.mcDfe) o.dfe = b.mcDfe; }
+    if (!W.__noGlxEstateTone && !s.fx && (k === 1 || k === 3) && b.rings && b.rings[0]) { try { const E = MC.rsEstate(b, k); if (E) { o.col = E.col; if (E.mat) o.mat = E.mat; } } catch (_) { } }   // GLX-ESTATE v1.2.314
     if (s.fx) { const f = s.fx; for (const key of ['shop', 'bay', 'ww', 'wh', 'sill', 'gf', 'floors']) if (f[key] != null) o[key] = f[key]; if (f.shopC) o.shopC = f.shopC; if (f.frame && f.frame.length) o.frame = f.frame; if (f.col) o.col = f.col; if (f.mat) o.mat = f.mat; }
     return o; };
   function hfxApply(arr) {
