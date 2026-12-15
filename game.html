@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.293';
+const GAME_VERSION = '1.2.294';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -127126,7 +127126,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
-  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
+  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
@@ -127420,6 +127420,7 @@ diffuseColor.rgb *= tx;`);
     try { sunny(W.__gta1524); } catch (e) { MC.err = 'sunny ' + e; }
     try { lidarRing(); } catch (e) { MC.err = 'lidar ' + e; }
     try { canopyRing(); } catch (e) { CM.err = 'canopy ' + e; }   // v1.2.292 GLX-MICROCUBE canopy mass
+    try { lotRing(); } catch (e) { LOT.err = 'lot ' + e; }   // v1.2.294 parking-lot cars
     try { voxCars(); } catch (e) { MC.err = 'voxcars ' + e; }
     try { ensureTrain(); } catch (e) { MC.trainErr = String(e); }
     try { hedgeRing(); } catch (e) { MC.hedgeErr = String(e); }
@@ -128247,7 +128248,8 @@ diffuseColor.rgb *= tx;`);
   // v1.2.292 GLX-MICROCUBE canopy mass: from the air the targets read as solid dark-green woods. One merged stepped-cube mesh per 64 m chunk
   // (4 m columns, 1 m height steps, 0.8 of the tallest tree under it) over dense LiDAR / mapped-tree zones, from ~100 m out to 420 m (phone) / 700 m. Off: __noGlxCanopyMass
   const CM = { chunks: new Map(), cx: 1e9, cz: 1e9, osm: null, verts: 0, built: 0, err: null, ms: 0 };
-  MC.cmStat = () => ({ chunks: CM.chunks.size, verts: CM.verts, built: CM.built, err: CM.err, ms: +CM.ms.toFixed(1) });
+  MC.cmStat = () => ({ chunks: CM.chunks.size, verts: CM.verts, built: CM.built, err: CM.err, ms: +CM.ms.toFixed(1), woods: CM.woods ? CM.woods.length : -1 });
+  if (!W.__noGlxCanopyMass && !W.__noGlxCanopyWoods && !W.__noMicroCubes) fetch('world/microcube/woods.json?v=1.2.294').then(r => r.ok ? r.json() : null).then(j => { if (j && j.w) { CM.woods = j.w.map(w => { let a = 1e9, b = 1e9, c = -1e9, d = -1e9; for (const p of w.pts) { if (p[0] < a) a = p[0]; if (p[0] > c) c = p[0]; if (p[1] < b) b = p[1]; if (p[1] > d) d = p[1]; } return { pts: w.pts, a, b, c, d }; }); } }).catch(e => { CM.err = 'woods ' + e; });   // v1.2.294: OSM woodland / scrub polygons (woods.json, ODbL) fill solid canopy even where the LiDAR trees are sparse. Off: __noGlxCanopyWoods
   function cmIndex(G) {
     if (CM.osm || !G._trees || !(LT.ready || W.__noMicroLidarTrees)) return;
     const T = G._trees, m = new Map();
@@ -128262,13 +128264,21 @@ diffuseColor.rgb *= tx;`);
       const k = (cx + dx) * 4096 + cz + dz, a = LT.ready && LT.cells.get(k); if (a) for (const i of a) { put(LT.x[i], LT.z[i], LT.h[i]); any++; }
       const o = CM.osm && CM.osm.get(k); if (o) { const T = G._trees; for (const i of o) { put(T.x[i], T.z[i], T.h[i] ? T.h[i] / 2 : 8); any++; } }
     }
-    if (any < 6) return null;
+    const wood = new Uint8Array(WD * WD); let wAny = 0;
+    if (CM.woods) { const rel = CM.woods.filter(w => w.c >= x0 - 20 && w.a <= x0 + 84 && w.d >= z0 - 20 && w.b <= z0 + 84);
+      if (rel.length) for (let gz = 2; gz < WD - 2; gz++) for (let gx = 2; gx < WD - 2; gx++) { const wx = x0 + (gx - B + 0.5) * S, wz = z0 + (gz - B + 0.5) * S; for (const w of rel) if (wx >= w.a && wx <= w.c && wz >= w.b && wz <= w.d && inPoly(w.pts, wx, wz)) { wood[gz * WD + gx] = 1; wAny++; break; } } }
+    if (any < 6 && !wAny) return null;
     const fill = new Uint8Array(WD * WD), top = new Float32Array(WD * WD), gnd = new Float32Array(WD * WD);
     for (let gz = 2; gz < WD - 2; gz++) for (let gx = 2; gx < WD - 2; gx++) {   // v1.2.293: a cell is canopy when it touches a tree and >=3 trees stand within 8 m (LiDAR here is ~1 tree per 4 m cell, so a single-cell test never fired)
       let n5 = 0, n3 = 0, hm = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const j = (gz + a) * WD + gx + b; n5 += cnt[j]; if (a >= -1 && a <= 1 && b >= -1 && b <= 1) { n3 += cnt[j]; if (mh[j] > hm) hm = mh[j]; } }
-      const j = gz * WD + gx; if (n5 >= 3 && n3 >= 1) { fill[j] = 1; const h = mh[j] || hm * 0.7; top[j] = Math.max(4, Math.round(h * 0.8)); const wx = x0 + (gx - B + 0.5) * S, wz = z0 + (gz - B + 0.5) * S; gnd[j] = G.heightAt(wx, wz) - 0.25; }
+      const j = gz * WD + gx; if (wood[j] || (n5 >= 3 && n3 >= 1)) { fill[j] = 1; const wx = x0 + (gx - B + 0.5) * S, wz = z0 + (gz - B + 0.5) * S; let h = mh[j] || hm * 0.7; if (!h) h = 8 + 5 * vxH(Math.floor(wx / 12), Math.floor(wz / 12), 3); top[j] = Math.max(4, Math.round(h * 0.8)); gnd[j] = G.heightAt(wx, wz) - 0.25; }
     }
-    const q = vxQ(), BASE = [[0.10, 0.25, 0.07], [0.13, 0.30, 0.08], [0.09, 0.22, 0.065], [0.16, 0.34, 0.10]];
+    { const f2 = fill.slice();   // v1.2.294: fill one-cell gaps between filled neighbours (both sides, or 3 of 4)
+      for (let gz = 3; gz < WD - 3; gz++) for (let gx = 3; gx < WD - 3; gx++) { const j = gz * WD + gx; if (fill[j]) continue;
+        const e = fill[j + 1], w = fill[j - 1], so = fill[j + WD], no = fill[j - WD]; if (!((e && w) || (so && no) || e + w + so + no >= 3)) continue;
+        const c = e + w + so + no; f2[j] = 1; top[j] = Math.max(4, Math.round(((e ? top[j + 1] : 0) + (w ? top[j - 1] : 0) + (so ? top[j + WD] : 0) + (no ? top[j - WD] : 0)) / c)); gnd[j] = G.heightAt(x0 + (gx - B + 0.5) * S, z0 + (gz - B + 0.5) * S) - 0.25; }
+      fill.set(f2); }
+    const DK = !W.__noGlxCanopyDark, q = vxQ(), BASE = DK ? [[0.07, 0.19, 0.05], [0.09, 0.23, 0.06], [0.06, 0.16, 0.045], [0.11, 0.26, 0.07]] : [[0.10, 0.25, 0.07], [0.13, 0.30, 0.08], [0.09, 0.22, 0.065], [0.16, 0.34, 0.10]];
     for (let gz = B - 1 + 0; gz < N + B; gz++) for (let gx = B; gx < N + B; gx++) {
       const j = gz * WD + gx; if (!fill[j] || gz < B) continue;
       const xa = x0 + (gx - B) * S, za = z0 + (gz - B) * S, xb = xa + S, zb = za + S, yT = gnd[j] + top[j], h1 = vxH(cx * N + gx, cz * N + gz, 91), h2 = vxH(cx * N + gx, cz * N + gz, 17), bs = BASE[(h1 * 4) | 0], g = 0.8 + 0.4 * h2, tp = top[j] > 14 ? 1.08 : 1;
@@ -128284,13 +128294,15 @@ diffuseColor.rgb *= tx;`);
       }
     }
     if (!q.v) return null;
-    const m = new THREE.Mesh(vxGeo(q), V.mat); m.name = 'mcCanopy'; m.userData.mcRole = 'tree'; m.matrixAutoUpdate = false; m.userData.nv = q.v; return m;
+    if (DK && !CM.mat) { CM.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); CM.mat.color.setRGB(0.55, 0.6, 0.55); }   // own darker material (about half the brightness of the tree material)
+    const m = new THREE.Mesh(vxGeo(q), DK ? CM.mat : V.mat); m.name = 'mcCanopy'; m.userData.mcRole = 'tree'; m.matrixAutoUpdate = false; m.userData.nv = q.v; return m;
   }
   function canopyRing() {
     if (W.__noGlxCanopyMass || W.__noMicroCubes) { for (const [, c] of CM.chunks) if (c.m) c.m.visible = false; return; }
     const G = W.__gta1524; if (!G || !G.active || typeof P === 'undefined' || !P || !G.heightAt || !LT.ready) return;
+    if (CM.woods && !CM.wApplied) { CM.wApplied = 1; for (const [, c] of CM.chunks) if (c.m) { scene.remove(c.m); c.m.geometry.dispose(); CM.verts -= c.m.userData.nv; } CM.chunks.clear(); }   // woods arrived after the first chunks: rebuild them
     cmIndex(G); const V = treeVariants(), t0 = performance.now();
-    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), R = PHN ? 420 : 700, MINC = 100, VCAP = PHN ? 160000 : 500000, px = P.x, pz = P.z;
+    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), R = PHN ? 420 : 700, MINC = 60, VCAP = PHN ? 160000 : 500000, px = P.x, pz = P.z;
     const c0x = Math.max(0, (px - R - 64) >> 6), c1x = (px + R + 64) >> 6, c0z = Math.max(0, (pz - R - 64) >> 6), c1z = (pz + R + 64) >> 6, want = [];
     for (let cx = c0x; cx <= c1x; cx++) for (let cz = c0z; cz <= c1z; cz++) { const d = Math.hypot(cx * 64 + 32 - px, cz * 64 + 32 - pz); if (d < R && d > MINC) want.push([d, cx, cz]); }
     want.sort((a, b) => a[0] - b[0]);
@@ -128304,6 +128316,55 @@ diffuseColor.rgb *= tx;`);
     CM.ms += performance.now() - t0;
   }
   MC.canopyRing = canopyRing;
+
+  // v1.2.294 GLX-MICROCUBE parking lots: OSM amenity=parking polygons (world/microcube/parking.json, game xz metres) get parked voxel hatchbacks
+  // (4.4 x 1.8 m, blue / black / silver / grey) in 2.6 m bays: double rows nose-in either side of a 6 m aisle, ~70% full. The grid-placed parked cars
+  // that already sit inside a lot are shrunk away so nothing doubles up. Off: __noGlxLotCars
+  const LOT = { polys: null, built: new Map(), cars: 0, culled: 0, err: null, tries: 0 };
+  if (!W.__noGlxLotCars && !W.__noMicroCubes) fetch('world/microcube/parking.json?v=1.2.294').then(r => r.ok ? r.json() : null).then(j => { if (j && j.p) LOT.polys = j.p; }).catch(e => { LOT.err = String(e); });
+  MC.lotStat = () => ({ lots: LOT.built.size, cars: LOT.cars, culled: LOT.culled, polys: LOT.polys ? LOT.polys.length : -1, err: LOT.err });
+  const inPoly = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  function lotLayout(poly) {
+    const pts = poly.pts; let bl = 0, th = 0;
+    for (let i = 0; i < pts.length - 1; i++) { const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dz); if (l > bl) { bl = l; th = Math.atan2(dz, dx); } }
+    const ux = Math.cos(th), uz = Math.sin(th), vx = -uz, vz = ux; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const p of pts) { const u = p[0] * ux + p[1] * uz, v = p[0] * vx + p[1] * vz; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    const out = [], ROW = 4.9, AIS = 6.0, BW = 2.6, PER = 2 * ROW + AIS, PAL = [0x2b5fa8, 0x1b1d22, 0xb9bec6, 0x2b5fa8, 0x1b1d22, 0xb9bec6, 0x6d7279];
+    for (let vb = v0 + 0.4; vb < v1; vb += PER) for (const ro of [ROW / 2, ROW + AIS + ROW / 2]) { const vc = vb + ro;
+      for (let u = u0 + BW / 2 + 0.3; u < u1; u += BW) {
+        const x = ux * u + vx * vc, z = uz * u + vz * vc;
+        if (![[-0.95, -2.3], [0.95, -2.3], [0.95, 2.3], [-0.95, 2.3]].every(c => inPoly(pts, x + ux * c[0] + vx * c[1], z + uz * c[0] + vz * c[1]))) continue;
+        const h = vxH(Math.round(x * 3), Math.round(z * 3), 5); if (h < 0.3) continue;
+        const dir = vxH(Math.round(x * 3), Math.round(z * 3), 6) < 0.5 ? 1 : -1;
+        out.push({ x, z, ry: -Math.atan2(vz * dir, vx * dir), col: PAL[(vxH(Math.round(x * 3), Math.round(z * 3), 7) * PAL.length) | 0] });
+      } }
+    return out;
+  }
+  function lotRing() {
+    if (W.__noGlxLotCars || W.__noMicroCubes || !LOT.polys) return;
+    const G = W.__gta1524; if (!G || !G.active || typeof P === 'undefined' || !P || !G.heightAt) return;
+    const px = P.x, pz = P.z;
+    for (const poly of LOT.polys) {
+      if (LOT.built.has(poly.id)) continue;
+      let cx = 0, cz = 0; for (const p of poly.pts) { cx += p[0]; cz += p[1]; } cx /= poly.pts.length; cz /= poly.pts.length;
+      if (Math.hypot(cx - px, cz - pz) > 280) continue;
+      const cars = lotLayout(poly); if (!cars.length) { LOT.built.set(poly.id, 0); continue; }
+      const ML = []; scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.visible && o.geometry && !/mcClouds|gtaWater|mcLidar|mcTree|mcCar|mcHedge|mcCanopy|mcTrain/.test(o.name || '')) ML.push(o); });
+      const rc = new THREE.Raycaster(); rc.far = 12; rc.set(new THREE.Vector3(cx, G.heightAt(cx, cz) + 6, cz), new THREE.Vector3(0, -1, 0)); const hit = rc.intersectObjects(ML, false)[0];
+      if (!hit && ++LOT.tries < 40) continue;   // tile not loaded yet: try again on a later sweep
+      const gy = hit ? hit.point.y : G.heightAt(cx, cz) + 0.32, V = carVoxel(), gyc = G.heightAt(cx, cz);
+      const m = new THREE.InstancedMesh(V.geo, V.mat, cars.length); m.name = 'mcCarLot'; m.userData.mcRole = 'car'; m.frustumCulled = false;
+      const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S1 = new THREE.Vector3(1, 1, 1), Pv = new THREE.Vector3(), C = new THREE.Color();
+      cars.forEach((c, i) => { E.set(0, c.ry, 0); Q.setFromEuler(E); Pv.set(c.x, Math.max(gy + (G.heightAt(c.x, c.z) - gyc), G.heightAt(c.x, c.z) + 0.2) + 0.52, c.z); M4.compose(Pv, Q, S1); m.setMatrixAt(i, M4); C.setHex(c.col); m.setColorAt(i, C); });
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(dcKeep(m)); LOT.built.set(poly.id, cars.length); LOT.cars += cars.length;
+    }
+    // shrink away the older grid-placed parked cars that stand inside a lot
+    const M4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
+    scene.traverse(o => { if (!o.isInstancedMesh || o.name !== 'mcCarVox' || !o.count || o.__mcLot === LOT.built.size || !LOT.built.size) return; o.__mcLot = LOT.built.size; let ch = 0;
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, M4); M4.decompose(v, q, sc); if (sc.x < 0.01) continue; for (const poly of LOT.polys) if (LOT.built.get(poly.id) && inPoly(poly.pts, v.x, v.z)) { o.setMatrixAt(i, zero); ch++; LOT.culled++; break; } }
+      if (ch) o.instanceMatrix.needsUpdate = true; });
+  }
+  MC.lotRing = lotRing;
 
   // ---- voxel parked cars (GLX-MICROCUBE271): real hatchback silhouette (sloped bonnet + windscreen, hatch, blocky wheels, chunky lights)
   // built from 0.25 m columns, one merged geometry, one InstancedMesh; body colour comes from the per-car instance colour.
