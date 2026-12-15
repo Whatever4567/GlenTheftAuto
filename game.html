@@ -124459,7 +124459,23 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     else { const fm = mall2Fit(s); if (fm) { K.fitMesh = fm; for (const r of (s._solid || [])) K.solid.push([r[0], r[1], r[2], r[3]]); } }
     const grp = new THREE.Group(); grp.name = 'ikShop'; const rr = K.mesh(grp); if (K.fitMesh) grp.add(K.fitMesh);
     group.add(grp); s._g = grp; s._r = rr; s._K = K; IK.built.push(s); s._solid = null;
+    if (s.sf) try { ikOpenFront(s); } catch (_) {}
   }
+  // v1.2.309: the buildings pass's shopfront (__noGlxShopfront) draws an opaque dark glazing box and door box on the wall; where this walk-in unit is
+  // built, turn that door into a lit open doorway and make the glazing see-through (restored when the unit is dropped). Guarded: does nothing if the shopfront group is absent.
+  function ikOpenFront(s) {
+    const sfg = scene.getObjectByName('mcShopfronts'); if (!sfg) return; s._open = [];
+    const dx = s.cx + s.ux * s.du, dz = s.cz + s.uz * s.du;
+    for (const m of sfg.children) {
+      const r = m.userData && m.userData.sfRole; if (!r) continue;
+      const lat = Math.abs((m.position.x - s.cx) * s.ux + (m.position.z - s.cz) * s.uz), dep = Math.abs((m.position.x - s.cx) * s.fx + (m.position.z - s.cz) * s.fz);
+      if (dep > 1.5) continue;
+      if (r === 'door' && Math.hypot(m.position.x - dx, m.position.z - dz) < 1.3) { const mt = m.material.clone(); mt.color.setRGB(0.93, 0.88, 0.72); if (mt.emissive) mt.emissive.setRGB(0.45, 0.4, 0.3); s._open.push([m, 'm', m.material]); m.material = mt; }   // lit open doorway instead of the dark door leaf
+      else if (r === 'glass' && lat < s.w / 2 + 6 && Math.hypot(m.position.x - s.cx, m.position.z - s.cz) < s.w / 2 + 8) {
+        const mt = m.material.clone(); mt.transparent = true; mt.opacity = 0.28; mt.depthWrite = false; s._open.push([m, 'm', m.material]); m.material = mt; }
+    }
+  }
+  function ikCloseFront(s) { if (!s._open) return; for (const [m, k, v] of s._open) { if (k === 'v') m.visible = v; else { try { m.material.dispose(); } catch (_) {} m.material = v; } } s._open = null; }
   // Planet Fitness above the Co-op: stairs rise behind the street door (this unit is the 3.4 m stair column at the east end of the front),
   // the gym floor spans the whole Co-op frontage + this column at +3.8 m
   function ikGym(s, K, hw) {
@@ -124486,7 +124502,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     for (let u = 0; u < hw - 2; u += 2.0) K.box(u - hw + 2.5 - 2.5, GH, D - 1.0, 0.4, 0.3, 0.4, yel);
   }
   function ikShopDispose(s) {
-    if (!s._g) return; try { group.remove(s._g); s._g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); s._r.mats.forEach(m => m.dispose()); s._r.texs.forEach(t => t.dispose()); } catch (_) {}
+    if (!s._g) return; try { ikCloseFront(s); } catch (_) {}
+    try { group.remove(s._g); s._g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); s._r.mats.forEach(m => m.dispose()); s._r.texs.forEach(t => t.dispose()); } catch (_) {}
     s._g = null; s._r = null; s._K = null; s._solid = null; const i = IK.built.indexOf(s); if (i >= 0) IK.built.splice(i, 1);
   }
   function ikShopsTick(px, pz) {
@@ -128955,10 +128972,10 @@ diffuseColor.rgb *= tx;`);
       const box = (w, h, d, al, y, out, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sfMat(col)); m.rotation.y = ang; m.position.set(mx + ux * al + nx * out, y, mz + uz * al + nz * out); m.userData.mcRole = 'prop'; grp.add(m); return m; };
       const dark = fc.map(v => v * 0.35 + 0.03), frm = [0.16, 0.17, 0.19];
       box(L, 0.4, 0.14, 0, g + 0.2, 0.07, dark);                                   // stall riser
-      box(L - 0.1, 2.3, 0.05, 0, g + 0.4 + 1.15, 0.035, [0.11, 0.14, 0.17]);     // glazing
+      box(L - 0.1, 2.3, 0.05, 0, g + 0.4 + 1.15, 0.035, [0.11, 0.14, 0.17]).userData.sfRole = 'glass';     // glazing (v1.2.309: tagged so a walk-in unit can make it see-through)
       const nm = Math.max(1, Math.round((L - 0.1) / 1.6)); for (let i = 0; i <= nm; i++) box(0.09, 2.3, 0.09, -(L - 0.1) / 2 + i * (L - 0.1) / nm, g + 1.55, 0.06, frm);   // mullions
       box(L - 0.1, 0.09, 0.09, 0, g + 2.07, 0.06, frm);                           // transom
-      box(1.0, 2.05, 0.07, -L / 2 + 0.9, g + 0.4 + 1.02, 0.07, [0.06, 0.07, 0.08]);   // door
+      box(1.0, 2.05, 0.07, -L / 2 + 0.9, g + 0.4 + 1.02, 0.07, [0.06, 0.07, 0.08]).userData.sfRole = 'door';   // door (tagged v1.2.309)
       box(L, 0.75, 0.2, 0, g + 3.08, 0.1, fc);                                      // fascia board
       const sg = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.2, 0.6), new THREE.MeshBasicMaterial({ map: sfSign(text, fc, tc, cross, L - 0.2) }));
       sg.rotation.y = ang; sg.position.set(mx + nx * 0.205, g + 3.08, mz + nz * 0.205); sg.__mcSkip = 1; sg.name = 'mcSign'; grp.add(sg); nS++;
