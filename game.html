@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.307';
+const GAME_VERSION = '1.2.308';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65772,6 +65772,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.308","d":"2026-12-15","notes":["GlenTheftAuto: cars now grip the road. They no longer slide around like on ice, they turn much quicker at low and medium speed (a bit less at very top speed), and only the handbrake gives a small drift. On a touch screen the driving buttons are now three chunky pedals (ACC green, RVS yellow, BRK red) at the bottom right, with the exit-car button moved up out of the way. Let go of the triggers or pedals and the car slows down and stops by itself. The left trigger is reverse, and while you are still moving forward it slows the car down gently and smoothly without sliding or spinning, then reverses once you are nearly stopped. Off: ?nogrip."]},
 {"v":"v1.2.291","d":"2026-12-14","notes":["GlenTheftAuto: the ground round Dalmuir, Mountblow, Duntocher and Hardgate is now the real ground from laser-scan survey data, built from thousands of mini cubes near you, using the game's own grass, dirt and stone textures.","Roads, buildings, the railway, you and the car all sit on the real ground.","Off switch: ?noCubeTerrain=1.","Contains Scottish Government data \u00a9 Crown copyright, OGL v3. Contains modified Copernicus Sentinel data 2026."]},
 {"v":"v1.2.289","d":"2026-12-15","notes":["GlenTheftAuto touch controls tidied up: LB and LT stacked top left with a money counter and the coordinates beside them, the minimap under them with a clean orange frame, VIEW and MENU in the top middle, RB and RT top right, the place name and hint in one small panel under VIEW and MENU, the d-pad and move stick bottom left, the look stick and the four round buttons bottom right, and the jetpack and car buttons in their own column on the right. Nothing overlaps any more and every button still does what it did. Off: add ?noTidyHud=1 to the address (or window.__noTidyHud = 1) to get the old layout back."]},
 {"v":"v1.2.279","d":"2026-12-14","notes":["GlenTheftAuto: while the site loads, the normal loading screen (picture, Loading Clydebank and Glasgow, loading bar) shows instead of the bare full-screen picture with Tap for sound. The main menu after it is unchanged. Off: ?nobootload279."]},
@@ -125356,7 +125357,7 @@ diffuseColor.rgb *= tx;`);
      small controlled drift only with the handbrake at speed, (e) makes a released trigger coast and stop by itself (no creeping) and the left trigger brake harder the more it is
      pressed. All rates use dt so it feels the same at 20 fps and 60 fps. Touch buttons, stick, keyboard and controller triggers all feed the same inputs as before.
      OFF: window.__noGrip = 1 or ?nogrip (restores the old handling exactly). <<< */
-  const GRIP = { AY: 21, steer: 0.62, steerFall: 40, steerRate: 14, kLat: 9, kLatHb: 1.6, kYaw: 10, yawFall: 55, coast: 2.6, coastLow: 2.4, lt: 13, slipHb: 0.4 };
+  const GRIP = { AY: 21, steer: 0.62, steerFall: 40, steerRate: 14, kLat: 9, kLatHb: 1.6, kYaw: 10, yawFall: 55, coast: 2.6, coastLow: 2.4, lt: 6.5, ltFloor: 1.6, ltK: 12, slipHb: 0.4 };
   function gripOn() { return !(W.__noGrip || /[?&]nogrip\b/i.test((W.location && W.location.search) || '')); }
 
   /* GLX-GRIP286 touch HUD (same off switch): while driving on a touch screen the old Accel / Brake buttons are swapped for three chunky pedals (ACC green, BRK red, RVS yellow),
@@ -125383,6 +125384,7 @@ diffuseColor.rgb *= tx;`);
     'body.glx286car #touch #dL,body.glx286car #touch #dR,body.glx286car #touch #bLB,body.glx286car #touch #bRB,body.glx286car #touch #bSprint,body.glx286car #touch #rStick{display:none!important}',
     'body.glx286car #touch #bY.xb{left:auto!important;bottom:auto!important;right:var(--ex)!important;top:calc(58px + var(--sat))!important}',
     'body.glx286car #touch #dU.xb{left:auto!important;bottom:auto!important;right:var(--ex)!important;top:calc(58px + var(--sat) + var(--u) + 10px)!important;width:var(--u)!important;height:var(--u)!important}',
+    'html.tidyHud body.gta1524.touch.glx286car #gtaPad{top:auto!important;bottom:calc(14px + env(safe-area-inset-bottom,0px))!important;right:calc(16px + env(safe-area-inset-right,0px))!important;left:auto!important}',
     '@media (orientation:portrait){body.glx286car #gtaHudSpeed{left:auto;right:calc(16px + env(safe-area-inset-right,0px));transform:none;bottom:calc(14px + 140px + env(safe-area-inset-bottom,0px))}}'
   ].join('');
   const H286 = { on: null, car: null };
@@ -125523,7 +125525,11 @@ diffuseColor.rgb *= tx;`);
     }
     if (gr) { // GLX-GRIP286: nothing held = coast to a stop on its own; left trigger brakes harder the more it is pressed, then reverses once stopped
       if (abr <= 0.05 && th <= 0.02 && rev <= 0.02 && av > 0.25) Fx = -signU * Math.min((GRIP.coast + (av < 4 ? GRIP.coastLow : 0)) * C.mass, av * C.mass / dt);
-      else if (abr <= 0.05 && th <= 0.02 && rev > 0.02 && u > 0.8) Fx = -Math.min(GRIP.lt * rev * C.mass, av * C.mass / dt);
+      else if (abr <= 0.05 && th <= 0.02 && rev > 0.02 && u > 0.8) {
+        // LT while moving forward: gentle, controlled brake that eases off as the car slows (no lock-up, no jolt); below 0.8 m/s the normal reverse takes over
+        const aLt = Math.max(GRIP.ltFloor, GRIP.lt * Math.min(1, (u - 0.8) / 6)) * rev;
+        Fx = -Math.min(aLt * C.mass, (u - 0.8) * C.mass / dt) ;
+      }
     }
     if (!sf || av > 0.25) Fx -= (C.drag * av * av + 0.45) * C.mass * signU;
     // slip angles (Monster bicycle). Small-u guard avoids blow-ups when parked.
@@ -125557,12 +125563,15 @@ diffuseColor.rgb *= tx;`);
     }
     if (gr) { // GLX-GRIP286: lateral grip + yaw follows the steering quickly; handbrake at speed lets a small drift through
       const au2 = Math.abs(u), d = hb ? Math.min(1, Math.max(0, (au2 - 8) / 12)) : 0;
-      const kL = GRIP.kLat + (GRIP.kLatHb - GRIP.kLat) * d;
+      const ltB = (!hb && rev > 0.02 && u > 0.8) ? rev : 0; // GLX-GRIP: LT braking = extra sideways grip and calmer turning, so no slide or snap spin
+      const kL = (GRIP.kLat + (GRIP.kLatHb - GRIP.kLat) * d) * (1 + 2.0 * ltB);
       vlat -= vlat * (1 - Math.exp(-kL * dt));
       const rCapG = Math.max(1.0, Math.min(2.6, GRIP.AY / Math.max(au2, 6)));
-      const rDes = Math.max(-rCapG, Math.min(rCapG, u * Math.tan(c.steerAng) / C.wb));
-      const kY = GRIP.kYaw / (1 + Math.pow(au2 / GRIP.yawFall, 2)) * (1 - 0.65 * d);
+      let rDes = Math.max(-rCapG, Math.min(rCapG, u * Math.tan(c.steerAng) / C.wb));
+      const kY = GRIP.kYaw / (1 + Math.pow(au2 / GRIP.yawFall, 2)) * (1 - 0.65 * d) * (ltB ? 0.8 : 1);
+      if (ltB && u > 0.3) rDes *= Math.min(1, u / 22); // LT braking: the turn eases off as the car slows instead of tightening, so no snap spin
       r += (rDes - r) * (1 - Math.exp(-kY * dt));
+      if (rev > 0.02 && !hb && u < 1.2 && u > -4.5) { if (u < 0.6 && u > -2.6) r *= Math.exp(-16 * dt); const rIn = c.yawRate || 0, mx = 2.2 * dt; if (r > rIn + mx) r = rIn + mx; else if (r < rIn - mx) r = rIn - mx; } // LT held near a standstill: the turn can only change gently, so going from forward to reverse never snaps // crossing into reverse: let the turn settle before it swings the other way
       if (hb) { const sl = au2 * GRIP.slipHb + 1; if (Math.abs(vlat) > sl) vlat -= (vlat - Math.sign(vlat) * sl) * Math.min(1, 8 * dt); }
       if (th <= 0.02 && rev <= 0.02 && abr <= 0.05 && au2 < 0.25) { u = 0; if (Math.abs(vlat) < 0.3) vlat = 0; }
     }

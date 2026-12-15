@@ -1,4 +1,4 @@
-// v1.2.286 GlenTheftAuto car grip: static checks + a numeric before/after of the real driveSub code.
+// v1.2.308 GlenTheftAuto car grip: static checks + a numeric before/after of the real driveSub code.
 // Usage: node tests/v286-gta-grip.mjs [path/to/game.html] [--before]   (--before: only print numbers, no asserts; use on the old file)
 import fs from 'node:fs';
 const file = process.argv.find(a => a.endsWith('.html')) || new URL('../game.html', import.meta.url).pathname;
@@ -53,12 +53,42 @@ for (const [name, flags] of [['now', {}], ['off', { __noGrip: 1 }]]) {
   report[name] = R;
 }
 console.log(JSON.stringify(report, null, 1));
+
+// ---- LT braking while turning, and RT pedal behaviour ----
+function ltTurn(flags, u0, steer) {
+  const S = build(flags); hold(S, u0); const c = S.G.car; const dt = 1 / 60;
+  const thr = () => 0;
+  for (let i = 0; i < 3 / dt; i++) step(S, dt, Math.max(0, Math.min(1, (u0 - c.u) * 0.5 + 0.15)), steer, false, 0, 0); // settle into the turn
+  const r0 = c.yawRate; let maxSlip = 0, maxVlat = 0, maxJump = 0, maxYaw = 0, prev = c.yawRate, tStop = null, decelMax = 0, prevU = c.u, negU = 0;
+  for (let i = 0; i < 8 / dt; i++) {
+    step(S, dt, 0, steer, false, 1, 0);
+    if (c.u > 4) maxSlip = Math.max(maxSlip, Math.abs(Math.atan2(c.v, c.u)));
+    if (c.u > -3) maxVlat = Math.max(maxVlat, Math.abs(c.v));
+    maxJump = Math.max(maxJump, Math.abs(c.yawRate - prev)); prev = c.yawRate;
+    decelMax = Math.max(decelMax, (prevU - c.u) / dt); if (c.u > 0.5) maxYaw = Math.max(maxYaw, Math.abs(c.yawRate)); prevU = c.u;
+    if (c.u < -0.5) negU = c.u;
+    if (tStop === null && c.u <= 0.8) tStop = (i + 1) * dt;
+  }
+  return { yawBeforeDegS: +(Math.abs(r0) * 57.3).toFixed(1), maxSlipDeg: +(maxSlip * 57.3).toFixed(2), maxSidewaysSpeed: +maxVlat.toFixed(2), peakYawWhileForwardDegS: +(maxYaw * 57.3).toFixed(1), maxYawStepDegS: +(maxJump * 57.3).toFixed(2), peakDecel: +decelMax.toFixed(1), secondsToNearStop: tStop, reversedTo: +negU.toFixed(1) };
+}
+function rtPedal(flags) {
+  const out = {};
+  for (const th of [0.3, 0.6, 1]) { const S = build(flags); hold(S, 0); const c = S.G.car; for (let i = 0; i < 60; i++) step(S, 1 / 30, th, 0, false, 0, 0); out['speedAfter2s_RT' + th] = +c.u.toFixed(2); }
+  const S = build(flags); hold(S, 0); const c = S.G.car; let minU = 0;
+  for (let i = 0; i < 150; i++) { step(S, 1 / 30, 0, 0, false, 0, 0); minU = Math.min(minU, c.u); }
+  out.idle5s_speed = +c.u.toFixed(3); out.idle_minSpeed = +minU.toFixed(3);
+  return out;
+}
+const lt = {}, rt = {};
+for (const [name, flags] of [['now', {}], ['off', { __noGrip: 1 }]]) { lt[name] = { straight25: ltTurn(flags, 25, 0), turn25: ltTurn(flags, 25, 1), turn15: ltTurn(flags, 15, 1) }; rt[name] = rtPedal(flags); }
+console.log('LT braking:', JSON.stringify(lt)); console.log('RT pedal:', JSON.stringify(rt));
+
 if (!before) {
   let fails = 0; const ok = (c, m) => { if (!c) { fails++; console.log('FAIL', m); } else console.log('ok  ', m); };
   ok(html.includes('GLX-GRIP286') && html.includes('__noGrip') && /nogrip/.test(html), 'marker block + off switches');
   const gv = html.match(/const GAME_VERSION = '([^']+)'/)[1];
-  ok(gv === '1.2.286' && html.includes('{"v":"v1.2.286"'), 'GAME_VERSION and top patch note = 1.2.286');
-  const note = html.match(/\{"v":"v1\.2\.286"[^\n]*/)[0];
+  ok(gv === '1.2.308' && html.includes('{"v":"v1.2.308"'), 'GAME_VERSION and top patch note = 1.2.308');
+  const note = html.match(/\{"v":"v1\.2\.308"[^\n]*/)[0];
   ok(!/\b(pie|cake|bread|jam|toast|soup|pizza|cookie|sandwich|burger|apple|banana)\b/i.test(note), 'no food words in the patch note');
   const now = report.now, off = report.off;
   ok(JSON.stringify(report.off.corner[25]) !== JSON.stringify(report.now.corner[25]), 'switch changes behaviour');
@@ -69,5 +99,13 @@ if (!before) {
   ok(['gtaPedAcc', 'gtaPedBrk', 'gtaPedRvs', 'pBrk', 'pRvs', 'glx286car'].every(k => html.includes(k)), 'pedal HUD present (ACC / BRK / RVS wired)');
   ok(html.includes('id="gtaAccel">Accel') && html.includes('id="gtaBrake">Brake'), 'old Accel / Brake buttons still in the page (shown again with ?nogrip)');
   ok(/'ACC'/.test(html) && /'BRK'/.test(html) && /'RVS'/.test(html), 'pedal labels ACC / BRK / RVS');
+  const n = lt.now;
+  ok(n.turn25.maxSlipDeg < 6 && n.turn15.maxSlipDeg < 6 && n.turn25.maxSidewaysSpeed < 1.5, 'LT braking in a turn: sideways slip stays low (slip angle while moving forward above 4 m/s, plus sideways speed)');
+  ok(n.turn25.peakYawWhileForwardDegS < n.turn25.yawBeforeDegS * 1.6, 'LT braking in a turn: turn does not tighten as it slows');
+  ok(n.turn25.maxYawStepDegS < 3, 'LT braking in a turn: no sudden yaw jump');
+  ok(n.turn25.peakDecel < 10 && n.straight25.peakDecel < 10, 'LT braking is gentle (under 10 m/s2)');
+  ok(n.turn25.reversedTo < -1 && n.straight25.reversedTo < -1, 'LT reverses once nearly stopped');
+  const q = rt.now; ok(q['speedAfter2s_RT0.3'] < q['speedAfter2s_RT0.6'] && q['speedAfter2s_RT0.6'] < q['speedAfter2s_RT1'], 'RT throttle follows how far it is pressed');
+  ok(Math.abs(q.idle5s_speed) < 0.01 && q.idle_minSpeed >= -0.01, 'no RT held: stands still, no creep');
   process.exit(fails ? 1 : 0);
 }
