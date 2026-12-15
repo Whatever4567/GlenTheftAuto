@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.332';
+const GAME_VERSION = '1.2.333';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -14636,7 +14636,7 @@ renderer.setPixelRatio(PERF ? Math.max(0.55, Math.min(DPR, 1.5) * 0.7) : HIGH ? 
 /* v1.2.299 GLX-ANTISHIMMER (Frankie t1767: roofs/ground crawl when moving). Every picture on walls, roofs, roads and ground gets mipmaps + trilinear + anisotropy (cap 8) as it is uploaded,
    and the 0.25 m tile grid shaders filter their lines by pixel size (fwidth) and fade out where a tile is only a few pixels wide. Off: ?noAntiShimmer=1 or window.__noAntiShimmer = 1 (old code paths exactly). */
 window.__antiShimmer = (function () {
-  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.323', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
+  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.333', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
   const pm = new WeakMap();
   A.plate = function (base) { if (!A.on || ((window.__asDbg | 0) & 8) || !base || !base.clone) return base; let m = pm.get(base); if (!m) { m = base.clone(); m.userData = Object.assign({}, base.userData, { cgPlate: 1 }); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; pm.set(base, m); } return m; };   // old 4 m flat path plates: same look, but cut away wherever the cube ground has been built
   if (!A.on) return A;
@@ -121498,20 +121498,22 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const g0 = m.geometry, src = g0.index.array, pos = g0.getAttribute('position').array, nb = Math.floor(src.length / 36);
     if (!nb) return;
     const SW = 512;
-    if (!ww1581 || ww1581.g0 !== g0) {
+    const swv = (W.__smoothWater && W.__smoothWater.ready) ? W.__smoothWater.ver : 0;   // v1.2.333 GLX-SMOOTHWATER: the pond's old square boxes are left out
+    if (!ww1581 || ww1581.g0 !== g0 || (ww1581.swv | 0) !== swv) {
       if (ww1581) { try { ww1581.grp.parent && ww1581.grp.parent.remove(ww1581.grp); } catch (_) {} }
       const grp = new THREE.Group(); grp.name = 'gtaWaterWin'; grp.userData.sharedGeo = 1; m.parent.add(grp);
       const B = new Map();   // sector key -> { ids, bb, y0, y1 }; a box belongs to the sector of its centre, its true extent is in bb
       for (let b = 0; b < nb; b++) {
         const v = src[b * 36] * 3, v2 = src[b * 36 + 2] * 3;
         const x0 = pos[v], z0 = pos[v + 2], x1 = pos[v2], z1 = pos[v2 + 2], y1 = pos[v + 1];
+        if (swv && W.__smoothWater.cells.has(Math.floor((x0 + x1) / 8) + ',' + Math.floor((z0 + z1) / 8))) continue;
         const key = Math.floor(((z0 + z1) / 2) / SW) * 4096 + Math.floor(((x0 + x1) / 2) / SW);
         let e = B.get(key); if (!e) { e = { ids: [], bb: [1e9, 1e9, -1e9, -1e9], y0: 1e9, y1: -1e9, S: null }; B.set(key, e); }
         e.ids.push(b);
         if (x0 < e.bb[0]) e.bb[0] = x0; if (z0 < e.bb[1]) e.bb[1] = z0; if (x1 > e.bb[2]) e.bb[2] = x1; if (z1 > e.bb[3]) e.bb[3] = z1;
         if (y1 - 1 < e.y0) e.y0 = y1 - 1; if (y1 + 0.2 > e.y1) e.y1 = y1 + 0.2;
       }
-      ww1581 = { grp, g0, B, n: 0, tris: 0, boxes: 0, vis: 0, built: 0, builds: 0 };
+      ww1581 = { grp, g0, B, swv, n: 0, tris: 0, boxes: 0, vis: 0, built: 0, builds: 0 };
       G._ww1581 = ww1581;
     }
     const ww = ww1581;
@@ -121674,6 +121676,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function cgPaved(ix, iz) { for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const x = ix + a, z = iz + b; if (x < 0 || z < 0 || x >= NX || z >= NZ) continue; if (G._cgFlat && G._cgFlat(x, z) && !cellWater(x, z)) return true; } return false; }
   function cgGround(x, z) { const C = W.__cubeGround; return (cgCell && C && C.ready) ? C.heightAt(x, z) : heightAt(x, z); }
   G._cgFlat = function (x, z) { return cellRoad(x, z) || cellWater(x, z) || cellBld(x, z) || (x >= 0 && z >= 0 && x < NX && z < NZ && (isPath(surf[z * NX + x]) || isRail(surf[z * NX + x]))); };   // cells the cube ground leaves to the road/path/rail/water/building meshes
+  G._cgWater = cellWater;   // v1.2.333 GLX-SMOOTHWATER reads the pond cells
   G._cgPath = function (x, z) { return x >= 0 && z >= 0 && x < NX && z < NZ && isPath(surf[z * NX + x]) && !cellRoad(x, z) && !cellBld(x, z) && !cellWater(x, z); };   // v1.2.299: path cells that are only path (the cube ground now covers them too; old 4 m plates are cut away where it does)
   G._cgRail = function (x, z) { return x >= 0 && z >= 0 && x < NX && z < NZ && isRail(surf[z * NX + x]); };   // railway cells: the cube ground turns to dirt and gravel next to them
   // v1.2.233: the height data is stored in 4 m steps, which draws terraces. Over the focus area (Dalmuir, Duntocher, Hardgate, Kilbowie Rd,
@@ -123869,6 +123872,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   }
   function refreshHi(px, pz) {
     if (!nearGroup || !mapL) return;
+    if (window.__ground2 && __ground2.on && !__ground2.G2.err) { if (hiMesh) { try { nearGroup.remove(hiMesh); hiMesh.geometry && hiMesh.geometry.dispose(); } catch (_) {} hiMesh = null; } return; }   // v1.2.333 GLX-GROUND2: the smooth ground replaces the near terrain, so it is not built at all (old code kept for ?noSmoothGround=1)
     const phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
     const nearM = phone ? 96 : 144;
     const key = Math.round(px / 12) + ',' + Math.round(pz / 12);
@@ -123891,6 +123895,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   }
   function refreshFine(px, pz) {
     if (!nearGroup || !mapL) return;
+    if (window.__ground2 && __ground2.on && !__ground2.G2.err) { if (fineMesh) { try { nearGroup.remove(fineMesh); fineMesh.geometry && fineMesh.geometry.dispose(); } catch (_) {} fineMesh = null; } return; }   // v1.2.333 GLX-GROUND2: no mid terrain either
     const key = Math.round(px / 16) + ',' + Math.round(pz / 16);
     if (key === lastFineKey && fineMesh) return;
     lastFineKey = key;
@@ -124374,7 +124379,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       counter(hw - 1.4, d - 1.6, 1.6);
     } else if (k === 'big' || k === 'pharm' || k === 'cards' || k === 'shop') {
       const tall = k === 'big' ? 1.9 : 1.5;
-      for (let u = -hw + 1.3; u < hw - 1.0; u += 2.3) { if (!free(u) && d < 7) continue; gondola(u, free(u) ? 1.6 : 3.0, d - 1.8, tall, Math.round(u * 17)); }
+      for (let u = -hw + 1.3; u < hw - 1.0; u += 2.3) { if (!free(u) && d < 7) continue; if (!free(u) && Math.abs(u - s.du) < 0.63 + 0.28 + 0.3) continue;   /* v1.2.329: a gondola whose collider covers the door lane blocked the way in at v~2.8 (Dalmuir Co-op, Terminus) */ gondola(u, free(u) ? 1.6 : 3.0, d - 1.8, tall, Math.round(u * 17)); }
       for (let u = -hw + 0.5; u < hw - 0.4; u += 1.0) products(u, 0.3, d - 0.3, 0.95, 0.4, Math.round(u * 5));
       counter(s.du < 0 ? hw - 1.3 : -hw + 1.3, 1.6, 1.4);
       if (k === 'pharm') counter(-hw + 1.6, d - 1.4, 2.2);
@@ -124547,7 +124552,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         K.walkOnly(Math.min(cu1 - sd * 0.6, cu1 + sd * 0.6), dv0 + 0.1, Math.max(cu1 - sd * 0.6, cu1 + sd * 0.6), dv1 - 0.1);
         if (i < nS - 1) K.wall(cu1, v1, ou, v1, 0, 9, wallc);
         const ru0 = Math.min(cu1, ou), ru1 = Math.max(cu1, ou);
-        K.floor(ru0, v0 + 0.1, ru1, v1 - 0.1, [0.16, 0.14, 0.2]); K.ceil(ru0, v0, ru1, v1, 9, [0.1, 0.1, 0.12]);
+        K.floor(ru0, i === 0 ? 0.1 : v0 + 0.1, ru1, v1 - 0.1, [0.16, 0.14, 0.2]); K.ceil(ru0, v0, ru1, v1, 9, [0.1, 0.1, 0.12]);
+        if (i === 0) { K.wall(ru0, 0.2, ru1, 0.2, 0, 9, wallc); K.floor(ru0, 0.1, ru1, 0.45, [0.16, 0.14, 0.2]); }   // v1.2.329: front screen rooms had no front wall of their own (grass showed at the left)
         K.wall(ou, v0, ou, v1, 0, 9, [0.08, 0.08, 0.1]);
         // the screen on the outer wall, glowing
         K.panel(ou - sd * 0.1, v0 + 1.2, ou - sd * 0.1, v1 - 1.2, 1.6, 8.0, [0.94, 0.95, 0.98], -sd, 0);
@@ -125191,6 +125197,7 @@ diffuseColor.rgb *= tx;`);
     greedy(NX, NZ, (x0, z0, x, z) => isWater(Ls[z * NX + x]) && isWater(Ls[z0 * NX + x0]) && (x % 2 === 0) && (z % 2 === 0), wvis, (x, z, w, d) => {
       const i = z * NX + x;
       const wl = Lwl ? Math.max(ground[i] - 1, Math.round(elevM(Lwl[i]))) : ground[i] - 0.4;
+      { const cx = (x + Math.max(2, w) / 2) * CELL, cz = (z + Math.max(2, d) / 2) * CELL; if (window.__smoothWater && __smoothWater.on && cx > 1638 && cx < 1693 && cz > 2235 && cz < 2383) { G._swPondY = wl + 0.2; return; } }   // v1.2.333 GLX-SMOOTHWATER: the Dalmuir Park pond's old square boxes are not built (kept with ?noSmoothWater=1)
       waterBoxes.push({ x: x * CELL, y: wl - 0.6, z: z * CELL, w: Math.max(2, w) * CELL, h: 0.8, d: Math.max(2, d) * CELL });
     });
     if (waterBoxes.length) {
@@ -125583,6 +125590,11 @@ diffuseColor.rgb *= tx;`);
 
   function mkGrassTex() {
     if (G._grassTex) return G._grassTex;
+    if (window.__ground2 && __ground2.on) {   // v1.2.333 GLX-GROUND2: the far terrain wears the same lawn photo as the new ground (one texture, shared), not the old 512 px drawn grass
+      const t = new THREE.TextureLoader().load(((G.bldSource || 'world/x').replace(/[^/]*$/, 'cube-ground/')) + 'g2-grass.jpg' + (typeof VQ !== 'undefined' ? VQ : ''));
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
+      __ground2.grTex = t; G._grassTex = t; return t;
+    }
     const n = 512, c = document.createElement('canvas'); c.width = c.height = n;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#8fbc5c'; ctx.fillRect(0, 0, n, n);
@@ -127418,6 +127430,7 @@ diffuseColor.rgb *= tx;`);
   const Q = 0.25, CS = 16, TEXN = 32;
   const AS = !!(W.__antiShimmer && W.__antiShimmer.on) && !((W.__asDbg | 0) & 4);   // v1.2.299 GLX-ANTISHIMMER (off: ?noAntiShimmer=1)
   const VQ = AS ? '?v=' + (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : '') : '';   // data and picture requests carry the version, so phones never reuse an old cached copy
+  const SM = AS && !W.__noSmoothGround && !/[?&]noSmoothGround=1\b/.test(location.search);   // v1.2.333 GLX-GROUND2 smooth ground (off: ?noSmoothGround=1, or ?noAntiShimmer=1)
   const CG = W.__cubeGround = {
     ver: '1.2.291', Q: Q, ready: false, err: null, disabled: isOff(),
     credits: ['Contains Scottish Government data \u00a9 Crown copyright, OGL v3', 'Contains modified Copernicus Sentinel data 2026'],
@@ -127711,12 +127724,248 @@ diffuseColor.rgb *= tx;`);
     const m = new THREE.Mesh(g, mat()); m.name = 'gtaCubeGround'; m.userData.mcRole = 'cubeGround'; m.onBeforeRender = cgCamU;   /* v1.2.291: this three has no Material.onBeforeRender, so the camera uniforms were never updated; objects have it */ m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = true;
     rec.m = m; rec.tris = I.length / 3; return rec;
   }
+
+  // ---- v1.2.333 GLX-GROUND2 (Frankie 15 Dec: "should be smooth, not built tile squares"): one smooth ground surface instead of stepped 0.25 m columns,
+  //      real CC0 textures (lawn: ambientCG Grass004; ballast: ambientCG Gravel022; paving: running-bond setts drawn for the game), world UVs with mipmaps
+  //      and anisotropy, and every material edge (grass/paving/kerb/ballast) taken from a smooth field over the 4 m map cells (tent blur + bilinear,
+  //      read as a distance in metres and anti-aliased by the pixel size) so edges are straight/curved lines, not cell stairs. The old builder is kept.
+  //      Off: ?noSmoothGround=1 (or window.__noSmoothGround = 1), and with everything else by ?noAntiShimmer=1
+  const G2 = { mk: null, mkD: null, x0: 1e9, z0: 1e9, tex: null, mat: null, orgU: { value: new THREE.Vector2() }, offU: { value: new THREE.Vector2() }, mkU: { value: null }, mkO: { value: new THREE.Vector2() }, gain: { value: 1.05 }, built: 0, err: null };
+  const G2N = 128, G2BW = [1, 4, 6, 4, 1];
+  // v1.2.333 GLX-EARTHGROUND (Earth Accuracy traced map, 15 Dec): Dalmuir X1604-2244, Z2320-2960. The 4 m cover fractions (edge at 128) replace the
+  //   cell flags in the mask, and the 0.5 m mask (softened ~0.6 m) draws the real curved edges in the shader, blended into our own mask over the last 16 m.
+  //   Off: ?noEarthGround=1 (or window.__noEarthGround = 1). Files: world/cube-ground/g2-earth-4m.png, g2-earth-0p5m.png (R paving, G road, B ballast).
+  const G2E = { on: false, x0: 1604, z0: 2320, S: 640, f4: null, u: { value: null }, onU: { value: 0 }, oU: { value: new THREE.Vector2() }, req: 0, err: null };
+  try { G2E.on = SM && !(W.__noEarthGround || /[?&]noEarthGround=1/.test(location.search)); } catch (_) {}
+  W.__earthGround = G2E;
+  function g2Earth() {
+    if (!G2E.on || G2E.req) return; G2E.req = 1;
+    const ld = (f, cb) => { const im = new Image(); im.onload = () => { try { cb(im); } catch (e) { G2E.err = String(e).slice(0, 200); } }; im.onerror = () => { G2E.err = 'load ' + f; }; im.src = D.base + f + VQ; };
+    ld('g2-earth-4m.png', im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); G2E.f4 = { w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; G2.x0 = 1e9; });
+    ld('g2-earth-0p5m.png', im => { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); try { x.filter = 'blur(1.2px)'; } catch (_) {} x.drawImage(im, 0, 0);
+      const t = new THREE.CanvasTexture(c); t.flipY = false; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.userData = t.userData || {}; t.userData.noAS = 1; t.needsUpdate = true;
+      G2E.u.value = t; G2E.onU.value = 1; });
+  }
+  const G2E_GLSL = 'uniform sampler2D g2E; uniform float g2EOn; uniform vec2 g2EO;\n';
+  // v1.2.333 GLX-SMOOTHWATER (Frankie 15 Dec: Dalmuir Park pond was blocky squares): one smooth water surface with the real curved shoreline
+  //   (the game's own pond cells, rounded, and the Earth Accuracy traced outline where it has one: world/cube-ground/g2-earth-pond.png,
+  //   0.5 m, X1632-1696 Z2320-2400), a soft fade into the new ground at the shore, the ground under it dipped into a bed. The old square
+  //   water boxes of that pond are left out of the water sectors. Needs GLX-GROUND2. Off: ?noSmoothWater=1 (or window.__noSmoothWater = 1)
+  const SW = { on: false, tried: 0, ready: false, cells: null, ver: 0, err: null, m: null, y: 0, X0: 0, Z0: 0, nx: 0, nz: 0, fd: null, seed: [1665, 2352], ep: null, eTry: 0, t: { value: 0 } };
+  try { SW.on = SM && !(W.__noSmoothWater || /[?&]noSmoothWater=1/.test(location.search)) && !!(W.__smoothWaterOn || /[?&]smoothWater=1/.test(location.search)); } catch (_) {}   // parked for the go-live (15 Dec 19:20): the water level read back was not checked in a clear view yet, so it is opt-in (?smoothWater=1) for now
+  W.__smoothWater = SW;
+  function swF(wx, wz) {   // 0..1 water cover (0.5 = shoreline), bilinear on the 0.5 m field
+    const d = SW.fd; if (!d) return 0; const gx = (wx - SW.X0) * 2 - 0.5, gz = (wz - SW.Z0) * 2 - 0.5, i = Math.floor(gx), j = Math.floor(gz);
+    if (i < 0 || j < 0 || i >= SW.nx - 1 || j >= SW.nz - 1) return 0; const fx = gx - i, fz = gz - j, n = SW.nx;
+    return (d[j * n + i] * (1 - fx) + d[j * n + i + 1] * fx) * (1 - fz) + (d[(j + 1) * n + i] * (1 - fx) + d[(j + 1) * n + i + 1] * fx) * fz;
+  }
+  function swTick() {
+    if (!SW.on || SW.ready || SW.tried) return; const G = W.__gta1524; if (!G || !G._cgWater || !G._wat1581 || !G._wat1581.geometry || !G._wat1581.geometry.index) return;
+    if (!SW.ep && SW.eTry === 0) { SW.eTry = 1; const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); SW.ep = { x0: 1632, z0: 2228, w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; } catch (e) { SW.eTry = 2; } }; im.onerror = () => { SW.eTry = 2; }; im.src = D.base + 'g2-earth-pond.png' + VQ; return; }
+    if (!SW.ep && SW.eTry === 1) return;   // wait for the traced outline (or its failure)
+    SW.tried = 1;
+    try {
+      const wc = G._cgWater, ci0 = Math.floor(SW.seed[0] / 4), cj0 = Math.floor(SW.seed[1] / 4); let s = null;
+      for (let r = 0; r < 6 && !s; r++) for (let b = -r; b <= r && !s; b++) for (let a = -r; a <= r && !s; a++) if (wc(ci0 + a, cj0 + b)) s = [ci0 + a, cj0 + b];
+      if (!s) { SW.err = 'no pond cells'; return; }
+      const cells = new Set([s[0] + ',' + s[1]]), q = [s]; let bx0 = s[0], bx1 = s[0], bz0 = s[1], bz1 = s[1];
+      while (q.length) { const [i, j] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + b, k = ni + ',' + nj; if (cells.has(k) || !wc(ni, nj)) continue; cells.add(k); q.push([ni, nj]); if (cells.size > 3000) { SW.err = 'pond joins bigger water'; return; } if (ni < bx0) bx0 = ni; if (ni > bx1) bx1 = ni; if (nj < bz0) bz0 = nj; if (nj > bz1) bz1 = nj; } }
+      const g0 = G._wat1581.geometry, src = g0.index.array, pos = g0.getAttribute('position').array, nb = Math.floor(src.length / 36), ys = [];
+      for (let b = 0; b < nb; b++) { const v = src[b * 36] * 3, v2 = src[b * 36 + 2] * 3; if (cells.has(Math.floor((pos[v] + pos[v2]) / 8) + ',' + Math.floor((pos[v + 2] + pos[v2 + 2]) / 8))) ys.push(pos[v + 1]); }
+      if (!ys.length && G._swPondY != null) ys.push(G._swPondY); if (!ys.length) { SW.err = 'no old pond boxes'; return; } ys.sort((a, b) => a - b); SW.y = ys[ys.length >> 1];
+      const X0 = Math.min(bx0 * 4 - 8, SW.ep ? SW.ep.x0 : 1e9), Z0 = Math.min(bz0 * 4 - 8, SW.ep ? SW.ep.z0 : 1e9), nx = Math.round((Math.max(bx1 * 4 + 12, SW.ep ? SW.ep.x0 + SW.ep.w / 2 : -1e9) - X0) * 2), nz = Math.round((Math.max(bz1 * 4 + 12, SW.ep ? SW.ep.z0 + SW.ep.h / 2 : -1e9) - Z0) * 2), f = new Float32Array(nx * nz);
+      const cw = (i, j) => cells.has(i + ',' + j) ? 1 : 0;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const wx = X0 + (i + 0.5) / 2, wz = Z0 + (j + 0.5) / 2, gx = wx / 4 - 0.5, gz = wz / 4 - 0.5, ci = Math.floor(gx), cj = Math.floor(gz), fx = gx - ci, fz = gz - cj;
+        let v = (cw(ci, cj) * (1 - fx) + cw(ci + 1, cj) * fx) * (1 - fz) + (cw(ci, cj + 1) * (1 - fx) + cw(ci + 1, cj + 1) * fx) * fz;
+        const E = SW.ep; if (E) { const ei = Math.floor((wx - E.x0) * 2), ej = Math.floor((wz - E.z0) * 2); if (ei >= 0 && ej >= 0 && ei < E.w && ej < E.h) { const ev = E.d[(ej * E.w + ei) * 4] / 255, eb = Math.min(1, (wz - E.z0) / 4, (E.z0 + E.h / 2 - wz) / 4, (E.x0 + E.w / 2 - wx) / 4, (wx - E.x0) / 4); v = v + (ev - v) * Math.max(0, eb); } }   // Earth Accuracy LiDAR pond outline (EAD-4 v1, 0.25 m median error, island cut out), blended in over 4 m at its crop edge
+        f[j * nx + i] = v; }
+      for (let pass = 0; pass < (SW.ep ? 1 : 3); pass++) {   // round the corners: a 7 x 7 (3.5 m) box blur, three times (close to a gaussian); the traced outline only gets a 1.5 m soften
+        const t = new Float32Array(nx * nz), R = SW.ep ? 1 : 3;
+        for (let j = 0; j < nz; j++) { let a = 0; for (let k = -R; k <= R; k++) a += f[j * nx + Math.max(0, Math.min(nx - 1, k))]; for (let i = 0; i < nx; i++) { t[j * nx + i] = a / (2 * R + 1); a += f[j * nx + Math.min(nx - 1, i + R + 1)] - f[j * nx + Math.max(0, i - R)]; } }
+        for (let i = 0; i < nx; i++) { let a = 0; for (let k = -R; k <= R; k++) a += t[Math.max(0, Math.min(nz - 1, k)) * nx + i]; for (let j = 0; j < nz; j++) { f[j * nx + i] = a / (2 * R + 1); a += t[Math.min(nz - 1, j + R + 1) * nx + i] - t[Math.max(0, j - R) * nx + i]; } }
+      }
+      Object.assign(SW, { cells, X0, Z0, nx, nz, fd: f });
+      // the surface: a flat sheet over the pond box, its edge drawn by a soft alpha from the field (shore fades over ~1 m)
+      const al = new Uint8Array(nx * nz * 4); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const v = f[j * nx + i], a = Math.min(1, Math.max(0, (v - 0.42) / 0.16)), o = ((nz - 1 - j) * nx + i) * 4, sh = Math.min(1, Math.max(0, (v - 0.5) / 0.3)); al[o] = al[o + 1] = al[o + 2] = Math.round(255 * a * a * (3 - 2 * a)); al[o + 3] = Math.round(255 * sh); }
+      const at = new THREE.DataTexture(al, nx, nz, THREE.RGBAFormat); at.magFilter = at.minFilter = THREE.LinearFilter; at.generateMipmaps = false; at.userData = at.userData || {}; at.userData.noAS = 1; at.needsUpdate = true;
+      const Wm = nx / 2, Hm = nz / 2, geo = new THREE.PlaneBufferGeometry(Wm, Hm, Math.max(1, Math.round(Wm / 4)), Math.max(1, Math.round(Hm / 4))); geo.rotateX(-Math.PI / 2);
+      const mt = new THREE.MeshPhongMaterial({ color: 0x24525f, specular: 0x6a7a80, shininess: 90, transparent: true, alphaMap: at, depthWrite: false });
+      mt.onBeforeCompile = sh => { sh.uniforms.uSwT = SW.t;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSwP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSwP = position.xz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSwP; uniform float uSwT;')
+          .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  { vec2 p = vSwP; normal = normalize(normal + vec3(sin(p.x * 1.7 + uSwT * 1.3) + 0.6 * sin(p.x * 3.9 - p.y * 2.1 + uSwT * 2.1), 0.0, cos(p.y * 1.9 + uSwT * 1.1) + 0.6 * sin(p.y * 4.3 + p.x * 1.3 - uSwT * 1.7)) * 0.03); }')
+          .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.25, 1.2, 1.05), diffuseColor.rgb, texture2D(alphaMap, vUv).a);   /* shallower, a touch lighter at the shore */\n  diffuseColor.a *= 0.9;');
+      };
+      mt.customProgramCacheKey = () => 'GLX-SMOOTHWATER';
+      const m = new THREE.Mesh(geo, mt); m.name = 'gtaSmoothWater'; m.position.set(X0 + Wm / 2, SW.y, Z0 + Hm / 2); m.renderOrder = G._wat1581.renderOrder || 0; m.onBeforeRender = () => { SW.t.value = (performance.now() / 1000) % 1000; };
+      scene.add(m); SW.m = m; SW.ready = true; SW.ver++;
+      for (const k of [...NC.keys()]) { const pp = k.split(','), cx = +pp[0] * CS, cz = +pp[1] * CS; if (cx < X0 + Wm && cx + CS > X0 && cz < Z0 + Hm && cz + CS > Z0) dropChunk(k); }   // rebuild the ground there with the pond bed
+    } catch (e) { SW.err = String(e && e.stack || e).slice(0, 300); }
+  }
+  // traced ground layout override (Earth Accuracy hand-off): world/cube-ground/g2-override.json {x0, z0, mpp, png, classes: {"r,g,b": 0 grass | 1 paving | 2 road verge | 3 ballast}}
+  // + the PNG. Opt-in: ?g2map=1 or window.__g2Map = 1 (or an object with the same fields). Missing file = ignored, the OSM cells are used.
+  function g2Ov() {
+    const O = G2.ov; if (O && O.ready) return O.f; if (O) return null;
+    let want = false; try { want = !!(W.__g2Map || /[?&]g2map=1/.test(location.search)); } catch (_) {} if (!want) { G2.ov = { ready: false }; return null; }
+    G2.ov = { ready: false, err: null };
+    const go = J => { const im = new Image(); im.onload = function () { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const px = x.getImageData(0, 0, im.width, im.height).data, cls = J.classes || {}, W0 = im.width, H0 = im.height;
+        const lut = new Map(Object.entries(cls).map(([k, v]) => [k.replace(/\s/g, ''), v]));
+        G2.ov.f = (wx, wz) => { const i = Math.floor((wx - J.x0) / J.mpp), j = Math.floor((wz - J.z0) / J.mpp); if (i < 0 || j < 0 || i >= W0 || j >= H0) return -1; const o = (j * W0 + i) * 4; if (px[o + 3] < 128) return -1; const v = lut.get(px[o] + ',' + px[o + 1] + ',' + px[o + 2]); return v === undefined ? -1 : v; };
+        G2.ov.ready = true; G2.x0 = 1e9; } catch (e) { G2.ov.err = String(e); } }; im.onerror = () => { G2.ov.err = 'png'; }; im.src = J.png.indexOf('/') >= 0 ? J.png : D.base + J.png + VQ; };
+    if (typeof W.__g2Map === 'object') go(W.__g2Map); else fetch(D.base + 'g2-override.json' + VQ).then(r => r.ok ? r.json() : null).then(J => { if (J) go(J); else G2.ov.err = 'none'; }).catch(e => { G2.ov.err = String(e); });
+    return null;
+  }   // mask texels, 4 m each = a 512 m window round the player
+  W.__ground2 = { on: SM, G2: G2 };
+  function g2Mask(px, pz) {
+    const G = W.__gta1524; if (!G) return;
+    const x0 = Math.floor(px / 256) * 256 - 256, z0 = Math.floor(pz / 256) * 256 - 256;
+    if (G2.mkD && x0 === G2.x0 && z0 === G2.z0) return;
+    const pth = G._cgPath, rl = G._cgRail, rd = G.cellRoad, N = G2N, ox = x0 / 4, oz = z0 / 4, M = N + 4, raw = new Float32Array(M * M * 3), ov = g2Ov(); g2Earth(); const E4 = G2E.on && G2E.f4;
+    if (!G2.mkD) { G2.mkD = new Uint8Array(N * N * 4); G2.mk = new THREE.DataTexture(G2.mkD, N, N, THREE.RGBAFormat); G2.mk.magFilter = G2.mk.minFilter = THREE.LinearFilter; G2.mk.generateMipmaps = false; G2.mk.userData = G2.mk.userData || {}; G2.mk.userData.noAS = 1; G2.mkU.value = G2.mk; }
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) { const ci = ox + i - 2, cj = oz + j - 2, o = (j * M + i) * 3, oc = ov ? ov(ci * 4 + 2, cj * 4 + 2) : -1;
+      if (E4) { const ei = ci - 401, ej = cj - 580; if (ei >= 0 && ej >= 0 && ei < E4.w && ej < E4.h) { const q = (ej * E4.w + ei) * 4; raw[o] = E4.d[q] / 255; raw[o + 1] = E4.d[q + 1] / 255; raw[o + 2] = E4.d[q + 2] / 255; continue; } }   // Earth traced cover fractions
+      if (oc >= 0) { raw[o] = oc === 1 ? 1 : 0; raw[o + 1] = oc === 2 ? 1 : 0; raw[o + 2] = oc === 3 ? 1 : 0; continue; }   // traced ground map override (when loaded)
+      raw[o] = pth && pth(ci, cj) ? 1 : 0; raw[o + 1] = rd && rd(ci * 4 + 2, cj * 4 + 2) ? 1 : 0; raw[o + 2] = rl && rl(ci, cj) ? 1 : 0; }
+    const d = G2.mkD;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { for (let c = 0; c < 3; c++) { let s = 0; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) s += raw[((j + 2 + b) * M + i + 2 + a) * 3 + c] * G2BW[a + 2] * G2BW[b + 2]; d[(j * N + i) * 4 + c] = Math.round(s / 256 * 255); } d[(j * N + i) * 4 + 3] = 255; }
+    G2.x0 = x0; G2.z0 = z0; G2.mk.needsUpdate = true;
+  }
+  function g2F(c, wx, wz) {   // the same smooth field on the CPU (heights: road and track beds sit a little lower so their own meshes show)
+    const d = G2.mkD; if (!d) return 0; const N = G2N, gx = (wx - G2.x0) / 4 - 0.5, gz = (wz - G2.z0) / 4 - 0.5, i = Math.max(0, Math.min(N - 2, Math.floor(gx))), j = Math.max(0, Math.min(N - 2, Math.floor(gz))), fx = Math.min(1, Math.max(0, gx - i)), fz = Math.min(1, Math.max(0, gz - j));
+    const v = (a, b) => d[((j + b) * N + i + a) * 4 + c]; return ((v(0, 0) * (1 - fx) + v(1, 0) * fx) * (1 - fz) + (v(0, 1) * (1 - fx) + v(1, 1) * fx) * fz) / 255;
+  }
+  function g2Tex() {
+    if (G2.tex) return G2.tex; const L = new THREE.TextureLoader();
+    const mk = n => { const t = L.load(D.base + 'g2-' + n + '.jpg' + VQ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; return t; };
+    G2.tex = { gr: (W.__ground2 && W.__ground2.grTex) || mk('grass'), pv: mk('paving'), bl: mk('ballast'), nz: (() => { const t = new THREE.TextureLoader().load(D.base + 'g2-noise.png' + VQ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t; })() }; return G2.tex;
+  }
+  function g2Cam(renderer, scene_, camera) {
+    if (!camera || !camera.isPerspectiveCamera) return; const p = camera.position, ox = Math.floor(p.x / 64) * 64, oz = Math.floor(p.z / 64) * 64;
+    G2.orgU.value.set(ox, oz); G2.offU.value.set((((ox / 16) % 128) + 128) % 128, (((oz / 16) % 128) + 128) % 128); G2.mkO.value.set(ox - G2.x0, oz - G2.z0); G2E.oU.value.set(ox - G2E.x0, oz - G2E.z0);
+  }
+  const G2_GLSL = [
+    'uniform sampler2D g2Gr; uniform sampler2D g2Pv; uniform sampler2D g2Bl; uniform sampler2D g2Mk; uniform vec2 g2MkO; uniform vec2 g2Off; uniform float g2Gain;',
+    'varying vec2 vG2L; uniform sampler2D g2Nz;',
+    'vec3 g2Mk4(vec2 u){ vec2 o = vec2(1.0 / 256.0); return 0.25 * (texture2D(g2Mk, u + vec2(o.x, o.y)).rgb + texture2D(g2Mk, u + vec2(-o.x, o.y)).rgb + texture2D(g2Mk, u + vec2(o.x, -o.y)).rgb + texture2D(g2Mk, u - o).rgb); }',
+    'float g2H(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+    'float g2Ns(vec2 p){ vec2 i = floor(p), f = p - i; f = f * f * (3.0 - 2.0 * f); return mix(mix(g2H(i), g2H(i + vec2(1.0, 0.0)), f.x), mix(g2H(i + vec2(0.0, 1.0)), g2H(i + vec2(1.0, 1.0)), f.x), f.y); }'
+  ].join('\n') + '\n';
+  const G2FRAG = [
+    '{',
+    '  vec2 wl = vG2L;',                                       // metres from a 16 m snapped origin near the camera (small numbers: phone precision)
+    '  vec2 mu = (wl + g2MkO) / 512.0;',
+    '  vec3 nz = texture2D(g2Nz, wl / 64.0).rgb;',
+    '  vec3 mk = g2Mk4(mu), mx = g2Mk4(mu + vec2(0.5 / 512.0, 0.0)), mz = g2Mk4(mu + vec2(0.0, 0.5 / 512.0));',
+    '  vec3 gl = max(sqrt((mx - mk) * (mx - mk) + (mz - mk) * (mz - mk)) / 0.5, vec3(0.01));',
+    '  vec3 sd = (mk - vec3(0.36, 0.36, 0.34)) / gl + (nz.g - 0.5) * vec3(1.1, 0.6, 0.6) + (nz.b - 0.5) * 0.25;',   // edges wobble a little (no straight cell lines)               // signed distance in metres to the path / road verge / track bed edge (+ inside)
+    '  if (g2EOn > 0.5) { vec2 eu = (wl + g2EO) / 640.0; float ed = min(min(eu.x, 1.0 - eu.x), min(eu.y, 1.0 - eu.y)) * 640.0;',
+    '    if (ed > 0.0) { float et = 1.0 / 1280.0; vec3 e0 = texture2D(g2E, eu).rgb, ex = texture2D(g2E, eu + vec2(et, 0.0)).rgb, ez = texture2D(g2E, eu + vec2(0.0, et)).rgb;',
+    '      vec3 eg = max(sqrt((ex - e0) * (ex - e0) + (ez - e0) * (ez - e0)) / 0.5, vec3(0.02));',
+    '      vec3 sdE = (e0 - 0.5) / eg + (nz.b - 0.5) * 0.12; sd = mix(sd, sdE, smoothstep(0.0, 16.0, ed)); } }',
+    '  vec2 fw = fwidth(wl); float pw = max(max(fw.x, fw.y), 1e-4);',   // metres per pixel
+    '  float n1 = g2Ns(wl / 8.0 + g2Off * 2.0), n2 = g2Ns(wl / 2.0 + g2Off * 8.0);',
+    '  vec3 gr = texture2D(g2Gr, wl / 1.6, -0.6).rgb, gr2 = texture2D(g2Gr, mat2(0.8, 0.6, -0.6, 0.8) * wl / 3.2, -0.6).rgb;',   // two lawn samples (one turned) so the repeat does not show
+    '  vec3 grm = texture2D(g2Gr, wl / 1.6, 7.0).rgb;',   // the lawn's mean colour (coarse mip): blade detail is lifted against it, still filtered
+    '  gr = mix(gr, gr2, 0.35); gr = max(grm + (gr - grm) * 1.7, vec3(0.0)) * (0.80 + 0.36 * n1) * (0.80 + 0.30 * g2Ns(wl * 1.0 + g2Off * 16.0)) * 0.84 * (0.66 + 0.58 * nz.r) * (0.88 + 0.24 * nz.g) * 0.9; gr *= mix(vec3(0.66, 0.84, 0.58), vec3(0.86, 0.95, 0.66), nz.g) * (0.74 + 0.16 * nz.r); gr = max(mix(vec3(dot(gr, vec3(0.333))), gr, 1.05), vec3(0.0));',
+    '  vec3 pv = texture2D(g2Pv, wl / 2.0).rgb * (0.95 + 0.08 * n1) * (0.86 + 0.28 * nz.b) * 0.6;',   // mid-grey setts: the lit ground came out near white in the sun (refs 74e0c9b4/17efc444)
+    '  vec3 bl = texture2D(g2Bl, wl).rgb * (0.92 + 0.14 * n1);',
+    '  float sdP = max(sd.r, sd.g), wP = clamp(sdP / pw + 0.5, 0.0, 1.0), wB = clamp(sd.b / pw + 0.5, 0.0, 1.0);',
+    '  vec3 col = mix(gr, vec3(0.31, 0.25, 0.18) * (0.88 + 0.24 * n2), 0.8 * smoothstep(-0.24 - 0.12 * n2, -0.03, sdP) * (1.0 - wB));',   // a soil edge where the lawn meets the kerb
+    '  col = mix(col, bl, wB);',
+    '  float kIn = clamp((0.17 - sdP) / pw + 0.5, 0.0, 1.0);',   // kerb strip: 17 cm inside the paving edge
+    '  vec3 kc = vec3(0.76, 0.76, 0.74) * (0.78 + 0.24 * smoothstep(0.0, 0.05, sdP)) * (1.0 - 0.28 * (1.0 - clamp(abs(sdP - 0.17) / max(pw, 0.012), 0.0, 1.0)));',   // bevel: darker outer face, light top, a thin joint to the setts
+    '  col = mix(col, mix(pv, kc, kIn), wP);',
+    '  diffuseColor.rgb *= col * g2Gain;',
+    '}'].join('\n');
+  function g2Mat() {
+    if (G2.mat) return G2.mat; const T = g2Tex();
+    const m = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    m.onBeforeCompile = function (sh) {
+      sh.uniforms.g2Gr = { value: T.gr }; sh.uniforms.g2Pv = { value: T.pv }; sh.uniforms.g2Bl = { value: T.bl }; sh.uniforms.g2Mk = G2.mkU; sh.uniforms.g2MkO = G2.mkO; sh.uniforms.g2Org = G2.orgU; sh.uniforms.g2Off = G2.offU; sh.uniforms.g2Gain = G2.gain; sh.uniforms.g2Nz = { value: T.nz }; sh.uniforms.g2E = G2E.u; sh.uniforms.g2EOn = G2E.onU; sh.uniforms.g2EO = G2E.oU;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 g2Org;\nvarying vec2 vG2L;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvG2L = position.xz - g2Org;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + G2_GLSL + G2E_GLSL).replace('#include <map_fragment>', G2FRAG);
+    };
+    m.customProgramCacheKey = function () { return 'GLX-GROUND2'; };
+    G2.mat = m; return m;
+  }
+  const g2S = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function g2Build(cx, cz, V) {
+    const G = W.__gta1524, x0 = cx * CS, z0 = cz * CS, N = Math.round(CS / V), fl = G._cgFlat || G._mcFlat, pth = G._cgPath, rl = G._cgRail, rdF = G.cellRoad;
+    const Vm = V === Q ? 0.5 : 1, Nm = Math.round(CS / Vm), M1 = Nm + 1;
+    const hole = (ci, cj) => !!(fl && fl(ci, cj)) && !(pth && pth(ci, cj)) && !(rl && rl(ci, cj)) && !(rdF && rdF(ci * 4 + 2, cj * 4 + 2)) && !(SW.cells && SW.cells.has(ci + ',' + cj));   // GLX-SMOOTHWATER: the pond gets a ground bed under the new water   // only buildings and water stay with their own meshes
+    let nanAny = 0;
+    const yAt = (wx, wz) => { const h = G.heightAt(wx, wz), r = h1(wx, wz); if (r !== r) nanAny = 1; const rr = g2F(1, wx, wz), tr = g2F(2, wx, wz), low = Math.max(g2S(0.3, 0.5, rr), g2S(0.3, 0.5, tr)), up = (r === r) ? Math.max(0, r - h) * (1 - Math.min(1, rr * 3)) : 0; let y0 = h + 0.05 + up - 0.13 * low; if (SW.fd) { const f = swF(wx, wz), inC = SW.cells.has(Math.floor(wx / 4) + ',' + Math.floor(wz / 4)); if (f > 0.01 || inC) { const t = g2S(0.35, 0.75, f), land = inC ? Math.max(y0, SW.y + 0.06) : y0; y0 = land + (SW.y - 0.6 - land) * t; } } return y0; };
+    const E = Nm + 3, he = new Float32Array(E * E);   // heights with a 1-vertex border (normals across chunk seams)
+    for (let j = 0; j < E; j++) for (let i = 0; i < E; i++) he[j * E + i] = yAt(x0 + (i - 1) * Vm, z0 + (j - 1) * Vm);
+    const hv = new Float32Array(M1 * M1), P = new Float32Array(M1 * M1 * 3), Nn = new Float32Array(M1 * M1 * 3);
+    for (let j = 0; j < M1; j++) for (let i = 0; i < M1; i++) {
+      const k = j * M1 + i, e = (j + 1) * E + i + 1, y = he[e]; hv[k] = y; P[k * 3] = x0 + i * Vm; P[k * 3 + 1] = y; P[k * 3 + 2] = z0 + j * Vm;
+      const nx = he[e - 1] - he[e + 1], nz = he[e - E] - he[e + E], ny = 2 * Vm, l = Math.hypot(nx, ny, nz); Nn[k * 3] = nx / l; Nn[k * 3 + 1] = ny / l; Nn[k * 3 + 2] = nz / l;
+    }
+    const I = [];
+    for (let j = 0; j < Nm; j++) for (let i = 0; i < Nm; i++) {
+      if (hole(Math.floor((x0 + (i + 0.5) * Vm) / 4), Math.floor((z0 + (j + 0.5) * Vm) / 4))) continue;
+      const a = j * M1 + i, b = a + 1, c = a + M1, d = c + 1; if (Math.abs(hv[a] - hv[d]) <= Math.abs(hv[b] - hv[c])) I.push(a, c, d, a, d, b); else I.push(a, c, b, b, c, d);   // split along the flatter diagonal
+    }
+    const tops = new Float32Array(N * N), flats = new Uint8Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const wx = x0 + (i + 0.5) * V, wz = z0 + (j + 0.5) * V, ci = Math.floor(wx / 4), cj = Math.floor(wz / 4), real = h1(wx, wz);
+      flats[j * N + i] = (real !== real) || (fl && fl(ci, cj) && !(pth && pth(ci, cj))) ? 1 : 0; tops[j * N + i] = g2At({ x0, z0, Vm, M1, hv }, wx, wz); }
+    const rec = { x0, z0, V, N, tops, flats, m: null, full: !nanAny, hv, Vm, M1 };
+    if (!I.length) return rec;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Nn, 3)); g.setIndex(new THREE.Uint16BufferAttribute(I, 1)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, g2Mat()); m.name = 'gtaCubeGround'; m.userData.mcRole = 'cubeGround'; m.userData.g2 = 1;
+    m.onBeforeRender = function (r, s, c) { cgCamU(r, s, c); g2Cam(r, s, c); }; m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = true;
+    rec.m = m; rec.tris = I.length / 3; G2.built++; return rec;
+  }
+  // v1.2.333 GLX-GROUND2: a light-grey bevelled kerb strip along the long straight edges of station platform tops (Frankie's platform refs)
+  function g2KerbPass() {
+    if (!SM || typeof scene === 'undefined') return; G2.kb = G2.kb || { n: 0, segs: 0, err: null };
+    scene.traverse(function (o) {
+      if (!o.isMesh || o.isInstancedMesh || !/Rail$/.test(o.name || '') || (o.userData && o.userData.g2k)) return;
+      const g = o.geometry, pos = g && g.attributes && g.attributes.position; if (!pos || pos.count > 60000) return;
+      o.userData.g2k = 1; o.updateMatrixWorld(true);
+      const e = o.matrixWorld.elements, idx = g.index ? g.index.array : null, nT = (idx ? idx.length : pos.count) / 3, V = [];
+      const wv = i => { const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i); return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; };
+      const edges = new Map(), key = p => Math.round(p[0] * 20) + ',' + Math.round(p[2] * 20) + ',' + Math.round(p[1] * 20);
+      for (let t = 0; t < nT; t++) {
+        const a = wv(idx ? idx[t * 3] : t * 3), b = wv(idx ? idx[t * 3 + 1] : t * 3 + 1), c = wv(idx ? idx[t * 3 + 2] : t * 3 + 2);
+        const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz); if (nl < 1e-9 || Math.abs(ny) / nl < 0.9) continue;
+        const cx = (a[0] + b[0] + c[0]) / 3, cz = (a[2] + b[2] + c[2]) / 3;
+        for (const [p, q] of [[a, b], [b, c], [c, a]]) { const k1 = key(p), k2 = key(q), k = k1 < k2 ? k1 + '|' + k2 : k2 + '|' + k1; const r = edges.get(k); if (r) r.n++; else edges.set(k, { n: 1, p, q, cx, cz, ar: nl / 2 }); }
+      }
+      const P = [], C = [], I = []; let v = 0;
+      for (const r of edges.values()) {
+        if (r.n !== 1) continue; const dx = r.q[0] - r.p[0], dz = r.q[2] - r.p[2], L = Math.hypot(dx, dz); if (L < 1.5 || 2 * r.ar / L < 0.6) continue;   // long edges of wide faces only (not rail heads)
+        let ix = -dz / L, iz = dx / L; const mx = (r.p[0] + r.q[0]) / 2, mz = (r.p[2] + r.q[2]) / 2; if ((r.cx - mx) * ix + (r.cz - mz) * iz < 0) { ix = -ix; iz = -iz; }
+        const W1 = 0.06, W2 = 0.32, y1 = 0.025;   // outer bevel 6 cm, kerb top to 32 cm in, 2.5 cm proud of the setts
+        const pts = [[0, 0.0, 0.62], [W1, y1, 0.86], [W2 - 0.02, y1, 0.80], [W2, 0.004, 0.55]];
+        for (let s = 0; s < 3; s++) {
+          const A = pts[s], B = pts[s + 1];
+          for (const [w, h, sh] of [A, B]) { P.push(r.p[0] + ix * w, r.p[1] + h, r.p[2] + iz * w, r.q[0] + ix * w, r.q[1] + h, r.q[2] + iz * w); C.push(sh, sh, sh * 0.98, sh, sh, sh * 0.98); }
+          I.push(v, v + 1, v + 2, v + 1, v + 3, v + 2, v, v + 2, v + 1, v + 1, v + 2, v + 3); v += 4;   // both windings (edge direction is arbitrary)
+        }
+        G2.kb.segs++;
+      }
+      if (!v) return;
+      const kg = new THREE.BufferGeometry(); kg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); kg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); kg.setIndex(I); kg.computeVertexNormals(); kg.computeBoundingSphere();
+      if (!G2.kMat) G2.kMat = new THREE.MeshBasicMaterial({ vertexColors: true, color: 0xd8d8d2 });
+      const km = new THREE.Mesh(kg, G2.kMat); km.name = 'gtaG2Kerb'; km.matrixAutoUpdate = false; km.updateMatrix(); scene.add(km); G2.kb.n++;
+      const rm = () => { try { if (!o.parent) { scene.remove(km); kg.dispose(); clearInterval(tm); } } catch (_) {} }, tm = setInterval(rm, 5000);
+    });
+  }
+  function g2At(c, x, z) {   // smooth surface height (walk, cars, snapping)
+    const gx = (x - c.x0) / c.Vm, gz = (z - c.z0) / c.Vm, i = Math.min(c.M1 - 2, Math.max(0, Math.floor(gx))), j = Math.min(c.M1 - 2, Math.max(0, Math.floor(gz))), fx = Math.min(1, Math.max(0, gx - i)), fz = Math.min(1, Math.max(0, gz - j)), h = c.hv, M1 = c.M1, k = j * M1 + i;
+    return (h[k] * (1 - fx) + h[k + 1] * fx) * (1 - fz) + (h[k + M1] * (1 - fx) + h[k + M1 + 1] * fx) * fz;
+  }
   // cube top under (x, z): what the player and car stand on, and what other builders snap to
   CG.heightAt = function (x, z) {
     const G = W.__gta1524; const old = (G && G.heightAt) ? G.heightAt(x, z) : 0;
     if (!CG.ready || isOff()) return old;
     const c = NC.get(Math.floor(x / CS) + ',' + Math.floor(z / CS)); if (!c) return old;
     const i = Math.min(c.N - 1, Math.floor((x - c.x0) / c.V)), j = Math.min(c.N - 1, Math.floor((z - c.z0) / c.V)), k = j * c.N + i;
+    if (c.hv && !c.flats[k]) return g2At(c, x, z);   // v1.2.333 GLX-GROUND2: the smooth surface
     return c.flats[k] ? old : c.tops[k];
   };
   function tick() {
@@ -127726,10 +127975,10 @@ diffuseColor.rgb *= tx;`);
     if (!GRP) { GRP = new THREE.Group(); GRP.name = 'gtaCubeGroundGroup'; }
     if (GRP.parent !== scene) scene.add(GRP);
     tilesTick(P.x, P.z);
-    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); try { snapPass(P.x, P.z); } catch (e) { CG.snapErr = String(e && e.message || e).slice(0, 200); } }
+    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); try { swTick(); } catch (e) { SW.err = String(e && e.message || e).slice(0, 200); } try { g2KerbPass(); } catch (e) { if (G2.kb) G2.kb.err = String(e && e.message || e).slice(0, 200); } try { snapPass(P.x, P.z); } catch (e) { CG.snapErr = String(e && e.message || e).slice(0, 200); } }
     try { if (!W.__noCubeStreet) stTick(G); } catch (e) { CG.stErr = String(e && e.stack || e).slice(0, 200); }   // lights, fences, walls (off: ?noCubeTerrain=1 or window.__noCubeStreet = 1)   // new tiles / meshes stream in: patch their materials too
     const tv = !(typeof touchMode !== 'undefined' && touchMode);
-    const R1 = W.__cubeGroundR1 || (tv ? 40 : 26), R2 = W.__cubeGroundR2 || (tv ? 80 : 44);
+    const R1 = W.__cubeGroundR1 || (tv ? 40 : 26), R2 = W.__cubeGroundR2 || (SM ? (tv ? 100 : 72) : (tv ? 80 : 44));
     const pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS), rc = Math.ceil(R2 / CS) + 1;
     const want = (a, b) => { const d = Math.hypot((a + 0.5) * CS - P.x, (b + 0.5) * CS - P.z); return d <= R1 + CS * 0.71 ? Q : d <= R2 + CS * 0.71 ? 1 : 0; };
     for (const [k, c] of NC) { const [a, b] = k.split(',').map(Number), w = want(a, b), d = Math.hypot((a + 0.5) * CS - P.x, (b + 0.5) * CS - P.z); if (!w && d > R2 + 40 || (w === Q && c.V !== Q)) dropChunk(k); else if (w === 1 && c.V === Q && d > R1 + 40) dropChunk(k); }
@@ -127738,7 +127987,7 @@ diffuseColor.rgb *= tx;`);
     need.sort((u, v) => u[0] - v[0]);
     const t0 = performance.now();
     for (const [, a, b, w] of need) {
-      const c = buildChunk(a, b, w); NC.set(a + ',' + b, c); if (c.m) GRP.add(c.m); CG.stats.built++;
+      let c; if (SM) { try { g2Mask(P.x, P.z); c = g2Build(a, b, w); } catch (e) { G2.err = String(e && e.stack || e).slice(0, 300); c = buildChunk(a, b, w); } } else c = buildChunk(a, b, w); NC.set(a + ',' + b, c); if (c.m) GRP.add(c.m); CG.stats.built++;
       if (performance.now() - t0 > (W.__cubeGroundBudget || 6)) break;
     }
     if (AS) maskTick(pcx, pcz);
@@ -127754,6 +128003,13 @@ diffuseColor.rgb *= tx;`);
     '  float d = length(wr), ef = 1.0 - smoothstep(40.0, 130.0, d), vf = 1.0 - smoothstep(90.0, 220.0, d);\n' +
     '  float gap = 1.0 - smoothstep(0.012, 0.026, e); float bev = (1.0 - smoothstep(0.02, 0.07, e)) * (f.x + f.y < 1.0 ? 0.03 : -0.03);\n' +
     '  return mix(1.0, (1.0 + bev) * mix(1.0, 0.88, gap), ef) * (1.0 + (cgTH(cell) - 0.5) * amp * vf); }\n';
+  // v1.2.333 GLX-GROUND2 tile looks (world UVs from the camera cell, so the numbers stay small on phones; 16 m repeat of the origin keeps every picture seamless)
+  const G2W = 'vec2 g2w = vCgTW.xz + cgCamF.xz + mod(cgCamC.xz, 256.0) * ' + Q.toFixed(2) + ';';
+  const G2TILE = { 1: '{ ' + G2W + ' diffuseColor.rgb *= 0.95 + 0.10 * g2Ns(g2w / 2.0) * (1.0 - smoothstep(0.02, 0.2, length(fwidth(g2w)))); }',   // asphalt: no tile joints, only a soft wear variation
+    2: '{ ' + G2W + ' vec3 an = abs(vCgTN); diffuseColor.rgb = an.y > 0.5 ? texture2D(g2Pv, g2w / 2.0).rgb * (0.88 + 0.24 * texture2D(g2Nz, g2w / 64.0).b) * (0.93 + 0.14 * texture2D(g2Nz, g2w / 64.0).r) * g2Gain : vec3(0.56, 0.56, 0.55) * (0.94 + 0.12 * g2Ns(vec2(g2w.x + g2w.y, vCgTW.y) * 3.0)) * g2Gain; }',   // top: setts; side faces: plain concrete   // pavements and platforms: grey running-bond setts
+    3: '{ ' + G2W + ' vec3 an = abs(vCgTN); float tx = dot(texture2D(g2Pv, g2w / 6.0).rgb, vec3(0.333)); diffuseColor.rgb = vec3(0.80, 0.80, 0.78) * (an.y > 0.5 ? 1.0 : 0.74) * (0.9 + 0.2 * tx) * g2Gain; }',   // kerb: light grey, lit top, darker face
+    4: '{ ' + G2W + ' diffuseColor.rgb = texture2D(g2Bl, g2w).rgb * g2Gain * 1.05; }',
+    5: AS_PCUT.replace('vCgTW.xz + cgMaskP.xy', 'vCgTW.xz + cgMaskP.xy') + 'diffuseColor.rgb *= cgTileA(vCgTW, vCgTN, 0.28, 0.0);' };   // old terrain: not drawn where the new ground chunk is built (same cut as the old path plates)   // track bed: brown gravel ballast
   function tileMat(m, amp, mode) {
     if (!m || m.__cgTile || m.isShaderMaterial || m.isRawShaderMaterial) return;
     // ground and road surfaces are ours: GLX-MICROCUBE's swap leaves a material alone when its role has no entry, and if it got here first
@@ -127770,11 +128026,12 @@ diffuseColor.rgb *= tx;`);
       if (isOff() || sh.vertexShader.indexOf('vCgTW') >= 0) return;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 cgCamP;\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCgTW = (modelMatrix * vec4(position, 1.0)).xyz - cgCamP; vCgTN = normalize(mat3(modelMatrix) * normal);');   // v1.2.287: inside main() at begin_vertex (Basic/Lambert/Standard all have it), not appended after main()
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;\n' + TILE_GLSL + (AS ? AS_GLSL + AS_TILE_GLSL : ''))
-        .replace('#include <map_fragment>', AS ? '#include <map_fragment>\n' + (m.userData && m.userData.cgPlate ? AS_PCUT : '') + 'diffuseColor.rgb *= cgTileA(vCgTW, vCgTN, ' + amp.toFixed(2) + ', ' + (mode || 0).toFixed(1) + ');' : '#include <map_fragment>\ndiffuseColor.rgb *= cgTile(vCgTW, vCgTN, ' + amp.toFixed(2) + ');');   // v1.2.287: map_fragment is in Basic, Lambert and Standard; multiply the surface colour before lighting/fog
+      if (SM && G2TILE[mode | 0]) { const T = g2Tex(); sh.uniforms.g2Pv = { value: T.pv }; sh.uniforms.g2Bl = { value: T.bl }; sh.uniforms.g2Gr = { value: T.gr }; sh.uniforms.g2Nz = { value: T.nz }; sh.uniforms.g2Gain = G2.gain; }   // v1.2.333 GLX-GROUND2: real paving / kerb / ballast pictures on the old pavement, platform, kerb and track-bed meshes
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;\n' + TILE_GLSL + (AS ? AS_GLSL + AS_TILE_GLSL : '') + ((SM && G2TILE[mode | 0]) ? G2_GLSL : ''))
+        .replace('#include <map_fragment>', AS ? '#include <map_fragment>\n' + (m.userData && m.userData.cgPlate ? AS_PCUT : '') + ((SM && G2TILE[mode | 0]) ? G2TILE[mode | 0] : 'diffuseColor.rgb *= cgTileA(vCgTW, vCgTN, ' + amp.toFixed(2) + ', ' + (mode || 0).toFixed(1) + ');') : '#include <map_fragment>\ndiffuseColor.rgb *= cgTile(vCgTW, vCgTN, ' + amp.toFixed(2) + ');');   // v1.2.287: map_fragment is in Basic, Lambert and Standard; multiply the surface colour before lighting/fog
     };
     m.onBeforeCompile = fn; m.__cgTile = fn;
-    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|GLX-CUBEGROUND-TILE' + (AS ? '-AS' + (mode || 0) + amp.toFixed(2) + (m.userData && m.userData.cgPlate ? 'p' : '') : ''); };
+    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|GLX-CUBEGROUND-TILE' + (SM && G2TILE[mode | 0] ? '-G2' : '') + (AS ? '-AS' + (mode || 0) + amp.toFixed(2) + (m.userData && m.userData.cgPlate ? 'p' : '') : ''); };
     m.onBeforeRender = cgCamU;
     m.needsUpdate = true; CG.stats.tiled = (CG.stats.tiled || 0) + 1;
   }
@@ -127786,9 +128043,10 @@ diffuseColor.rgb *= tx;`);
       const ground = /^gtaTerrain/.test(n), road = /^gtaFarRoads/.test(n) || /^gtaFarRoads/.test((o.parent && o.parent.name) || '');
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       const pave = !ground && !road && !/plat/i.test(n) && ms.some(m => m && !m.transparent && ((m.map && ((dm.path && m.map === dm.path.map) || (dm.road && m.map === dm.road.map))) || (m.polygonOffset && !o.isInstancedMesh)));
+      if (pave && SM && dm.path && ms.some(m => m && m.map && m.map === dm.path.map) && !/plat|Rail/i.test(n)) { o.visible = false; return; }   // v1.2.333 GLX-GROUND2: old path plates are not drawn (the new ground paints the paving)
       if (pave) { ms.forEach(m => tileMat(m, 0.32, AS ? 2 : 0)); return; }
       if (!ground && !road) return;
-      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => tileMat(m, ground ? 0.28 : 0.22, AS && !ground ? 1 : 0));
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => tileMat(m, ground ? 0.28 : 0.22, (SM && ground) ? 5 : (AS && !ground ? 1 : 0)));   // v1.2.333: 5 = old terrain, cut away under GLX-GROUND2
     });
     // v1.2.291: this three has no Material.onBeforeRender (the old m.onBeforeRender = cgCamU line never ran, so cgCamF/C/P stayed 0 and on MeshBasicMaterial, which three never gives cameraPosition, the tile fade killed the grid). Objects do have it: hook every mesh that wears a tiled material.
     scene.traverse(function (o) { if (!o.isMesh || !o.material || o.__cgOBR) return; const ms2 = Array.isArray(o.material) ? o.material : [o.material]; if (!ms2.some(m => m && m.__cgTile)) return; o.__cgOBR = 1; const prevOBR = o.onBeforeRender; o.onBeforeRender = function (a, b, c, d, e, f) { cgCamU(a, b, c); return prevOBR.call(this, a, b, c, d, e, f); }; });
@@ -127802,7 +128060,7 @@ diffuseColor.rgb *= tx;`);
     const t0 = performance.now(), sigAll = CG.stats.built + ':' + NC.size, v = new THREE.Vector3();
     scene.traverse(function (o) {
       if (performance.now() - t0 > 4) return;
-      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0 || !m0.__cgTile || o.name === 'gtaCubeGround') return;
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material || (SM && !o.visible)) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0 || !m0.__cgTile || o.name === 'gtaCubeGround') return;
       const g = o.geometry, pos = g.attributes && g.attributes.position; if (!pos || pos.count > 200000) return;
       if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere; if (!bs) return; v.copy(bs.center).applyMatrix4(o.matrixWorld); if (Math.hypot(v.x - px, v.z - pz) > 120 + bs.radius) return;
       if (g.userData.asPos !== pos || (g.userData.asY0 && g.userData.asY0.length !== pos.count)) { g.userData.asY0 = null; g.userData.asPos = pos; SNAP.sig.delete(g); }   // v1.2.322: a mesh that gets fresh heights (the moving near-terrain) is re-read, never reset to stale ones
@@ -129120,6 +129378,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
+  if (on1('noglxtreehd')) W.__noGlxTreeHD = 1; if (on1('noglxtreehdwoods')) W.__noGlxTreeHDWoods = 1;   // v1.2.331 natural round trees off
   if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopyclip')) W.__noGlxCanopyClip = 1; if (on1('noglxrailwoods')) W.__noGlxRailWoods = 1; if (on1('noglxcanopyjoin')) W.__noGlxCanopyJoin = 1; if (on1('noglxpropsnap')) W.__noGlxPropSnap = 1; if (on1('noglxcanopyhigh')) W.__noGlxCanopyHigh = 1; if (on1('noglxwoodhide')) W.__noGlxWoodHide = 1; if (on1('noglxroadlook')) W.__noGlxRoadLook = 1; if (on1('noglxslabalign')) W.__noGlxSlabAlign = 1; if (on1('noglxlotsurface')) W.__noGlxLotSurface = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
@@ -130482,6 +130741,82 @@ diffuseColor.rgb *= tx;`);
   }
   MC.cubeTreeGeo = cubeTreeGeo;
 
+
+  // v1.2.331 (BLO-21): natural round trees. Clustered camera-facing leaf cards (alpha-tested, one procedural leaf atlas), normals bent out from the
+  // canopy centre so each crown is lit like a soft ball, tapered trunk, gentle wind sway in the vertex shader, fewer bigger cards for far LOD.
+  // Same positions / counts / mesh names as the cube trees (they only swap geometry + material). Off: __noGlxTreeHD (url noglxtreehd)
+  let HDM = null; const HDG = {};
+  function hdTreeTex() {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const x = cv.getContext('2d');
+    let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    x.clearRect(0, 0, 512, 256);
+    for (let i = 0; i < 520; i++) {   // leaf cluster sprite in the left 256x256: many small leaves inside a soft round blob, darker deep inside
+      const a = rn() * 6.283, rr = Math.pow(rn(), 0.6) * 112, cx = 128 + Math.cos(a) * rr, cy = 128 + Math.sin(a) * rr * 0.92, k = 1 - rr / 125;
+      const l = 0.55 + 0.45 * rn() - 0.25 * k, g = Math.round(150 * l + 40), r = Math.round(g * (0.42 + 0.12 * rn())), b = Math.round(g * (0.22 + 0.1 * rn()));
+      x.save(); x.translate(cx, cy); x.rotate(rn() * 6.283); x.fillStyle = 'rgb(' + r + ',' + g + ',' + b + ')';
+      x.beginPath(); x.ellipse(0, 0, 4 + rn() * 5, 2 + rn() * 2.4, 0, 0, 6.283); x.fill(); x.restore();
+    }
+    for (let yy = 0; yy < 256; yy += 2) for (let xx = 256; xx < 512; xx += 2) { const v = 150 + 60 * Math.sin(xx * 0.9 + Math.sin(yy * 0.05) * 3) * 0.5 + rn() * 40; x.fillStyle = 'rgb(' + (v | 0) + ',' + (v * 0.93 | 0) + ',' + (v * 0.85 | 0) + ')'; x.fillRect(xx, yy, 2, 2); }   // bark strip (opaque, tinted by vertex colour)
+    const t = new THREE.CanvasTexture(cv); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 1; return t;
+  }
+  function hdTreeMat() {
+    if (HDM) return HDM;
+    HDM = new THREE.MeshLambertMaterial({ vertexColors: true, map: hdTreeTex(), alphaTest: 0.36, side: THREE.DoubleSide });
+    HDM.userData.t = { value: 0 };
+    HDM.onBeforeCompile = sh => {
+      sh.uniforms.uTreeT = HDM.userData.t;
+      sh.vertexShader = 'uniform float uTreeT;\nattribute vec2 aCard;\n' + sh.vertexShader.replace('#include <project_vertex>', [
+        'vec4 mvPosition = vec4( transformed, 1.0 );',
+        'vec3 iO = vec3(0.0); float iS = 1.0;',
+        '#ifdef USE_INSTANCING',
+        'iO = instanceMatrix[3].xyz; iS = 0.5 * (length(instanceMatrix[0].xyz) + length(instanceMatrix[1].xyz));',
+        '#endif',
+        'float hw = max(transformed.y - 1.2, 0.0);',
+        'float sw = sin(uTreeT * 1.4 + iO.x * 0.31 + iO.z * 0.23) * 0.035 + sin(uTreeT * 3.1 + iO.x * 0.7 + transformed.y) * 0.012;',
+        'mvPosition.x += sw * hw; mvPosition.z += sw * 0.6 * hw;',
+        '#ifdef USE_INSTANCING',
+        'mvPosition = instanceMatrix * mvPosition;',
+        '#endif',
+        'mvPosition = modelViewMatrix * mvPosition;',
+        'mvPosition.xy += aCard * iS;',
+        'gl_Position = projectionMatrix * mvPosition;'].join('\n'));
+    };
+    return HDM;
+  }
+  function hdTreeGeo(seed, big, pal, cs) {
+    const lod = cs >= 1.2 ? 2 : cs >= 0.6 ? 1 : 0, fine = cs > 0 && cs < 0.3, key = [seed, big ? 1 : 0, pal || '', lod, fine ? 1 : 0].join('_');
+    if (HDG[key]) return HDG[key];
+    const R = mcRng(2000 + seed), BK = big ? 1.6 : 1, BW = big ? 1.7 : 1, th = (1.9 + R() * 0.5) * BK, P = [], N = [], C = [], U = [], A = [], I = []; let nv = 0;
+    const base = pal === 'win' ? [0.36, 0.40, 0.20] : pal === 'cop' ? [0.42, 0.22, 0.16] : pal === 'con' ? [0.13, 0.28, 0.15] : [[0.24, 0.42, 0.15], [0.29, 0.47, 0.17], [0.21, 0.37, 0.13], [0.33, 0.50, 0.19]][seed & 3];
+    const bark = [0.42, 0.36, 0.30];
+    // trunk: 6-sided taper + 2 branch stubs into the crown (skipped at far LOD 2)
+    const limb = (x0, y0, z0, x1, y1, z1, r0, r1, sides) => { const b = nv; for (let j = 0; j <= sides; j++) { const a = j / sides * 6.283, ca = Math.cos(a), sa = Math.sin(a);
+        for (const [x, y, z, r, v] of [[x0, y0, z0, r0, 0], [x1, y1, z1, r1, 1]]) { P.push(x + ca * r, y, z + sa * r); N.push(ca, 0.15, sa); const sh = 0.8 + 0.2 * (ca * 0.6 + 0.4); C.push(bark[0] * sh, bark[1] * sh, bark[2] * sh); U.push(0.5 + 0.5 * j / sides, v); A.push(0, 0); nv++; } }
+      for (let j = 0; j < sides; j++) { const a = b + j * 2; I.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } };
+    const sides = lod === 2 ? 4 : 6;
+    if (pal === 'con') limb(0, -0.2, 0, 0, th + 3.5 * BK, 0, 0.17 * BK, 0.04, sides); else limb(0, -0.2, 0, 0, th + 0.9 * BK, 0, 0.16 * BK, 0.09 * BK, sides);
+    if (lod < 2 && pal !== 'con') { for (let k = 0; k < 2; k++) { const a = R() * 6.283; limb(0, th * 0.85, 0, Math.cos(a) * 0.8 * BW, th + 0.9 * BK, Math.sin(a) * 0.8 * BW, 0.07 * BK, 0.035, 4); } }
+    // crown lumps (same layout idea as the cube trees so the silhouette size matches)
+    const cy0 = th + 1.25 * BK, lumps = [];
+    if (pal === 'con') { for (let k = 0; k < 5; k++) { const t = k / 4; lumps.push([0, th + 0.4 + t * 3.6 * BK, 0, (1.5 * (1 - t) + 0.35) * BW]); } }
+    else { lumps.push([0, cy0, 0, 1.35 * BW]); const nl = 3 + (R() * 3 | 0) + (big ? 2 : 0); for (let l = 0; l < nl; l++) { const a = R() * 6.283, r = (0.6 + R() * 0.4) * BW; lumps.push([Math.cos(a) * r, th + (0.7 + R() * 1.1) * BK, Math.sin(a) * r, (0.75 + R() * 0.35) * BW]); } }
+    const per = lod === 2 ? 0 : lod === 1 ? 5 : fine ? 18 : 14;   // cards per lump
+    const card = (x, y, z, sz, ccx, ccy, ccz) => { let nx = x - ccx, ny = (y - ccy) * 1.2 + 0.35 * sz, nz = z - ccz; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+      const rot = R() * 6.283, cr = Math.cos(rot), sr = Math.sin(rot), out = Math.min(1, Math.hypot(x - ccx, (y - ccy), z - ccz) / (1.6 * BW));
+      const sh = (0.5 + 0.5 * (ny * 0.5 + 0.5)) * (0.7 + 0.3 * out) * (0.88 + R() * 0.24), b = nv;
+      for (const [cx, cyy, u, v] of [[-1, -1, 0, 0], [1, -1, 0.5, 0], [1, 1, 0.5, 1], [-1, 1, 0, 1]]) { P.push(x, y, z); N.push(nx, ny, nz); C.push(base[0] * sh, base[1] * sh, base[2] * sh); U.push(u * 0.998, v); A.push((cx * cr - cyy * sr) * sz * 0.5, (cx * sr + cyy * cr) * sz * 0.5); nv++; }
+      I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
+    let mx = 0, my = 0, mz = 0; for (const L of lumps) { mx += L[0]; my += L[1]; mz += L[2]; } mx /= lumps.length; my /= lumps.length; mz /= lumps.length;
+    if (lod === 2) { for (const L of lumps.slice(0, pal === 'con' ? 3 : 3)) card(L[0], L[1], L[2], L[3] * 2.5, mx, my - 1, mz); }   // far impostor: a few big soft cards
+    else for (const L of lumps) { for (let k = 0; k < per; k++) { const t = (k + 0.5) / per, ph = Math.acos(1 - 2 * t), th2 = k * 2.39996 + R(), rr = L[3] * (0.55 + 0.3 * R());
+        card(L[0] + Math.sin(ph) * Math.cos(th2) * rr, L[1] + Math.cos(ph) * rr * 0.85, L[2] + Math.sin(ph) * Math.sin(th2) * rr, L[3] * (fine ? 1.1 : lod === 1 ? 1.8 : 1.45) * (0.85 + 0.3 * R()), mx, my - 0.6, mz); } }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aCard', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += 3 * BW;
+    return (HDG[key] = g);
+  }
+  MC.hdTreeGeo = hdTreeGeo;
+  const hdTick = m => { if (m.userData.hdT) return; m.userData.hdT = 1; m.onBeforeRender = () => { if (HDM) HDM.userData.t.value = performance.now() * 0.001; }; };
   function lidarRing() {
     const G = W.__gta1524;
     if (!LT.ready || W.__noMicroLidarTrees || !G || !G.active || typeof P === 'undefined' || !P || !G.heightAt) { if (LT.meshes) for (const m of LT.meshes) m.visible = false; return; }
@@ -130490,17 +130825,17 @@ diffuseColor.rgb *= tx;`);
     if (!inside || Math.hypot(px - LT.cx, pz - LT.cz) < 60) return;
     LT.cx = px; LT.cz = pz;
     const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
-    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, DENSE = !W.__noGlxDenseCanopy, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = W.__noGlxTreeDeep ? 150 : 110, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
+    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, DENSE = !W.__noGlxDenseCanopy, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = W.__noGlxTreeDeep ? 150 : 110, CAPN = W.__noMicroCubeTrees ? 260 : (!W.__noGlxTreeHD && !W.__noGlxTreeHDWoods ? 360 : 170), CAPF = 900, HDC = !W.__noGlxTreeHD && !W.__noGlxTreeHDWoods && !W.__noMicroCubeTrees, CAPT = HDC ? 150 : 70, CAPFI = HDC ? 80 : 40;   // v1.2.331: HD trees are ~5x lighter, so the near caps grow to take the woods trees
     const useCT = !W.__noMicroCubeTrees, nearNames = useCT ? (W.__noMicroTreeHeight ? ['ct0', 'ct1', 'ct2', 'ct3'] : ['ct0', 'ct1', 'ct2', 'ct3', 'ctt0', 'ctt1'].concat(W.__noGlxCubeCanopy ? [] : ['cf0', 'cf1'])) : useGlb ? GLBT.list : [], farGeo = V.far;   // v1.2.274: cube trees near (GLB trees kept for __noMicroCubeTrees)
     if (!LT.meshes) {
       LT.meshes = []; LT.near = {}; LT.far = [];
-      for (const nm of nearNames) { const big = /^ctt/.test(nm), fine = /^cf/.test(nm); const m = new THREE.InstancedMesh(useCT ? cubeTreeGeo(+nm.replace(/\D/g, ''), big, null, fine ? 0.25 : 0) : GLBT.geo[nm], V.mat, big ? 70 : fine ? 40 : CAPN); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(dcKeep(m)); }
+      for (const nm of nearNames) { const big = /^ctt/.test(nm), fine = /^cf/.test(nm); const THD = !W.__noGlxTreeHD && useCT, m = new THREE.InstancedMesh(useCT ? (THD ? hdTreeGeo : cubeTreeGeo)(+nm.replace(/\D/g, ''), big, null, fine ? 0.25 : 0) : GLBT.geo[nm], THD ? hdTreeMat() : V.mat, big ? CAPT : fine ? CAPFI : CAPN); if (THD) hdTick(m); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(dcKeep(m)); }
       LT.far2 = [];
-      if (FARX) { const SD = [0, 1, 2, 3, 2, 1], PL = [null, null, null, 'con', 'win', 'cop']; for (let k = 0; k < 6; k++) { const m = new THREE.InstancedMesh(cubeTreeGeo(SD[k], true, PL[k], 1.25), V.mat, CAPG); m.name = 'mcLidarG' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far2.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); } }   // v1.2.286: cheap coarse (1.25 m cube) clumps from 150 m out to 440 m, one per 4 m cell, so aerials are dense green. Off: __noGlxFarTrees
-      for (let k = 0; k < farGeo.length; k++) { const m = new THREE.InstancedMesh(farGeo[k], V.mat, CAPF); m.name = 'mcLidarF' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); }
+      if (FARX) { const SD = [0, 1, 2, 3, 2, 1], PL = [null, null, null, 'con', 'win', 'cop']; for (let k = 0; k < 6; k++) { const THD = !W.__noGlxTreeHD, m = new THREE.InstancedMesh((THD ? hdTreeGeo : cubeTreeGeo)(SD[k], true, PL[k], 1.25), THD ? hdTreeMat() : V.mat, CAPG); m.name = 'mcLidarG' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far2.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); } }   // v1.2.286: cheap coarse (1.25 m cube) clumps from 150 m out to 440 m, one per 4 m cell, so aerials are dense green. Off: __noGlxFarTrees
+      for (let k = 0; k < farGeo.length; k++) { const THD = !W.__noGlxTreeHD, SDF = [0, 1, 2, 3, 2, 1], PLF = [null, null, null, 'con', 'win', 'cop'], m = new THREE.InstancedMesh(THD ? hdTreeGeo(SDF[k] % 4, true, PLF[k], 0.625) : farGeo[k], THD ? hdTreeMat() : V.mat, CAPF); m.name = 'mcLidarF' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); }
     }
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), C = new THREE.Color();
-    const WHD = !W.__noGlxWoodHide && !!CM.woods; let WGRID = LT.wgrid;   // v1.2.313 woods grid (64 m cells)
+    const WHD = !W.__noGlxWoodHide && !!CM.woods && !HDC; let WGRID = LT.wgrid;   // v1.2.313 woods grid (64 m cells); v1.2.331: with HD trees the woods get real trees again (off: __noGlxTreeHDWoods)
     if (WHD && (!WGRID || LT.wgridSrc !== CM.woods)) { WGRID = new Map(); for (const w of CM.woods) for (let gx = Math.floor(w.a / 64); gx <= Math.floor(w.c / 64); gx++) for (let gz = Math.floor(w.b / 64); gz <= Math.floor(w.d / 64); gz++) { const k = gx * 4096 + gz; let l = WGRID.get(k); if (!l) WGRID.set(k, l = []); l.push(w); } LT.wgrid = WGRID; LT.wgridSrc = CM.woods; }
     const cntN = {}, cntF = LT.far.map(() => 0), cntG = (LT.far2 || []).map(() => 0), taken = new Set(), taken2 = new Set();
     const c0x = Math.max(0, (px - FAR) >> 6), c1x = (px + FAR) >> 6, c0z = Math.max(0, (pz - FAR) >> 6), c1z = (pz + FAR) >> 6;
@@ -130514,7 +130849,7 @@ diffuseColor.rgb *= tx;`);
         const g = 0.9 + 0.2 * hy; C.setRGB(g * (0.96 + 0.08 * hx), g, g * 0.97);
         if (d < NEAR && useCT) {   // detached small cube trees: at most one per 3.5 m cell so belts read as rows of separate trees
           const tk = Math.floor(x / 3.5) * 100003 + Math.floor(z / 3.5); if (taken.has(tk)) continue; taken.add(tk);
-          const tall = !W.__noMicroTreeHeight && hh >= 11, fine = !tall && !W.__noGlxCubeCanopy && d < 26 && LT.near.cf0, nm = tall ? 'ctt' + ((hx * 100 | 0) & 1) : fine ? 'cf' + ((hx * 100 | 0) & 1) : 'ct' + ((hx * 100 | 0) & 3), m = LT.near[nm], k = cntN[nm] || 0; if (!m || k >= (tall ? 70 : fine ? 40 : CAPN)) continue;
+          const tall = !W.__noMicroTreeHeight && hh >= 11, fine = !tall && !W.__noGlxCubeCanopy && d < 26 && LT.near.cf0, nm = tall ? 'ctt' + ((hx * 100 | 0) & 1) : fine ? 'cf' + ((hx * 100 | 0) & 1) : 'ct' + ((hx * 100 | 0) & 3), m = LT.near[nm], k = cntN[nm] || 0; if (!m || k >= (tall ? CAPT : fine ? CAPFI : CAPN)) continue;
           const sy = tall ? Math.max(0.8, Math.min(W.__noMicroTreeDist ? 2.3 : 3.4, hh / 7.5)) : Math.max(0.8, Math.min(2.0, hh / (W.__noMicroTreeDist ? 6 : 5.3))), sx = Math.max(0.85, Math.min(W.__noMicroTreeDist ? 1.3 : 1.45, Math.sqrt(sy))); S.set(sx, sy, sx); Pv.set(x, y + 0.2, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
           C.setRGB(g, g, g); m.setColorAt(k, C); cntN[nm] = k + 1;
         } else if (d < NEAR && useGlb && v !== 3) {
@@ -130610,7 +130945,7 @@ diffuseColor.rgb *= tx;`);
     const m = new THREE.Mesh(vxGeo(q), DK ? CM.mat : V.mat); m.name = 'mcCanopy'; m.userData.mcRole = 'tree'; m.matrixAutoUpdate = false; m.userData.nv = q.v; return m;
   }
   function canopyRing() {
-    if (W.__noGlxCanopyMass || W.__noMicroCubes) { for (const [, c] of CM.chunks) if (c.m) c.m.visible = false; return; }
+    if (W.__noGlxCanopyMass || W.__noMicroCubes || (!W.__noGlxTreeHD && !W.__noGlxTreeHDWoods && !W.__noMicroCubeTrees)) { for (const [, c] of CM.chunks) if (c.m) c.m.visible = false; return; }   // v1.2.331: cube canopy mass hidden while HD trees fill the woods
     const G = W.__gta1524; if (!G || !G.active || typeof P === 'undefined' || !P || !G.heightAt || !LT.ready) return;
     if (CM.woods && !CM.wApplied) { CM.wApplied = 1; for (const [, c] of CM.chunks) if (c.m) { scene.remove(c.m); c.m.geometry.dispose(); CM.verts -= c.m.userData.nv; } CM.chunks.clear(); }   // woods arrived after the first chunks: rebuild them
     if (!CM.t0) CM.t0 = performance.now();
@@ -131653,6 +131988,101 @@ html.tidyHud body.gta1524.touch:has(#gtaPad.show .gtaPadBtn:not([style*="none"])
  html.tidyHud body.gta1524.touch #gtaHudSpeed{left:calc(50% + 14px)!important;bottom:calc(var(--b2) + var(--tg))!important}
 }
 </style>
+<style id="glx-hud331-css">
+/* GLX-HUD331 (Frankie 15 Dec 16:36/16:37): area banner shows ~3 s when you enter a new area, then fades out (the controls line goes with it);
+   RB on top / RT below, mirroring LB / LT, and the UP / DOWN / JETPACK column moved in beside them so nothing overlaps.
+   Off switch: ?noHud331=1 or window.__noHud331 = 1 (the html.hud331 class is never added and the old always-on banner + side-by-side RB/RT stay). */
+html.hud331 body.gta1524 #gtaHud{opacity:0!important;transition:opacity .9s ease!important;pointer-events:none!important}
+html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opacity .25s ease!important}
+@media (orientation:landscape){
+ html.hud331.tidyHud body.gta1524.touch #touch #bRB.xb{right:var(--pr)!important;top:var(--pt)!important}
+ html.hud331.tidyHud body.gta1524.touch #touch #bMine.xb{right:var(--pr)!important;top:calc(var(--pt) + var(--tt) + var(--tg))!important}
+ html.hud331.tidyHud body.gta1524.touch #gtaPad{right:calc(var(--pr) + var(--pw) + var(--tg))!important;top:calc(var(--pt) + var(--tt) + var(--tg))!important}
+ html.hud331.tidyHud body.gta1524.touch #fsBtn{top:calc(var(--pt) + (var(--tt) + var(--tg)) * 2)!important}
+}
+</style>
+<script id="glx-hud331">
+(function (W) {
+  'use strict';
+  let off = false; try { off = !!(W.__noHud331 || /[?&]noHud331=1\b/.test(location.search)); } catch (_) {}
+  const H = W.__hud331 = { on: !off, shows: 0, last: '' };
+  if (off) return;
+  document.documentElement.classList.add('hud331');
+  let tmr = 0;
+  function flash() { const h = document.getElementById('gtaHud'); if (!h) return; h.classList.add('hud331show'); H.shows++; clearTimeout(tmr); tmr = setTimeout(() => h.classList.remove('hud331show'), 3000); }
+  function watch() {
+    const chk = () => { const p = document.getElementById('gtaHudPlace'); if (!p) return; const t = (p.textContent || '').trim(); if (t && t !== H.last) { H.last = t; flash(); } };
+    chk(); setInterval(chk, 400);
+  }
+  watch();
+})(window);
+</script>
+<script id="glx-sharp333">
+/* GLX-SHARP333 (Frankie 15 Dec: "blurry mess pixels"): the phone was drawing at ~0.7-0.8 of its pixels with no anti-aliasing.
+   On: the drawing resolution never drops below min(screen ratio, 1.1) (the existing controllers still adjust above that), and after the main scene
+   one cheap full-screen pass does FXAA (edge smoothing, NVIDIA/Lottes FXAA 3.11 "PC console" form) + a light contrast-adaptive sharpen (AMD CAS style).
+   Off: ?noSharp=1 or window.__noSharp = 1 (old path exactly: nothing wrapped). */
+(function (W) {
+  'use strict';
+  let off = false; try { off = !!(W.__noSharp || /[?&]noSharp=1\b/.test(location.search)); } catch (_) {}
+  const U = W.__sharp333 = { on: !off, floor: 0, passes: 0, err: null, ms: 0 };
+  if (off) return;
+  let tries = 0;
+  function install() {
+    if (typeof renderer === 'undefined' || typeof THREE === 'undefined' || typeof scene === 'undefined' || typeof camera === 'undefined') { if (tries++ < 600) setTimeout(install, 500); return; }
+    try {
+      const T = THREE, dpr = (W.devicePixelRatio || 1); U.floor = Math.min(dpr, 1.1);
+      const sp = renderer.setPixelRatio; renderer.setPixelRatio = function (v) { return sp.call(this, (W.__noSharp ? v : Math.max(v, U.floor))); };
+      if (renderer.getPixelRatio() < U.floor) { renderer.setPixelRatio(U.floor); try { if (typeof resize === 'function') resize(); } catch (_) {} }
+      const v2 = new T.Vector2(), org = new T.Vector2(0, 0);
+      let tex = null, tw = 0, th = 0;
+      const mat = new T.ShaderMaterial({ uniforms: { tD: { value: null }, rs: { value: new T.Vector2() }, sh: { value: 0.45 } }, depthTest: false, depthWrite: false, toneMapped: false,
+        vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+        fragmentShader: [
+          'uniform sampler2D tD; uniform vec2 rs; uniform float sh; varying vec2 vU;',
+          'void main(){',
+          '  vec3 L = vec3(0.299, 0.587, 0.114);',
+          '  vec3 cNW = texture2D(tD, vU + vec2(-1.0, -1.0) * rs).rgb, cNE = texture2D(tD, vU + vec2(1.0, -1.0) * rs).rgb, cSW = texture2D(tD, vU + vec2(-1.0, 1.0) * rs).rgb, cSE = texture2D(tD, vU + vec2(1.0, 1.0) * rs).rgb, cM = texture2D(tD, vU).rgb;',
+          '  float lNW = dot(cNW, L), lNE = dot(cNE, L), lSW = dot(cSW, L), lSE = dot(cSE, L), lM = dot(cM, L);',
+          '  float lMin = min(lM, min(min(lNW, lNE), min(lSW, lSE))), lMax = max(lM, max(max(lNW, lNE), max(lSW, lSE)));',
+          '  vec3 c = cM;',
+          '  if (lMax - lMin > max(0.0312, lMax * 0.125)) {',
+          '    vec2 dir = vec2(-((lNW + lNE) - (lSW + lSE)), (lNW + lSW) - (lNE + lSE));',
+          '    float red = max((lNW + lNE + lSW + lSE) * 0.03125, 1.0 / 128.0), rcp = 1.0 / (min(abs(dir.x), abs(dir.y)) + red);',
+          '    dir = clamp(dir * rcp, vec2(-8.0), vec2(8.0)) * rs;',
+          '    vec3 A = 0.5 * (texture2D(tD, vU + dir * (1.0 / 3.0 - 0.5)).rgb + texture2D(tD, vU + dir * (2.0 / 3.0 - 0.5)).rgb);',
+          '    vec3 B = A * 0.5 + 0.25 * (texture2D(tD, vU - dir * 0.5).rgb + texture2D(tD, vU + dir * 0.5).rgb);',
+          '    float lB = dot(B, L); c = (lB < lMin || lB > lMax) ? A : B;',
+          '  }',
+          '  vec3 n = texture2D(tD, vU + vec2(0.0, -rs.y)).rgb, s = texture2D(tD, vU + vec2(0.0, rs.y)).rgb, e = texture2D(tD, vU + vec2(rs.x, 0.0)).rgb, w = texture2D(tD, vU + vec2(-rs.x, 0.0)).rgb;',
+          '  vec3 mn = min(c, min(min(n, s), min(e, w))), mx = max(c, max(max(n, s), max(e, w)));',
+          '  vec3 amp = sqrt(clamp(min(mn, 1.0 - mx) / max(mx, vec3(1e-4)), 0.0, 1.0));',
+          '  vec3 wt = amp * (-1.0 / mix(8.0, 5.0, sh));',
+          '  gl_FragColor = vec4(clamp((c + (n + s + e + w) * wt) / (1.0 + 4.0 * wt), 0.0, 1.0), 1.0);',
+          '}'].join('\n') });
+      const quad = new T.Mesh(new T.PlaneBufferGeometry(2, 2), mat); quad.frustumCulled = false;
+      const PS = new T.Scene(); PS.add(quad); const PC = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+      const rd = renderer.render;
+      renderer.render = function (s, c) {
+        const r = rd.apply(this, arguments);
+        if (W.__noSharp || s !== scene || this.getRenderTarget() !== null || (this.xr && this.xr.isPresenting)) return r;
+        try {
+          const t0 = performance.now(); this.getDrawingBufferSize(v2); const w = v2.x | 0, h = v2.y | 0;
+          if (!tex || tw !== w || th !== h) { if (tex) tex.dispose(); tex = new T.DataTexture(null, w, h, T.RGBAFormat); tex.minFilter = tex.magFilter = T.LinearFilter; tex.generateMipmaps = false; tex.userData = tex.userData || {}; tex.userData.noAS = 1; tex.needsUpdate = true; tw = w; th = h; mat.uniforms.tD.value = tex; mat.uniforms.rs.value.set(1 / w, 1 / h); this.initTexture ? this.initTexture(tex) : 0; }
+          const gl = this.getContext(), pt = this.properties.get(tex);   // after the first full copy, copy into the same storage (no new allocation every frame)
+          if (!pt || !pt.__webglTexture || !tex.__sh333) { this.copyFramebufferToTexture(org, tex); tex.__sh333 = 1; } else { this.state.activeTexture(gl.TEXTURE0); this.state.bindTexture(gl.TEXTURE_2D, pt.__webglTexture); gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, 0, 0, w, h); }
+          const ac = this.autoClear; this.autoClear = false; rd.call(this, PS, PC); this.autoClear = ac; U.passes++;
+          U.ms = +(U.ms * 0.95 + (performance.now() - t0) * 0.05).toFixed(2);
+        } catch (e) { if (!U.err) U.err = String(e && e.stack || e).slice(0, 300); W.__noSharp = 1; }
+        return r;
+      };
+    } catch (e) { U.err = String(e && e.stack || e).slice(0, 300); }
+  }
+  setTimeout(install, 400);
+})(window);
+</script>
+
+
 <script id="glx-tidyHud289">
 /* GLX-TIDYHUD289 (v1.2.289): tidy GTA touch controls. Only positions and restyles the existing buttons (every handler is untouched) and adds a display-only money counter.
    Off switch: ?noTidyHud=1 in the address, or window.__noTidyHud = 1 (also works while playing). Off = the old layout exactly as before. */
