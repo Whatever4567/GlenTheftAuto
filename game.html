@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.287';
+const GAME_VERSION = '1.2.288';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -127810,12 +127810,12 @@ diffuseColor.rgb *= tx;`);
         const eaveQ = g0 + Math.round((eave - g0) / VY) * VY, bot = g0 - 0.6 + (b.mh > 2.5 ? b.mh + 0.6 : 0);
         const H = new Float32Array(NX * NZ).fill(-1e9);
         for (let k = 0; k < H.length; k++) if (ins[k]) { const y = rh > 0 ? eave + Math.min(rh, dist[k] * slope) : top; H[k] = g0 + Math.max(VY, Math.round((y - g0) / VY) * VY); }
-        const wTI = (b.ovr && b.ovr.dp) ? 2 : ({ 0: 1, 1: 13, 2: 2, 3: 0, 4: 14, 5: 3, 6: 15, 7: 3 })[b.cls] != null ? ({ 0: 1, 1: 13, 2: 2, 3: 0, 4: 14, 5: 3, 6: 15, 7: 3 })[b.cls] : 3, hued = wTI === 0 || wTI === 1 || wTI === 13;
+        const wTI = (b.ovr && b.ovr.dp) ? (W.__mcGTT ? -1 : 2) : ({ 0: 1, 1: 13, 2: 2, 3: 0, 4: 14, 5: 3, 6: 15, 7: 3 })[b.cls] != null ? ({ 0: 1, 1: 13, 2: 2, 3: 0, 4: 14, 5: 3, 6: 15, 7: 3 })[b.cls] : 3, hued = wTI === 0 || wTI === 1 || wTI === 13;
         const wj = 0.94 + vxH(b.id & 4095, b.id >> 12, 3) * 0.1, bc = b.col ? [b.col[0] / 255, b.col[1] / 255, b.col[2] / 255] : [0.7, 0.66, 0.6], bl = 0.2126 * bc[0] + 0.7152 * bc[1] + 0.0722 * bc[2];
-        const wc = hued ? [0.8 * wj, 0.8 * wj, 0.8 * wj].map((v, i) => v * (0.85 + 0.15 * bc[i] / Math.max(0.05, bl))) : [bc[0] * wj, bc[1] * wj, bc[2] * wj];
+        const wc = (W.__mcGTT && b.ovr && b.ovr.dp) ? [0.80 * wj, 0.70 * wj, 0.55 * wj] : hued ? [0.8 * wj, 0.8 * wj, 0.8 * wj].map((v, i) => v * (0.85 + 0.15 * bc[i] / Math.max(0.05, bl))) : [bc[0] * wj, bc[1] * wj, bc[2] * wj];
         const tile = b.mcRoof === 'tile' || (!b.mcRoof && b.cls === 1);
         let rcB = rh > 0 ? (tile ? [0.55, 0.55, 0.55] : [0.36, 0.36, 0.38]) : [0.42, 0.42, 0.43]; const rTI = rh > 0 ? (tile ? 5 : 4) : 3, qw = qq(wTI), qr = qq(rTI), qx = qq(-1);
-        const isTower = b.cls === 7 || !!(b.ovr && b.ovr.dp) || b.h > 24, qb = qq(0), baseC = [0.62, 0.5, 0.44], orC = [0.86, 0.44, 0.17].map(v => v * wj), tcx = (mnx + mxx) / 2, tcz = (mnz + mxz) / 2, thw = (mxx - mnx) / 2, thd = (mxz - mnz) / 2, tsx = vxH(b.id, 1, 2) < 0.5 ? 1 : -1, tsz = vxH(b.id, 3, 4) < 0.5 ? 1 : -1;   // t128 towers: brown brick base, orange balcony columns
+        const isTower = b.cls === 7 || !!(b.ovr && b.ovr.dp) || b.h > 24, dpT = !!(b.ovr && b.ovr.dp && W.__mcGTT), qb = dpT ? qq(-1) : qq(0), baseC = dpT ? [0.25, 0.145, 0.095] : [0.62, 0.5, 0.44], orC = (dpT ? [0.56, 0.22, 0.075] : [0.86, 0.44, 0.17]).map(v => v * wj), tcx = (mnx + mxx) / 2, tcz = (mnz + mxz) / 2, thw = (mxx - mnx) / 2, thd = (mxz - mnz) / 2, tsx = vxH(b.id, 1, 2) < 0.5 ? 1 : -1, tsz = vxH(b.id, 3, 4) < 0.5 ? 1 : -1;   // t128 towers: brown brick base, orange balcony columns
         if (rh > 0 && b.mcRoofTint) rcB = rcB.map((v, i) => Math.min(1, v * b.mcRoofTint[i]));
         const glass = [0.10, 0.13, 0.17], frame = [0.92, 0.92, 0.9];
         /* v1.2.274 first per-cell emitter, kept for reference (replaced by the greedy-run version below)
