@@ -128855,7 +128855,7 @@ diffuseColor.rgb *= tx;`);
       const top = dv.getUint16(o + 8, true) / 10, rise = dv.getUint8(o + 10) / 10, roof = dv.getUint8(o + 11), fl = dv.getUint8(o + 12), kit = dv.getUint8(o + 13), mat = dv.getUint8(o + 14), conf = dv.getUint8(o + 15), cov = dv.getUint8(o + 22);
       const s = { conf, top, rise, roof, fl, kind: dv.getUint8(o + 23) };
       const le = RSC.lm && RSC.lm.get(b.id); if (le && (cx - le[1]) ** 2 + (cz - le[2]) ** 2 < 9) { s.fx = le[3]; MC.rscLmHit = (MC.rscLmHit || 0) + 1; }
-      if (RSC.sfB && RSC.sfB.has(b.id) && !W.__noGlxShopfront && !W.__noGlxHideProcShop) { s.fx = Object.assign({}, s.fx || {}, { shop: 0 }); MC.procShopOff = (MC.procShopOff || 0) + 1; }   // v1.2.309 named shopfronts replace the procedural red fascias (stray red sign bits beside Picasso)
+      if (RSC.sfB && RSC.sfB.has(b.id) && !W.__noGlxShopfront && !W.__noGlxHideProcShop) { s.fx = Object.assign({}, s.fx || {}, { shopC: [0.2, 0.21, 0.24] }); MC.procShopOff = (MC.procShopOff || 0) + 1; }   // v1.2.309 named shopfronts replace the procedural red fascias (stray red sign bits beside Picasso)
       if (top >= 2.5) { b.mcH0 = b.h; b.h = b.cls === 7 && top > 25 ? top - 2.3 : top; }   // tower blocks: roof plant is drawn on top of the wall, as v1.2.282
       if (roof !== 255) { b.roof = roof; if (roof) b.mcRise = rise; }
       if (kit !== 255 && (b.cls <= 3 || b.cls === 5 || b.cls === 8) && (kit <= 3 || kit === 5 || kit === 8)) b.cls = kit;
@@ -128955,7 +128955,7 @@ diffuseColor.rgb *= tx;`);
     // v1.2.309: canvas keeps the sign's real aspect (Lm wide x Lm/asp tall), so letters are never stretched; text fills ~62% of the height
     const cv = document.createElement('canvas'), Hh = style === 'picasso' ? 128 : 96, a = asp || (Lm / 0.6), Ww = Math.max(64, Math.min(4096, Math.round(Hh * a))); cv.width = Ww; cv.height = Hh;
     const x = cv.getContext('2d'), hx = q => 'rgb(' + q.map(v => Math.round(v * 255)).join(',') + ')';
-    x.fillStyle = hx(fc); x.fillRect(0, 0, Ww, Hh);
+    x.fillStyle = (style === 'picasso' && !W.__noGlxPicassoSign) ? '#101012' : hx(fc); x.fillRect(0, 0, Ww, Hh);
     if (style === 'picasso' && !W.__noGlxPicassoSign) {   // Picasso 768 Dumbarton Rd, from the shop's own site photo: black fascia, grey script, gold phone numbers, red strip
       const gold = '#c9a54a';
       x.fillStyle = gold; x.textBaseline = 'middle'; x.font = 'bold ' + Math.round(Hh * 0.2) + 'px serif'; x.textAlign = 'left'; x.fillText('562', Ww * 0.04, Hh * 0.2); x.fillText('0200', Ww * 0.04, Hh * 0.44);
@@ -128992,8 +128992,9 @@ diffuseColor.rgb *= tx;`);
       box(L - 0.1, 0.09, 0.09, 0, g + 2.07, 0.06, frm);                           // transom
       box(1.0, 2.05, 0.07, -L / 2 + 0.9, g + 0.4 + 1.02, 0.07, [0.06, 0.07, 0.08]).userData.sfRole = 'door';   // door (tagged v1.2.309)
       box(L, 0.75, 0.2, 0, g + 3.08, 0.1, text === 'Picasso' && !W.__noGlxPicassoSign ? [0.06, 0.06, 0.07] : fc);   // fascia board (Picasso: black)
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.2, 0.6), new THREE.MeshBasicMaterial({ map: sfSign(text, fc, tc, cross, L - 0.2, text === 'Picasso' ? 'picasso' : 0) }));
-      sg.rotation.y = ang; sg.position.set(mx + nx * 0.205, g + 3.08, mz + nz * 0.205); sg.__mcSkip = 1; sg.name = 'mcSign'; grp.add(sg); nS++;
+      const bigF = L > 12 && !W.__noGlxLongSign, bw = bigF ? Math.min(10, L * 0.32) : L - 0.2, bh = bigF ? 0.95 : 0.6, ba = bigF ? -L * 0.1 : 0;
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(bw, bh), new THREE.MeshBasicMaterial({ map: bigF ? sfSign(text, [0.97, 0.97, 0.95], fc, cross, bw, 0, bw / bh) : sfSign(text, fc, tc, cross, L - 0.2, text === 'Picasso' ? 'picasso' : 0) }));
+      sg.rotation.y = ang; sg.position.set(mx + ux * ba + nx * 0.205, g + 3.08 + (bigF ? 0.04 : 0), mz + uz * ba + nz * 0.205); sg.__mcSkip = 1; sg.name = 'mcSign'; grp.add(sg); nS++;
       const op = s[11] || {};
       if (op.gym && !W.__noGlxGym) {   // v1.2.303 Frankie: Planet Fitness gym ABOVE the Co-op (8a Dunn St): own street door to the stairs at the end of the shopfront, lit upper-floor glazing, gym sign
         const gy = op.gym, al = L / 2 - 0.85;
