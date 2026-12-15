@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.289';
+const GAME_VERSION = '1.2.290';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -128197,7 +128197,7 @@ diffuseColor.rgb *= tx;`);
     if (!inside || Math.hypot(px - LT.cx, pz - LT.cz) < 60) return;
     LT.cx = px; LT.cz = pz;
     const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
-    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, DENSE = !W.__noGlxDenseCanopy, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = 150, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
+    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, DENSE = !W.__noGlxDenseCanopy, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = 150, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
     const useCT = !W.__noMicroCubeTrees, nearNames = useCT ? (W.__noMicroTreeHeight ? ['ct0', 'ct1', 'ct2', 'ct3'] : ['ct0', 'ct1', 'ct2', 'ct3', 'ctt0', 'ctt1'].concat(W.__noGlxCubeCanopy ? [] : ['cf0', 'cf1'])) : useGlb ? GLBT.list : [], farGeo = V.far;   // v1.2.274: cube trees near (GLB trees kept for __noMicroCubeTrees)
     if (!LT.meshes) {
       LT.meshes = []; LT.near = {}; LT.far = [];
