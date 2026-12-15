@@ -124544,7 +124544,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   // ===== v1.2.311 GLX-GENINT: generic interiors by building type (tenement close + stairs + landings + sample flat, house, office/other), streamed like the shops
   // (build within 55 m, drop beyond 90 m), plus a real see-through hole in the facade where a walk-in unit is built (stencil trick, no change to the wall mesh).
   // Off: ?noglxgenint=1 / window.__noGlxGenInt (interiors), ?noglxfacadecut=1 / window.__noGlxFacadeCut (hole). Never deletes the old paths.
-  IK.genOn = !(window.__noGlxGenInt || qs.get('noglxgenint') === '1'); IK.cutOn = !(window.__noGlxFacadeCut || qs.get('noglxfacadecut') === '1'); IK.genT = 0; IK.genStat = { built: 0, skip: 0, tenement: 0, house: 0, office: 0 };
+  IK.genOn = !(window.__noGlxGenInt || qs.get('noglxgenint') === '1'); IK.cutOn = !window.__noGlxFacadeCut && qs.get('glxfacadecut') === '1';   // v1.2.314: hole OFF by default (rerun showed no opening on tenement/shop fronts); opt in with ?glxfacadecut=1 IK.genT = 0; IK.genStat = { built: 0, skip: 0, tenement: 0, house: 0, office: 0 };
   function ikCutMats() {   // two passes: (1) stencil=1 where the wall is just behind the quad; (2) where stencil=1 push the depth to the far plane so the interior drawn after shows through
     if (IK._cm) return IK._cm;
     const a = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
