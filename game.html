@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.315';
+const GAME_VERSION = '1.2.316';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -123099,7 +123099,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
           if (R.hip) {
             tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rc[0], rc[1], rc[2]);
             tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rc[0], rc[1], rc[2]);
-            if (window.__mcSample && near) { const sm = MC.hipSample || (MC.hipSample = []); if (sm.length < 400) sm.push([((R.r1[0] + R.r2[0]) / 2) | 0, ((R.r1[1] + R.r2[1]) / 2) | 0, yR + 0.4, 'hip']); }
+            if (window.__mcSample && near) { const MCS = window.__mc271 || {}, sm = MCS.hipSample || (MCS.hipSample = []); if (sm.length < 400) sm.push([((R.r1[0] + R.r2[0]) / 2) | 0, ((R.r1[1] + R.r2[1]) / 2) | 0, yR + 0.4, 'hip']); }
             /* GLX-HIPCHIM: hip roofs get one or two stacks on the ridge (semis: one at the party end, detached: near both ends) */
             if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 5 && !W.__noGlxHipChims) {
               const rL = Math.hypot(R.r2[0] - R.r1[0], R.r2[1] - R.r1[1]);
@@ -123139,7 +123139,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             quad(RP, A, Bq, r1, r2, up(A, Bq), rcS); quad(RP, Cq, D, r2, r1, up(Cq, D), rcS);
             tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rcS[0], rcS[1], rcS[2]);
             tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rcS[0], rcS[1], rcS[2]);
-            if (window.__mcSample && near) { const sm = MC.hipSample || (MC.hipSample = []); if (sm.length < 400) sm.push([((r1[0] + r2[0]) / 2) | 0, ((r1[2] + r2[2]) / 2) | 0, yR + 0.4, 'LT']); }
+            if (window.__mcSample && near) { const MCS = window.__mc271 || {}, sm = MCS.hipSample || (MCS.hipSample = []); if (sm.length < 400) sm.push([((r1[0] + r2[0]) / 2) | 0, ((r1[2] + r2[2]) / 2) | 0, yR + 0.4, 'LT']); }
             /* GLX-HIPCHIM: L / T / U houses get a stack near the outer end of each wing ridge */
             if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 4.5 && !W.__noGlxHipChims) {
               const cc0 = lmCen(o), d1 = (r1[0] - cc0[0]) ** 2 + (r1[2] - cc0[1]) ** 2, d2 = (r2[0] - cc0[0]) ** 2 + (r2[2] - cc0[1]) ** 2;
