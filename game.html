@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.324';
+const GAME_VERSION = '1.2.325';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -14630,7 +14630,7 @@ renderer.setPixelRatio(PERF ? Math.max(0.55, Math.min(DPR, 1.5) * 0.7) : HIGH ? 
 /* v1.2.299 GLX-ANTISHIMMER (Frankie t1767: roofs/ground crawl when moving). Every picture on walls, roofs, roads and ground gets mipmaps + trilinear + anisotropy (cap 8) as it is uploaded,
    and the 0.25 m tile grid shaders filter their lines by pixel size (fwidth) and fade out where a tile is only a few pixels wide. Off: ?noAntiShimmer=1 or window.__noAntiShimmer = 1 (old code paths exactly). */
 window.__antiShimmer = (function () {
-  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.323', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
+  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.325', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
   const pm = new WeakMap();
   A.plate = function (base) { if (!A.on || ((window.__asDbg | 0) & 8) || !base || !base.clone) return base; let m = pm.get(base); if (!m) { m = base.clone(); m.userData = Object.assign({}, base.userData, { cgPlate: 1 }); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; pm.set(base, m); } return m; };   // old 4 m flat path plates: same look, but cut away wherever the cube ground has been built
   if (!A.on) return A;
@@ -127602,13 +127602,13 @@ diffuseColor.rgb *= tx;`);
       if (SNAP.sig.get(g) === sigAll) return; SNAP.sig.set(g, sigAll);
       if (!g.userData.asY0) g.userData.asY0 = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
       const y0 = g.userData.asY0, e = o.matrixWorld.elements; if (Math.abs(e[1]) > 1e-6 || Math.abs(e[9]) > 1e-6 || Math.abs(e[5] - 1) > 1e-6) return;   // only plain (unrotated, unscaled-in-y) meshes
-      let ch = 0;
+      let ch = 0; const isT = o.name === 'gtaTerrainHi';   // v1.2.321: the old near terrain is tucked just under the cube tops where the cubes cover it (it poked up to 1 m through them and read as hovering ground)
       for (let i = 0; i < pos.count; i++) {
         const lx = pos.getX(i), lz = pos.getZ(i), wx = e[0] * lx + e[8] * lz + e[12], wz = e[2] * lx + e[10] * lz + e[14], wy = y0[i] + e[13];
         let ny = y0[i];
         const c = NC.get(Math.floor(wx / CS) + ',' + Math.floor(wz / CS));
         if (c && c.tops && c.flats) { const ii = Math.min(c.N - 1, Math.max(0, Math.floor((wx - c.x0) / c.V))), jj = Math.min(c.N - 1, Math.max(0, Math.floor((wz - c.z0) / c.V))), k = jj * c.N + ii;
-          if (!c.flats[k]) { const d = wy - c.tops[k]; if (d > 0.06 && d < 0.6) ny = c.tops[k] + 0.02 - e[13]; } }
+          if (!c.flats[k]) { const d = wy - c.tops[k]; if (isT ? (d > 0.005 && d < 4) : (d > 0.06 && d < 0.6)) ny = c.tops[k] + (isT ? -0.12 : 0.02) - e[13]; } }
         if (ny !== pos.getY(i)) { pos.setY(i, ny); ch++; }
       }
       if (ch) { pos.needsUpdate = true; g.computeBoundingSphere(); SNAP.verts += ch; } SNAP.n++;
