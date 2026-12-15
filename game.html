@@ -121498,20 +121498,22 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const g0 = m.geometry, src = g0.index.array, pos = g0.getAttribute('position').array, nb = Math.floor(src.length / 36);
     if (!nb) return;
     const SW = 512;
-    if (!ww1581 || ww1581.g0 !== g0) {
+    const swv = (W.__smoothWater && W.__smoothWater.ready) ? W.__smoothWater.ver : 0;   // v1.2.333 GLX-SMOOTHWATER: the pond's old square boxes are left out
+    if (!ww1581 || ww1581.g0 !== g0 || (ww1581.swv | 0) !== swv) {
       if (ww1581) { try { ww1581.grp.parent && ww1581.grp.parent.remove(ww1581.grp); } catch (_) {} }
       const grp = new THREE.Group(); grp.name = 'gtaWaterWin'; grp.userData.sharedGeo = 1; m.parent.add(grp);
       const B = new Map();   // sector key -> { ids, bb, y0, y1 }; a box belongs to the sector of its centre, its true extent is in bb
       for (let b = 0; b < nb; b++) {
         const v = src[b * 36] * 3, v2 = src[b * 36 + 2] * 3;
         const x0 = pos[v], z0 = pos[v + 2], x1 = pos[v2], z1 = pos[v2 + 2], y1 = pos[v + 1];
+        if (swv && W.__smoothWater.cells.has(Math.floor((x0 + x1) / 8) + ',' + Math.floor((z0 + z1) / 8))) continue;
         const key = Math.floor(((z0 + z1) / 2) / SW) * 4096 + Math.floor(((x0 + x1) / 2) / SW);
         let e = B.get(key); if (!e) { e = { ids: [], bb: [1e9, 1e9, -1e9, -1e9], y0: 1e9, y1: -1e9, S: null }; B.set(key, e); }
         e.ids.push(b);
         if (x0 < e.bb[0]) e.bb[0] = x0; if (z0 < e.bb[1]) e.bb[1] = z0; if (x1 > e.bb[2]) e.bb[2] = x1; if (z1 > e.bb[3]) e.bb[3] = z1;
         if (y1 - 1 < e.y0) e.y0 = y1 - 1; if (y1 + 0.2 > e.y1) e.y1 = y1 + 0.2;
       }
-      ww1581 = { grp, g0, B, n: 0, tris: 0, boxes: 0, vis: 0, built: 0, builds: 0 };
+      ww1581 = { grp, g0, B, swv, n: 0, tris: 0, boxes: 0, vis: 0, built: 0, builds: 0 };
       G._ww1581 = ww1581;
     }
     const ww = ww1581;
@@ -121674,6 +121676,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function cgPaved(ix, iz) { for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const x = ix + a, z = iz + b; if (x < 0 || z < 0 || x >= NX || z >= NZ) continue; if (G._cgFlat && G._cgFlat(x, z) && !cellWater(x, z)) return true; } return false; }
   function cgGround(x, z) { const C = W.__cubeGround; return (cgCell && C && C.ready) ? C.heightAt(x, z) : heightAt(x, z); }
   G._cgFlat = function (x, z) { return cellRoad(x, z) || cellWater(x, z) || cellBld(x, z) || (x >= 0 && z >= 0 && x < NX && z < NZ && (isPath(surf[z * NX + x]) || isRail(surf[z * NX + x]))); };   // cells the cube ground leaves to the road/path/rail/water/building meshes
+  G._cgWater = cellWater;   // v1.2.333 GLX-SMOOTHWATER reads the pond cells
   G._cgPath = function (x, z) { return x >= 0 && z >= 0 && x < NX && z < NZ && isPath(surf[z * NX + x]) && !cellRoad(x, z) && !cellBld(x, z) && !cellWater(x, z); };   // v1.2.299: path cells that are only path (the cube ground now covers them too; old 4 m plates are cut away where it does)
   G._cgRail = function (x, z) { return x >= 0 && z >= 0 && x < NX && z < NZ && isRail(surf[z * NX + x]); };   // railway cells: the cube ground turns to dirt and gravel next to them
   // v1.2.233: the height data is stored in 4 m steps, which draws terraces. Over the focus area (Dalmuir, Duntocher, Hardgate, Kilbowie Rd,
@@ -123869,6 +123872,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   }
   function refreshHi(px, pz) {
     if (!nearGroup || !mapL) return;
+    if (window.__ground2 && __ground2.on && !__ground2.G2.err) { if (hiMesh) { try { nearGroup.remove(hiMesh); hiMesh.geometry && hiMesh.geometry.dispose(); } catch (_) {} hiMesh = null; } return; }   // v1.2.333 GLX-GROUND2: the smooth ground replaces the near terrain, so it is not built at all (old code kept for ?noSmoothGround=1)
     const phone = (typeof QUALITY !== 'undefined' && QUALITY === 'phone');
     const nearM = phone ? 96 : 144;
     const key = Math.round(px / 12) + ',' + Math.round(pz / 12);
@@ -123891,6 +123895,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   }
   function refreshFine(px, pz) {
     if (!nearGroup || !mapL) return;
+    if (window.__ground2 && __ground2.on && !__ground2.G2.err) { if (fineMesh) { try { nearGroup.remove(fineMesh); fineMesh.geometry && fineMesh.geometry.dispose(); } catch (_) {} fineMesh = null; } return; }   // v1.2.333 GLX-GROUND2: no mid terrain either
     const key = Math.round(px / 16) + ',' + Math.round(pz / 16);
     if (key === lastFineKey && fineMesh) return;
     lastFineKey = key;
@@ -125584,6 +125589,11 @@ diffuseColor.rgb *= tx;`);
 
   function mkGrassTex() {
     if (G._grassTex) return G._grassTex;
+    if (window.__ground2 && __ground2.on) {   // v1.2.333 GLX-GROUND2: the far terrain wears the same lawn photo as the new ground (one texture, shared), not the old 512 px drawn grass
+      const t = new THREE.TextureLoader().load(((G.bldSource || 'world/x').replace(/[^/]*$/, 'cube-ground/')) + 'g2-grass.jpg' + (typeof VQ !== 'undefined' ? VQ : ''));
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8;
+      __ground2.grTex = t; G._grassTex = t; return t;
+    }
     const n = 512, c = document.createElement('canvas'); c.width = c.height = n;
     const ctx = c.getContext('2d');
     ctx.fillStyle = '#8fbc5c'; ctx.fillRect(0, 0, n, n);
@@ -127736,6 +127746,61 @@ diffuseColor.rgb *= tx;`);
       G2E.u.value = t; G2E.onU.value = 1; });
   }
   const G2E_GLSL = 'uniform sampler2D g2E; uniform float g2EOn; uniform vec2 g2EO;\n';
+  // v1.2.333 GLX-SMOOTHWATER (Frankie 15 Dec: Dalmuir Park pond was blocky squares): one smooth water surface with the real curved shoreline
+  //   (the game's own pond cells, rounded, and the Earth Accuracy traced outline where it has one: world/cube-ground/g2-earth-pond.png,
+  //   0.5 m, X1632-1696 Z2320-2400), a soft fade into the new ground at the shore, the ground under it dipped into a bed. The old square
+  //   water boxes of that pond are left out of the water sectors. Needs GLX-GROUND2. Off: ?noSmoothWater=1 (or window.__noSmoothWater = 1)
+  const SW = { on: false, tried: 0, ready: false, cells: null, ver: 0, err: null, m: null, y: 0, X0: 0, Z0: 0, nx: 0, nz: 0, fd: null, seed: [1665, 2352], ep: null, eTry: 0, t: { value: 0 } };
+  try { SW.on = SM && !(W.__noSmoothWater || /[?&]noSmoothWater=1/.test(location.search)); } catch (_) {}
+  W.__smoothWater = SW;
+  function swF(wx, wz) {   // 0..1 water cover (0.5 = shoreline), bilinear on the 0.5 m field
+    const d = SW.fd; if (!d) return 0; const gx = (wx - SW.X0) * 2 - 0.5, gz = (wz - SW.Z0) * 2 - 0.5, i = Math.floor(gx), j = Math.floor(gz);
+    if (i < 0 || j < 0 || i >= SW.nx - 1 || j >= SW.nz - 1) return 0; const fx = gx - i, fz = gz - j, n = SW.nx;
+    return (d[j * n + i] * (1 - fx) + d[j * n + i + 1] * fx) * (1 - fz) + (d[(j + 1) * n + i] * (1 - fx) + d[(j + 1) * n + i + 1] * fx) * fz;
+  }
+  function swTick() {
+    if (!SW.on || SW.ready || SW.tried) return; const G = W.__gta1524; if (!G || !G._cgWater || !G._wat1581 || !G._wat1581.geometry || !G._wat1581.geometry.index) return;
+    if (!SW.ep && SW.eTry === 0) { SW.eTry = 1; const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); SW.ep = { x0: 1632, z0: 2320, w: im.width, h: im.height, d: x.getImageData(0, 0, im.width, im.height).data }; } catch (e) { SW.eTry = 2; } }; im.onerror = () => { SW.eTry = 2; }; im.src = D.base + 'g2-earth-pond.png' + VQ; return; }
+    if (!SW.ep && SW.eTry === 1) return;   // wait for the traced outline (or its failure)
+    SW.tried = 1;
+    try {
+      const wc = G._cgWater, ci0 = Math.floor(SW.seed[0] / 4), cj0 = Math.floor(SW.seed[1] / 4); let s = null;
+      for (let r = 0; r < 6 && !s; r++) for (let b = -r; b <= r && !s; b++) for (let a = -r; a <= r && !s; a++) if (wc(ci0 + a, cj0 + b)) s = [ci0 + a, cj0 + b];
+      if (!s) { SW.err = 'no pond cells'; return; }
+      const cells = new Set([s[0] + ',' + s[1]]), q = [s]; let bx0 = s[0], bx1 = s[0], bz0 = s[1], bz1 = s[1];
+      while (q.length) { const [i, j] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ni = i + a, nj = j + b, k = ni + ',' + nj; if (cells.has(k) || !wc(ni, nj)) continue; cells.add(k); q.push([ni, nj]); if (cells.size > 3000) { SW.err = 'pond joins bigger water'; return; } if (ni < bx0) bx0 = ni; if (ni > bx1) bx1 = ni; if (nj < bz0) bz0 = nj; if (nj > bz1) bz1 = nj; } }
+      const g0 = G._wat1581.geometry, src = g0.index.array, pos = g0.getAttribute('position').array, nb = Math.floor(src.length / 36), ys = [];
+      for (let b = 0; b < nb; b++) { const v = src[b * 36] * 3, v2 = src[b * 36 + 2] * 3; if (cells.has(Math.floor((pos[v] + pos[v2]) / 8) + ',' + Math.floor((pos[v + 2] + pos[v2 + 2]) / 8))) ys.push(pos[v + 1]); }
+      if (!ys.length) { SW.err = 'no old pond boxes'; return; } ys.sort((a, b) => a - b); SW.y = ys[ys.length >> 1];
+      const X0 = bx0 * 4 - 8, Z0 = bz0 * 4 - 8, nx = ((bx1 - bx0 + 1) * 4 + 16) * 2, nz = ((bz1 - bz0 + 1) * 4 + 16) * 2, f = new Float32Array(nx * nz);
+      const cw = (i, j) => cells.has(i + ',' + j) ? 1 : 0;
+      for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const wx = X0 + (i + 0.5) / 2, wz = Z0 + (j + 0.5) / 2, gx = wx / 4 - 0.5, gz = wz / 4 - 0.5, ci = Math.floor(gx), cj = Math.floor(gz), fx = gx - ci, fz = gz - cj;
+        let v = (cw(ci, cj) * (1 - fx) + cw(ci + 1, cj) * fx) * (1 - fz) + (cw(ci, cj + 1) * (1 - fx) + cw(ci + 1, cj + 1) * fx) * fz;
+        const E = SW.ep; if (E) { const ei = Math.floor((wx - E.x0) * 2), ej = Math.floor((wz - E.z0) * 2); if (ei >= 0 && ej >= 0 && ei < E.w && ej < E.h) { const ev = E.d[(ej * E.w + ei) * 4] / 255, eb = Math.min(1, (wz - E.z0) / 6, (E.x0 + E.w / 2 - wx) / 6, (wx - E.x0) / 6); v = v + (ev - v) * Math.max(0, eb); } }   // traced outline, blended in over 6 m at its window edge
+        f[j * nx + i] = v; }
+      for (let pass = 0; pass < 3; pass++) {   // round the corners: a 7 x 7 (3.5 m) box blur, three times (close to a gaussian)
+        const t = new Float32Array(nx * nz), R = 3;
+        for (let j = 0; j < nz; j++) { let a = 0; for (let k = -R; k <= R; k++) a += f[j * nx + Math.max(0, Math.min(nx - 1, k))]; for (let i = 0; i < nx; i++) { t[j * nx + i] = a / (2 * R + 1); a += f[j * nx + Math.min(nx - 1, i + R + 1)] - f[j * nx + Math.max(0, i - R)]; } }
+        for (let i = 0; i < nx; i++) { let a = 0; for (let k = -R; k <= R; k++) a += t[Math.max(0, Math.min(nz - 1, k)) * nx + i]; for (let j = 0; j < nz; j++) { f[j * nx + i] = a / (2 * R + 1); a += t[Math.min(nz - 1, j + R + 1) * nx + i] - t[Math.max(0, j - R) * nx + i]; } }
+      }
+      Object.assign(SW, { cells, X0, Z0, nx, nz, fd: f });
+      // the surface: a flat sheet over the pond box, its edge drawn by a soft alpha from the field (shore fades over ~1 m)
+      const al = new Uint8Array(nx * nz * 4); for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const v = f[j * nx + i], a = Math.min(1, Math.max(0, (v - 0.42) / 0.16)), o = ((nz - 1 - j) * nx + i) * 4, sh = Math.min(1, Math.max(0, (v - 0.5) / 0.3)); al[o] = al[o + 1] = al[o + 2] = Math.round(255 * a * a * (3 - 2 * a)); al[o + 3] = Math.round(255 * sh); }
+      const at = new THREE.DataTexture(al, nx, nz, THREE.RGBAFormat); at.magFilter = at.minFilter = THREE.LinearFilter; at.generateMipmaps = false; at.userData = at.userData || {}; at.userData.noAS = 1; at.needsUpdate = true;
+      const Wm = nx / 2, Hm = nz / 2, geo = new THREE.PlaneBufferGeometry(Wm, Hm, Math.max(1, Math.round(Wm / 4)), Math.max(1, Math.round(Hm / 4))); geo.rotateX(-Math.PI / 2);
+      const mt = new THREE.MeshPhongMaterial({ color: 0x24525f, specular: 0x6a7a80, shininess: 90, transparent: true, alphaMap: at, depthWrite: false });
+      mt.onBeforeCompile = sh => { sh.uniforms.uSwT = SW.t;
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vSwP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvSwP = position.xz;');
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vSwP; uniform float uSwT;')
+          .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\n  { vec2 p = vSwP; normal = normalize(normal + vec3(sin(p.x * 1.7 + uSwT * 1.3) + 0.6 * sin(p.x * 3.9 - p.y * 2.1 + uSwT * 2.1), 0.0, cos(p.y * 1.9 + uSwT * 1.1) + 0.6 * sin(p.y * 4.3 + p.x * 1.3 - uSwT * 1.7)) * 0.03); }')
+          .replace('#include <alphamap_fragment>', '#include <alphamap_fragment>\n  diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.25, 1.2, 1.05), diffuseColor.rgb, texture2D(alphaMap, vUv).a);   /* shallower, a touch lighter at the shore */\n  diffuseColor.a *= 0.9;');
+      };
+      mt.customProgramCacheKey = () => 'GLX-SMOOTHWATER';
+      const m = new THREE.Mesh(geo, mt); m.name = 'gtaSmoothWater'; m.position.set(X0 + Wm / 2, SW.y, Z0 + Hm / 2); m.renderOrder = G._wat1581.renderOrder || 0; m.onBeforeRender = () => { SW.t.value = (performance.now() / 1000) % 1000; };
+      scene.add(m); SW.m = m; SW.ready = true; SW.ver++;
+      for (const k of [...NC.keys()]) { const pp = k.split(','), cx = +pp[0] * CS, cz = +pp[1] * CS; if (cx < X0 + Wm && cx + CS > X0 && cz < Z0 + Hm && cz + CS > Z0) dropChunk(k); }   // rebuild the ground there with the pond bed
+    } catch (e) { SW.err = String(e && e.stack || e).slice(0, 300); }
+  }
   // traced ground layout override (Earth Accuracy hand-off): world/cube-ground/g2-override.json {x0, z0, mpp, png, classes: {"r,g,b": 0 grass | 1 paving | 2 road verge | 3 ballast}}
   // + the PNG. Opt-in: ?g2map=1 or window.__g2Map = 1 (or an object with the same fields). Missing file = ignored, the OSM cells are used.
   function g2Ov() {
@@ -127771,7 +127836,7 @@ diffuseColor.rgb *= tx;`);
   function g2Tex() {
     if (G2.tex) return G2.tex; const L = new THREE.TextureLoader();
     const mk = n => { const t = L.load(D.base + 'g2-' + n + '.jpg' + VQ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; return t; };
-    G2.tex = { gr: mk('grass'), pv: mk('paving'), bl: mk('ballast'), nz: (() => { const t = new THREE.TextureLoader().load(D.base + 'g2-noise.png' + VQ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t; })() }; return G2.tex;
+    G2.tex = { gr: (W.__ground2 && W.__ground2.grTex) || mk('grass'), pv: mk('paving'), bl: mk('ballast'), nz: (() => { const t = new THREE.TextureLoader().load(D.base + 'g2-noise.png' + VQ); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; return t; })() }; return G2.tex;
   }
   function g2Cam(renderer, scene_, camera) {
     if (!camera || !camera.isPerspectiveCamera) return; const p = camera.position, ox = Math.floor(p.x / 64) * 64, oz = Math.floor(p.z / 64) * 64;
@@ -127826,9 +127891,9 @@ diffuseColor.rgb *= tx;`);
   function g2Build(cx, cz, V) {
     const G = W.__gta1524, x0 = cx * CS, z0 = cz * CS, N = Math.round(CS / V), fl = G._cgFlat || G._mcFlat, pth = G._cgPath, rl = G._cgRail, rdF = G.cellRoad;
     const Vm = V === Q ? 0.5 : 1, Nm = Math.round(CS / Vm), M1 = Nm + 1;
-    const hole = (ci, cj) => !!(fl && fl(ci, cj)) && !(pth && pth(ci, cj)) && !(rl && rl(ci, cj)) && !(rdF && rdF(ci * 4 + 2, cj * 4 + 2));   // only buildings and water stay with their own meshes
+    const hole = (ci, cj) => !!(fl && fl(ci, cj)) && !(pth && pth(ci, cj)) && !(rl && rl(ci, cj)) && !(rdF && rdF(ci * 4 + 2, cj * 4 + 2)) && !(SW.cells && SW.cells.has(ci + ',' + cj));   // GLX-SMOOTHWATER: the pond gets a ground bed under the new water   // only buildings and water stay with their own meshes
     let nanAny = 0;
-    const yAt = (wx, wz) => { const h = G.heightAt(wx, wz), r = h1(wx, wz); if (r !== r) nanAny = 1; const rr = g2F(1, wx, wz), tr = g2F(2, wx, wz), low = Math.max(g2S(0.3, 0.5, rr), g2S(0.3, 0.5, tr)), up = (r === r) ? Math.max(0, r - h) * (1 - Math.min(1, rr * 3)) : 0; return h + 0.05 + up - 0.13 * low; };
+    const yAt = (wx, wz) => { const h = G.heightAt(wx, wz), r = h1(wx, wz); if (r !== r) nanAny = 1; const rr = g2F(1, wx, wz), tr = g2F(2, wx, wz), low = Math.max(g2S(0.3, 0.5, rr), g2S(0.3, 0.5, tr)), up = (r === r) ? Math.max(0, r - h) * (1 - Math.min(1, rr * 3)) : 0; let y0 = h + 0.05 + up - 0.13 * low; if (SW.fd) { const f = swF(wx, wz), inC = SW.cells.has(Math.floor(wx / 4) + ',' + Math.floor(wz / 4)); if (f > 0.01 || inC) { const t = g2S(0.35, 0.75, f), land = inC ? Math.max(y0, SW.y + 0.06) : y0; y0 = land + (SW.y - 0.6 - land) * t; } } return y0; };
     const E = Nm + 3, he = new Float32Array(E * E);   // heights with a 1-vertex border (normals across chunk seams)
     for (let j = 0; j < E; j++) for (let i = 0; i < E; i++) he[j * E + i] = yAt(x0 + (i - 1) * Vm, z0 + (j - 1) * Vm);
     const hv = new Float32Array(M1 * M1), P = new Float32Array(M1 * M1 * 3), Nn = new Float32Array(M1 * M1 * 3);
@@ -127909,7 +127974,7 @@ diffuseColor.rgb *= tx;`);
     if (!GRP) { GRP = new THREE.Group(); GRP.name = 'gtaCubeGroundGroup'; }
     if (GRP.parent !== scene) scene.add(GRP);
     tilesTick(P.x, P.z);
-    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); try { g2KerbPass(); } catch (e) { if (G2.kb) G2.kb.err = String(e && e.message || e).slice(0, 200); } try { snapPass(P.x, P.z); } catch (e) { CG.snapErr = String(e && e.message || e).slice(0, 200); } }
+    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); try { swTick(); } catch (e) { SW.err = String(e && e.message || e).slice(0, 200); } try { g2KerbPass(); } catch (e) { if (G2.kb) G2.kb.err = String(e && e.message || e).slice(0, 200); } try { snapPass(P.x, P.z); } catch (e) { CG.snapErr = String(e && e.message || e).slice(0, 200); } }
     try { if (!W.__noCubeStreet) stTick(G); } catch (e) { CG.stErr = String(e && e.stack || e).slice(0, 200); }   // lights, fences, walls (off: ?noCubeTerrain=1 or window.__noCubeStreet = 1)   // new tiles / meshes stream in: patch their materials too
     const tv = !(typeof touchMode !== 'undefined' && touchMode);
     const R1 = W.__cubeGroundR1 || (tv ? 40 : 26), R2 = W.__cubeGroundR2 || (SM ? (tv ? 100 : 72) : (tv ? 80 : 44));
@@ -127977,6 +128042,7 @@ diffuseColor.rgb *= tx;`);
       const ground = /^gtaTerrain/.test(n), road = /^gtaFarRoads/.test(n) || /^gtaFarRoads/.test((o.parent && o.parent.name) || '');
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       const pave = !ground && !road && !/plat/i.test(n) && ms.some(m => m && !m.transparent && ((m.map && ((dm.path && m.map === dm.path.map) || (dm.road && m.map === dm.road.map))) || (m.polygonOffset && !o.isInstancedMesh)));
+      if (pave && SM && dm.path && ms.some(m => m && m.map && m.map === dm.path.map) && !/plat|Rail/i.test(n)) { o.visible = false; return; }   // v1.2.333 GLX-GROUND2: old path plates are not drawn (the new ground paints the paving)
       if (pave) { ms.forEach(m => tileMat(m, 0.32, AS ? 2 : 0)); return; }
       if (!ground && !road) return;
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => tileMat(m, ground ? 0.28 : 0.22, (SM && ground) ? 5 : (AS && !ground ? 1 : 0)));   // v1.2.333: 5 = old terrain, cut away under GLX-GROUND2
@@ -127993,7 +128059,7 @@ diffuseColor.rgb *= tx;`);
     const t0 = performance.now(), sigAll = CG.stats.built + ':' + NC.size, v = new THREE.Vector3();
     scene.traverse(function (o) {
       if (performance.now() - t0 > 4) return;
-      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0 || !m0.__cgTile || o.name === 'gtaCubeGround') return;
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material || (SM && !o.visible)) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0 || !m0.__cgTile || o.name === 'gtaCubeGround') return;
       const g = o.geometry, pos = g.attributes && g.attributes.position; if (!pos || pos.count > 200000) return;
       if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere; if (!bs) return; v.copy(bs.center).applyMatrix4(o.matrixWorld); if (Math.hypot(v.x - px, v.z - pz) > 120 + bs.radius) return;
       if (g.userData.asPos !== pos || (g.userData.asY0 && g.userData.asY0.length !== pos.count)) { g.userData.asY0 = null; g.userData.asPos = pos; SNAP.sig.delete(g); }   // v1.2.322: a mesh that gets fresh heights (the moving near-terrain) is re-read, never reset to stale ones
