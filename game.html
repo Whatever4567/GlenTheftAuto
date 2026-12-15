@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.316';
+const GAME_VERSION = '1.2.317';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65772,6 +65772,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.317","d":"2026-12-15","notes":["GlenTheftAuto: the on-screen touch sticks work properly again. The move stick is now a fixed stick right on its round base: the knob sits in the middle, follows your thumb exactly, stops at the edge of the circle, has a small dead zone in the middle, and springs back to centre when you let go. The look stick on the right now works too (push it to turn the view; it was only a picture before). Touching the stick no longer just turns the camera. Each stick follows its own finger, so using both at once is fine. Off: ?nostickfix=1."]},
 {"v":"v1.2.308","d":"2026-12-15","notes":["GlenTheftAuto: cars now grip the road. They no longer slide around like on ice, they turn much quicker at low and medium speed (a bit less at very top speed), and only the handbrake gives a small drift. On a touch screen the driving buttons are now three chunky pedals (ACC green, RVS yellow, BRK red) at the bottom right, with the exit-car button moved up out of the way. Let go of the triggers or pedals and the car slows down and stops by itself. The left trigger is reverse, and while you are still moving forward it slows the car down gently and smoothly without sliding or spinning, then reverses once you are nearly stopped. Off: ?nogrip."]},
 {"v":"v1.2.291","d":"2026-12-14","notes":["GlenTheftAuto: the ground round Dalmuir, Mountblow, Duntocher and Hardgate is now the real ground from laser-scan survey data, built from thousands of mini cubes near you, using the game's own grass, dirt and stone textures.","Roads, buildings, the railway, you and the car all sit on the real ground.","Off switch: ?noCubeTerrain=1.","Contains Scottish Government data \u00a9 Crown copyright, OGL v3. Contains modified Copernicus Sentinel data 2026."]},
 {"v":"v1.2.289","d":"2026-12-15","notes":["GlenTheftAuto touch controls tidied up: LB and LT stacked top left with a money counter and the coordinates beside them, the minimap under them with a clean orange frame, VIEW and MENU in the top middle, RB and RT top right, the place name and hint in one small panel under VIEW and MENU, the d-pad and move stick bottom left, the look stick and the four round buttons bottom right, and the jetpack and car buttons in their own column on the right. Nothing overlaps any more and every button still does what it did. Off: add ?noTidyHud=1 to the address (or window.__noTidyHud = 1) to get the old layout back."]},
@@ -131195,5 +131196,175 @@ html.tidyHud body.gta1524.touch:has(#gtaPad.show .gtaPadBtn:not([style*="none"])
   setInterval(function () { sync(); ensureMoney(); }, 500);
   if (D.readyState !== 'loading') ensureMoney(); else D.addEventListener('DOMContentLoaded', ensureMoney);
 })();
+</script>
+<script id="glx-stickfix309">
+/* >>> GLX-STICKFIX309 (v1.2.317): the on-screen touch sticks work again and sit where they are drawn.
+   What was wrong: the move stick picture was drawn near the bottom-left corner but the part of the screen that listens for it (#stickZone) stopped
+   about 74 px above the bottom edge, so touching the picture (its centre is only ~58 px up) landed on the look layer and just turned the camera.
+   The look stick picture (#rStick) never listened for anything at all. Any touch in the zone also started a floating stick somewhere else, with
+   a different dead zone from the base code.
+   Now: the move stick is a FIXED stick on its drawn base and the look stick is a rate stick on its drawn base. The knob is centred in the base when idle and follows
+   the thumb exactly, clamped to a circle of the base radius. Input is -1..1 (circular), dead zone 0.12 then rescaled so it still reaches 1,
+   same signs as before (right = +x, down = +y). It snaps back to centre on release, tracks one finger per stick (other fingers are left alone), and
+   lets go on cancel / blur / hide / menu / pause. Rects are cached and refreshed on resize / turn / HUD change / touch start (never per frame).
+   Does nothing while a rocket / UFO is being flown (that code has its own sticks), and nothing for mouse. Buttons keep priority: a touch that starts on a button is never taken.
+   Off switch: ?nostickfix=1 in the address or window.__noStickFix = 1 (read on every touch, so it also works while playing). Off = the old behaviour exactly. Nothing above is edited. */
+(function () {
+  'use strict';
+  var W = window, D = document, HTML = D.documentElement;
+  var urlOff = false; try { urlOff = /[?&]nostickfix(=1|=true|=on)?(&|#|$)/i.test(location.search); } catch (_) {}
+  var U = W.__stickFix309 = { v: '1.2.317', urlOff: urlOff, on: false, moveId: null, lookId: null, err: null };
+  function isOff() { return !!(W.__noStickFix || urlOff); }
+  var DEAD = 0.12, CAP = 1.8;          // dead zone; how far past the base edge (in base radii) a touch still grabs the stick
+  var LOOK_RATE = 2.3;                 // radians per second at full push (times the Sensitivity setting)
+  var L = { id: null, cx: 0, cy: 0, r: 0, x: 0, y: 0, el: null };   // move stick
+  var R = { id: null, cx: 0, cy: 0, r: 0, x: 0, y: 0, el: null };   // look stick
+  var lastT = 0, raf = 0;
+
+  function css() {
+    var st = D.createElement('style'); st.id = 'glx-stickfix309-css';
+    st.textContent =
+      'html.stickfix309 body.gta1524.touch #stickZone{pointer-events:none!important}' +
+      '#glxKnob309,#glxLook309{position:fixed;left:0;top:0;border-radius:50%;pointer-events:none;display:none;z-index:6;will-change:transform;box-sizing:border-box;' +
+      'background:radial-gradient(circle at 40% 35%,rgba(255,255,255,.55),rgba(255,255,255,.28));border:2px solid rgba(255,255,255,.75);box-shadow:0 2px 6px rgba(0,0,0,.4)}' +
+      'html.stickfix309 body.gta1524.touch:not(.c312pad) #glxKnob309{display:block;opacity:.5}' +
+      'html.stickfix309 body.gta1524.touch #glxKnob309.act,html.stickfix309 body.gta1524.touch #glxLook309.act{display:block;opacity:.9}' +
+      'html.stickfix309 body.gta1524.touch #glxKnob309.hid{display:none}';
+    D.head.appendChild(st);
+  }
+  function mk(id) { var e = D.getElementById(id); if (!e) { e = D.createElement('div'); e.id = id; var t = D.getElementById('touch') || D.body; t.appendChild(e); } return e; }
+  function ready() { return !!(D.body && D.getElementById('stickBase') && D.getElementById('touch')); }
+
+  function measure(s, id) {
+    var e = D.getElementById(id); if (!e) { s.r = 0; return; }
+    var q = e.getBoundingClientRect(), cs = getComputedStyle(e);
+    if (cs.display === 'none' || q.width < 8) { s.r = 0; return; }
+    s.cx = q.left + q.width / 2; s.cy = q.top + q.height / 2; s.r = q.width / 2;
+  }
+  function place(s, k, x, y) {   // knob centre at the base centre + (x, y) * radius ; transform only, no layout
+    if (!s.el) return;
+    var kr = Math.max(14, s.r * 0.46);
+    if (s.kr !== kr) { s.kr = kr; s.el.style.width = s.el.style.height = (kr * 2) + 'px'; }
+    s.el.style.transform = 'translate3d(' + (s.cx + x * s.r - kr).toFixed(1) + 'px,' + (s.cy + y * s.r - kr).toFixed(1) + 'px,0)';
+  }
+  function refresh() {
+    try {
+      if (!ready()) return;
+      measure(L, 'stickBase'); measure(R, 'rStick');
+      if (!L.el) L.el = mk('glxKnob309'); if (!R.el) R.el = mk('glxLook309');
+      if (L.id === null) { L.x = 0; L.y = 0; }
+      place(L, 0, L.x, L.y); place(R, 0, R.x, R.y);
+      L.el.classList.toggle('hid', L.r === 0);
+    } catch (e) { U.err = 'refresh ' + e; }
+  }
+  var rq = 0; function refreshSoon() { if (rq) return; rq = setTimeout(function () { rq = 0; refresh(); }, 60); }
+
+  function setOn() {
+    var on = !isOff(); U.on = on;
+    HTML.classList.toggle('stickfix309', on);
+    if (!on) { release(L, true); release(R, true); }
+  }
+
+  function axes(s, px, py) {   // -> [x, y] in -1..1, circle clamp, dead zone, rescaled
+    var dx = (px - s.cx) / s.r, dy = (py - s.cy) / s.r, d = Math.hypot(dx, dy);
+    var kx = d > 1 ? dx / d : dx, ky = d > 1 ? dy / d : dy;      // knob position, clamped to the circle
+    var m = Math.min(1, d);
+    var out = 0; if (m > DEAD) out = (m - DEAD) / (1 - DEAD);
+    var ux = d > 0 ? dx / d : 0, uy = d > 0 ? dy / d : 0;
+    return [ux * out, uy * out, kx, ky];
+  }
+  function setMove(a) { try { tjx = a[0]; tjy = a[1]; } catch (_) {} }
+  function blocked() {
+    try { if ((typeof menuOpen !== 'undefined' && menuOpen) || (typeof paused !== 'undefined' && paused) || (typeof dead !== 'undefined' && dead)) return true; } catch (_) {}
+    try { if (W.__c309 && W.__c309.on) return true; } catch (_) {}
+    return false;
+  }
+  function piloting() { try { if (D.body.classList.contains('tboxPilot')) return true; if (W.__tbox1264 && W.__tbox1264.piloting && W.__tbox1264.piloting()) return true; } catch (_) {} return false; }
+
+  function release(s, quiet) {
+    if (s === L) { if (L.id !== null || L.x || L.y) { L.id = null; L.x = 0; L.y = 0; U.moveId = null; setMove([0, 0]); } if (L.el) { L.el.classList.remove('act'); if (!quiet) place(L, 0, 0, 0); else place(L, 0, 0, 0); } }
+    else { if (R.id !== null) { R.id = null; R.x = 0; R.y = 0; U.lookId = null; } if (R.el) R.el.classList.remove('act'); }
+  }
+
+  function grabbable(t) {   // only touches that start on the empty game view / the stick pictures themselves
+    if (!t) return false;
+    var id = t.id;
+    return id === 'lookZone' || id === 'stickZone' || id === 'touch' || id === 'stickBase' || id === 'rStick' || id === 'glxKnob309' || id === 'glxLook309' || t.tagName === 'CANVAS';
+  }
+
+  function onDown(e) {
+    try {
+      if (isOff()) { if (U.on) setOn(); return; }
+      if (!U.on) setOn();
+      if (e.pointerType === 'mouse') return;
+      var B = D.body; if (!B || !B.classList.contains('gta1524') || !B.classList.contains('touch')) return;
+      if (piloting() || blocked()) return;
+      if (!grabbable(e.target) && !(e.target && e.target.closest && e.target.closest('#rStick'))) return;
+      refresh();
+      var x = e.clientX, y = e.clientY, s = null;
+      if (L.id === null && L.r > 0 && Math.hypot(x - L.cx, y - L.cy) <= L.r * CAP) s = L;
+      else if (R.id === null && R.r > 0 && Math.hypot(x - R.cx, y - R.cy) <= R.r * CAP) s = R;
+      if (!s) return;
+      s.id = e.pointerId; if (s === L) U.moveId = e.pointerId; else U.lookId = e.pointerId;
+      s.el.classList.add('act');
+      e.stopPropagation(); e.preventDefault();
+      drive(s, x, y);
+      if (s === R) startLoop();
+    } catch (er) { U.err = 'down ' + er; }
+  }
+  function drive(s, x, y) {
+    var a = axes(s, x, y); s.x = a[2]; s.y = a[3];
+    place(s, 0, s.x, s.y);
+    if (s === L) setMove(a); else { s.ax = a[0]; s.ay = a[1]; }
+  }
+  function onMove(e) {
+    try {
+      var s = (L.id === e.pointerId) ? L : (R.id === e.pointerId) ? R : null; if (!s) return;
+      e.stopPropagation();
+      if (e.buttons === 0 && e.pointerType !== 'pen') { release(s); return; }
+      if (blocked() || isOff()) { release(s); return; }
+      drive(s, e.clientX, e.clientY);
+    } catch (er) { U.err = 'move ' + er; }
+  }
+  function onUp(e) {
+    var s = (L.id === e.pointerId) ? L : (R.id === e.pointerId) ? R : null; if (!s) return;
+    e.stopPropagation(); release(s);
+  }
+  function tick(t) {   // look stick: turn the view at a steady rate while it is held
+    raf = 0; if (R.id === null) { lastT = 0; return; }
+    var dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016; lastT = t;
+    try {
+      if (!blocked() && (R.ax || R.ay)) {
+        var k = LOOK_RATE * ((typeof SET !== 'undefined' && SET && SET.sens) || 1) * dt;
+        P.yaw -= R.ax * k;
+        P.pitch = Math.max(-1.55, Math.min(1.55, P.pitch - R.ay * k * 0.85));
+      }
+    } catch (er) { U.err = 'look ' + er; }
+    raf = requestAnimationFrame(tick);
+  }
+  function startLoop() { if (!raf) { lastT = 0; raf = requestAnimationFrame(tick); } }
+  function releaseAll() { release(L); release(R); }
+
+  function init() {
+    try {
+      css(); setOn();
+      W.addEventListener('pointerdown', onDown, true);
+      W.addEventListener('pointermove', onMove, true);
+      W.addEventListener('pointerup', onUp, true);
+      W.addEventListener('pointercancel', onUp, true);
+      W.addEventListener('touchcancel', releaseAll, true);
+      W.addEventListener('touchend', function (e) { if (!e.touches || e.touches.length === 0) releaseAll(); }, true);
+      W.addEventListener('blur', releaseAll); W.addEventListener('pagehide', releaseAll);
+      D.addEventListener('visibilitychange', function () { if (D.hidden) releaseAll(); });
+      W.addEventListener('resize', refreshSoon); W.addEventListener('orientationchange', function () { setTimeout(refresh, 250); refreshSoon(); });
+      try { if (W.visualViewport) W.visualViewport.addEventListener('resize', refreshSoon); } catch (_) {}
+      try { var mo = new MutationObserver(refreshSoon); mo.observe(D.body, { attributes: true, attributeFilter: ['class'] }); mo.observe(HTML, { attributes: true, attributeFilter: ['class'] }); } catch (_) {}
+      setInterval(function () { if (!ready()) return; setOn(); if (L.id === null && R.id === null) refresh(); }, 1500);   // cheap catch-all for HUD changes that do not touch a class
+      refresh();
+    } catch (er) { U.err = 'init ' + er; }
+  }
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', init); else init();
+})();
+/* <<< GLX-STICKFIX309 */
 </script>
 </html>
