@@ -121040,6 +121040,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (C) g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); if (U) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
     g.computeVertexNormals(); return g;
   }
+
   // true when the footbridge (OSM way, 2+ points) is the Dalmuir one: draws a white enclosed bridge with stair / lift towers
   function dpFoot(g, p, F) {
     const D = G._dal, sc = D && D.station; if (!sc) return false;
@@ -130556,11 +130557,130 @@ diffuseColor.rgb *= tx;`);
 
   // ---- Scotrail-style voxel EMU at Dalmuir station (Modelz GLBs, 25 cm cubes): driving + intermediate + driving (reversed), standing on the
   // through line by the platforms (OSM rail way, game coords). Static for now (no train sim in GTA yet). Off: __noMicroTrain
+
+  /* v1.2.332 GLX-TRAINHD (Visualz): smooth Scotrail-style blue/white EMU, procedural (no outside assets): rounded body profile with a
+     tumblehome and curved silver roof, one 1024x512 canvas atlas (livery band, tinted windows, white-framed sliding doors with a checker
+     panel, roof, solid swatches), bogies with frames and wheels, underframe boxes, roof vents / aircon pods, a pantograph on the middle car,
+     gangways and front couplers. One merged geometry per car, one material, ~1.6k tris a car. Off: window.__noGlxTrainHD = 1 (old GLB cubes) */
+  function trainHDAtlas() {
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 512; const g = cv.getContext('2d');
+    const BLUE = '#1f3fa8', BLUE2 = '#18338c', WHITE = '#f2f4f6', GLASS = '#1a2128';
+    // side livery, rows 0..255 = cantrail (top) .. solebar (bottom), u = car length (22 m)
+    const sg = g.createLinearGradient(0, 0, 0, 256); sg.addColorStop(0, BLUE2); sg.addColorStop(0.25, BLUE); sg.addColorStop(1, BLUE2); g.fillStyle = sg; g.fillRect(0, 0, 1024, 256);
+    g.fillStyle = '#c9ced4'; g.fillRect(0, 0, 1024, 4);                                   // cantrail strip
+    g.fillStyle = WHITE; g.fillRect(0, 104, 1024, 26);                                    // white band under the windows
+    g.fillStyle = '#0d1420'; g.fillRect(0, 248, 1024, 8);                                 // solebar shadow line
+    const px = m => m / 22 * 1024, doors = [5.6, 16.4];
+    const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fill(); };
+    const win = (x0, x1) => { const w = px(x1) - px(x0); const wg = g.createLinearGradient(0, 30, 0, 102); wg.addColorStop(0, '#36475a'); wg.addColorStop(0.5, GLASS); wg.addColorStop(1, '#0c1016'); g.fillStyle = '#0a0e14'; rr(px(x0) - 2, 28, w + 4, 78, 9); g.fillStyle = wg; rr(px(x0), 30, w, 74, 8); g.fillStyle = 'rgba(255,255,255,0.10)'; g.fillRect(px(x0) + 4, 33, w * 0.35, 5); };
+    const segs = [[0.9, 4.5], [6.8, 15.2], [17.5, 21.1]];
+    for (const [s0, s1] of segs) { const n = Math.max(1, Math.round((s1 - s0) / 2.7)); const st = (s1 - s0) / n; for (let k = 0; k < n; k++) win(s0 + k * st + 0.12, s0 + (k + 1) * st - 0.12); }
+    for (const d of doors) {
+      const x0 = px(d - 0.75), w = px(1.5);
+      g.fillStyle = WHITE; g.fillRect(x0 - 6, 6, w + 12, 238);                              // white door surround
+      g.fillStyle = '#2a3346'; g.fillRect(x0, 12, w, 232);                                  // door leaves
+      g.fillStyle = '#1b2230'; g.fillRect(x0 + w / 2 - 1.5, 12, 3, 232);                    // centre seam
+      g.fillStyle = GLASS; rr(x0 + 6, 26, w / 2 - 12, 92, 6); rr(x0 + w / 2 + 6, 26, w / 2 - 12, 92, 6);
+      g.fillStyle = '#e8b400'; g.fillRect(x0 + w / 2 - 14, 130, 28, 6);                     // door handles / button strip
+      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = (i + j) % 2 ? WHITE : BLUE; g.fillRect(x0 + w + 10 + i * 9, 150 + j * 9, 9, 9); }   // checker panel
+    }
+    // roof, rows 256..319: silver with gutter lines
+    const rg = g.createLinearGradient(0, 256, 0, 320); rg.addColorStop(0, '#9aa1a8'); rg.addColorStop(0.15, '#c8ccd0'); rg.addColorStop(0.6, '#d9dcdf'); rg.addColorStop(1, '#b8bdc2'); g.fillStyle = rg; g.fillRect(0, 256, 1024, 64);
+    for (let i = 0; i < 22; i++) { g.fillStyle = 'rgba(70,75,80,0.18)'; g.fillRect(px(i), 256, 2, 64); }
+    // front (cab) face, rows 320..447 at x 0..255: blue sides, black windscreen, yellow warning panel, lamps
+    g.fillStyle = BLUE; g.fillRect(0, 320, 256, 128); g.fillStyle = '#0b0f14'; rr(24, 330, 208, 52, 10); g.fillStyle = 'rgba(120,140,160,0.25)'; g.fillRect(30, 334, 90, 6);
+    g.fillStyle = '#f2c200'; g.fillRect(14, 388, 228, 44); g.fillStyle = WHITE; g.fillRect(28, 420, 22, 9); g.fillRect(206, 420, 22, 9); g.fillStyle = '#c01818'; g.fillRect(56, 422, 10, 6); g.fillRect(190, 422, 10, 6);
+    // gangway end, x 256..511
+    g.fillStyle = BLUE; g.fillRect(256, 320, 256, 128); g.fillStyle = '#20252c'; g.fillRect(330, 330, 108, 118);
+    // solid swatches, rows 448..511: black, dark grey, steel, white, blue, roof grey, glass
+    ['#0e1013', '#2b2f35', '#7d848c', '#eef0f2', BLUE, '#aeb3b8', '#11161c', '#5a3a22'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 128, 448, 128, 64); });
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; return t;
+  }
+  function trainHDCar(kind) {   // kind: 'drive' (cab at +z) | 'mid' (pantograph)
+    const P = [], N = [], U = [], L = 22, H = L / 2;
+    const SW = i => [(i * 128 + 64) / 1024, 1 - 480 / 512];
+    const tri = (a, b, c, na, nb, nc, ua, ub, uc) => { P.push(...a, ...b, ...c); N.push(...na, ...nb, ...nc); U.push(...ua, ...ub, ...uc); };
+    const quad = (a, b, c, d, n, ua, ub, uc, ud, nb, nc, nd) => { tri(a, b, c, n, nb || n, nc || n, ua, ub, uc); tri(a, c, d, n, nc || n, nd || n, ua, uc, ud); };
+    // box with optional rotation about x (rx) — solid swatch
+    const box = (cx, cy, cz, sx, sy, sz, sw, rx) => {
+      const uv = SW(sw), c = Math.cos(rx || 0), s = Math.sin(rx || 0), T = (x, y, z) => [cx + x, cy + y * c - z * s, cz + y * s + z * c], R = (x, y, z) => [x, y * c - z * s, y * s + z * c];
+      const hx = sx / 2, hy = sy / 2, hz = sz / 2;
+      const F = [[[1, 0, 0], [[hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz]]], [[-1, 0, 0], [[-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz]]],
+        [[0, 1, 0], [[-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz]]], [[0, -1, 0], [[-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz]]],
+        [[0, 0, 1], [[-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz]]], [[0, 0, -1], [[hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz]]]];
+      for (const [n, q] of F) quad(T(...q[0]), T(...q[1]), T(...q[2]), T(...q[3]), R(...n), uv, uv, uv, uv);
+    };
+    const wheel = (cx, cy, cz, r, w) => { const uv = SW(2), uvd = SW(1), K = 10; for (let k = 0; k < K; k++) { const a0 = k / K * 6.2832, a1 = (k + 1) / K * 6.2832; const p = (a, x) => [cx + x, cy + Math.cos(a) * r, cz + Math.sin(a) * r];
+      quad(p(a0, -w / 2), p(a0, w / 2), p(a1, w / 2), p(a1, -w / 2), [0, Math.cos((a0 + a1) / 2), Math.sin((a0 + a1) / 2)], uv, uv, uv, uv);
+      for (const sx of [-1, 1]) tri([cx + sx * w / 2, cy, cz], p(sx > 0 ? a0 : a1, sx * w / 2), p(sx > 0 ? a1 : a0, sx * w / 2), [sx, 0, 0], [sx, 0, 0], [sx, 0, 0], uvd, uvd, uvd); } };
+    // body profile (right half, bottom -> roof centre); side = 0..3 (livery), roof = 3..7
+    const PR = [[1.36, 1.08], [1.42, 1.3], [1.43, 2.3], [1.39, 3.28], [1.27, 3.56], [1.0, 3.76], [0.55, 3.88], [0, 3.92]];
+    const nrm = i => { const a = PR[Math.max(0, i - 1)], b = PR[Math.min(PR.length - 1, i + 1)]; const tx = b[0] - a[0], ty = b[1] - a[1], l = Math.hypot(tx, ty); return [ty / l, -tx / l]; };
+    const vOf = i => i <= 3 ? 0.5 + 0.5 * (PR[i][1] - 1.08) / (3.28 - 1.08) : 0.5 - 0.125 * (i - 3) / 4;
+    const nose = kind === 'drive', NL = 2.6, NS = nose ? 5 : 1;
+    // stations along z: body to the nose start, then the taper
+    const zs = [-H], sc = [[1, 1]]; const zEnd = nose ? H - NL : H; zs.push(zEnd); sc.push([1, 1]);
+    if (nose) for (let k = 1; k <= NS; k++) { const t = k / NS; zs.push(H - NL + NL * t); sc.push([1 - 0.16 * t * t, 1 - 0.14 * t * t]); }
+    const at = (i, side, si) => { const [sx, sy] = sc[si]; return [side * PR[i][0] * sx, 1.08 + (PR[i][1] - 1.08) * sy, zs[si]]; };
+    for (let si = 0; si + 1 < zs.length; si++) for (const side of [-1, 1]) for (let i = 0; i + 1 < PR.length; i++) {
+      const u0 = (zs[si] + H) / L, u1 = (zs[si + 1] + H) / L, n0 = nrm(i), n1 = nrm(i + 1), na = [side * n0[0], n0[1], 0], nb = [side * n1[0], n1[1], 0];
+      const a = at(i, side, si), b = at(i, side, si + 1), c = at(i + 1, side, si + 1), d = at(i + 1, side, si);
+      const ua = [u0, vOf(i)], ub = [u1, vOf(i)], uc = [u1, vOf(i + 1)], ud = [u0, vOf(i + 1)];
+      if (side > 0) quad(a, b, c, d, na, ua, ub, uc, ud, na, nb, nb); else quad(a, d, c, b, na, ua, ud, uc, ub, nb, nb, na);
+    }
+    // end faces: front (cab) or gangway end, fan from the centre with the matching atlas patch
+    const endFace = (si, dir, cab) => { const [sx, sy] = sc[si], z = zs[si], u0 = cab ? 0 : 0.25, n = [0, 0, dir];
+      const ring = []; for (let i = 0; i < PR.length; i++) ring.push([PR[i][0] * sx, 1.08 + (PR[i][1] - 1.08) * sy]); for (let i = PR.length - 2; i >= 0; i--) ring.push([-PR[i][0] * sx, 1.08 + (PR[i][1] - 1.08) * sy]);
+      const uvp = (x, y) => [u0 + 0.25 * (0.5 - x / 2.9 * dir), 1 - (447 - (y - 1.08) / 2.84 * 127) / 512], c = [0, 2.4, z];
+      for (let i = 0; i + 1 < ring.length; i++) { const a = [ring[i][0], ring[i][1], z], b = [ring[i + 1][0], ring[i + 1][1], z]; if (dir > 0) tri(c, a, b, n, n, n, uvp(0, 2.4), uvp(a[0], a[1]), uvp(b[0], b[1])); else tri(c, b, a, n, n, n, uvp(0, 2.4), uvp(b[0], b[1]), uvp(a[0], a[1])); }
+      // close the bottom of the body
+    };
+    endFace(zs.length - 1, 1, nose); endFace(0, -1, false);
+    box(0, 1.1, 0, 2.7, 0.06, L - 0.2, 0);                                             // floor/bottom plate
+    if (!nose) box(0, 2.25, H + 0.18, 1.3, 2.3, 0.36, 0);                               // gangway bellows
+    box(0, 2.25, -H - 0.18, 1.3, 2.3, 0.36, 0);
+    if (nose) { box(0, 0.95, H + 0.15, 0.5, 0.35, 0.6, 0); box(0, 0.78, H - 0.4, 2.3, 0.3, 0.9, 1); }   // coupler + valance
+    else box(0, 0.95, H + 0.05, 0.3, 0.25, 0.5, 0);
+    box(0, 0.95, -H - 0.05, 0.3, 0.25, 0.5, 0);
+    // underframe: skirt line and equipment cases between the bogies
+    box(0, 0.98, 0, 2.5, 0.18, L - 7.6, 0);
+    for (const [z, l, w] of [[-4.2, 3.2, 2.1], [-0.3, 2.4, 1.9], [3.6, 3.6, 2.2]]) box(0, 0.72, z, w, 0.48, l, 1);
+    // bogies
+    for (const bz of [-H + 3.3, H - 3.3]) {
+      box(0, 0.62, bz, 2.05, 0.32, 3.0, 1); box(0, 0.86, bz, 1.4, 0.18, 1.2, 0);
+      for (const sx of [-1, 1]) { box(sx * 1.0, 0.55, bz, 0.12, 0.28, 2.6, 0); box(sx * 1.08, 0.7, bz - 0.6, 0.14, 0.22, 0.22, 2); box(sx * 1.08, 0.7, bz + 0.6, 0.14, 0.22, 0.22, 2); }
+      for (const wz of [-1.25, 1.25]) for (const sx of [-1, 1]) wheel(sx * 0.76, 0.42, bz + wz, 0.42, 0.14);
+    }
+    // roof: aircon pods + vents
+    for (const z of [-6.5, 6.5]) { box(0, 3.98, z, 1.7, 0.2, 2.6, 5); box(0, 4.1, z, 1.2, 0.08, 1.8, 1); }
+    for (const z of [-2.5, 0, 2.5]) box(0, 3.95, z, 0.6, 0.1, 0.6, 1);
+    if (kind === 'mid') {   // pantograph on the middle car: insulators, base frame, two lower arms, upper arm, head
+      for (const sx of [-0.55, 0.55]) for (const z of [-1.6, 1.6]) box(sx, 4.05, z, 0.14, 0.22, 0.14, 3);
+      box(0, 4.18, 0, 1.3, 0.08, 3.4, 1);
+      box(0.3, 4.6, -0.55, 0.07, 0.07, 1.9, 2, -0.55); box(-0.3, 4.6, -0.55, 0.07, 0.07, 1.9, 2, -0.55);
+      box(0, 5.1, 0.25, 0.06, 0.06, 1.5, 2, 0.75); box(0, 5.42, 0.78, 1.7, 0.06, 0.1, 2); box(0, 5.42, 0.78, 0.2, 0.05, 0.3, 1);
+    } else box(0, 4.0, -8.8, 0.9, 0.12, 1.6, 5);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
+    g.computeBoundingSphere(); return g;
+  }
+  function trainHD(G) {
+    const a = [1882.2, 2608.1], b = [1962.0, 2649.8], Ln = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / Ln, uz = (b[1] - a[1]) / Ln, yaw = Math.atan2(ux, uz);
+    const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], mat = new THREE.MeshLambertMaterial({ map: trainHDAtlas() }), grp = new THREE.Group(); grp.name = 'mcTrain273'; grp.userData.hd = 1;
+    const dm = G._dm || {}, rails = []; scene.traverse(o => { if (o.isMesh && dm.rail && o.material === dm.rail) rails.push(o); });
+    const rc = new THREE.Raycaster(), gd = trainHDCar('drive'), gi = trainHDCar('mid');
+    for (const [g, off, rot] of [[gd, 22.6, 0], [gi, 0, 0], [gd, -22.6, Math.PI]]) {
+      const x = mid[0] + ux * off, z = mid[1] + uz * off; let y = G.heightAt(x, z) + 0.3;
+      if (rails.length) { rc.set(new THREE.Vector3(x, y + 30, z), new THREE.Vector3(0, -1, 0)); const h = rc.intersectObjects(rails, false)[0]; if (h) y = h.point.y + 0.05; }
+      const m = new THREE.Mesh(g, mat); m.position.set(x, y, z); m.rotation.y = yaw + rot; m.userData.mcRole = 'none'; m.__mcSkip = 1; m.castShadow = true; grp.add(m);
+    }
+    scene.add(grp); MC.train = grp.children.length; MC.trainTris = (gd.attributes.position.count + gi.attributes.position.count) / 3;
+  }
   const TRN = { done: false };
   function ensureTrain() {
     if (TRN.done || W.__noMicroTrain || typeof scene === 'undefined') return;
     const G = W.__gta1524; if (!G || !G.active || !G.heightAt) return;
     TRN.done = true;
+    if (!W.__noGlxTrainHD && !/[?&]noglxtrainhd=1/.test(location.search)) { try { trainHD(G); return; } catch (e) { MC.trainHDErr = String(e && e.stack || e).slice(0, 300); } }   // v1.2.332 GLX-TRAINHD
     Promise.all([glbGeo('world/microcube/scotrail_emu_driving.glb?v=1.2.273'), glbGeo('world/microcube/scotrail_emu_intermediate.glb?v=1.2.273')]).then(([gd, gi]) => {
       if (!W.__noGlxTrainBlue && !W.__noMicroCubes) for (const g0 of [gd, gi]) {   // v1.2.283: the GLB is white-bodied; target t128 is a blue EMU with a white stripe. White body cubes -> blue, a white stripe just under the windows. Off: __noGlxTrainBlue
         try {
