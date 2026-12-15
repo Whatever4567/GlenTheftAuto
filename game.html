@@ -14630,7 +14630,7 @@ renderer.setPixelRatio(PERF ? Math.max(0.55, Math.min(DPR, 1.5) * 0.7) : HIGH ? 
 /* v1.2.299 GLX-ANTISHIMMER (Frankie t1767: roofs/ground crawl when moving). Every picture on walls, roofs, roads and ground gets mipmaps + trilinear + anisotropy (cap 8) as it is uploaded,
    and the 0.25 m tile grid shaders filter their lines by pixel size (fwidth) and fade out where a tile is only a few pixels wide. Off: ?noAntiShimmer=1 or window.__noAntiShimmer = 1 (old code paths exactly). */
 window.__antiShimmer = (function () {
-  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.319', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
+  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.322', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
   const pm = new WeakMap();
   A.plate = function (base) { if (!A.on || ((window.__asDbg | 0) & 8) || !base || !base.clone) return base; let m = pm.get(base); if (!m) { m = base.clone(); m.userData = Object.assign({}, base.userData, { cgPlate: 1 }); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; pm.set(base, m); } return m; };   // old 4 m flat path plates: same look, but cut away wherever the cube ground has been built
   if (!A.on) return A;
@@ -127590,6 +127590,7 @@ diffuseColor.rgb *= tx;`);
       if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0 || !m0.__cgTile || o.name === 'gtaCubeGround') return;
       const g = o.geometry, pos = g.attributes && g.attributes.position; if (!pos || pos.count > 200000) return;
       if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere; if (!bs) return; v.copy(bs.center).applyMatrix4(o.matrixWorld); if (Math.hypot(v.x - px, v.z - pz) > 120 + bs.radius) return;
+      if (g.userData.asPos !== pos || (g.userData.asY0 && g.userData.asY0.length !== pos.count)) { g.userData.asY0 = null; g.userData.asPos = pos; SNAP.sig.delete(g); }   // v1.2.322: a mesh that gets fresh heights (the moving near-terrain) is re-read, never reset to stale ones
       if (SNAP.sig.get(g) === sigAll) return; SNAP.sig.set(g, sigAll);
       if (!g.userData.asY0) g.userData.asY0 = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
       const y0 = g.userData.asY0, e = o.matrixWorld.elements; if (Math.abs(e[1]) > 1e-6 || Math.abs(e[9]) > 1e-6 || Math.abs(e[5] - 1) > 1e-6) return;   // only plain (unrotated, unscaled-in-y) meshes
