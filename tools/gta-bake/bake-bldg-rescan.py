@@ -83,6 +83,17 @@ R_METAL = [[0.55, 0.57, 0.58], [0.48, 0.51, 0.53]]
 KIND = {'house': 1, 'tenement': 2, 'flats': 3, 'outbuilding': 4, 'shop': 5, 'church': 6, 'school': 6, 'civic': 6, 'bigshed': 7, 'industrial': 7, 'tower': 3}
 MATS = ['ashlar', 'render', 'brick', 'panel', 'corrugated', 'block']
 
+# v1.2.310 regional roof prior: Esri World Imagery check (5 areas, median over ~1.2 m round every house centre, nothing kept): the same 'grey' roofs read
+# clearly warmer (brown / salmon concrete tile) at Mountblow (R/B 1.45), Faifley (1.36), Hardgate (1.30) and Duntocher (1.25) than on Dalmuir's slate
+# (1.15). Skulpter's roof text is mixed there, so the grey / brown split is nudged towards brown round those estates (game metres, 1 unit = 1 m).
+WARM = [(821, 1642, 0.30, 380), (3942, 986, 0.20, 380), (2900, 1600, 0.13, 320), (2500, 1250, 0.07, 320)]
+def brown_bias(gb):
+    pts = gb.get('ring') or []
+    if not pts: return 0.0
+    cx = sum(q[0] for q in pts) / len(pts); cz = sum(q[1] for q in pts) / len(pts); w = 0.0
+    for x, z, a, r in WARM: w = max(w, a * math.exp(-(((cx - x) ** 2 + (cz - z) ** 2) / (r * r))))
+    return w
+
 def material(r, i, gb):
     """-> (wall rgb, mat idx, kit cls, roof rgb, cover, photo_or_osm)"""
     k = r.get('k', 'house') if r else None
@@ -124,7 +135,7 @@ def material(r, i, gb):
             w = pick(HARL_GREY, i, 5) if u < 0.25 else pick(HARL_CREAM, i, 5)
         m, kc = 1, 2
     # roof
-    v = hsh(i, 13)
+    v = hsh(i, 13); wb = brown_bias(gb) if gb else 0.0
     if 'slate' in rc: rr, cov = pick(R_SLATE, i, 17), 0
     elif 'felt' in rc or 'flat' in rc or 'membrane' in rc:
         rr, cov = (pick(R_FELT, i, 17), 2) if not ('tile' in rc and v < 0.5) else (pick(R_TGREY, i, 17), 1)
@@ -133,10 +144,10 @@ def material(r, i, gb):
     elif 'brown' in rc and 'grey' not in rc: rr, cov = (pick(R_TBROWN, i, 17) if v < 0.6 else pick(R_TRED, i, 17)), 1
     elif 'dark grey' in rc: rr, cov = pick(R_SLATE + R_TGREY, i, 17), 1
     elif 'red' in rc:   # grey/brown/red concrete tile: mostly grey, some brown, some terracotta (as on the target terraces)
-        rr, cov = (pick(R_TGREY, i, 17) if v < 0.6 else pick(R_TBROWN, i, 17) if v < 0.78 else pick(R_TRED, i, 17)), 1
-    elif 'brown' in rc: rr, cov = (pick(R_TGREY, i, 17) if v < 0.65 else pick(R_TBROWN, i, 17)), 1
+        rr, cov = (pick(R_TGREY, i, 17) if v + wb < 0.6 else pick(R_TBROWN, i, 17) if v + wb < 0.8 else pick(R_TRED, i, 17)), 1
+    elif 'brown' in rc: rr, cov = (pick(R_TGREY, i, 17) if v + wb < 0.65 else pick(R_TBROWN, i, 17)), 1
     elif not r and gb['cls'] in (0, 1): rr, cov = pick(R_SLATE, i, 17), 0
-    else: rr, cov = pick(R_TGREY, i, 17), 1
+    else: rr, cov = (pick(R_TBROWN, i, 17) if v < wb * 0.9 else pick(R_TGREY, i, 17)), 1
     return jit(w, i), m, kc, jit(rr, i, 0.04), cov, bool(photo)
 
 LMS = []; LMOUT = []; MALL = None; STREET_FP = {'bay': 3.1, 'ww': 0.5, 'wh': 1.75, 'sill': 0.85, 'gf': 3.6, 'frame': 0}

@@ -128829,7 +128829,7 @@ diffuseColor.rgb *= tx;`);
   const RSC = { m: null, hit: 0 };
   try { if (/[?&]noglxbldgrescan=1/.test(W.location.search || '')) W.__noGlxBldgRescan = 1; } catch (_) {}
   if (!W.__noMicroBuildings && !W.__noGlxBldgRescan) {
-    const rp = fetch('world/microcube/bldg-rescan.bin.gz?v=1.2.303').then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
+    const rp = fetch('world/microcube/bldg-rescan.bin.gz?v=1.2.310').then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
       if (!ab) return;
       let buf = new Uint8Array(ab);
       if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
