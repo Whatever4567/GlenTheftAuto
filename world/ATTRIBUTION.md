@@ -83,3 +83,9 @@ the Open Government Licence v3.0. Building footprints used as a mask: (c) OpenSt
 
 - Contains Scottish Government data © Crown copyright, OGL v3 (Scottish Public Sector LiDAR Phase 5 DTM, Crown copyright Scottish Government, SEPA and Fugro; https://remotesensingdata.gov.scot/).
 - Contains modified Copernicus Sentinel data 2026.
+
+## v1.2.300 GLX-BLDG-RESCAN (Visualz): all-buildings real-data rescan
+- Heights, roof shapes and roof rise re-measured per building from the Scottish Public Sector LiDAR Phase 5 (2020-21) DSM/DTM/nDSM at 1 m: Contains Scottish Government data © Crown copyright, Open Government Licence v3.0 (Scottish Government, SEPA, Fugro). Resampled by Skulpter (gta-microcube-share/terrain).
+- Footprints, shop/amenity nodes (Dalmuir shops, Co-op, library): © OpenStreetMap contributors, ODbL 1.0 (Overpass mirror maps.mail.ru, 15 Dec 2026).
+- Wall/roof material and colour: Skulpter's buildings-ref.json (OSM + LiDAR + Geograph photos + inference), plus Geograph Britain and Ireland photos looked at for the Dalmuir landmarks (reference only, no pixels used), all CC BY-SA 2.0: 7586010 and 7076431 (Richard Sutcliffe), 4136385 (Leslie Barrie), 7077310 (Richard Sutcliffe), 670816 (Stephen Sweeney).
+- No Google data of any kind.
