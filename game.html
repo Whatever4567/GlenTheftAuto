@@ -19569,7 +19569,8 @@ if (window.__lobbyGta) {
             const k267 = G.camK267 ? G.camK267() : 1, lb267 = (G.lookBack267 && G.lookBack267()) ? -1 : 1;   // v1.2.267: close / mid / far; look-behind flips to the front
             const back = (portrait ? 7.2 : 5.5) * k267 * lb267, up = (portrait ? 2.4 : 2.0) * (0.6 + 0.4 * k267);
             const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw);
-            camera.position.set(P.x - fx * back, P.y + up, P.z - fz * back);
+            const back2 = G.mallCamBack ? G.mallCamBack(back, fx, fz) : back, up2 = G.mallCamUp ? G.mallCamUp(up) : up;   // GLX-MALL2: stay inside shops / corridors
+            camera.position.set(P.x - fx * back2, P.y + up2, P.z - fz * back2);
             if (!(window.__noSteerFix || /[?&]nosteerfix\b/i.test(location.search))) {
               /* v1.2.263 (GLX-GTASTEER, off: ?noSteerFix=1): the chase camera used to look level whatever P.pitch was, so on foot you could not look up or down.
                  Now the view tilts by P.pitch, up to about 85 degrees either way (Glencraft's own limit is 1.55 rad, about 89 degrees, same drag / stick / mouse maths).
@@ -123704,6 +123705,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   // benches, planters and light panels, merged into 3 meshes with baked vertex shading (no lights). Cars stay blocked by the footprint's
   // building cells; only the player walks through the corridors (terrainBlocked / gtaWalk hooks). Off: ?nogtamall
   const MALL = G.mall = { net: null, grp: null, busy: 0, last: 0, CH: 5.6, loading: 0, ms: 0, tris: 0 };
+  const MALL2 = G.mall2 = { shops: null, loading: 0, built: 0, fit: null, fitMat: null, nFit: 0 };   // GLX-MALL2 (off: ?noglxmall=1)
   if (qs.get('nogtamall') === '1') MALL.off = 1;
   const MALL_LABELS = ['SHOES', 'CAFE', 'PHARMACY', 'BOOKS', 'MOBILES', 'FASHION', 'TOYS', 'GIFTS', 'BAKERY', 'OPTICIAN', 'CARDS', 'JEWELLERY', 'PETS', 'SPORTS', 'HOMEWARE', 'MENSWEAR', 'SHOPPING CENTRE'];
   const MALL_WALLS = [[0.82, 0.74, 0.62], [0.62, 0.7, 0.74], [0.78, 0.6, 0.58], [0.7, 0.76, 0.62], [0.84, 0.82, 0.76], [0.6, 0.62, 0.72], [0.8, 0.7, 0.5], [0.72, 0.66, 0.74]];
@@ -123711,6 +123713,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   function mallLoad() {
     if (MALL.loading || MALL.off) return;
     MALL.loading = 1;
+    try { mall2Load(); } catch (_) {}   // GLX-MALL2
     fetch(G.bldSource.replace(/[^/]*$/, 'gta-mall.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) mallPrep(j); }).catch(() => {});
   }
   function mallPrep(j) {
@@ -123737,6 +123740,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   // walkable test (capsule-ish union of the corridor trapezoids + joint discs + door stubs); returns floor y or null. Only valid while built.
   function mallAt(x, z) {
     const N = MALL.net; if (!N || !MALL.grp) return null;
+    if (MALL2.built) { const ry = mall2At(x, z); if (ry !== null) return ry; }   // GLX-MALL2: shop rooms + doors
     const bb = N.bb; if (x < bb[0] || z < bb[1] || x > bb[2] || z > bb[3]) return null;
     const M = 0.25;
     for (let k = 0; k < 2; k++) {
@@ -123841,7 +123845,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       }
       // shopfront bays on both walls
       const nb = Math.max(1, Math.round(L / 6));
-      for (const sd of [-1, 1]) for (let k = 0; k < nb; k++) {
+      if (!(MALL2.shops && mall2On())) for (const sd of [-1, 1]) for (let k = 0; k < nb; k++) {   // GLX-MALL2 replaces these generic bays with the real units
         const ta = L * k / nb, tb = L * (k + 1) / nb, A = at(ta, sd), Bp = at(tb, sd), tm = (ta + tb) / 2, pm = at(tm, sd);
         if (mallInsideOther(s.ci, pm[0], pm[2])) continue;
         const f = [-sd * nx, 0, -sd * nz], wl = Math.hypot(Bp[0] - A[0], Bp[2] - A[2]) || 1;
@@ -123897,12 +123901,14 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     MALL.tris = 0; MALL.tex = [mallTexFloor(), mallTexSigns()];
     MALL.mats = [new THREE.MeshBasicMaterial({ vertexColors: true }), new THREE.MeshBasicMaterial({ vertexColors: true, map: MALL.tex[0] }), new THREE.MeshBasicMaterial({ vertexColors: true, map: MALL.tex[1] })];
     mk(B, MALL.mats[0], 'mallShell'); mk(F, MALL.mats[1], 'mallFloor'); mk(S, MALL.mats[2], 'mallSigns');
+    if (MALL2.shops && mall2On()) { MALL.grp = grp; try { mall2Build(grp); } catch (e) { console.warn('GLX-MALL2', e); MALL2.built = 0; } }
     group.add(grp); MALL.grp = grp; MALL.ms = performance.now() - t0;
   }
   function mallDispose() {
     if (!MALL.grp) return;
     try { group.remove(MALL.grp); MALL.grp.traverse(o => { if (o.geometry) o.geometry.dispose(); }); (MALL.mats || []).forEach(m => m.dispose()); (MALL.tex || []).forEach(t => t.dispose()); } catch (_) {}
     MALL.grp = null; MALL.mats = null; MALL.tex = null;
+    try { mall2Dispose(); } catch (_) {}   // GLX-MALL2
   }
   function mallTick(px, pz) {
     if (MALL.off || !group) return;
@@ -123911,8 +123917,220 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     const d = mallDist(px, pz);
     if (!MALL.grp && d < 60) mallBuild();
     else if (MALL.grp && d > 110) mallDispose();
+    try { mall2Tick(px, pz); } catch (_) {}   // GLX-MALL2: room fittings near the player only
   }
   G.mallTick = mallTick; G.mallAt = mallAt;
+
+  // ---- v1.2.3xx GLX-MALL2: real shops in the Clyde Shopping Centre (world/gta-mall-shops.json, tools/gta-bake/bake-mall-shops.py) ----
+  // Every unit along the real corridors gets a shopfront with its real name on a plain text fascia (brand-ish colours, no logos), a door
+  // you can walk through and a room behind it (floor / walls / ceiling in the micro-cube tile look: 0.25 m floor tiles, 0.3 m wall tiles,
+  // thin dark joints). Positions: OpenStreetMap shop nodes/ways anchor the units; the rest follow the centre's own unit numbers.
+  // The shells are merged into the mall's meshes (built only near the centre, like v1.2.235). Room fittings (counters, shelves, rails,
+  // tables ... per shop type) are built per shop only within ~24 m of the player and disposed beyond ~36 m. The chase camera is pulled in
+  // indoors so it stays inside the room. Off: ?noglxmall=1 or window.__noGlxMall = 1 (back to the v1.2.235 generic bays).
+  function mall2On() { return !(window.__noGlxMall || qs.get('noglxmall') === '1'); }
+  function mall2Load() {
+    if (MALL2.loading || !mall2On()) return; MALL2.loading = 1;
+    fetch(G.bldSource.replace(/[^/]*$/, 'gta-mall-shops.json')).then(r => r.ok ? r.json() : null).then(j => {
+      if (!j) return; MALL2.shops = j.shops || [];
+      for (const s of MALL2.shops) { if (s.k === 'vacant') s.d = 0; s.dw = s.d ? Math.min(2.6, Math.max(1.6, s.w * 0.36)) : 0; s.du = s.w * 0.22; }   // empty units: shutter + TO LET
+      if (MALL.grp) { mallDispose(); }   // rebuild with the real fronts next tick
+    }).catch(() => {});
+  }
+  function mall2Hex(h) { const n = parseInt((h || '#555555').slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
+  function mall2At(x, z) {
+    const L = MALL2.shops; if (!L || !MALL2.built) return null;
+    for (let i = 0; i < L.length; i++) {
+      const s = L[i]; if (!s.d) continue;
+      const lx = x - s.cx, lz = z - s.cz; if (lx * lx + lz * lz > (s.d + s.w + 3) * (s.d + s.w + 3)) continue;
+      const u = lx * s.ux + lz * s.uz, v = -(lx * s.fx + lz * s.fz);
+      if (Math.abs(u) < s.w / 2 - 0.35 && v > 0.3 && v < s.d - 0.35) return s.y;
+      if (Math.abs(u - s.du) < s.dw / 2 - 0.12 && v > (s.out ? -2.6 : -0.9) && v <= 0.35) return s.y;
+    }
+    return null;
+  }
+  G.mall2At = mall2At;
+  function mall2InShop(x, z) {
+    const L = MALL2.shops; if (!L || !MALL2.built) return null;
+    for (const s of L) { if (!s.d) continue; const lx = x - s.cx, lz = z - s.cz, u = lx * s.ux + lz * s.uz, v = -(lx * s.fx + lz * s.fz); if (Math.abs(u) < s.w / 2 && v > 0 && v < s.d) return s; }
+    return null;
+  }
+  // chase camera indoors: step back from the player while the point is still walkable (corridor, door or room); stop short of walls
+  G.mallCamBack = function (back, fx, fz) {
+    try {
+      if (!MALL.grp || !MALL2.built || typeof P === 'undefined' || back <= 0) return back;
+      if (mallAt(P.x, P.z) === null) return back;
+      let ok = 0; for (let t = 0.25; t <= back; t += 0.25) { if (mallAt(P.x - fx * t, P.z - fz * t) === null) break; ok = t; }
+      return Math.max(1.1, Math.min(back, ok - 0.15));
+    } catch (_) { return back; }
+  };
+  G.mallCamUp = function (up) { try { if (MALL2.built && typeof P !== 'undefined' && mall2InShop(P.x, P.z)) return Math.min(up, 1.75); } catch (_) {} return up; };
+  function mall2TexTile() {   // one 1 m tile repeat = 4 x 4 tiles of 0.25 m, tiny tone variation, thin dark joints (multiplied by vertex colour)
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d');
+    for (let i = 0; i < 16; i++) { const x = (i & 3) * 32, y = (i >> 2) * 32, w = Math.round(236 + (mallHash(i * 13 + 7) - 0.5) * 22); g.fillStyle = 'rgb(' + w + ',' + w + ',' + w + ')'; g.fillRect(x, y, 32, 32); }
+    g.fillStyle = 'rgba(40,36,32,0.55)'; for (let k = 0; k < 4; k++) { g.fillRect(k * 32, 0, 2, 128); g.fillRect(0, k * 32, 128, 2); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  function mall2TexSigns(list) {   // 2048 x 2048 atlas, 4 x 32 cells of 512 x 64 px; cell 0 = TO LET
+    const cv = document.createElement('canvas'); cv.width = 2048; cv.height = 2048; const g = cv.getContext('2d');
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    const draw = (i, txt, bc, tc) => {
+      const x = (i % 4) * 512, y = Math.floor(i / 4) * 64;
+      g.fillStyle = bc; g.fillRect(x, y, 512, 64); g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x, y + 60, 512, 4); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x, y, 512, 3);
+      g.fillStyle = tc; let fs = 40; g.font = 'bold ' + fs + 'px sans-serif'; while (fs > 18 && g.measureText(txt).width > 480) { fs -= 2; g.font = 'bold ' + fs + 'px sans-serif'; }
+      g.fillText(txt, x + 256, y + 34, 492);
+    };
+    draw(0, 'TO LET', '#d8d4cc', '#3a3a3a');
+    list.forEach((s, k) => { if (k < 127) draw(k + 1, s.n.replace(/&#0?39;/g, "'"), s.bc, s.tc); });
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+  }
+  const M2CAT = {   // floor / wall / accent colours per shop type
+    food: [[0.62, 0.42, 0.3], [0.92, 0.88, 0.8]], clothes: [[0.78, 0.76, 0.72], [0.94, 0.94, 0.92]], big: [[0.74, 0.74, 0.72], [0.9, 0.9, 0.88]],
+    pharm: [[0.86, 0.86, 0.86], [0.96, 0.96, 0.97]], tech: [[0.36, 0.38, 0.42], [0.86, 0.87, 0.9]], jewel: [[0.3, 0.28, 0.3], [0.9, 0.88, 0.86]],
+    bank: [[0.6, 0.6, 0.62], [0.9, 0.9, 0.92]], salon: [[0.85, 0.85, 0.85], [0.95, 0.92, 0.92]], gym: [[0.18, 0.18, 0.2], [0.55, 0.56, 0.6]],
+    fridge: [[0.82, 0.82, 0.84], [0.95, 0.95, 0.96]], cards: [[0.72, 0.66, 0.6], [0.96, 0.94, 0.92]], shop: [[0.72, 0.7, 0.66], [0.93, 0.92, 0.9]]
+  };
+  function mall2Build(grp) {
+    const L = MALL2.shops; if (!L) return;
+    const named = L.filter(s => s.n); const sidx = new Map(); named.forEach((s, k) => sidx.set(s, k + 1));
+    const T = { p: [], c: [], u: [] }, S = { p: [], c: [], u: [] }, Gl = { p: [], c: [], u: [] }, Bx = { p: [], c: [], u: [] };
+    const CH = MALL.CH, white = [1, 1, 1];
+    const hy = (x, z) => Math.max(heightAt(x, z), (typeof coarseHeightAt === 'function' ? coarseHeightAt(x, z) : 0));
+    MALL2.built = 0;
+    for (const s of L) {
+      // floor height: the corridor floor in front of the unit (or the pavement for street units), raised over any terrain inside the room
+      let y = null; if (!s.out) y = mallAt(s.cx + s.fx * 1.2, s.cz + s.fz * 1.2);
+      if (y === null) y = hy(s.cx + s.fx * 1.5, s.cz + s.fz * 1.5) + 0.06;
+      if (s.d) for (let v = 1; v < s.d; v += 2) for (const uu of [-0.4, 0, 0.4]) y = Math.max(y, hy(s.cx - s.fx * v + s.ux * uu * s.w, s.cz - s.fz * v + s.uz * uu * s.w) + 0.06);
+      s.y = y; s.rh = s.k === 'big' || s.k === 'gym' ? Math.min(CH - 0.2, 5.0) : 3.8;
+      const W = (u, h, v) => [s.cx + s.ux * u - s.fx * v, y + h, s.cz + s.uz * u - s.fz * v];   // u along the front, v depth into the room (v<0 = corridor side)
+      const fN = [s.fx, 0, s.fz], bN = [-s.fx, 0, -s.fz], hw = s.w / 2, cat = M2CAT[s.k] || M2CAT.shop, bc = mall2Hex(s.bc);
+      const wallUV = (P) => P.map(p => [((p[0] - s.cx) * s.ux + (p[2] - s.cz) * s.uz) / 1.2, (p[1] - y) / 1.2]);   // 0.3 m wall tiles (texture repeat = 4 tiles)
+      const wq = (P, col, n) => mallQuad(T, P, mallC(col), wallUV(P), n);
+      const frontCol = s.k === 'vacant' ? [0.78, 0.77, 0.74] : [0.88, 0.86, 0.82];
+      // corridor-side front: piers, bulkhead, fascia sign, stall riser, glazing, door gap
+      wq([W(-hw, 0, -0.02), W(-hw + 0.3, 0, -0.02), W(-hw + 0.3, CH, -0.02), W(-hw, CH, -0.02)], frontCol, fN);
+      wq([W(hw - 0.3, 0, -0.02), W(hw, 0, -0.02), W(hw, CH, -0.02), W(hw - 0.3, CH, -0.02)], frontCol, fN);
+      wq([W(-hw + 0.3, 3.2, -0.02), W(hw - 0.3, 3.2, -0.02), W(hw - 0.3, CH, -0.02), W(-hw + 0.3, CH, -0.02)], frontCol, fN);
+      const si = s.k === 'vacant' ? 0 : (sidx.get(s) || 0), c0 = (si % 4) / 4, r0 = 1 - (Math.floor(si / 4) + 1) / 32;
+      const rx = s.fz, rz = -s.fx, flip = (s.ux * rx + s.uz * rz) < 0;   // viewer in the corridor faces -f; right = (f.z, -f.x)
+      const U = flip ? [[c0 + 0.25, r0], [c0, r0], [c0, r0 + 1 / 32], [c0 + 0.25, r0 + 1 / 32]] : [[c0, r0], [c0 + 0.25, r0], [c0 + 0.25, r0 + 1 / 32], [c0, r0 + 1 / 32]];
+      const sw = Math.min(hw - 0.4, 3.6);
+      mallBox(Bx, ...(() => { const p = W(0, 3.3, -0.12); return [p[0], p[1], p[2]]; })(), sw * 2 + 0.12, 0.84, 0.16, Math.atan2(s.uz, s.ux), [bc[0] * 0.7, bc[1] * 0.7, bc[2] * 0.7]);
+      mallQuad(S, [W(-sw, 3.34, -0.21), W(sw, 3.34, -0.21), W(sw, 4.1, -0.21), W(-sw, 4.1, -0.21)], mallC(white), U, fN);
+      if (!s.d) {   // closed unit: roller shutter
+        const sc = s.k === 'vacant' ? [0.6, 0.61, 0.62] : [bc[0] * 0.5 + 0.3, bc[1] * 0.5 + 0.3, bc[2] * 0.5 + 0.3];
+        for (let h = 0; h < 3.2; h += 0.3) wq([W(-hw + 0.3, h, 0), W(hw - 0.3, h, 0), W(hw - 0.3, h + 0.3, 0), W(-hw + 0.3, h + 0.3, 0)], (h / 0.3) & 1 ? sc : sc.map(c => c * 0.88), fN);
+        continue;
+      }
+      const d0 = s.du - s.dw / 2, d1 = s.du + s.dw / 2;
+      for (const [a, b] of [[-hw + 0.3, d0], [d1, hw - 0.3]]) {
+        if (b - a < 0.05) continue;
+        wq([W(a, 0, 0), W(b, 0, 0), W(b, 0.45, 0), W(a, 0.45, 0)], [bc[0] * 0.45 + 0.15, bc[1] * 0.45 + 0.15, bc[2] * 0.45 + 0.15], fN);
+        wq([W(a, 0, 0.12), W(b, 0, 0.12), W(b, 0.45, 0.12), W(a, 0.45, 0.12)], cat[1], bN);
+        mallQuad(Gl, [W(a, 0.45, 0.04), W(b, 0.45, 0.04), W(b, 3.2, 0.04), W(a, 3.2, 0.04)], mallC([0.55, 0.68, 0.74]), null, fN);
+        for (let m = a; m <= b + 0.01; m += Math.max(1.2, (b - a) / Math.max(1, Math.round((b - a) / 1.6)))) mallBox(Bx, ...W(m, 0.45, 0.04), 0.06, 2.75, 0.08, Math.atan2(s.uz, s.ux), [0.25, 0.26, 0.28]);
+      }
+      mallBox(Bx, ...W(d0, 0, 0), 0.1, 3.2, 0.14, Math.atan2(s.uz, s.ux), [0.22, 0.23, 0.25]); mallBox(Bx, ...W(d1, 0, 0), 0.1, 3.2, 0.14, Math.atan2(s.uz, s.ux), [0.22, 0.23, 0.25]);
+      // room: floor, ceiling with light panels, three walls + inside of the front above the glazing
+      const fp = [W(-hw, 0.005, 0), W(hw, 0.005, 0), W(hw, 0.005, s.d), W(-hw, 0.005, s.d)];
+      mallQuad(T, fp, mallC(cat[0]), fp.map(p => [p[0], p[2]]), [0, 1, 0]);
+      const dp = [W(d0, 0.005, -0.9), W(d1, 0.005, -0.9), W(d1, 0.005, 0.02), W(d0, 0.005, 0.02)];
+      mallQuad(T, dp, mallC([0.32, 0.32, 0.34]), dp.map(p => [p[0], p[2]]), [0, 1, 0]);   // door mat / threshold
+      const rh = s.rh;
+      mallQuad(T, [W(-hw, rh, 0), W(hw, rh, 0), W(hw, rh, s.d), W(-hw, rh, s.d)], mallC([0.86, 0.86, 0.84]), [W(-hw, rh, 0), W(hw, rh, 0), W(hw, rh, s.d), W(-hw, rh, s.d)].map(p => [p[0] / 2, p[2] / 2]), [0, -1, 0]);
+      for (let v = 1.8; v < s.d - 0.8; v += 3) for (let u = -hw + 1.5; u < hw - 1; u += 3) mallQuad(Bx, [W(u - 0.6, rh - 0.02, v - 0.3), W(u + 0.6, rh - 0.02, v - 0.3), W(u + 0.6, rh - 0.02, v + 0.3), W(u - 0.6, rh - 0.02, v + 0.3)], mallC([1, 0.99, 0.92]), null, [0, -1, 0]);
+      wq([W(-hw, 0, s.d), W(hw, 0, s.d), W(hw, rh, s.d), W(-hw, rh, s.d)], cat[1].map(c => c * 0.94), fN);
+      for (const sd of [-1, 1]) {
+        const P4 = [W(sd * hw, 0, 0), W(sd * hw, 0, s.d), W(sd * hw, rh, s.d), W(sd * hw, rh, 0)];
+        mallQuad(T, P4, mallC(cat[1].map(c => c * 0.86)), P4.map(p => [(((p[0] - s.cx) * -s.fx + (p[2] - s.cz) * -s.fz)) / 1.2, (p[1] - y) / 1.2]), [-sd * s.ux, 0, -sd * s.uz]);
+        // thin brand stripe along the side walls
+        mallQuad(Bx, [W(sd * (hw - 0.01), rh - 0.5, 0.3), W(sd * (hw - 0.01), rh - 0.5, s.d), W(sd * (hw - 0.01), rh - 0.3, s.d), W(sd * (hw - 0.01), rh - 0.3, 0.3)], mallC(bc), null, [-sd * s.ux, 0, -sd * s.uz]);
+      }
+      wq([W(-hw, 3.2, 0.14), W(hw, 3.2, 0.14), W(hw, rh, 0.14), W(-hw, rh, 0.14)], cat[1], bN);
+      MALL2.built = 1;
+    }
+    const mk = (D, mat, nm) => { if (!D.p.length) return; const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(D.c, 3));
+      if (D.u.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(D.u, 2));
+      g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = nm; m.matrixAutoUpdate = false; m.updateMatrix(); if (mat.transparent) m.renderOrder = 2; grp.add(m); MALL.tris += D.p.length / 9; };
+    const tt = mall2TexTile(), st = mall2TexSigns(named);
+    const mats = [new THREE.MeshBasicMaterial({ vertexColors: true, map: tt }), new THREE.MeshBasicMaterial({ vertexColors: true, map: st }),
+      new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false }), new THREE.MeshBasicMaterial({ vertexColors: true })];
+    mk(T, mats[0], 'mall2Tiles'); mk(S, mats[1], 'mall2Signs'); mk(Gl, mats[2], 'mall2Glass'); mk(Bx, mats[3], 'mall2Fit');
+    MALL.mats.push(...mats); MALL.tex.push(tt, st);
+    // corridor floor: same 0.25 m tile grid (its uv is metres / 4, so 4 repeats of the 1 m tile texture)
+    try { const ft = mall2TexTile(); ft.repeat.set(4, 4); MALL.mats[1].map = ft; MALL.mats[1].color.setRGB(0.95, 0.93, 0.88); MALL.mats[1].needsUpdate = true; MALL.tex.push(ft); } catch (_) {}
+    MALL2.fit = new Map();
+  }
+  // ---- room fittings per shop type, built only near the player ----
+  function mall2Fit(s) {
+    const B = { p: [], c: [], u: [] }, y = s.y, hw = s.w / 2, d = s.d, a = Math.atan2(s.uz, s.ux), seed = Math.round(s.cx * 7 + s.cz * 13);
+    const W = (u, v) => [s.cx + s.ux * u - s.fx * v, s.cz + s.uz * u - s.fz * v];
+    const box = (u, h, v, su, sh, sv, col) => { const p = W(u, v); mallBox(B, p[0], y + h, p[1], su, sh, sv, a, col); };
+    const R = k => mallHash(seed * 31 + k);
+    const PAL = [[0.85, 0.2, 0.2], [0.2, 0.45, 0.8], [0.95, 0.75, 0.2], [0.25, 0.6, 0.3], [0.9, 0.9, 0.88], [0.55, 0.3, 0.6], [0.95, 0.5, 0.2], [0.2, 0.2, 0.22], [0.8, 0.6, 0.7], [0.4, 0.7, 0.8]];
+    const bc = mall2Hex(s.bc), dark = [0.2, 0.2, 0.22], wood = [0.55, 0.4, 0.26], free = (u) => Math.abs(u - s.du) > s.dw / 2 + 0.7;
+    const counter = (u, v, len) => { box(u, 0, v, len, 1.0, 0.7, bc.map(c => c * 0.6 + 0.1)); box(u, 1.0, v, len + 0.06, 0.05, 0.76, [0.9, 0.9, 0.88]); box(u - len * 0.3, 1.05, v, 0.35, 0.3, 0.3, dark); };
+    const products = (u, h, v, len, depth, n0) => { let x = -len / 2, k = 0; while (x < len / 2 - 0.1) { const l = Math.min(len / 2 - x, 0.25 * (1 + Math.floor(R(n0 + k) * 3))); box(u + x + l / 2, h, v, l - 0.02, 0.25 + 0.05 * Math.floor(R(n0 + k + 50) * 2), depth, PAL[Math.floor(R(n0 + k + 9) * PAL.length)]); x += l; k++; } };
+    const gondola = (u, v0, v1, tall, n0) => { const len = v1 - v0, vm = (v0 + v1) / 2; const p = W(u, vm); mallBox(B, p[0], y, p[1], 0.7, tall, len, a, [0.8, 0.8, 0.82]);
+      for (let lv = 0; lv < 3; lv++) for (const sd of [-1, 1]) { const h = 0.25 + lv * (tall - 0.4) / 3; const q = W(u + sd * 0.42, vm);
+        let x = -len / 2, k = 0; while (x < len / 2 - 0.1) { const l = Math.min(len / 2 - x, 0.25 * (1 + Math.floor(R(n0 + lv * 40 + k + sd * 7) * 3))); const qq = [q[0] - s.fx * (x + l / 2), q[1] - s.fz * (x + l / 2)];
+          mallBox(B, qq[0], y + h, qq[1], 0.18, 0.26, l - 0.02, a, PAL[Math.floor(R(n0 + lv * 40 + k + 3 + sd) * PAL.length)]); x += l; k++; } } };
+    const k = s.k;
+    if (k === 'food') {
+      counter(0, d - 1.6, Math.min(s.w - 1.2, 5)); box(0, 1.9, d - 0.08, Math.min(s.w - 1, 4.6), 0.9, 0.06, dark); for (let i = 0; i < 4; i++) box(-1.5 + i, 2.1, d - 0.12, 0.8, 0.5, 0.04, [0.95, 0.85, 0.55]);
+      box(0, 0, d - 0.35, Math.min(s.w - 1, 5), 0.9, 0.6, [0.75, 0.75, 0.78]);
+      for (let v = 1.6; v < d - 3.2; v += 2.2) for (let u = -hw + 1.2; u < hw - 0.9; u += 2.2) { if (!free(u) && v < 2.5) continue; box(u, 0, v, 0.8, 0.74, 0.8, wood); box(u - 0.6, 0, v, 0.38, 0.45, 0.38, bc); box(u + 0.6, 0, v, 0.38, 0.45, 0.38, bc); }
+    } else if (k === 'clothes') {
+      for (let v = 2.2; v < d - 1.8; v += 2.4) for (const u of [-hw / 2, hw / 2]) { if (!free(u) && v < 3) continue; box(u, 0, v, 1.6, 1.4, 0.05, [0.6, 0.6, 0.62]); for (let i = 0; i < 8; i++) box(u - 0.7 + i * 0.2, 0.55, v, 0.12, 0.8, 0.5, PAL[Math.floor(R(i + v * 10 + u) * PAL.length)]); }
+      for (let u = -hw + 0.6; u < hw - 0.5; u += 0.6) for (let h = 0.3; h < 2.4; h += 0.5) box(u, h, d - 0.25, 0.5, 0.25, 0.4, PAL[Math.floor(R(u * 9 + h * 5) * PAL.length)]);
+      counter(hw - 1.4, d - 1.6, 1.6);
+    } else if (k === 'big' || k === 'pharm' || k === 'cards' || k === 'shop') {
+      const tall = k === 'big' ? 1.9 : 1.5;
+      for (let u = -hw + 1.3; u < hw - 1.0; u += 2.3) { if (!free(u) && d < 7) continue; gondola(u, free(u) ? 1.6 : 3.0, d - 1.8, tall, Math.round(u * 17)); }
+      for (let u = -hw + 0.5; u < hw - 0.4; u += 1.0) products(u, 0.3, d - 0.3, 0.95, 0.4, Math.round(u * 5));
+      counter(hw - 1.3, 1.6, 1.4);
+      if (k === 'pharm') counter(-hw + 1.6, d - 1.4, 2.2);
+    } else if (k === 'fridge') {
+      for (let u = -hw + 1.4; u < hw - 1.0; u += 2.4) { if (!free(u)) continue; box(u, 0, d / 2, 1.0, 0.85, d - 4, [0.94, 0.95, 0.96]); box(u, 0.85, d / 2, 0.9, 0.02, d - 4.1, [0.55, 0.75, 0.9]); }
+      for (let u = -hw + 0.6; u < hw - 0.5; u += 1.0) { box(u, 0, d - 0.5, 0.95, 2.1, 0.8, [0.92, 0.93, 0.95]); box(u, 0.3, d - 0.92, 0.85, 1.6, 0.03, [0.6, 0.8, 0.92]); }
+      counter(hw - 1.3, 1.6, 1.4);
+    } else if (k === 'tech') {
+      for (const sd of [-1, 1]) for (let v = 1.5; v < d - 1; v += 1.2) { const p = W(sd * (hw - 0.1), v); mallBox(B, p[0], y + 1.2, p[1], 0.04, 0.6, 0.9, a, dark); mallBox(B, p[0] - sd * s.ux * 0.03, y + 1.25, p[1] - sd * s.uz * 0.03, 0.03, 0.5, 0.8, a, [0.35, 0.6, 0.85]); }
+      for (let v = 2.4; v < d - 2; v += 3) { box(0, 0, v, 1.4, 0.9, 1.0, [0.92, 0.92, 0.94]); for (let i = 0; i < 3; i++) box(-0.4 + i * 0.4, 0.9, v, 0.15, 0.02, 0.3, dark); }
+      counter(0, d - 1.4, Math.min(3.2, s.w - 1.5));
+    } else if (k === 'jewel') {
+      for (const sd of [-1, 1]) for (let v = 1.4; v < d - 1; v += 1.6) { box(sd * (hw - 0.45), 0, v, 0.6, 0.9, 1.4, dark); box(sd * (hw - 0.45), 0.9, v, 0.62, 0.3, 1.42, [0.7, 0.82, 0.88]); for (let i = 0; i < 3; i++) box(sd * (hw - 0.45), 0.92, v - 0.4 + i * 0.4, 0.08, 0.08, 0.08, [0.95, 0.85, 0.4]); }
+      counter(0, d - 1.4, Math.min(3, s.w - 2));
+    } else if (k === 'bank') {
+      counter(0, d - 1.8, s.w - 1.2); for (let i = -1; i <= 1; i++) box(i * (s.w / 4), 1.05, d - 1.9, 0.5, 0.35, 0.05, [0.3, 0.55, 0.8]);
+      for (let u = -hw + 0.8; u < hw - 0.6; u += 0.7) { if (!free(u)) continue; box(u, 0, 1.6, 0.5, 0.45, 0.5, bc); }
+      box(-hw + 0.05, 1.4, d / 2, 0.04, 1.0, 1.6, bc.map(c => c * 0.8 + 0.2));
+    } else if (k === 'salon') {
+      for (let v = 1.8; v < d - 1; v += 1.6) { box(-hw + 0.25, 1.0, v, 0.04, 1.0, 0.9, [0.8, 0.88, 0.92]); box(-hw + 1.1, 0, v, 0.6, 0.5, 0.6, dark); box(-hw + 1.4, 0.5, v, 0.12, 0.6, 0.6, dark); box(-hw + 0.45, 0.8, v, 0.4, 0.05, 0.8, [0.9, 0.9, 0.9]); }
+      counter(hw - 1.3, 1.6, 1.3);
+    } else if (k === 'gym') {
+      box(0, 0, d / 2, s.w - 0.6, 0.02, d - 1, [0.1, 0.1, 0.11]);
+      for (let v = 2; v < d - 1; v += 2.2) for (let u = -hw + 1.2; u < hw - 0.8; u += 2.0) { if (!free(u) && v < 3) continue; box(u, 0, v, 0.8, 1.3, 1.6, [0.3, 0.31, 0.34]); box(u, 1.3, v - 0.6, 0.6, 0.3, 0.2, [0.85, 0.15, 0.15]); }
+      counter(hw - 1.3, 1.6, 1.4);
+    }
+    if (!B.p.length) return null;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, MALL2.fitMat || (MALL2.fitMat = new THREE.MeshBasicMaterial({ vertexColors: true }))); m.name = 'mall2Room'; m.matrixAutoUpdate = false; m.updateMatrix(); return m;
+  }
+  function mall2Tick(px, pz) {
+    if (!MALL.grp || !MALL2.built || !MALL2.fit) return;
+    let n = 0;
+    for (const s of MALL2.shops) {
+      if (!s.d) continue;
+      const dd = Math.hypot(px - s.cx, pz - s.cz), has = MALL2.fit.get(s);
+      if (!has && dd < 24 && n < 2) { const m = mall2Fit(s); MALL2.fit.set(s, m || 0); if (m) MALL.grp.add(m); n++; }
+      else if (has !== undefined && dd > 36) { if (has) { MALL.grp.remove(has); has.geometry.dispose(); } MALL2.fit.delete(s); }
+    }
+    MALL2.nFit = [...MALL2.fit.values()].filter(Boolean).length;
+  }
+  function mall2Dispose() { MALL2.built = 0; if (MALL2.fit) { for (const m of MALL2.fit.values()) if (m) m.geometry.dispose(); MALL2.fit = null; } if (MALL2.fitMat) { MALL2.fitMat.dispose(); MALL2.fitMat = null; } }
 
   function refreshNear() {
     if ((!G.active && !G._prebuild) || !mapL || !group) return;   // v1.2.265: _prebuild lets the loading screen build the spawn tiles before the reveal
