@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.320';
+const GAME_VERSION = '1.2.321';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -124579,7 +124579,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   // ===== v1.2.311 GLX-GENINT: generic interiors by building type (tenement close + stairs + landings + sample flat, house, office/other), streamed like the shops
   // (build within 55 m, drop beyond 90 m), plus a real see-through hole in the facade where a walk-in unit is built (stencil trick, no change to the wall mesh).
   // Off: ?noglxgenint=1 / window.__noGlxGenInt (interiors), ?noglxfacadecut=1 / window.__noGlxFacadeCut (hole). Never deletes the old paths.
-  IK.genOn = !(window.__noGlxGenInt || qs.get('noglxgenint') === '1'); IK.cutOn = !window.__noGlxFacadeCut && qs.get('glxfacadecut') === '1';   // v1.2.314: hole OFF by default (rerun showed no opening on tenement/shop fronts); opt in with ?glxfacadecut=1
+  IK.genOn = !(window.__noGlxGenInt || qs.get('noglxgenint') === '1'); IK.cutOn = !window.__noGlxFacadeCut && qs.get('glxfacadecut') === '1'; IK.glowOn = !window.__noGlxDoorGlow && qs.get('noglxdoorglow') !== '1';   // v1.2.314: hole OFF by default (rerun showed no opening on tenement/shop fronts); opt in with ?glxfacadecut=1
   IK.genT = 0; IK.genStat = { built: 0, skip: 0, tenement: 0, house: 0, office: 0 };
   function ikCutMats() {   // two passes: (1) stencil=1 where the wall is just behind the quad; (2) where stencil=1 push the depth to the far plane so the interior drawn after shows through
     if (IK._cm) return IK._cm;
@@ -124624,6 +124624,47 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     for (const g of gs) { if (g[0] - a > 0.05) K.box(u, h, (a + g[0]) / 2, 0.12, H, g[0] - a, col, true); K.box(u, h + 2.1, (g[0] + g[1]) / 2, 0.12, H - 2.1, g[1] - g[0], col); a = g[1]; }
     if (v1 - a > 0.05) K.box(u, h, (a + v1) / 2, 0.12, H, v1 - a, col, true);
   }
+  function ikRug(K, u, v, su, sv, h, col) { const P = [K.W(u - su / 2, h + 0.05, v - sv / 2), K.W(u + su / 2, h + 0.05, v - sv / 2), K.W(u + su / 2, h + 0.05, v + sv / 2), K.W(u - su / 2, h + 0.05, v + sv / 2)]; mallQuad(K.T, P, mallC(col), P.map(p => [p[0], p[2]]), [0, 1, 0]); }
+  function ikWinV(K, u, v, wd, h0, h1, curt) {   // window on a wall that runs along u (back / front wall), v = just inside the wall
+    const fr = [0.95, 0.95, 0.93], hh = h1 - h0; K.wall(u - wd / 2, v, u + wd / 2, v, h0, h1, [0.74, 0.88, 0.98], true);
+    K.box(u, h0 - 0.05, v, wd + 0.14, 0.06, 0.08, fr); K.box(u, h1 - 0.01, v, wd + 0.14, 0.06, 0.08, fr); K.box(u - wd / 2 - 0.03, h0, v, 0.06, hh, 0.08, fr); K.box(u + wd / 2 + 0.03, h0, v, 0.06, hh, 0.08, fr); K.box(u, h0, v, 0.04, hh, 0.08, fr);
+    if (curt) { K.box(u - wd / 2 - 0.2, h0 - 0.2, v, 0.3, hh + 0.5, 0.1, curt); K.box(u + wd / 2 + 0.2, h0 - 0.2, v, 0.3, hh + 0.5, 0.1, curt); }
+  }
+  function ikWinU(K, u, v, wd, h0, h1, curt) {   // window on a side wall (wall runs along v), u = just inside the wall
+    const fr = [0.95, 0.95, 0.93], hh = h1 - h0; K.wall(u, v - wd / 2, u, v + wd / 2, h0, h1, [0.74, 0.88, 0.98], true);
+    K.box(u, h0 - 0.05, v, 0.08, 0.06, wd + 0.14, fr); K.box(u, h1 - 0.01, v, 0.08, 0.06, wd + 0.14, fr); K.box(u, h0, v - wd / 2 - 0.03, 0.08, hh, 0.06, fr); K.box(u, h0, v + wd / 2 + 0.03, 0.08, hh, 0.06, fr); K.box(u, h0, v, 0.08, hh, 0.04, fr);
+    if (curt) { K.box(u, h0 - 0.2, v - wd / 2 - 0.2, 0.1, hh + 0.5, 0.3, curt); K.box(u, h0 - 0.2, v + wd / 2 + 0.2, 0.1, hh + 0.5, 0.3, curt); }
+  }
+  function ikPic(K, u, v, h, wd, ht, col, axis) {   // framed picture on a wall; axis 'v' = wall along u (thin in v), 'u' = wall along v
+    const fr = [0.3, 0.22, 0.14];
+    if (axis === 'u') { K.box(u, h, v, 0.04, ht, wd, fr); K.box(u, h + 0.05, v, 0.05, ht - 0.1, wd - 0.1, col); } else { K.box(u, h, v, wd, ht, 0.04, fr); K.box(u, h + 0.05, v, wd - 0.1, ht - 0.1, 0.05, col); }
+  }
+  function ikGlowTex(type) {   // painted hallway seen through the open front door (one cheap 64x128 canvas per type)
+    IK._gTex = IK._gTex || {}; if (IK._gTex[type]) return IK._gTex[type];
+    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = type === 'house' ? '#e8d6ad' : type === 'tenement' ? '#e2dcc4' : '#d3dbe3'; g.fillRect(0, 0, 64, 128);
+    g.fillStyle = type === 'house' ? '#6b4f36' : type === 'tenement' ? '#8d8d90' : '#586075'; g.fillRect(0, 104, 64, 24);
+    if (type === 'tenement') {
+      g.fillStyle = '#3f7a63'; g.fillRect(0, 62, 64, 42); g.fillStyle = '#2a5646'; for (let x = 0; x < 64; x += 8) g.fillRect(x, 62, 1, 42); for (let y = 62; y < 104; y += 8) g.fillRect(0, y, 64, 1); g.fillStyle = '#f4eed6'; g.fillRect(0, 59, 64, 3);
+      g.fillStyle = '#a2a2a8'; g.beginPath(); g.moveTo(8, 104); g.lineTo(50, 52); g.lineTo(64, 52); g.lineTo(64, 104); g.fill(); g.fillStyle = '#6f6f76'; for (let i = 0; i < 8; i++) g.fillRect(8 + i * 6, 98 - i * 6, 64, 2);
+      for (let x = 0; x < 64; x += 16) for (let y = 104; y < 128; y += 12) { g.fillStyle = ((x / 16 + y / 12) % 2) ? '#d8d4c8' : '#1e1e24'; g.fillRect(x, y, 16, 12); }
+    } else if (type === 'house') {
+      g.fillStyle = '#4a2c1a'; g.fillRect(22, 34, 20, 70); g.fillStyle = '#c9a24f'; g.fillRect(38, 70, 2, 3); g.fillStyle = '#b8925f'; g.beginPath(); g.moveTo(44, 104); g.lineTo(64, 66); g.lineTo(64, 104); g.fill(); g.fillStyle = '#8a6a40'; for (let i = 0; i < 6; i++) g.fillRect(46 + i * 3, 100 - i * 6, 20, 2);
+      g.fillStyle = '#7a1f1f'; g.fillRect(20, 108, 24, 20);
+    } else { g.fillStyle = '#8a6446'; g.fillRect(6, 74, 52, 30); g.fillStyle = '#1f3a5c'; g.fillRect(12, 38, 40, 12); g.fillStyle = '#ffffff'; g.fillRect(18, 42, 28, 3); }
+    let gr = g.createLinearGradient(0, 0, 0, 40); gr.addColorStop(0, 'rgba(0,0,0,0.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 40);
+    gr = g.createLinearGradient(0, 0, 12, 0); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 12, 128);
+    gr = g.createLinearGradient(64, 0, 52, 0); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(52, 0, 12, 128);
+    gr = g.createRadialGradient(32, 50, 2, 32, 50, 44); gr.addColorStop(0, 'rgba(255,240,190,0.45)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128);
+    const tex = new THREE.CanvasTexture(c); return (IK._gTex[type] = tex);
+  }
+  function ikDoorGlow(s, K, grp, rr) {   // simple see-in: a lit, painted hallway just in front of the facade door (used while the stencil hole is off)
+    const du = s.du, dw = s.dw, P = [K.W(du - dw / 2, 0.05, -0.1), K.W(du + dw / 2, 0.05, -0.1), K.W(du + dw / 2, 2.25, -0.1), K.W(du - dw / 2, 2.25, -0.1)];
+    const B = { p: [], c: [], u: [] }; mallQuad(B, P, mallC([1, 1, 1]), [[1, 0], [0, 0], [0, 1], [1, 1]], [s.fx, 0, s.fz]);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(B.u, 2));
+    const m = new THREE.MeshBasicMaterial({ map: ikGlowTex(s.type), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); rr.mats.push(m);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'ikDoorGlow'; mesh.__mcSkip = 1; grp.add(mesh);
+  }
   function ikGenDoor(K, s, y, outG, dw) {   // ramp apron from the street, door frame, and the see-through hole in the facade
     const du = s.du, h0 = Math.max(-1.5, Math.min(1.5, outG - y + 0.02));
     { const P = [K.W(du - dw / 2 - 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, 0.01, 0), K.W(du - dw / 2 - 0.3, 0.01, 0)]; mallQuad(K.T, P, mallC([0.45, 0.45, 0.47]), P.map(p => [p[0], p[2]]), [0, 1, 0]); K.walk.push([du - dw / 2 - 0.3, -3.0, du + dw / 2 + 0.3, 0.0, h0, 0]); }
@@ -124656,6 +124697,19 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       K.box(U1 - 0.5, FH, V1 - 1.2, 1.5, 0.5, 2.0, [0.35, 0.4, 0.7], true); K.box(U1 - 0.4, FH, 1.4, 1.5, 0.5, 2.0, [0.7, 0.4, 0.4], true); K.box(sR + 0.5, FH, V1 - 0.6, 0.9, 1.9, 0.5, [0.5, 0.38, 0.26], true);
       for (let v = 2.0; v < V1 - 0.8; v += 3.0) { K.light(lc, v, FH - 0.12, 1.0, 0.5); K.light(lc, v, FH + RH - 0.02, 1.0, 0.5); }
       K.light((U0 + U1) / 2, 1.2, FH - 0.12, 1.0, 0.5);
+
+      {   // lived-in: windows + curtains, rug, fireplace, TV, kitchen kit, hall runner, pillows
+        const curt = [0.62, 0.25, 0.28], vf = (2.3 + Vk) / 2, wr = U1 - sR, bb = (Vb + V1) / 2;
+        ikWinV(K, lc, V1 - 0.03, 1.3, 0.95, 2.05, curt); ikWinV(K, lc, V1 - 0.03, 1.3, FH + 0.95, FH + 2.1, [0.3, 0.4, 0.6]); ikWinV(K, lc, 0.18, 1.3, FH + 0.95, FH + 2.1, [0.3, 0.4, 0.6]);
+        ikWinU(K, hw - 0.03, vf, 1.3, 0.95, 2.05, curt); ikWinU(K, hw - 0.03, bb, 1.2, FH + 0.95, FH + 2.1, [0.3, 0.4, 0.6]);
+        ikRug(K, lc + 0.2, vf, Math.min(2.8, wr - 1.0), 2.0, 0, [0.55, 0.2, 0.2]); if (wr >= 5.6) K.box(lc + 0.95, 0, vf, 0.7, 0.42, 0.7, [0.55, 0.42, 0.3]);
+        K.box(U1 - 0.22, 0.5, Vk - 3.0, 0.08, 0.5, 0.9, [0.05, 0.06, 0.09]);
+        K.box(sR + 0.24, 0, vf, 0.35, 1.15, 1.5, [0.78, 0.72, 0.66]); K.box(sR + 0.43, 0.12, vf, 0.03, 0.75, 0.8, [0.08, 0.07, 0.07]); K.box(sR + 0.43, 0.14, vf, 0.03, 0.3, 0.6, [0.95, 0.45, 0.15]); K.box(sR + 0.27, 1.15, vf, 0.45, 0.08, 1.8, [0.9, 0.88, 0.84]); K.box(sR + 0.1, 1.5, vf, 0.04, 0.75, 1.0, [0.75, 0.85, 0.9]);
+        K.box(U1 - 0.2, 1.5, V1 - 1.5, 0.35, 0.7, 2.4, [0.8, 0.8, 0.78]); K.box(U1 - 0.4, 0.95, V1 - 1.2, 0.5, 0.03, 0.5, dk); K.box(U1 - 0.4, 0.95, V1 - 2.0, 0.5, 0.03, 0.6, [0.7, 0.72, 0.75]);
+        K.box(sR + 1.45, 0, V1 - 1.0, 0.4, 0.5, 0.4, wood); K.box(sR + 0.75, 0, V1 - 1.75, 0.4, 0.5, 0.4, wood); K.box(sR + 0.75, 0.75, V1 - 1.0, 0.3, 0.1, 0.3, [0.85, 0.2, 0.2]);
+        K.box(U1 - 0.2, 0, 1.2, 0.4, 0.8, 0.8, wood); ikRug(K, du, 1.3, 1.0, 1.8, 0, [0.45, 0.12, 0.12]); ikPic(K, hw * 0.45, 0.18, 1.4, 0.7, 0.5, [0.3, 0.5, 0.4], 'v');
+        ikRug(K, lc - 0.3, bb, 1.8, 1.4, FH, [0.3, 0.4, 0.55]); K.box(U1 - 0.5, FH + 0.5, V1 - 1.2 + 0.75, 0.9, 0.12, 0.35, [0.95, 0.95, 0.92]); K.box(U1 - 0.4, FH + 0.5, 1.4 - 0.75, 0.9, 0.12, 0.35, [0.95, 0.95, 0.92]); K.box(U1 - 1.7, FH, V1 - 1.2, 0.4, 0.5, 0.4, wood);
+      }
     } else if (type === 'tenement') {
       const FH = 3.2, RH = 2.6, CWh = 1.3, vS = 2.4, SL = Math.min(6.4, D - 4.7), vL = vS + SL, vm = (vL + V1) / 2, FW = Math.min(hw - 0.15 - CWh, 8.5), flat = FW >= 5.0, uF = -CWh - FW;
       K.floor(-CWh, 0.15, CWh, V1, [0.72, 0.72, 0.7], false); K.walk.push([-CWh, 0.0, CWh, vS + 1.0, 0, 0]);
@@ -124670,6 +124724,19 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       K.box(CWh - 0.05, FH, vm, 0.1, 2.1, 1.0, door); K.box(CWh - 0.1, FH + 1.6, vm, 0.05, 0.15, 0.25, [0.9, 0.8, 0.3]); K.box(0, FH, V1 - 0.07, 1.0, 2.1, 0.1, door);   // flat doors on the landing
       K.box(-CWh + 0.05, 0, 1.2, 0.1, 1.2, 0.5, [0.45, 0.3, 0.2]);   // stair-foot cupboard (visual)
       for (let v = 1.6; v < V1 - 0.6; v += 3.2) K.light(0, v, FH + RH - 0.02, 0.8, 0.5);
+
+      {   // wally close: tiled dado with border + cap, chequer floor, stair rail, numbered doors, stair windows, bin + pram
+        const cap = [0.95, 0.93, 0.85], bd = [0.18, 0.34, 0.28], gc = [0.12, 0.12, 0.14];
+        for (const sg of [-1, 1]) { const uu = sg * (CWh - 0.012); K.wall(uu, 0.15, uu, V1, 1.27, 1.35, cap, true); K.wall(uu, 0.15, uu, V1, 0.92, 1.0, bd, true); K.wall(uu, 0.15, uu, V1, 0.0, 0.1, [0.1, 0.1, 0.12], true); }
+        for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) ikRug(K, -0.8 + i * 0.8, 0.8 + j * 0.8, 0.8, 0.8, 0, (i + j) % 2 ? [0.82, 0.8, 0.74] : [0.2, 0.2, 0.24]);
+        { const n = Math.max(8, Math.round(FH / 0.2)), tr = SL / n; for (let i = 0; i < n; i += 2) K.box(CWh - 0.1, (i + 1.5) * FH / n + 0.88, vS + (i + 1) * tr, 0.05, 0.05, tr * 2, gc); }
+        K.box(CWh - 0.05, 0, 1.7, 0.1, 2.1, 0.95, [0.15, 0.3, 0.22]);
+        K.sign('0/1', '#b08d2f', '#111111', CWh - 0.11, 1.55, CWh - 0.11, 1.85, 1.55, 1.8, -1, 0); K.sign('FLATS', '#222222', '#dddddd', CWh - 0.1, 0.5, CWh - 0.1, 1.0, 1.3, 1.6, -1, 0);
+        K.sign('2/1', '#b08d2f', '#111111', CWh - 0.11, vm - 0.15, CWh - 0.11, vm + 0.15, FH + 1.55, FH + 1.8, -1, 0); K.sign('2/2', '#b08d2f', '#111111', -0.15, V1 - 0.13, 0.15, V1 - 0.13, FH + 1.55, FH + 1.8, 0, -1);
+        ikWinU(K, CWh - 0.03, vS + SL * 0.55, 1.0, 1.6, 2.9, null); ikWinU(K, -CWh + 0.03, vS + SL * 0.55, 1.0, 1.6, 2.9, null);
+        K.box(CWh - 0.4, 0, 2.05, 0.55, 1.05, 0.6, [0.2, 0.36, 0.24]); K.box(CWh - 0.4, 1.05, 2.05, 0.6, 0.06, 0.65, [0.15, 0.28, 0.18]);
+        K.box(-CWh + 0.45, 0.28, 1.95, 0.5, 0.3, 0.9, [0.15, 0.2, 0.4]); K.box(-CWh + 0.45, 0.58, 1.7, 0.5, 0.35, 0.45, [0.12, 0.16, 0.32]); K.box(-CWh + 0.45, 0.1, 1.95, 0.5, 0.18, 0.7, gc);
+      }
       if (flat) {
         const A0 = -CWh - 1.6, V1a = 0.15 + (V1 - 0.15) * 0.38, V2a = 0.15 + (V1 - 0.15) * 0.7, cs = [0.82, 0.78, 0.7];
         ikSlab(K, uF, 0.15, -CWh, V1, FH, wood, false); K.ceil(uF, 0.15, -CWh, V1, FH + RH, [0.92, 0.92, 0.9]);
@@ -124683,6 +124750,16 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         K.box(uF + 1.0, FH, V2a - 1.1, 1.5, 0.5, 2.0, [0.7, 0.4, 0.4], true); K.box(uF + 0.4, FH, V1a + 0.4, 0.6, 1.9, 0.9, [0.5, 0.38, 0.26], true);    // bedroom: bed + wardrobe
         K.box(uF + 0.4, FH, V1 - 1.6, 0.7, 0.95, 2.4, [0.85, 0.85, 0.87], true); K.box(uF + 1.5, FH, V1 - 0.9, 0.9, 0.75, 0.9, [0.6, 0.45, 0.3], true);   // kitchen: counter + table
         for (const v of [(0.15 + V1a) / 2, (V1a + V2a) / 2, (V2a + V1) / 2]) K.light(rc, v, FH + RH - 0.02, 1.0, 0.6);
+
+        {   // flat: cast-iron fireplace, windows, rugs, pillows, kitchen kit, hall runner + pictures
+          const vl = (0.15 + V1a) / 2, vb = (V1a + V2a) / 2, curt = [0.3, 0.45, 0.35];
+          K.box(uF + 0.2, FH, vl, 0.35, 1.15, 1.5, [0.2, 0.2, 0.22]); K.box(uF + 0.39, FH + 0.1, vl, 0.03, 0.7, 0.7, [0.08, 0.07, 0.07]); K.box(uF + 0.39, FH + 0.12, vl, 0.03, 0.28, 0.5, [0.95, 0.45, 0.15]); K.box(uF + 0.25, FH + 1.15, vl, 0.45, 0.07, 1.8, [0.9, 0.88, 0.84]); K.box(uF + 0.1, FH + 1.45, vl, 0.04, 0.8, 1.1, [0.75, 0.85, 0.9]);
+          ikWinV(K, rc, 0.19, 1.4, FH + 0.95, FH + 2.2, curt); ikWinU(K, uF + 0.03, vb, 1.2, FH + 0.95, FH + 2.2, curt); ikWinU(K, uF + 0.03, V1 - 1.6, 1.2, FH + 1.15, FH + 2.2, curt);
+          ikRug(K, rc, vl + 0.3, 2.4, 1.6, FH, [0.5, 0.2, 0.2]); K.box(rc, FH, vl + 0.5, 0.8, 0.4, 0.5, [0.55, 0.42, 0.3]); ikRug(K, rc, vb, 1.8, 1.4, FH, [0.3, 0.4, 0.55]);
+          K.box(uF + 1.0, FH + 0.5, V2a - 1.1 - 0.8, 0.9, 0.12, 0.35, [0.95, 0.95, 0.92]); K.box(uF + 2.0, FH, V2a - 1.1 - 0.6, 0.4, 0.5, 0.4, wood);
+          K.box(uF + 0.4, FH + 0.95, V1 - 2.3, 0.5, 0.03, 0.5, dk); K.box(uF + 0.4, FH + 0.95, V1 - 1.0, 0.5, 0.03, 0.6, [0.7, 0.72, 0.75]); K.box(uF + 2.3, FH, V1 - 0.9, 0.4, 0.5, 0.4, wood); K.box(uF + 1.5, FH, V1 - 1.7, 0.4, 0.5, 0.4, wood);
+          ikRug(K, (A0 - CWh) / 2, V1 / 2, 1.0, V1 - 1.4, FH, [0.5, 0.15, 0.15]); ikPic(K, A0 + 0.08, V1a, FH + 1.5, 0.6, 0.45, [0.3, 0.45, 0.6], 'u'); ikPic(K, A0 + 0.08, V2a, FH + 1.5, 0.6, 0.45, [0.6, 0.45, 0.3], 'u');
+        }
       }
     } else {   // office / other: reception + desks
       const RH = 2.8, cs = [0.55, 0.58, 0.64];
@@ -124698,6 +124775,13 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       }
       for (let v = 1.8; v < V1 - 0.8; v += 3.2) for (let u = -hw + 1.5; u < hw - 1; u += 3.2) K.light(u, v, RH, 1.2, 0.6);
       K.walk.push([U0, 0.5, U1, V1, 0, 0]);
+
+      {   // office: aisle runner, windows, back-wall sign, plant + water cooler, reception rug
+        ikRug(K, 0, (6.0 + V1) / 2, 1.6, V1 - 6.4, 0, [0.2, 0.28, 0.42]); ikRug(K, rc, 2.3, rl + 0.6, 1.8, 0, [0.4, 0.1, 0.1]);
+        for (let v = 5.0; v < V1 - 1.0; v += 4.0) { ikWinU(K, -hw + 0.03, v, 1.4, 0.9, 2.2, null); ikWinU(K, hw - 0.03, v, 1.4, 0.9, 2.2, null); }
+        if (hw > 3) K.sign('ESTATE OFFICES', '#1f3a5c', '#ffffff', -1.6, V1 - 0.04, 1.6, V1 - 0.04, 1.5, 2.3, 0, -1);
+        K.box(-hw + 0.6, 0, V1 - 0.6, 0.5, 0.9, 0.5, [0.25, 0.5, 0.3]); K.box(hw - 0.6, 0, V1 - 0.6, 0.45, 1.1, 0.45, [0.75, 0.88, 0.95]); K.box(hw - 0.6, 1.1, V1 - 0.6, 0.3, 0.35, 0.3, [0.6, 0.8, 0.95]);
+      }
     }
     return K;
   }
@@ -124722,15 +124806,16 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     for (const sd of sides) {
       const m = (sd[0] + sd[1]) / 2, mid = sd[4] === 'c' ? PT(m, sd[2]) : PT(sd[2], m), nx = sd[4] === 'c' ? sd[3] * px : sd[3] * R.ux, nz = sd[4] === 'c' ? sd[3] * pz : sd[3] * R.uz, L = sd[1] - sd[0];
       const sc = (IK_STREET(mid[0] + nx * 2.5, mid[1] + nz * 2.5) + IK_STREET(mid[0] + nx * 5, mid[1] + nz * 5)) / 2 + Math.min(L, 30) * 0.03;
-      if (!pick || sc > pick.sc) pick = { sc, mid, nx, nz, L, D: (sd[4] === 'c' ? R.a1 - R.a0 : R.b1 - R.b0) };
+      if (!pick || sc > pick.sc) pick = { sc, mid, nx, nz, L, D: (sd[4] === 'c' ? R.b1 - R.b0 : R.a1 - R.a0) };
     }
     if (!pick || pick.sc < 0.4) return false;
-    const w = Math.min(pick.L, 26), D = Math.min(pick.D, 30), cls = b.cls;
+    let w = Math.min(pick.L, 26); const D = Math.min(pick.D, 30), cls = b.cls;
     let type = null;
     if (w >= 4.6 && D >= 8 && ((area < 110 && b.h <= 10) || ((cls === 2 || cls === 3) && area < 260))) type = 'house';
     else if (b.h >= 5.5 && (cls === 0 || cls === 1 || cls === 4) && area >= 100 && w >= 8 && D >= 9) type = 'tenement';
     else if (w >= 7 && D >= 8 && area >= 120) type = 'office';
     if (!type) return false;
+    if (type === 'house' && w > 13) w = 7;   // a long terraced row: one house of it, not a 26 m 'house'
     const fx = pick.nx, fz = pick.nz, rad = Math.max(w, D) * 0.5 + 6;
     if (IK.shops) for (const s2 of IK.shops) { if (Math.abs(s2.cx - cx) < rad && Math.abs(s2.cz - cz) < rad) return false; }
     if (IK.sites) for (const s2 of IK.sites) { if (Math.hypot(s2.cx - cx, s2.cz - cz) < 70) return false; }
@@ -124743,7 +124828,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     let y = outG + 0.14; for (let v = 1; v < s.d; v += 3) y = Math.max(y, hy(s.cx - s.fx * v, s.cz - s.fz * v) + 0.1);
     if (y - outG > 2.2) { s._bad = 1; return; }
     s.y = y; const K = ikGenPlan(s, s.type); ikGenDoor(K, s, y, outG, s.dw);
-    const grp = new THREE.Group(); grp.name = 'ikGen'; const rr = K.mesh(grp); ikCutBuild(K, grp);
+    const grp = new THREE.Group(); grp.name = 'ikGen'; const rr = K.mesh(grp); ikCutBuild(K, grp); if (IK.glowOn && !IK.cutOn) ikDoorGlow(s, K, grp, rr);
     group.add(grp); s._g = grp; s._r = rr; s._K = K; IK.built.push(s); IK.genStat.built++; IK.genStat[s.type]++;
   }
   function ikGenTick(px, pz) {
