@@ -65771,6 +65771,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.291","d":"2026-12-14","notes":["GlenTheftAuto: the ground round Dalmuir, Mountblow, Duntocher and Hardgate is now the real ground from laser-scan survey data, built from thousands of mini cubes near you, using the game's own grass, dirt and stone textures.","Roads, buildings, the railway, you and the car all sit on the real ground.","Off switch: ?noCubeTerrain=1.","Contains Scottish Government data \u00a9 Crown copyright, OGL v3. Contains modified Copernicus Sentinel data 2026."]},
 {"v":"v1.2.289","d":"2026-12-15","notes":["GlenTheftAuto touch controls tidied up: LB and LT stacked top left with a money counter and the coordinates beside them, the minimap under them with a clean orange frame, VIEW and MENU in the top middle, RB and RT top right, the place name and hint in one small panel under VIEW and MENU, the d-pad and move stick bottom left, the look stick and the four round buttons bottom right, and the jetpack and car buttons in their own column on the right. Nothing overlaps any more and every button still does what it did. Off: add ?noTidyHud=1 to the address (or window.__noTidyHud = 1) to get the old layout back."]},
 {"v":"v1.2.279","d":"2026-12-14","notes":["GlenTheftAuto: while the site loads, the normal loading screen (picture, Loading Clydebank and Glasgow, loading bar) shows instead of the bare full-screen picture with Tap for sound. The main menu after it is unchanged. Off: ?nobootload279."]},
 {"v":"v1.2.276","d":"2026-12-14","notes":["GlenTheftAuto: sharper far-away edges and textures on phones. The picture the phone draws before it is stretched up now has smoothed edges (it had none), tower and flat windows and brick joins fade to their average colour in the distance instead of shimmering, and roads and walls stay crisper when seen at a slant. Off switch: ?nodistaa=1."]},
@@ -121456,9 +121457,16 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (!ground) return 0;
     ix = Math.max(0, Math.min(NX - 1, ix | 0));
     iz = Math.max(0, Math.min(NZ - 1, iz | 0));
-    if (gBox && ix >= gBox.x0 && ix <= gBox.x1 && iz >= gBox.z0 && iz <= gBox.z1) return gBox.h[(iz - gBox.z0) * gBox.W + (ix - gBox.x0)];
-    return ground[iz * NX + ix];
+    const o = (gBox && ix >= gBox.x0 && ix <= gBox.x1 && iz >= gBox.z0 && iz <= gBox.z1) ? gBox.h[(iz - gBox.z0) * gBox.W + (ix - gBox.x0)] : ground[iz * NX + ix];
+    return (cgCell && !isWater(surf[iz * NX + ix])) ? ((cgPaved && cgPaved(ix, iz) && cgCellP) ? cgCellP(ix, iz, o) : cgCell(ix, iz, o)) : o;   // paved cells use the smoothed real heights (flat paving)   // v1.2.291 GLX-CUBEGROUND: real LiDAR ground (off: ?noCubeTerrain=1 gives the old value o)
   }
+  // v1.2.291 GLX-CUBEGROUND hooks (off: ?noCubeTerrain=1): cgCell = real 4 m heights, cgGround = the cube top the player and car stand on
+  let cgCell = null;
+  let cgCellP = null;   // GLX-CUBEGROUND: smoothed heights for paved cells
+  function cgPaved(ix, iz) { for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const x = ix + a, z = iz + b; if (x < 0 || z < 0 || x >= NX || z >= NZ) continue; if (G._cgFlat && G._cgFlat(x, z) && !cellWater(x, z)) return true; } return false; }
+  function cgGround(x, z) { const C = W.__cubeGround; return (cgCell && C && C.ready) ? C.heightAt(x, z) : heightAt(x, z); }
+  G._cgFlat = function (x, z) { return cellRoad(x, z) || cellWater(x, z) || cellBld(x, z) || (x >= 0 && z >= 0 && x < NX && z < NZ && (isPath(surf[z * NX + x]) || isRail(surf[z * NX + x]))); };   // cells the cube ground leaves to the road/path/rail/water/building meshes
+  G._cgRail = function (x, z) { return x >= 0 && z >= 0 && x < NX && z < NZ && isRail(surf[z * NX + x]); };   // railway cells: the cube ground turns to dirt and gravel next to them
   // v1.2.233: the height data is stored in 4 m steps, which draws terraces. Over the focus area (Dalmuir, Duntocher, Hardgate, Kilbowie Rd,
   // Clyde Shopping Centre) the heights are re-built as a wide smooth blur kept within the data's own rounding error, so hills are smooth
   // and the surface splat (slope, verge along roads, AO at wall bases and in hollows) is baked once per cell.
@@ -121602,7 +121610,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       else { tx = P.x; tz = P.z; }
     }
     P.x = tx; P.z = tz;
-    let gnd = heightAt(P.x, P.z);
+    let gnd = cgGround(P.x, P.z);   // v1.2.291 GLX-CUBEGROUND (was heightAt; same value when off)
     if (MALL.grp) { const my = mallAt(P.x, P.z); if (my !== null) gnd = my; }
     P.vy = (P.vy || 0) - 24 * dt;
     if (P.vy < -42) P.vy = -42;
@@ -121710,7 +121718,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     const c = G.car;
     if (!ground) return;
     const sy = Math.sin(c.yaw), cy = Math.cos(c.yaw), hl = 1.35, hw = 0.95;
-    const H = (a, b) => heightAt(c.x + sy * a + cy * b, c.z + cy * a - sy * b);
+    const H = (a, b) => cgGround(c.x + sy * a + cy * b, c.z + cy * a - sy * b);   // v1.2.291 GLX-CUBEGROUND (car wheels; was heightAt, same value when off)
     const fl = H(hl, hw), fr = H(hl, -hw), rl = H(-hl, hw), rr = H(-hl, -hw), mid = H(0, 0);
     const k = snap ? 1 : 1 - Math.exp(-14 * dt);
     const pT = Math.atan2((fl + fr) * 0.5 - (rl + rr) * 0.5, 2 * hl);
@@ -121817,7 +121825,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (sn) { sn.textContent = Math.round(c.kmh); const g2 = $('gtaHudGear'); if (g2) g2.textContent = c.speed < -0.4 ? 'R' : (gi + 1); const bar = $('gtaHudSpeedBar'); if (bar) bar.style.width = Math.min(100, c.kmh / (DRV.vmax * 3.6) * 100) + '%'; const hd = $('gtaHudSpeed'); if (hd && hd.style.display !== 'block') hd.style.display = 'block'; }
     const nx = c.x + Math.sin(c.yaw) * c.speed * dt;
     const nz = c.z + Math.cos(c.yaw) * c.speed * dt;
-    const gnd = heightAt(nx, nz);
+    const gnd = cgGround(nx, nz);   // v1.2.291 GLX-CUBEGROUND (was heightAt; same value when off)
     const hit = sample(nx, gnd + 0.8, nz) === 1 && bH[Math.max(0, Math.min(NZ - 1, Math.floor(nz / CELL))) * NX + Math.max(0, Math.min(NX - 1, Math.floor(nx / CELL)))];
     // a slope steeper than ~42 degrees is a wall for the car (the body can never be pushed into a hill)
     const dirS = c.speed >= 0 ? 1 : -1;
@@ -121884,7 +121892,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       else { tx = P.x; tz = P.z; }
     }
     P.x = tx; P.z = tz;
-    const gnd = heightAt(P.x, P.z);
+    const gnd = cgGround(P.x, P.z);   // v1.2.291 GLX-CUBEGROUND (jetpack; was heightAt, same value when off)
     if (up > 0.05) P.vy = 14 * up;
     else if (up < -0.05) P.vy = 14 * up;
     else P.vy = (P.vy || 0) * Math.pow(0.25, dt) - 1.6 * dt;
@@ -122186,6 +122194,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       const jg = new Map();
       for (const q of j.j) { const k = Math.floor(q[0] / 16) + ',' + Math.floor(q[1] / 16); let l = jg.get(k); if (!l) jg.set(k, l = []); l.push(q); }
       G._roads = { ways: ways, jg: jg };
+      try { if (W.__cubeGround && W.__cubeGround.fixWidths) W.__cubeGround.fixWidths(ways); } catch (_) {}   // v1.2.291 GLX-CUBEGROUND: real-scale default road widths (off: ?noCubeTerrain=1)
       try {       // v1.2.234: OSM lane data for Kilbowie Rd (A8014): match ribbons to it -> darker asphalt + OSM lane lines (tools/gta-bake/bake-road-lanes.py)
         const lr = await fetch(G.roadSource.replace(/[^/]*$/, 'gta-road-lanes.json'));
         if (lr.ok) {
@@ -122202,6 +122211,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       try {
         const wr = await fetch('world/gta-road-widths.json');
         if (wr.ok) applyRoadWidths(await wr.json());
+        try { if (W.__cubeGround && W.__cubeGround.fixMainWidths && G._roads) W.__cubeGround.fixMainWidths(G._roads.ways); } catch (_) {}   // v1.2.291 GLX-CUBEGROUND: Dumbarton Road 6.2 m -> 10.5 m after the overrides (off: ?noCubeTerrain=1)
       } catch (_) {}
       try {
         const cr = await fetch('world/gta-dalmuir-crossings.json');
@@ -122281,7 +122291,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
         for (let k = 0; k < ACROSS; k++) {
           const side = prof ? prof[k][0] : ACROSS === 1 ? 0 : k / (ACROSS - 1) * 2 - 1;
           const px = x + f.nx[i] * w * side, pz = z + f.nz[i] * w * side;
-          const yy = (yFix ? yFix[i] + y : Math.max(HF(px, pz), HF(px + 0.9, pz), HF(px - 0.9, pz), HF(px, pz + 0.9), HF(px, pz - 0.9), yc - 0.4) + y) + (prof ? prof[k][1] : 0);
+          const yy = (yFix ? yFix[i] + y : (cgCell ? HF(px, pz) : Math.max(HF(px, pz), HF(px + 0.9, pz), HF(px - 0.9, pz), HF(px, pz + 0.9), HF(px, pz - 0.9), yc - 0.4)) + y)   /* v1.2.283 GLX-CUBEGROUND: road and pavement ribbons follow the ground under the centre line, not the highest nearby sample (off: ?noCubeTerrain=1) */ + (prof ? prof[k][1] : 0);
           B.p.push(px, yy, pz);
           if (prof) { const ln = prof[k][2], nl = Math.hypot(ln, prof[k][3]); B.n.push(f.nx[i] * ln / nl, prof[k][3] / nl, f.nz[i] * ln / nl); } else B.n.push(0, 1, 0);
           if (B.along) B.u.push(d / B.s, (side + 1) * 0.5); else B.u.push(px / B.s, pz / B.s);
@@ -123197,7 +123207,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         const i = z * NX + x, j = az * NX + ax;
         return pred(Ls[i]) && !bH[i] && ground[i] === ground[j];
       }, vis, (x, z, w, d) => {
-        boxes.push({ x: x * CELL, y: ground[z * NX + x] + yOff, z: z * CELL, w: w * CELL, h: h || 0.08, d: d * CELL });
+        boxes.push({ x: x * CELL, y: (cgCell ? heightAt(x * CELL + CELL / 2, z * CELL + CELL / 2) : ground[z * NX + x]) + yOff /* v1.2.291 GLX-CUBEGROUND: raster paths sit on the smoothed ground (was ground[], whole metres) */, z: z * CELL, w: w * CELL, h: h || 0.08, d: d * CELL });
       }, x0, z0, x1, z1);
       return boxes;
     }
@@ -123676,7 +123686,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       const x0 = Math.max(0, ix * TS), z0 = Math.max(0, iz * TS);
       const x1 = Math.min(NX, (ix + 1) * TS), z1 = Math.min(NZ, (iz + 1) * TS);
       const dest = new THREE.Group(); dest.name = 'gtaTile_' + k;
-      ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
+      ribbonH = (x, z) => cgCell ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));   /* v1.2.291 GLX-CUBEGROUND: no lift to the 16 m ground (off: ?noCubeTerrain=1) */
       try { meshRegion(x0, z0, x1, z1, dest); } finally { ribbonH = null; }
       group.add(dest);
       tileMeshes.set(k, dest);
@@ -123936,7 +123946,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     farRoadGroup = new THREE.Group();
     farRoadGroup.name = 'gtaFarRoads';
     const half = perf1575() === 2 ? 256 : 640;   // GLX-GTAPERF1575: 1 km on phones (fog ends at 820 m), was 2.5 km
-    ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
+    ribbonH = (x, z) => cgCell ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));   /* v1.2.291 GLX-CUBEGROUND: no lift to the 16 m ground (off: ?noCubeTerrain=1) */
     try { meshRoadRibbons(cx - half, cz - half, cx + half, cz + half, 2, farRoadGroup, { kerbs: false, pave: false, marks: false, yLift: ROAD_LIFT }); } finally { ribbonH = null; }
     group.add(farRoadGroup);
   }
@@ -123991,6 +124001,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       if (Lbh[i]) bH[i] = Math.max(1, Math.round(bhM(Lbh[i])));
     }
     try { applyDtm(Lwl); } catch (e) { console.warn('GTA dtm', e); }
+    cgCell = null; try { const C = W.__cubeGround; if (C && C.ready && !C.disabled && C.cell4) cgCell = C.cell4; try { if (C && C.ready && !C.disabled && C.cell4paved) cgCellP = C.cell4paved; } catch (_) {} } catch (_) {}   // v1.2.291 GLX-CUBEGROUND
     if (sculptOn()) { try { rasterBuildings(); } catch (e) { console.warn('GTA sculpt raster', e); } }
     G.places = (C.places || []).slice();
     const T3 = THREE;
@@ -124117,7 +124128,7 @@ diffuseColor.rgb *= tx;`);
         const x0 = Math.max(0, ix * TS), z0 = Math.max(0, iz * TS);
         const x1 = Math.min(NX, (ix + 1) * TS), z1 = Math.min(NZ, (iz + 1) * TS);
         const dest = new THREE.Group(); dest.name = 'gtaTile_' + k;
-        ribbonH = (x, z) => Math.max(heightAt(x, z), coarseHeightAt(x, z));
+        ribbonH = (x, z) => cgCell ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));   /* v1.2.291 GLX-CUBEGROUND: no lift to the 16 m ground (off: ?noCubeTerrain=1) */
         try { meshRegion(x0, z0, x1, z1, dest); } catch (e) { console.warn('GTA load tile', e); } finally { ribbonH = null; }
         group.add(dest);
         tileMeshes.set(k, dest);
@@ -124206,6 +124217,8 @@ diffuseColor.rgb *= tx;`);
       try { await roadsLoad(); } catch (_) {} loadJob();
       try { await dalLoad(); } catch (_) {} loadJob();
       try { await dtmLoad(); } catch (_) {}   // v1.2.264 (GLX-GTAGROUND, off: ?noRoadFix=1)
+      try { if (W.__cubeGround && W.__cubeGround.load) await W.__cubeGround.load(); } catch (_) {}   // v1.2.291 GLX-CUBEGROUND (off: ?noCubeTerrain=1)
+      try { if (G._roads && W.__cubeGround && W.__cubeGround.fixMainWidths) W.__cubeGround.fixMainWidths(G._roads.ways); } catch (_) {}   // v1.2.291 GLX-CUBEGROUND: roads load before the cube data, so widen Dumbarton Road again here (off: ?noCubeTerrain=1)
       loadJob();
       fetch(G.bldSource.replace(/[^/]*$/, 'gta-roadnames.json')).then(r => r.ok ? r.json() : null).then(j => { if (j && j.length) G._roadNames = j; }).catch(() => {});   // minimap road labels (OSM names)
 
@@ -126113,6 +126126,424 @@ diffuseColor.rgb *= tx;`);
     } catch (e) { G.err = String(e); }
     if (!G.active && ++n > 200 && caught) clearInterval(iv);
   }, 50);
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="glx-cube-ground">
+/* ===================== GLX-CUBEGROUND (v1.2.291): the real Dalmuir ground built from thousands of mini cubes =====================
+   Frankie's look (t1736u): like Minecraft but with far more, far smaller cubes, and his own Glencraft block textures built out of them.
+   Ground heights are Skulpter's real laser-scan bare-earth heights (Scottish Public Sector LiDAR DTM, Crown copyright, OGL v3),
+   resampled onto the game grid (x 512-5632, z 0-4096), baked by tools/gta-bake/bake-cube-ground.py into world/cube-ground/:
+     dtm4.bin.gz   whole area, 4 m steps: replaces the old ground heights there (so roads, kerbs, buildings, railway, player and car
+                   all follow the real ground, blended into the old ground over 64 m at the edges; water cells keep their own level).
+     dtm1_*.bin.gz 512 m tiles, 1 m steps: only the 3x3 tiles round the player are kept, for the near cubes.
+     tex32.png     the game's own grass top (grass_top-1393), dirt (dirt-1478), stone (stone-1403) and gravel (gravel-1478) shrunk to 32x32, so each
+                   0.25 m cube shows one texel: the textures are literally built from the cubes. Repeats every 8 m.
+   Near the player: 0.25 m cubes (0.25 m height steps) in 16 m chunks; further out 1 m columns (same 0.25 m steps); beyond that the
+   old smooth ground mesh with the real heights. Grass on top (dirt and gravel along the railway), a grass band then dirt down the sides, stone deeper than 1.5 m.
+   Roads, paths, rail, water and building footprints are left to their own meshes, so nothing floats or gets buried; cube tops never
+   sit below the old ground surface, so the old ground cannot show through. One merged mesh per chunk, one material for all.
+   Whole map: every road, pavement, kerb, car park, track bed, marking and the far ground get the same flat 0.25 m tiles on the one
+   world grid (per-tile shade of their real colour, thin dark joints), patched into their existing materials.
+   Shared hook for the other builders: window.__cubeGround = { heightAt(x, z), ready, Q: 0.25 } (cube top under (x, z); the old
+   ground height where there are no cubes). The player and car stand on it.
+   Off: ?noCubeTerrain=1 (or window.__noCubeTerrain = 1 before the game loads): old ground, old heights, nothing loaded.
+   Credits: Contains Scottish Government data (c) Crown copyright, OGL v3. Contains modified Copernicus Sentinel data 2026. ===================== */
+(function cubeGround(W) {
+  function isOff() { try { return !!(W.__noCubeTerrain || /[?&]noCubeTerrain=1\b/.test(location.search)); } catch (_) { return false; } }
+  const Q = 0.25, CS = 16, TEXN = 32;
+  const CG = W.__cubeGround = {
+    ver: '1.2.291', Q: Q, ready: false, err: null, disabled: isOff(),
+    credits: ['Contains Scottish Government data \u00a9 Crown copyright, OGL v3', 'Contains modified Copernicus Sentinel data 2026'],
+    heightAt: function (x, z) { const G = W.__gta1524; return (G && G.heightAt) ? G.heightAt(x, z) : 0; },
+    stats: { chunks: 0, built: 0, ms: 0, tris: 0, tiles1: 0 }
+  };
+  if (CG.disabled) return;
+  const D = { g4: null, x0: 512, z0: 0, W4: 0, H4: 0, area: null, t1: new Map(), base: '' };
+  async function getBin(url) {
+    const r = await fetch(url); if (!r.ok) throw new Error('cube ground ' + r.status + ' ' + url);
+    const buf = new Uint8Array(await new Response(new Blob([await r.arrayBuffer()]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const hl = buf[0] | (buf[1] << 8) | (buf[2] << 16) | (buf[3] << 24);
+    const hd = JSON.parse(new TextDecoder().decode(buf.subarray(4, 4 + hl)));
+    const n = hd.W * hd.H, raw = buf.slice(4 + hl, 4 + hl + n * 2), d = new Int16Array(raw.buffer, 0, n), a = new Int16Array(n);
+    let rowStart = 0;   // undo the row / left-neighbour differences (a running sum)
+    for (let j = 0; j < hd.H; j++) { const o = j * hd.W; rowStart += d[o]; let v = rowStart; a[o] = v; for (let i = 1; i < hd.W; i++) { v += d[o + i]; a[o + i] = v; } }
+    hd.a = a; return hd;
+  }
+  // called by GLX-GTA1524 after its own ground data loads, before the city is built
+  CG.load = function () {
+    if (CG.loadP) return CG.loadP;
+    CG.loadP = (async function () {
+      const G = W.__gta1524; D.base = ((G && G.bldSource) || 'world/x').replace(/[^/]*$/, 'cube-ground/');
+      const ix = await (await fetch(D.base + 'index.json')).json(); D.area = ix.area; D.tiles1 = new Set(ix.tiles1.map(t => t[0] + ',' + t[1]));
+      const h = await getBin(D.base + 'dtm4.bin.gz'); D.g4 = h.a; D.x0 = h.x0; D.z0 = h.z0; D.W4 = h.W; D.H4 = h.H; D.u = h.unit;
+      try { buildSmooth4(); } catch (e) { SM4 = null; CG.err = 'smooth ' + e; }
+      CG.ready = true;
+      try { const rw = await (await fetch(D.base.replace(/cube-ground\/$/, '') + 'gta-road-widths.json')).json(); D.dumb = []; for (const b of rw) if (b.name === 'Dumbarton Road' && Math.abs(b.hw - 3.1) < 0.06) { const P = b.pts; for (let i = 0; i + 3 < P.length; i += 2) D.dumb.push([P[i], P[i + 1], P[i + 2], P[i + 3]]); } } catch (_) { D.dumb = null; }   // v1.2.281: the hand-measured Dumbarton Road lines, to tell the main road from side streets the override also named
+      try { if (!W.__microVoxTerrainKeep) W.__noMicroVoxTerrain = 1; } catch (_) {}   // one cube ground at a time: GLX-MICROCUBE's own voxel terrain stands down while this one runs
+    })().catch(e => { CG.err = String(e && e.stack || e).slice(0, 300); CG.ready = false; });
+    return CG.loadP;
+  };
+  // heights of the old 4 m cell grid (cell ix sits on x = ix*4): real value, blended with the old one over 16 cells at the area edges
+  CG.cell4 = function (ix, iz, old) {
+    const x = ix * 4, z = iz * 4, A = D.area; if (!D.g4 || x < A.x0 || x > A.x1 || z < A.z0 || z > A.z1) return old;
+    const i = (x - D.x0) >> 2, j = (z - D.z0) >> 2, v = D.g4[j * D.W4 + i] * D.u;
+    const e = Math.min(i, D.W4 - 1 - i, D.H4 - 1 - j, A.z0 === 0 ? 99 : j);   // the map's own north edge is z = 0: no blend there
+    if (e >= 16) return v; const t = e / 16, w = t * t * (3 - 2 * t); return old + (v - old) * w;
+  };
+  // v1.2.281: the raw 4 m LiDAR ripples by up to ~1 m over 10-20 m round Dalmuir station, which made the paving bulge like a crumpled
+  // sheet. Paved cells (roads, pavements, platforms, building bases) use a smoothed copy: blur radius 4 cells (16 m), done twice, so the ripples go and the real slope stays. Grass and hills keep the real detail.
+  let SM4 = null;
+  function buildSmooth4() {
+    const W = D.W4, H = D.H4, u = D.u, R = 4, src = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) src[i] = D.g4[i] * u;
+    let a = src;
+    for (let pass = 0; pass < 2; pass++) {
+      const t = new Float32Array(W * H), b = new Float32Array(W * H);
+      for (let j = 0; j < H; j++) { const o = j * W; for (let i = 0; i < W; i++) { let s = 0; for (let k = -R; k <= R; k++) s += a[o + Math.max(0, Math.min(W - 1, i + k))]; t[o + i] = s / (2 * R + 1); } }
+      for (let i = 0; i < W; i++) for (let j = 0; j < H; j++) { let s = 0; for (let k = -R; k <= R; k++) s += t[Math.max(0, Math.min(H - 1, j + k)) * W + i]; b[j * W + i] = s / (2 * R + 1); }
+      a = b;
+    }
+    SM4 = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) SM4[i] = a[i];
+  }
+  CG.smoothH = function (x, z) { return CG.cell4paved(Math.round(x / 4), Math.round(z / 4), NaN); };
+  CG.cell4paved = function (ix, iz, old) {
+    if (!SM4) return CG.cell4(ix, iz, old);
+    const x = ix * 4, z = iz * 4, A = D.area; if (!D.g4 || x < A.x0 || x > A.x1 || z < A.z0 || z > A.z1) return old;
+    const i = (x - D.x0) >> 2, j = (z - D.z0) >> 2, v = SM4[j * D.W4 + i];
+    const e = Math.min(i, D.W4 - 1 - i, D.H4 - 1 - j, A.z0 === 0 ? 99 : j);
+    if (e >= 16) return v; const t = e / 16, w = t * t * (3 - 2 * t); return old + (v - old) * w;
+  };
+  function h4(x, z) {
+    const gx = (x - D.x0) / 4, gz = (z - D.z0) / 4; if (gx < 0 || gz < 0 || gx > D.W4 - 1 || gz > D.H4 - 1) return NaN;
+    const i = Math.min(D.W4 - 2, gx | 0), j = Math.min(D.H4 - 2, gz | 0), fx = gx - i, fz = gz - j, o = j * D.W4 + i, a = D.g4;
+    return ((a[o] * (1 - fx) + a[o + 1] * fx) * (1 - fz) + (a[o + D.W4] * (1 - fx) + a[o + D.W4 + 1] * fx) * fz) * D.u;
+  }
+  function h1(x, z) {
+    const tx = Math.floor((x - D.area.x0) / 512) * 512 + D.area.x0, tz = Math.floor((z - D.area.z0) / 512) * 512 + D.area.z0, t = D.t1.get(tx + ',' + tz);
+    if (!t || !t.a) return h4(x, z);
+    const gx = x - t.x0, gz = z - t.z0, i = Math.min(t.W - 2, gx | 0), j = Math.min(t.H - 2, gz | 0), fx = gx - i, fz = gz - j, o = j * t.W + i, a = t.a;
+    return ((a[o] * (1 - fx) + a[o + 1] * fx) * (1 - fz) + (a[o + t.W] * (1 - fx) + a[o + t.W + 1] * fx) * fz) * t.unit;
+  }
+  // keep the 3x3 block of 1 m tiles round the player; drop the rest
+  function tilesTick(px, pz) {
+    const A = D.area; if (!A) return;
+    const cx = Math.floor((px - A.x0) / 512), cz = Math.floor((pz - A.z0) / 512), want = new Set();
+    for (let b = cz - 1; b <= cz + 1; b++) for (let a = cx - 1; a <= cx + 1; a++) { const k = (A.x0 + a * 512) + ',' + (A.z0 + b * 512); if (D.tiles1.has(k)) want.add(k); }
+    for (const k of D.t1.keys()) if (!want.has(k)) D.t1.delete(k);
+    for (const k of want) if (!D.t1.has(k)) {
+      const rec = { a: null }; D.t1.set(k, rec);
+      const [x0, z0] = k.split(',').map(Number);
+      getBin(D.base + 'dtm1_x' + x0 + '_z' + z0 + '.bin.gz').then(h => {
+        if (D.t1.get(k) !== rec) return; rec.a = h.a; rec.x0 = h.x0; rec.z0 = h.z0; rec.W = h.W; rec.H = h.H; rec.unit = h.unit; CG.stats.tiles1 = [...D.t1.values()].filter(t => t.a).length;
+        for (const [ck, c] of NC) { if (c.x0 + CS > x0 && c.x0 < x0 + 512 && c.z0 + CS > z0 && c.z0 < z0 + 512) dropChunk(ck); }   // rebuild those chunks with the 1 m detail
+      }).catch(e => { CG.err = String(e).slice(0, 200); });
+    }
+  }
+  // ---- material: Lambert (keeps the game's sun, sky light and fog) + the cube-texel look
+  // camera position split into whole 0.25 m tiles plus the small remainder inside the tile, so the fragment shader only handles small numbers (phone precision)
+  const CGU = { F: { value: null }, C: { value: null }, P: { value: null } };   // P = the camera's own position: MeshBasicMaterial (phone roads/pavements) is never given three's cameraPosition, so the tile patch reads this instead
+  function cgCamU(renderer, scene_, camera) {
+    if (!camera || !camera.isPerspectiveCamera) return;   // shadow/top-down cameras must not move the tile origin
+    if (!CGU.F.value) { CGU.F.value = new THREE.Vector3(); CGU.C.value = new THREE.Vector3(); }
+    const p = camera.position;
+    const cx = Math.floor(p.x / Q), cy = Math.floor(p.y / Q), cz = Math.floor(p.z / Q);
+    CGU.C.value.set(cx, cy, cz); CGU.F.value.set(p.x - cx * Q, p.y - cy * Q, p.z - cz * Q); if (!CGU.P.value) CGU.P.value = new THREE.Vector3(); CGU.P.value.copy(p);
+  }
+  function cgCamUniforms(sh) { if (!CGU.F.value) { CGU.F.value = new THREE.Vector3(); CGU.C.value = new THREE.Vector3(); } if (!CGU.P.value) CGU.P.value = new THREE.Vector3(); sh.uniforms.cgCamF = CGU.F; sh.uniforms.cgCamC = CGU.C; sh.uniforms.cgCamP = CGU.P; }
+  let MAT = null;
+  function mat() {
+    if (MAT) return MAT;
+    const tex = new THREE.TextureLoader().load(D.base + 'tex32.png');
+    tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
+    MAT = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    MAT.onBeforeCompile = function (sh) {
+      sh.uniforms.cgTex = { value: tex }; cgCamUniforms(sh);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cgL;\nvarying vec3 vCgW;\nvarying vec3 vCgN;\nvarying float vCgL;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCgW = position - cameraPosition; vCgN = normal;   /* camera-relative: phones keep ~3 digits in the fragment shader, world coords (~2000) lose the 0.25 m grid */ vCgL = cgL;');
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cgTex;\nuniform vec3 cgCamF;\nuniform vec3 cgCamC;\nvarying vec3 vCgW;\nvarying vec3 vCgN;\nvarying float vCgL;\nfloat cgH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
+        .replace('#include <map_fragment>', [
+          '{',
+          '  vec3 an = abs(vCgN);',
+          '  vec3 cgP = vCgW + cgCamF;',
+          '  vec2 cgO = an.y > 0.5 ? cgCamC.xz : (an.x > 0.5 ? vec2(cgCamC.z, -cgCamC.y) : vec2(cgCamC.x, -cgCamC.y));',
+          '  vec2 c = an.y > 0.5 ? cgP.xz : (an.x > 0.5 ? vec2(cgP.z, -cgP.y) : vec2(cgP.x, -cgP.y));',
+          '  vec2 q = c / ' + Q.toFixed(2) + ' + 0.001, cell = floor(q), f = q - cell; cell += cgO;',
+          '  vec2 t = mod(cell, ' + TEXN.toFixed(1) + ');',
+          '  float L = floor(vCgL + 0.5);',
+          '  vec3 tc = texture2D(cgTex, vec2((L * ' + TEXN.toFixed(1) + ' + t.x + 0.5) / ' + (TEXN * 4).toFixed(1) + ', 1.0 - (t.y + 0.5) / ' + TEXN.toFixed(1) + ')).rgb;',
+          '  float d = length(vCgW), ef = 1.0 - smoothstep(40.0, 130.0, d);',   // the cube detail fades far off (no shimmer)
+          '  float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));',
+          // Frankie's zoomed target (t1747): FLAT square tiles, each its own shade (random checker), thin dark joints, a hint of bevel
+          '  float gap = 1.0 - smoothstep(0.012, 0.026, e);',
+          '  float bev = (1.0 - smoothstep(0.02, 0.07, e)) * (f.x + f.y < 1.0 ? 0.03 : -0.03);',
+          '  float sh = mix(1.0, (1.0 + bev) * mix(1.0, L < 0.5 ? 0.74 : 0.88, gap), ef) * (1.0 + (cgH(cell + L * 17.0 + an.xy * 3.0) - 0.5) * (L < 0.5 ? 0.40 : 0.22) * max(ef, 0.35));',
+          '  float lum = dot(tc, vec3(0.333)); tc = mix(vec3(lum), tc, 1.25) * 0.8;',
+          '  if (L < 0.5) tc *= vec3(0.80, 1.0, 0.74);',   // grass: richer green, not washed yellow   // a touch richer and darker under the bright sunny light
+          '  diffuseColor.rgb *= tc * sh;',
+          '}'].join('\n'));
+    };
+    MAT.customProgramCacheKey = function () { return 'GLX-CUBEGROUND1'; };
+    MAT.onBeforeRender = cgCamU;
+    return MAT;
+  }
+  // ---- chunk builder (upgraded from GLX-MICROCUBE's vtChunk: same stepped columns + greedy rows, now real heights, Glencraft cube textures,
+  //      dirt/stone sides, 0.25 m grid, two detail rings)
+  const NC = new Map(); let GRP = null;
+  function dropChunk(k) { const c = NC.get(k); if (!c) return; if (c.m) { GRP.remove(c.m); c.m.geometry.dispose(); } NC.delete(k); }
+  function hash(a, b, s) { let h = (a * 374761393 + b * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
+  function buildChunk(cx, cz, V) {
+    const G = W.__gta1524, x0 = cx * CS, z0 = cz * CS, N = Math.round(CS / V), NN = N + 2, M = N + 3, fl = G._cgFlat || G._mcFlat;
+    const hc = new Float32Array(M * M);
+    for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) hc[j * M + i] = G.heightAt(x0 + (i - 1) * V, z0 + (j - 1) * V);
+    const top = new Float32Array(NN * NN), flat = new Uint8Array(NN * NN), low = new Float32Array(NN * NN), lay = new Uint8Array(NN * NN), rl = G._cgRail;
+    let any = false;
+    for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) {
+      const k = j * NN + i, a = hc[j * M + i], b = hc[j * M + i + 1], c = hc[(j + 1) * M + i], d = hc[(j + 1) * M + i + 1];
+      const wx = x0 + (i - 0.5) * V, wz = z0 + (j - 0.5) * V;
+      low[k] = Math.min(a, b, c, d);
+      const real = h1(wx, wz);
+      flat[k] = (real !== real) || (fl && fl(Math.floor(wx / 4), Math.floor(wz / 4))) ? 1 : 0;
+      top[k] = Math.ceil((Math.max(a, b, c, d, real === real ? real : -1e9) + 0.06) / Q) * Q;
+      if (!flat[k]) any = true;
+      if (rl) { const ci = Math.floor(wx / 4), cj = Math.floor(wz / 4); let nr = false; for (let b = -1; b <= 1 && !nr; b++) for (let a = -1; a <= 1; a++) if (rl(ci + a, cj + b)) { nr = true; break; } if (nr) lay[k] = hash(Math.floor(wx / Q), Math.floor(wz / Q), 3) < 0.55 ? 3 : 1; }   // brown dirt and gravel strip along the tracks (Frankie's t1745 target)
+    }
+    const tops = new Float32Array(N * N), flats = new Uint8Array(N * N);
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { tops[j * N + i] = top[(j + 1) * NN + i + 1]; flats[j * N + i] = flat[(j + 1) * NN + i + 1]; }
+    const rec = { x0, z0, V, N, tops, flats, m: null };
+    if (!any) return rec;
+    const P = [], Nn = [], L = [], I = []; let v = 0;
+    function quad(ax, ay, az, bx, by, bz, cx_, cy, cz_, dx, dy, dz, nx, ny, nz, l) {
+      P.push(ax, ay, az, bx, by, bz, cx_, cy, cz_, dx, dy, dz);
+      for (let n = 0; n < 4; n++) { Nn.push(nx, ny, nz); L.push(l); }
+      const ux = bx - ax, uy = by - ay, uz = bz - az, wx = cx_ - ax, wy = cy - ay, wz = cz_ - az;
+      const s = (uy * wz - uz * wy) * nx + (uz * wx - ux * wz) * ny + (ux * wy - uy * wx) * nz;
+      if (s >= 0) I.push(v, v + 1, v + 2, v, v + 2, v + 3); else I.push(v, v + 2, v + 1, v, v + 3, v + 2);
+      v += 4;
+    }
+    // side wall between y0 (bottom) and y1 (top), banded: grass for one cube, dirt down to 1.5 m, stone below (column top = tp)
+    function side(x0_, z0_, x1_, z1_, y0, y1, tp, nx, nz) {
+      const cuts = [y0, Math.max(y0, Math.min(y1, tp - 1.5)), Math.max(y0, Math.min(y1, tp - Q)), y1], lay = [2, 1, 0];
+      for (let s = 0; s < 3; s++) { const a = cuts[s], b = cuts[s + 1]; if (b - a < 1e-4) continue; quad(x0_, a, z0_, x0_, b, z0_, x1_, b, z1_, x1_, a, z1_, nx, 0, nz, lay[s]); }
+    }
+    for (let j = 1; j <= N; j++) {
+      let i = 1;
+      while (i <= N) {
+        const k = j * NN + i; if (flat[k]) { i++; continue; }
+        let e = i + 1; while (e <= N && !flat[j * NN + e] && top[j * NN + e] === top[k] && lay[j * NN + e] === lay[k]) e++;
+        const y = top[k], xa = x0 + (i - 1) * V, xb = x0 + (e - 1) * V, za = z0 + (j - 1) * V, zb = za + V;
+        quad(xa, y, za, xb, y, za, xb, y, zb, xa, y, zb, 0, 1, 0, lay[k]);
+        i = e;
+      }
+    }
+    const tuft = V < 0.5 && Math.hypot(x0 + CS / 2 - P.x, z0 + CS / 2 - P.z) < 26;   // raised grass cubes only close by (keeps the triangle count down)
+    for (let j = 1; j <= N; j++) for (let i = 1; i <= N; i++) {
+      const k = j * NN + i; if (flat[k]) continue;
+      const y = top[k], xa = x0 + (i - 1) * V, za = z0 + (j - 1) * V, xb = xa + V, zb = za + V;
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      let edge = false;
+      for (const [dx, dz] of nb) {
+        const kn = (j + dz) * NN + i + dx; if (flat[kn]) edge = true;
+        const yn = flat[kn] ? low[kn] - 0.1 : top[kn]; if (yn >= y - 1e-4) continue;
+        if (dx === 1) side(xb, za, xb, zb, yn, y, y, 1, 0); else if (dx === -1) side(xa, zb, xa, za, yn, y, y, -1, 0);
+        else if (dz === 1) side(xb, zb, xa, zb, yn, y, y, 0, 1); else side(xa, za, xb, za, yn, y, y, 0, -1);
+      }
+      // the odd raised grass cube, in small patches (Frankie t1747: most grass is flat tiles); decoration only, not walked on
+      if (tuft && !edge && !lay[k] && hash(Math.floor(xa / 2), Math.floor(za / 2), 5) < 0.12 && hash(Math.floor(xa / Q), Math.floor(za / Q), 7) < 0.18) {
+        const t = y + Q;
+        quad(xa, t, za, xb, t, za, xb, t, zb, xa, t, zb, 0, 1, 0, 0);
+        quad(xb, y, za, xb, t, za, xb, t, zb, xb, y, zb, 1, 0, 0, 0); quad(xa, y, zb, xa, t, zb, xa, t, za, xa, y, za, -1, 0, 0, 0);
+        quad(xb, y, zb, xb, t, zb, xa, t, zb, xa, y, zb, 0, 0, 1, 0); quad(xa, y, za, xa, t, za, xb, t, za, xb, y, za, 0, 0, -1, 0);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('cgL', new THREE.Float32BufferAttribute(L, 1));
+    g.setIndex(v > 65000 ? new THREE.Uint32BufferAttribute(I, 1) : new THREE.Uint16BufferAttribute(I, 1)); g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat()); m.name = 'gtaCubeGround'; m.userData.mcRole = 'cubeGround'; m.onBeforeRender = cgCamU;   /* v1.2.291: this three has no Material.onBeforeRender, so the camera uniforms were never updated; objects have it */ m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = true;
+    rec.m = m; rec.tris = I.length / 3; return rec;
+  }
+  // cube top under (x, z): what the player and car stand on, and what other builders snap to
+  CG.heightAt = function (x, z) {
+    const G = W.__gta1524; const old = (G && G.heightAt) ? G.heightAt(x, z) : 0;
+    if (!CG.ready || isOff()) return old;
+    const c = NC.get(Math.floor(x / CS) + ',' + Math.floor(z / CS)); if (!c) return old;
+    const i = Math.min(c.N - 1, Math.floor((x - c.x0) / c.V)), j = Math.min(c.N - 1, Math.floor((z - c.z0) / c.V)), k = j * c.N + i;
+    return c.flats[k] ? old : c.tops[k];
+  };
+  function tick() {
+    const G = W.__gta1524, off = isOff();
+    if (GRP) GRP.visible = !off && !!(G && G.active);
+    if (off || !CG.ready || !G || !G.active || !G.heightAt || typeof P === 'undefined' || !P || typeof scene === 'undefined' || typeof THREE === 'undefined') return;
+    if (!GRP) { GRP = new THREE.Group(); GRP.name = 'gtaCubeGroundGroup'; }
+    if (GRP.parent !== scene) scene.add(GRP);
+    tilesTick(P.x, P.z);
+    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); }
+    try { if (!W.__noCubeStreet) stTick(G); } catch (e) { CG.stErr = String(e && e.stack || e).slice(0, 200); }   // lights, fences, walls (off: ?noCubeTerrain=1 or window.__noCubeStreet = 1)   // new tiles / meshes stream in: patch their materials too
+    const tv = !(typeof touchMode !== 'undefined' && touchMode);
+    const R1 = W.__cubeGroundR1 || (tv ? 40 : 26), R2 = W.__cubeGroundR2 || (tv ? 80 : 44);
+    const pcx = Math.floor(P.x / CS), pcz = Math.floor(P.z / CS), rc = Math.ceil(R2 / CS) + 1;
+    const want = (a, b) => { const d = Math.hypot((a + 0.5) * CS - P.x, (b + 0.5) * CS - P.z); return d <= R1 + CS * 0.71 ? Q : d <= R2 + CS * 0.71 ? 1 : 0; };
+    for (const [k, c] of NC) { const [a, b] = k.split(',').map(Number), w = want(a, b), d = Math.hypot((a + 0.5) * CS - P.x, (b + 0.5) * CS - P.z); if (!w && d > R2 + 40 || (w === Q && c.V !== Q)) dropChunk(k); else if (w === 1 && c.V === Q && d > R1 + 40) dropChunk(k); }
+    const need = [];
+    for (let b = pcz - rc; b <= pcz + rc; b++) for (let a = pcx - rc; a <= pcx + rc; a++) { const w = want(a, b); if (w && !NC.has(a + ',' + b)) need.push([Math.hypot((a + 0.5) * CS - P.x, (b + 0.5) * CS - P.z), a, b, w]); }
+    need.sort((u, v) => u[0] - v[0]);
+    const t0 = performance.now();
+    for (const [, a, b, w] of need) {
+      const c = buildChunk(a, b, w); NC.set(a + ',' + b, c); if (c.m) GRP.add(c.m); CG.stats.built++;
+      if (performance.now() - t0 > (W.__cubeGroundBudget || 6)) break;
+    }
+    let tris = 0; for (const c of NC.values()) tris += c.tris || 0;
+    CG.stats.chunks = NC.size; CG.stats.ms = +(performance.now() - t0).toFixed(1); CG.stats.tris = tris; CG.stats.pending = need.length;
+  }
+  // ---- whole-map ground tiling (Frankie t1750: "the ENTIRE game has to change"): every road, pavement, kerb, car park, track bed, road marking
+  //      and the far terrain get the same flat 0.25 m square tiles, lined up on the one world grid (x, z multiples of 0.25 m), each tile its own
+  //      shade of the surface's real colour, thin dark joints. Patched into the existing materials (their old shader code runs first, kept as it was).
+  const TILE_GLSL = 'uniform vec3 cgCamF; uniform vec3 cgCamC;\nfloat cgTH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+    'float cgTile(vec3 wr, vec3 n, float amp){ vec3 w = wr + cgCamF; vec3 an = abs(n); vec2 cgO = an.y > 0.5 ? cgCamC.xz : (an.x > 0.5 ? vec2(cgCamC.z, -cgCamC.y) : vec2(cgCamC.x, -cgCamC.y)); vec2 c = an.y > 0.5 ? w.xz : (an.x > 0.5 ? vec2(w.z, -w.y) : vec2(w.x, -w.y));\n' +
+    '  vec2 q = c / ' + Q.toFixed(2) + ' + 0.001, cell = floor(q), f = q - cell; cell += cgO; float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));\n' +
+    '  float d = length(wr), ef = 1.0 - smoothstep(40.0, 130.0, d), vf = 1.0 - smoothstep(90.0, 220.0, d);\n' +
+    '  float gap = 1.0 - smoothstep(0.012, 0.026, e); float bev = (1.0 - smoothstep(0.02, 0.07, e)) * (f.x + f.y < 1.0 ? 0.03 : -0.03);\n' +
+    '  return mix(1.0, (1.0 + bev) * mix(1.0, 0.88, gap), ef) * (1.0 + (cgTH(cell) - 0.5) * amp * vf); }\n';
+  function tileMat(m, amp) {
+    if (!m || m.__cgTile || m.isShaderMaterial || m.isRawShaderMaterial) return;
+    // ground and road surfaces are ours: GLX-MICROCUBE's swap leaves a material alone when its role has no entry, and if it got here first
+    // its cube pass on this material is turned down to nothing (its uniforms; its code stays), so the two grids never stack
+    m.__mcRole = 'cubeGround';
+    // v1.2.283: the old pavement picture has 1 m slabs with thick dark grout (and a bumpy normal map), which hid the 0.25 m tiles and read as wavy.
+    // With the cube ground on, pavements and kerbs use a plain flat grey picture instead; the old picture stays in the file, unused while on.
+    try { const dm = (W.__gta1524 && W.__gta1524._dm) || {}; if (m.map && dm.path && (m.map === dm.path.map || (dm.kerb && m.map === dm.kerb.map))) { if (!CG._flatTex) { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#c8c9cc'; x.fillRect(0, 0, 4, 4); CG._flatTex = new THREE.CanvasTexture(c); CG._flatTex.wrapS = CG._flatTex.wrapT = THREE.RepeatWrapping; } m.__cgMap0 = m.map; m.map = CG._flatTex; if (m.normalMap) { m.__cgNrm0 = m.normalMap; m.normalMap = null; } } } catch (_) {}
+    if (m.__mcU) { try { m.__mcU.A.value.set(m.__mcU.A.value.x, 0, 0, 0); m.__mcU.B.value.set(0, 0, 0, 0); } catch (_) {} }
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+    const fn = function (sh, r) {
+      if (prev && prev !== fn) prev.call(this, sh, r);
+      cgCamUniforms(sh);
+      if (isOff() || sh.vertexShader.indexOf('vCgTW') >= 0) return;
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 cgCamP;\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCgTW = (modelMatrix * vec4(position, 1.0)).xyz - cgCamP; vCgTN = normalize(mat3(modelMatrix) * normal);');   // v1.2.287: inside main() at begin_vertex (Basic/Lambert/Standard all have it), not appended after main()
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;\n' + TILE_GLSL)
+        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= cgTile(vCgTW, vCgTN, ' + amp.toFixed(2) + ');');   // v1.2.287: map_fragment is in Basic, Lambert and Standard; multiply the surface colour before lighting/fog
+    };
+    m.onBeforeCompile = fn; m.__cgTile = fn;
+    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|GLX-CUBEGROUND-TILE'; };
+    m.onBeforeRender = cgCamU;
+    m.needsUpdate = true; CG.stats.tiled = (CG.stats.tiled || 0) + 1;
+  }
+  function tilePass(G) {
+    const dm = G._dm || {};
+    for (const k of ['road', 'roadK', 'path', 'kerb', 'rail', 'mark', 'markStop', 'markY']) tileMat(dm[k], k === 'rail' ? 0.4 : k.indexOf('mark') === 0 ? 0.14 : 0.32);
+    scene.traverse(function (o) {
+      if (!o.isMesh || !o.material) return; const n = o.name || '';
+      const ground = /^gtaTerrain/.test(n), road = /^gtaFarRoads/.test(n) || /^gtaFarRoads/.test((o.parent && o.parent.name) || '');
+      const ms = Array.isArray(o.material) ? o.material : [o.material];
+      const pave = !ground && !road && !/plat/i.test(n) && ms.some(m => m && !m.transparent && ((m.map && ((dm.path && m.map === dm.path.map) || (dm.road && m.map === dm.road.map))) || (m.polygonOffset && !o.isInstancedMesh)));
+      if (pave) { ms.forEach(m => tileMat(m, 0.32)); return; }
+      if (!ground && !road) return;
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => tileMat(m, ground ? 0.28 : 0.22));
+    });
+    // v1.2.291: this three has no Material.onBeforeRender (the old m.onBeforeRender = cgCamU line never ran, so cgCamF/C/P stayed 0 and on MeshBasicMaterial, which three never gives cameraPosition, the tile fade killed the grid). Objects do have it: hook every mesh that wears a tiled material.
+    scene.traverse(function (o) { if (!o.isMesh || !o.material || o.__cgOBR) return; const ms2 = Array.isArray(o.material) ? o.material : [o.material]; if (!ms2.some(m => m && m.__cgTile)) return; o.__cgOBR = 1; const prevOBR = o.onBeforeRender; o.onBeforeRender = function (a, b, c, d, e, f) { cgCamU(a, b, c); return prevOBR.call(this, a, b, c, d, e, f); }; });
+  }
+  let tileT = 0;
+  // ---- street lights, traffic lights, fences and walls (owned here; Frankie t1757/t1758). Blocky cube models on the 0.25 m grid, instanced,
+  //      only within ~220 m of the player (phone caps: 260 lamps, 60 signals). Sources: OSM traffic_signals / crossing=traffic_signals nodes and
+  //      barrier=fence/wall/railing/retaining_wall ways (OpenStreetMap contributors, ODbL; world/cube-ground/street.json); no street_lamp nodes are
+  //      mapped here, so lamps go every 32 m along town roads, alternating sides, like UK residential streets, skipping spots within 20 m of a
+  //      Mapillary-detected light the game already draws (world/gta-props.json.gz). Hedges are Visualz's. Off with everything else: ?noCubeTerrain=1.
+  const ST = { data: null, props: null, grp: null, at: null, lamp: null, sig: null, bar: null, mat: null };
+  function boxInto(P, C, x0, y0, z0, x1, y1, z1, c) {
+    const f = [[0, 1, 0, [[x0, y1, z0], [x0, y1, z1], [x1, y1, z1], [x1, y1, z0]]], [0, -1, 0, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]],
+      [1, 0, 0, [[x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1]]], [-1, 0, 0, [[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]],
+      [0, 0, 1, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]], [0, 0, -1, [[x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [x1, y0, z0]]]];
+    for (const [nx, ny, nz, q] of f) { const b = P.p.length / 3; for (const v of q) { P.p.push(v[0], v[1], v[2]); P.n.push(nx, ny, nz); P.c.push(c[0], c[1], c[2]); } P.i.push(b, b + 1, b + 2, b, b + 2, b + 3); }
+  }
+  function geoOf(P) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.n, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(P.c, 3)); g.setIndex(P.i); g.computeBoundingSphere(); return g; }
+  function stInit() {
+    if (ST.mat) return;
+    ST.mat = new THREE.MeshLambertMaterial({ vertexColors: true }); tileMat(ST.mat, 0.12);
+    const grey = [0.36, 0.38, 0.4], dark = [0.12, 0.13, 0.14], lit = [1.0, 0.94, 0.72];
+    let P = { p: [], n: [], c: [], i: [] };   // street light: 0.25 m square pole of stacked cubes to 7 m, arm out 1.25 m, lamp head (UK column ~6-8 m)
+    boxInto(P, 0, -0.125, 0, -0.125, 0.125, 7.0, 0.125, grey); boxInto(P, 0, -0.125, 6.75, 0.125, 0.125, 7.0, 1.25, grey); boxInto(P, 0, -0.25, 6.5, 1.0, 0.25, 6.75, 1.5, lit);
+    ST.lampGeo = geoOf(P);
+    P = { p: [], n: [], c: [], i: [] };   // traffic light: pole to 3 m, head 0.25 x 0.75 with red / amber / green cubes (UK ~3 m to the head)
+    boxInto(P, 0, -0.125, 0, -0.125, 0.125, 3.0, 0.125, dark); boxInto(P, 0, -0.125, 3.0, -0.125, 0.125, 3.75, 0.25, dark);
+    boxInto(P, 0, -0.08, 3.5, 0.25, 0.08, 3.66, 0.3, [0.85, 0.15, 0.12]); boxInto(P, 0, -0.08, 3.29, 0.25, 0.08, 3.45, 0.3, [0.9, 0.62, 0.15]); boxInto(P, 0, -0.08, 3.08, 0.25, 0.08, 3.24, 0.3, [0.2, 0.75, 0.3]);
+    ST.sigGeo = geoOf(P);
+    fetch(D.base + 'street.json').then(r => r.ok ? r.json() : null).then(j => { ST.data = j; }).catch(() => {});
+    fetch(D.base.replace(/cube-ground\/$/, '') + 'gta-props.json.gz').then(r => r.ok ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json() : null).then(j => {
+      if (!j) return; const L = []; for (let i = 0; i + 3 < j.p.length; i += 4) if (j.k[j.p[i]] === 'light') L.push(j.p[i + 1] * j.unit, j.p[i + 2] * j.unit); ST.props = L; }).catch(() => { ST.props = []; });
+  }
+  const snap = v => Math.round(v / Q) * Q;
+  function stBuild(G, px, pz) {
+    const R = 220, mk = (geo, cap) => { const m = new THREE.InstancedMesh(geo, ST.mat, cap); m.count = 0; m.userData.mcRole = 'cubeGround'; m.frustumCulled = false; m.matrixAutoUpdate = false; return m; };
+    if (!ST.grp) { ST.grp = new THREE.Group(); ST.grp.name = 'gtaCubeStreet'; ST.lamp = mk(ST.lampGeo, 260); ST.sig = mk(ST.sigGeo, 60); ST.grp.add(ST.lamp, ST.sig); }
+    if (ST.grp.parent !== scene) scene.add(ST.grp);
+    const M = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    const put = (im, x, z, yaw) => { if (im.count >= im.instanceMatrix.count) return; q.setFromAxisAngle(up, yaw); pos.set(snap(x), CG.heightAt(x, z), snap(z)); M.compose(pos, q, one); im.setMatrixAt(im.count++, M); };
+    ST.lamp.count = 0; ST.sig.count = 0;
+    const near = (L, x, z, d) => { if (!L) return false; for (let i = 0; i < L.length; i += 2) if (Math.abs(L[i] - x) < d && Math.abs(L[i + 1] - z) < d && Math.hypot(L[i] - x, L[i + 1] - z) < d) return true; return false; };
+    const ways = (G._roads && G._roads.ways) || [], placed = [];
+    for (const w of ways) {
+      if (w.rk < 2 || w.rk > 7 || w.bb[2] < px - R || w.bb[0] > px + R || w.bb[3] < pz - R || w.bb[1] > pz + R) continue;
+      let acc = 16, side = 1;
+      for (let i = 0; i + 1 < w.n; i++) {
+        const ax = w.pts[i * 2], az = w.pts[i * 2 + 1], bx = w.pts[i * 2 + 2], bz = w.pts[i * 2 + 3], L = Math.hypot(bx - ax, bz - az); if (L < 0.01) continue;
+        const ux = (bx - ax) / L, uz = (bz - az) / L;
+        for (let t = acc; t < L; t += 32) {
+          side = -side; const off = w.hw + 0.5, x = ax + ux * t - uz * off * side, z = az + uz * t + ux * off * side;
+          if (Math.hypot(x - px, z - pz) > R || near(ST.props, x, z, 20) || near(placed, x, z, 14)) continue;
+          placed.push(x, z); put(ST.lamp, x, z, Math.atan2(uz * side, -ux * side) + Math.PI / 2);
+        }
+        acc = (acc - L) % 32; if (acc < 0) acc += 32;
+      }
+    }
+    const S = ST.data && ST.data.signal || [];
+    for (const [x, z] of S) if (Math.hypot(x - px, z - pz) < R) put(ST.sig, x, z, 0);
+    ST.lamp.instanceMatrix.needsUpdate = true; ST.sig.instanceMatrix.needsUpdate = true;
+    // fences / walls / railings: merged cube runs along the OSM ways (rebuilt with the rest)
+    if (ST.bar) { ST.grp.remove(ST.bar); ST.bar.geometry.dispose(); ST.bar = null; }
+    const B = ST.data && ST.data.barrier || [], P = { p: [], n: [], c: [], i: [] };
+    const COL = { fence: [0.42, 0.33, 0.22], wall: [0.55, 0.5, 0.45], retaining_wall: [0.5, 0.48, 0.44], railing: [0.16, 0.17, 0.18] }, HT = { fence: 1.5, wall: 1.25, retaining_wall: 1.0, railing: 1.0 };
+    for (const b of B) {
+      const col = COL[b.k]; if (!col) continue; const h = Math.min(3, parseFloat(b.h) || HT[b.k]), th = b.k === 'wall' || b.k === 'retaining_wall' ? 0.25 : 0.125;
+      for (let i = 0; i + 3 < b.p.length; i += 2) {
+        const ax = b.p[i], az = b.p[i + 1], bx = b.p[i + 2], bz = b.p[i + 3], L = Math.hypot(bx - ax, bz - az);
+        if (Math.hypot((ax + bx) / 2 - px, (az + bz) / 2 - pz) > R + L) continue;
+        for (let t = 0; t < L; t += Q) {   // one 0.25 m cube column per grid cell along the line, posts every 2 m on fences
+          const x = snap(ax + (bx - ax) * t / L), z = snap(az + (bz - az) * t / L), y = CG.heightAt(x, z), post = b.k !== 'wall' && b.k !== 'retaining_wall' && Math.abs((t % 2) - 0) < Q;
+          boxInto(P, 0, x - th / 2, y, z - th / 2, x + th / 2, y + (post ? h + 0.1 : h), z + th / 2, post ? [col[0] * 0.8, col[1] * 0.8, col[2] * 0.8] : col);
+        }
+      }
+    }
+    if (P.i.length) { ST.bar = new THREE.Mesh(geoOf(P), ST.mat); ST.bar.name = 'gtaCubeFences'; ST.bar.userData.mcRole = 'cubeGround'; ST.grp.add(ST.bar); }
+    ST.at = [px, pz]; CG.stats.lamps = ST.lamp.count; CG.stats.signals = ST.sig.count; CG.stats.fenceTris = P.i.length / 3;
+  }
+  function stTick(G) {
+    stInit(); if (!ST.data || !ST.props || !G._roads) return;
+    if (!ST.at || Math.hypot(ST.at[0] - P.x, ST.at[1] - P.z) > 60) stBuild(G, P.x, P.z);
+  }
+  // real scale: OSM residential / unclassified streets with no width tag were baked at 5.6 / 5.8 m kerb to kerb; measured on the satellite
+  // reference (Dalmuir terraces, 0.33 m/px) they are about 6.5 m, so the untagged defaults become 6.4 m. Tagged widths and the hand-measured
+  // road-widths overrides (applied after this) are left alone.
+  CG.fixWidths = function (ways) {
+    let n = 0;
+    for (const w of ways) { const r = Math.round(w.rk); if ((r === 6 && Math.abs(w.hw * 2 - 5.6) < 0.06) || (r === 5 && Math.abs(w.hw * 2 - 5.8) < 0.06)) { w.hw = 3.2; n++; } }
+    CG.stats.widened = n;
+  };
+  // v1.2.281 GLX-CUBEGROUND: Dumbarton Road was set to 6.2 m kerb to kerb (hw 3.1) by the hand-measured road-widths overrides
+  // (world/gta-road-widths.json, left unchanged). Measured kerb to kerb on the Esri satellite reference at Dalmuir (3 px/m) it is about
+  // 10-11 m, so ways named Dumbarton Road that the override set to 3.1 become 5.25 (10.5 m). The old value is kept in w.hwOld.
+  // Runs after the overrides. Off with everything else: ?noCubeTerrain=1.
+  CG.fixMainWidths = function (ways) {
+    let n = 0;
+    // the override's name spreads to any way within 12 m of its lines (side streets too), so only widen ways that actually follow a
+    // Dumbarton Road line: at least 80% of their points within 4 m of one (169 named ways -> about 50 real ones)
+    const ds = (x, z, g) => { const dx = g[2] - g[0], dz = g[3] - g[1], L2 = dx * dx + dz * dz || 1, t = Math.max(0, Math.min(1, ((x - g[0]) * dx + (z - g[1]) * dz) / L2)); return Math.hypot(x - g[0] - t * dx, z - g[1] - t * dz); };
+    const onLine = (w) => { if (!D.dumb || !D.dumb.length) return false; let c = 0; for (let k = 0; k < w.n; k++) { const x = w.pts[k * 2], z = w.pts[k * 2 + 1]; for (const g of D.dumb) if (Math.abs(g[0] - x) < 400 && Math.abs(g[1] - z) < 400 && ds(x, z, g) < 4) { c++; break; } } return c >= 0.8 * w.n; };
+    for (const w of ways) { if (w.name === 'Dumbarton Road' && Math.abs(w.hw - 3.1) < 0.06 && onLine(w)) { w.hwOld = w.hw; w.hw = 5.25; n++; } }
+    CG.stats.dumbartonWidened = n;
+  };
+  CG.tick = tick; CG.rebuild = function () { for (const k of [...NC.keys()]) dropChunk(k); };
+  setInterval(function () { try { tick(); } catch (e) { CG.err = String(e && e.stack || e).slice(0, 300); } }, 60);
 })(typeof window !== 'undefined' ? window : this);
 </script>
 <script id="glx-gtaloadost">
