@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.305';
+const GAME_VERSION = '1.2.306';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -121584,6 +121584,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   function terrainBlocked(x, z, y) {
     if (MALL.grp && mallAt(x, z) !== null) return false;                  // v1.2.235: inside the Clyde Shopping Centre corridors / doors
+    if (IK.n && ikAt(x, z) !== null) return false;                        // v1.2.306 GLX-INTERIOR: inside a walk-in site (cinema, Asda)
     if (x < 8 || z < 8 || x >= NX * CELL - 8 || z >= NZ * CELL - 8) return true;
     const g = heightAt(x, z);
     if (g - y > 4.2) return true;
@@ -121613,6 +121614,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     P.x = tx; P.z = tz;
     let gnd = cgGround(P.x, P.z);   // v1.2.291 GLX-CUBEGROUND (was heightAt; same value when off)
     if (MALL.grp) { const my = mallAt(P.x, P.z); if (my !== null) gnd = my; }
+    if (IK.n) { const iy = ikAt(P.x, P.z); if (iy !== null) gnd = iy; }   // v1.2.306 GLX-INTERIOR
     P.vy = (P.vy || 0) - 24 * dt;
     if (P.vy < -42) P.vy = -42;
     P.y += P.vy * dt;
@@ -123915,6 +123917,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   function mallTick(px, pz) {
     if (MALL.off || !group) return;
     const now = performance.now(); if (now - MALL.last < 300) return; MALL.last = now;
+    try { ikTick(px, pz); } catch (e) { if (!IK.warned) { IK.warned = 1; console.warn('GLX-INTERIOR', e); } }   // v1.2.306
     if (!MALL.net) { if (!MALL.loading && Math.hypot(px - 3400, pz - 3440) < 400) mallLoad(); return; }
     const d = mallDist(px, pz);
     if (!MALL.grp && d < 60) mallBuild();
@@ -123940,13 +123943,13 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     }).catch(() => {});
   }
   function mall2Hex(h) { const n = parseInt((h || '#555555').slice(1), 16); return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255]; }
-  function mall2At(x, z) {
+  function mall2At(x, z, noBlk) {
     const L = MALL2.shops; if (!L || !MALL2.built) return null;
     for (let i = 0; i < L.length; i++) {
       const s = L[i]; if (!s.d) continue;
       const lx = x - s.cx, lz = z - s.cz; if (lx * lx + lz * lz > (s.d + s.w + 3) * (s.d + s.w + 3)) continue;
       const u = lx * s.ux + lz * s.uz, v = -(lx * s.fx + lz * s.fz);
-      if (Math.abs(u) < s.w / 2 - 0.35 && v > 0.3 && v < s.d - 0.35) return s.y;
+      if (Math.abs(u) < s.w / 2 - 0.35 && v > 0.3 && v < s.d - 0.35) { if (!noBlk && s._solid) for (const r of s._solid) if (u > r[0] && u < r[2] && v > r[1] && v < r[3]) return null; return s.y; }   // v1.2.306: fittings collide
       if (Math.abs(u - s.du) < s.dw / 2 - 0.12 && v > (s.out ? -2.6 : -0.9) && v <= 0.35) return s.y;
     }
     return null;
@@ -124061,6 +124064,9 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.22, depthWrite: false }), new THREE.MeshBasicMaterial({ vertexColors: true })];
     mk(T, mats[0], 'mall2Tiles'); mk(S, mats[1], 'mall2Signs'); mk(Gl, mats[2], 'mall2Glass'); mk(Bx, mats[3], 'mall2Fit');
     MALL.mats.push(...mats); MALL.tex.push(tt, st);
+    // v1.2.306: the three real entrances stand out: canopy, lit glazed door screen, posts, CLYDE SHOPPING CENTRE sign
+    try { for (const e of MALL.net.ents) { const vv = MALL.net.verts.find(q => Math.hypot(q.x - e.x, q.z - e.z) < 1.5); if (!vv) continue;
+      const K = ikKit({ cx: e.x, cz: e.z, ux: -e.nz, uz: e.nx, fx: e.nx, fz: e.nz }, vv.y); ikEntrance(K, 0, 3.4, 'CLYDE SHOPPING CENTRE', '#1f3a5c', '#ffffff'); const rr = K.mesh(grp); MALL.mats.push(...rr.mats); MALL.tex.push(...rr.texs); } } catch (e) { console.warn('GLX-MALL2 ent', e); }
     // corridor floor: same 0.25 m tile grid (its uv is metres / 4, so 4 repeats of the 1 m tile texture)
     try { const ft = mall2TexTile(); ft.repeat.set(4, 4); MALL.mats[1].map = ft; MALL.mats[1].color.setRGB(0.95, 0.93, 0.88); MALL.mats[1].needsUpdate = true; MALL.tex.push(ft); } catch (_) {}
     MALL2.fit = new Map();
@@ -124069,13 +124075,14 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   function mall2Fit(s) {
     const B = { p: [], c: [], u: [] }, y = s.y, hw = s.w / 2, d = s.d, a = Math.atan2(s.uz, s.ux), seed = Math.round(s.cx * 7 + s.cz * 13);
     const W = (u, v) => [s.cx + s.ux * u - s.fx * v, s.cz + s.uz * u - s.fz * v];
-    const box = (u, h, v, su, sh, sv, col) => { const p = W(u, v); mallBox(B, p[0], y + h, p[1], su, sh, sv, a, col); };
+    const sol = [];   // v1.2.306: floor-standing fittings collide (u0,v0,u1,v1 with the player's radius)
+    const box = (u, h, v, su, sh, sv, col) => { const p = W(u, v); mallBox(B, p[0], y + h, p[1], su, sh, sv, a, col); if (h < 0.05 && sh > 0.35) sol.push([u - su / 2 - 0.28, v - sv / 2 - 0.28, u + su / 2 + 0.28, v + sv / 2 + 0.28]); };
     const R = k => mallHash(seed * 31 + k);
     const PAL = [[0.85, 0.2, 0.2], [0.2, 0.45, 0.8], [0.95, 0.75, 0.2], [0.25, 0.6, 0.3], [0.9, 0.9, 0.88], [0.55, 0.3, 0.6], [0.95, 0.5, 0.2], [0.2, 0.2, 0.22], [0.8, 0.6, 0.7], [0.4, 0.7, 0.8]];
     const bc = mall2Hex(s.bc), dark = [0.2, 0.2, 0.22], wood = [0.55, 0.4, 0.26], free = (u) => Math.abs(u - s.du) > s.dw / 2 + 0.7;
     const counter = (u, v, len) => { box(u, 0, v, len, 1.0, 0.7, bc.map(c => c * 0.6 + 0.1)); box(u, 1.0, v, len + 0.06, 0.05, 0.76, [0.9, 0.9, 0.88]); box(u - len * 0.3, 1.05, v, 0.35, 0.3, 0.3, dark); };
     const products = (u, h, v, len, depth, n0) => { let x = -len / 2, k = 0; while (x < len / 2 - 0.1) { const l = Math.min(len / 2 - x, 0.25 * (1 + Math.floor(R(n0 + k) * 3))); box(u + x + l / 2, h, v, l - 0.02, 0.25 + 0.05 * Math.floor(R(n0 + k + 50) * 2), depth, PAL[Math.floor(R(n0 + k + 9) * PAL.length)]); x += l; k++; } };
-    const gondola = (u, v0, v1, tall, n0) => { const len = v1 - v0, vm = (v0 + v1) / 2; const p = W(u, vm); mallBox(B, p[0], y, p[1], 0.7, tall, len, a, [0.8, 0.8, 0.82]);
+    const gondola = (u, v0, v1, tall, n0) => { const len = v1 - v0, vm = (v0 + v1) / 2; sol.push([u - 0.63, v0 - 0.28, u + 0.63, v1 + 0.28]); const p = W(u, vm); mallBox(B, p[0], y, p[1], 0.7, tall, len, a, [0.8, 0.8, 0.82]);
       for (let lv = 0; lv < 3; lv++) for (const sd of [-1, 1]) { const h = 0.25 + lv * (tall - 0.4) / 3; const q = W(u + sd * 0.42, vm);
         let x = -len / 2, k = 0; while (x < len / 2 - 0.1) { const l = Math.min(len / 2 - x, 0.25 * (1 + Math.floor(R(n0 + lv * 40 + k + sd * 7) * 3))); const qq = [q[0] - s.fx * (x + l / 2), q[1] - s.fz * (x + l / 2)];
           mallBox(B, qq[0], y + h, qq[1], 0.18, 0.26, l - 0.02, a, PAL[Math.floor(R(n0 + lv * 40 + k + 3 + sd) * PAL.length)]); x += l; k++; } } };
@@ -124092,12 +124099,12 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       const tall = k === 'big' ? 1.9 : 1.5;
       for (let u = -hw + 1.3; u < hw - 1.0; u += 2.3) { if (!free(u) && d < 7) continue; gondola(u, free(u) ? 1.6 : 3.0, d - 1.8, tall, Math.round(u * 17)); }
       for (let u = -hw + 0.5; u < hw - 0.4; u += 1.0) products(u, 0.3, d - 0.3, 0.95, 0.4, Math.round(u * 5));
-      counter(hw - 1.3, 1.6, 1.4);
+      counter(-hw + 1.3, 1.6, 1.4);
       if (k === 'pharm') counter(-hw + 1.6, d - 1.4, 2.2);
     } else if (k === 'fridge') {
       for (let u = -hw + 1.4; u < hw - 1.0; u += 2.4) { if (!free(u)) continue; box(u, 0, d / 2, 1.0, 0.85, d - 4, [0.94, 0.95, 0.96]); box(u, 0.85, d / 2, 0.9, 0.02, d - 4.1, [0.55, 0.75, 0.9]); }
       for (let u = -hw + 0.6; u < hw - 0.5; u += 1.0) { box(u, 0, d - 0.5, 0.95, 2.1, 0.8, [0.92, 0.93, 0.95]); box(u, 0.3, d - 0.92, 0.85, 1.6, 0.03, [0.6, 0.8, 0.92]); }
-      counter(hw - 1.3, 1.6, 1.4);
+      counter(-hw + 1.3, 1.6, 1.4);
     } else if (k === 'tech') {
       for (const sd of [-1, 1]) for (let v = 1.5; v < d - 1; v += 1.2) { const p = W(sd * (hw - 0.1), v); mallBox(B, p[0], y + 1.2, p[1], 0.04, 0.6, 0.9, a, dark); mallBox(B, p[0] - sd * s.ux * 0.03, y + 1.25, p[1] - sd * s.uz * 0.03, 0.03, 0.5, 0.8, a, [0.35, 0.6, 0.85]); }
       for (let v = 2.4; v < d - 2; v += 3) { box(0, 0, v, 1.4, 0.9, 1.0, [0.92, 0.92, 0.94]); for (let i = 0; i < 3; i++) box(-0.4 + i * 0.4, 0.9, v, 0.15, 0.02, 0.3, dark); }
@@ -124111,12 +124118,13 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       box(-hw + 0.05, 1.4, d / 2, 0.04, 1.0, 1.6, bc.map(c => c * 0.8 + 0.2));
     } else if (k === 'salon') {
       for (let v = 1.8; v < d - 1; v += 1.6) { box(-hw + 0.25, 1.0, v, 0.04, 1.0, 0.9, [0.8, 0.88, 0.92]); box(-hw + 1.1, 0, v, 0.6, 0.5, 0.6, dark); box(-hw + 1.4, 0.5, v, 0.12, 0.6, 0.6, dark); box(-hw + 0.45, 0.8, v, 0.4, 0.05, 0.8, [0.9, 0.9, 0.9]); }
-      counter(hw - 1.3, 1.6, 1.3);
+      counter(-hw + 1.3, 1.6, 1.3);
     } else if (k === 'gym') {
       box(0, 0, d / 2, s.w - 0.6, 0.02, d - 1, [0.1, 0.1, 0.11]);
       for (let v = 2; v < d - 1; v += 2.2) for (let u = -hw + 1.2; u < hw - 0.8; u += 2.0) { if (!free(u) && v < 3) continue; box(u, 0, v, 0.8, 1.3, 1.6, [0.3, 0.31, 0.34]); box(u, 1.3, v - 0.6, 0.6, 0.3, 0.2, [0.85, 0.15, 0.15]); }
-      counter(hw - 1.3, 1.6, 1.4);
+      counter(-hw + 1.3, 1.6, 1.4);
     }
+    s._solid = sol;
     if (!B.p.length) return null;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(B.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(B.c, 3)); g.computeBoundingSphere();
     const m = new THREE.Mesh(g, MALL2.fitMat || (MALL2.fitMat = new THREE.MeshBasicMaterial({ vertexColors: true }))); m.name = 'mall2Room'; m.matrixAutoUpdate = false; m.updateMatrix(); return m;
@@ -124128,10 +124136,248 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       if (!s.d) continue;
       const dd = Math.hypot(px - s.cx, pz - s.cz), has = MALL2.fit.get(s);
       if (!has && dd < 24 && n < 2) { const m = mall2Fit(s); MALL2.fit.set(s, m || 0); if (m) MALL.grp.add(m); n++; }
-      else if (has !== undefined && dd > 36) { if (has) { MALL.grp.remove(has); has.geometry.dispose(); } MALL2.fit.delete(s); }
+      else if (has !== undefined && dd > 36) { if (has) { MALL.grp.remove(has); has.geometry.dispose(); } MALL2.fit.delete(s); s._solid = null; }
     }
     MALL2.nFit = [...MALL2.fit.values()].filter(Boolean).length;
   }
+
+  // ---- v1.2.306 GLX-INTERIOR: reusable walk-in interior kit (world/gta-interiors.json, tools/gta-bake/bake-interiors.py) ----
+  // A site is a rectangle inside a real OSM footprint, framed like a mall unit: front middle (cx,cz), u along the front, f = outward normal,
+  // w x d, door offset du. A layout (cinema / supermarket / ...) is drawn with the kit: floor() = tiled floor + walkable area, wall(),
+  // box(..solid) = fitting with collision, light(), sign() = plain text sign. Everything is merged into 4-5 meshes per site, built only
+  // within ~70 m of the door and dropped beyond ~110 m. Walking: ikAt(x,z) = floor height inside a walkable area and not in a solid fitting
+  // (hooked into terrainBlocked / gtaWalk like the mall). Off: ?noglxinterior=1 or window.__noGlxInterior = 1.
+  // Also here (v1.2.306 mall fixes, same flag as the mall: ?noglxmall=1): collision for shop fittings, lit glazed entrances with canopies,
+  // trees cleared off the entrance aprons, smoother indoor camera that can look out through doors.
+  const IK = G.ik = { on: !(window.__noGlxInterior || qs.get('noglxinterior') === '1'), sites: null, loading: 0, last: 0, n: 0 };
+  function ikLoad() {
+    if (IK.loading || !IK.on) return; IK.loading = 1;
+    fetch(G.bldSource.replace(/[^/]*$/, 'gta-interiors.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) IK.sites = j.sites || []; }).catch(() => {});
+  }
+  function ikTexProducts() {   // shelf faces: rows of small product cubes with thin dark joints (1 repeat = 2 m x 2 m)
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256; const g = cv.getContext('2d');
+    const PAL = ['#c8302c', '#2f6fb7', '#f0c23a', '#3f9a4a', '#efefe9', '#7a4a9a', '#ef8a2a', '#2a2a2e', '#d98fb0', '#5fb7cf', '#a8d05a', '#b07040'];
+    g.fillStyle = '#d9d9dc'; g.fillRect(0, 0, 256, 256);
+    for (let row = 0; row < 8; row++) { const y = row * 32; let x = 0, k = 0; while (x < 256) { const l = 32 * (1 + Math.floor(mallHash(row * 97 + k * 13) * 2)); g.fillStyle = PAL[Math.floor(mallHash(row * 31 + k * 7 + 5) * PAL.length)]; g.fillRect(x + 1, y + 6, l - 2, 24); x += l; k++; }
+      g.fillStyle = '#8c8c90'; g.fillRect(0, y + 29, 256, 3); }
+    g.fillStyle = 'rgba(30,28,26,0.5)'; for (let k = 0; k < 8; k++) g.fillRect(k * 32, 0, 1, 256);
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; return t;
+  }
+  function ikSignTex(list) {   // 512 x 1024: 16 rows of 512 x 64
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 1024; const g = cv.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle';
+    list.forEach((s, i) => { const y = i * 64; g.fillStyle = s.bc; g.fillRect(0, y, 512, 64); g.fillStyle = s.tc; let fs = 42; g.font = 'bold ' + fs + 'px sans-serif'; while (fs > 18 && g.measureText(s.t).width > 480) { fs -= 2; g.font = 'bold ' + fs + 'px sans-serif'; } g.fillText(s.t, 256, 34, 496); });
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+  }
+  // the kit: one per site (or per mall unit); all coordinates in the site frame (u across, v depth from the front, h up from the floor)
+  function ikKit(s, y) {
+    const K = { s: s, y: y, T: { p: [], c: [], u: [] }, B: { p: [], c: [], u: [] }, Gl: { p: [], c: [], u: [] }, S: { p: [], c: [], u: [] }, Pr: { p: [], c: [], u: [] }, walk: [], solid: [], signs: [] };
+    const a = Math.atan2(s.uz, s.ux);
+    K.W = (u, h, v) => [s.cx + s.ux * u - s.fx * v, y + h, s.cz + s.uz * u - s.fz * v];
+    K.N = (nu, nv) => [s.ux * nu - s.fx * nv, 0, s.uz * nu - s.fz * nv];   // frame direction -> world normal
+    K.floor = (u0, v0, u1, v1, col, walk) => { const P = [K.W(u0, 0.01, v0), K.W(u1, 0.01, v0), K.W(u1, 0.01, v1), K.W(u0, 0.01, v1)]; mallQuad(K.T, P, mallC(col), P.map(p => [p[0], p[2]]), [0, 1, 0]); if (walk !== false) K.walk.push([Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1)]); };
+    K.walkOnly = (u0, v0, u1, v1) => K.walk.push([Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1)]);
+    K.ceil = (u0, v0, u1, v1, h, col) => { const P = [K.W(u0, h, v0), K.W(u1, h, v0), K.W(u1, h, v1), K.W(u0, h, v1)]; mallQuad(K.T, P, mallC(col), P.map(p => [p[0] / 2, p[2] / 2]), [0, -1, 0]); };
+    K.wall = (u0, v0, u1, v1, h0, h1, col, both) => {   // vertical tiled panel (0.3 m tiles); both = draw both faces
+      const P = [K.W(u0, h0, v0), K.W(u1, h0, v0), K.W(u1, h1, v1), K.W(u0, h1, v1)], L = Math.hypot(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L, nv = (u1 - u0) / L;
+      const UV = [[0, h0 / 1.2], [L / 1.2, h0 / 1.2], [L / 1.2, h1 / 1.2], [0, h1 / 1.2]];
+      mallQuad(K.T, P, mallC(col), UV, K.N(nu, nv)); if (both !== false) mallQuad(K.T, P, mallC(col.map(c => c * 0.92)), UV, K.N(-nu, -nv));
+    };
+    K.box = (u, h, v, su, sh, sv, col, solid) => { const p = K.W(u, h, v); mallBox(K.B, p[0], p[1], p[2], su, sh, sv, a, col); if (solid) K.solid.push([u - su / 2 - 0.28, v - sv / 2 - 0.28, u + su / 2 + 0.28, v + sv / 2 + 0.28]); };
+    K.light = (u, v, h, su, sv) => { mallQuad(K.B, [K.W(u - su / 2, h - 0.02, v - sv / 2), K.W(u + su / 2, h - 0.02, v - sv / 2), K.W(u + su / 2, h - 0.02, v + sv / 2), K.W(u - su / 2, h - 0.02, v + sv / 2)], mallC([1, 0.99, 0.92]), null, [0, -1, 0]); };
+    K.glass = (u0, v0, u1, v1, h0, h1) => { const P = [K.W(u0, h0, v0), K.W(u1, h0, v1), K.W(u1, h1, v1), K.W(u0, h1, v0)], L = Math.hypot(u1 - u0, v1 - v0) || 1; mallQuad(K.Gl, P, mallC([0.62, 0.78, 0.86]), null, K.N(-(v1 - v0) / L, (u1 - u0) / L)); };
+    K.panel = (u0, v0, u1, v1, h0, h1, col, nu, nv) => mallQuad(K.B, [K.W(u0, h0, v0), K.W(u1, h0, v1), K.W(u1, h1, v1), K.W(u0, h1, v0)], mallC(col), null, K.N(nu, nv));
+    // sign: text on a board; (u0,v0)-(u1,v1) is the board's bottom edge, (nu,nv) = the side people read it from
+    K.sign = (t, bc, tc, u0, v0, u1, v1, h0, h1, nu, nv) => {
+      const i = K.signs.length; if (i >= 16) return; K.signs.push({ t: t, bc: bc, tc: tc });
+      const r0 = 1 - (i + 1) / 16, r1 = r0 + 1 / 16, P = [K.W(u0, h0, v0), K.W(u1, h0, v1), K.W(u1, h1, v1), K.W(u0, h1, v0)];
+      const n = K.N(nu, nv), rx = n[2], rz = -n[0], ex = P[1][0] - P[0][0], ez = P[1][2] - P[0][2], flip = (ex * rx + ez * rz) > 0;   // reader faces -n: right = (n.z, -n.x)... text runs left->right
+      mallQuad(K.S, P, mallC([1, 1, 1]), flip ? [[0, r0], [1, r0], [1, r1], [0, r1]] : [[1, r0], [0, r0], [0, r1], [1, r1]], n);
+    };
+    // products on a shelf face: quad from (u0,v0) to (u1,v1), h0..h1, facing (nu,nv); uv in metres / 2
+    K.shelf = (u0, v0, u1, v1, h0, h1, nu, nv, tint) => { const L = Math.hypot(u1 - u0, v1 - v0); mallQuad(K.Pr, [K.W(u0, h0, v0), K.W(u1, h0, v1), K.W(u1, h1, v1), K.W(u0, h1, v0)], mallC(tint || [1, 1, 1]), [[0, h0 / 2], [L / 2, h0 / 2], [L / 2, h1 / 2], [0, h1 / 2]], K.N(nu, nv)); };
+    K.gondola = (u, v0, v1, tall, tint) => { K.box(u, 0, (v0 + v1) / 2, 1.0, tall, v1 - v0, [0.82, 0.82, 0.84], true); for (const sd of [-1, 1]) K.shelf(u + sd * 0.51, v0 + 0.1, u + sd * 0.51, v1 - 0.1, 0.12, tall - 0.1, sd, 0, tint); };
+    K.mesh = (grp, tex) => {
+      const mk = (D, mat, nm) => { if (!D.p.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(D.p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(D.c, 3)); if (D.u.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(D.u, 2)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = nm; m.matrixAutoUpdate = false; m.updateMatrix(); if (mat.transparent) m.renderOrder = 2; grp.add(m); IK.tris = (IK.tris || 0) + D.p.length / 9; };
+      const mats = [], texs = [];
+      const tt = mall2TexTile(); texs.push(tt); mats.push(new THREE.MeshBasicMaterial({ vertexColors: true, map: tt })); mk(K.T, mats[0], 'ikTiles');
+      mats.push(new THREE.MeshBasicMaterial({ vertexColors: true })); mk(K.B, mats[1], 'ikFit');
+      mats.push(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.25, depthWrite: false })); mk(K.Gl, mats[2], 'ikGlass');
+      if (K.S.p.length) { const st = ikSignTex(K.signs); texs.push(st); mats.push(new THREE.MeshBasicMaterial({ vertexColors: true, map: st })); mk(K.S, mats[mats.length - 1], 'ikSigns'); }
+      if (K.Pr.p.length) { const pt = ikTexProducts(); texs.push(pt); mats.push(new THREE.MeshBasicMaterial({ vertexColors: true, map: pt })); mk(K.Pr, mats[mats.length - 1], 'ikShelves'); }
+      return { mats: mats, texs: texs };
+    };
+    return K;
+  }
+  // shared outside entrance: canopy, lit glazed doors, posts, sign above (frame: v<0 is outside)
+  function ikEntrance(K, du, wid, name, bc, tc) {
+    const hw = wid / 2;
+    K.box(du, 3.6, -1.6, wid + 2.4, 0.3, 3.4, [0.24, 0.25, 0.27]);                                   // canopy
+    for (let u = du - hw - 0.6; u <= du + hw + 0.61; u += (wid + 1.2) / 3) K.light(u, -1.6, 3.6, 0.9, 0.5);
+    for (const sd of [-1, 1]) K.box(du + sd * (hw + 1.0), 0, -3.0, 0.3, 3.6, 0.3, [0.24, 0.25, 0.27]);
+    K.panel(du - hw - 0.4, -0.3, du + hw + 0.4, -0.3, 0, 3.4, [0.2, 0.21, 0.23], 0, -1);               // frame
+    K.panel(du - hw, -0.33, du + hw, -0.33, 0.02, 3.1, [0.75, 0.88, 0.95], 0, -1);                     // lit glazing (door screen)
+    for (const uu of [-hw, -hw / 2, 0, hw / 2, hw]) K.box(du + uu, 0, -0.36, 0.08, 3.1, 0.06, [0.2, 0.21, 0.23]);
+    K.panel(du - hw, -0.32, du + hw, -0.32, 3.1, 3.4, [1, 0.97, 0.85], 0, -1);
+    K.sign(name, bc, tc, du - hw - 1.2, -3.32, du + hw + 1.2, -3.32, 3.9, 5.0, 0, -1);
+    K.floor(du - hw - 1, -3.4, du + hw + 1, -0.2, [0.4, 0.4, 0.42], false);
+    K.walkOnly(du - hw + 0.2, -3.0, du + hw - 0.2, 1.0);
+  }
+  function ikSiteY(s) {
+    const hy = (x, z) => Math.max(heightAt(x, z), (typeof coarseHeightAt === 'function' ? coarseHeightAt(x, z) : 0));
+    const door = hy(s.cx + s.ux * s.du + s.fx * 3, s.cz + s.uz * s.du + s.fz * 3);
+    const hs = []; for (let v = 2; v < s.d; v += 4) for (let u = -s.w / 2 + 2; u < s.w / 2; u += 4) hs.push(hy(s.cx + s.ux * u - s.fx * v, s.cz + s.uz * u - s.fz * v));
+    hs.sort((p, q) => p - q); const p75 = hs.length ? hs[Math.floor(hs.length * 0.75)] : door;
+    return Math.max(door, p75) + 0.06;
+  }
+  // ---- Omniplex Clydebank: square lobby (box office at the front, concessions at the back), two mirror wings of five screens ----
+  function ikCinema(s) {
+    const K = ikKit(s, ikSiteY(s)), W2 = s.w / 2, D = s.d, du = Math.max(-W2 + 14, Math.min(W2 - 14, s.du));
+    const LW = 11, LD = Math.min(26, D * 0.42), CW = 3.2, SU = LW + CW, carpet = [0.32, 0.12, 0.16], wallc = [0.2, 0.18, 0.24], red = [0.66, 0.08, 0.1];
+    ikEntrance(K, du, 6, 'OMNIPLEX', '#e30613', '#ffffff');
+    // lobby
+    K.floor(du - LW, 0.2, du + LW, LD, [0.78, 0.74, 0.7]); K.ceil(du - LW, 0.2, du + LW, LD, 6, [0.24, 0.22, 0.28]);
+    for (let v = 3; v < LD - 1; v += 4) for (let u = du - LW + 3; u < du + LW - 2; u += 4) K.light(u, v, 6, 1.2, 1.2);
+    K.wall(-W2, 0.2, du - 3, 0.2, 0, 6, wallc); K.wall(du + 3, 0.2, W2, 0.2, 0, 6, wallc); K.wall(du - 3, 0.2, du + 3, 0.2, 3.4, 6, wallc);
+    K.wall(du - LW, LD, du + LW, LD, 0, 6, wallc);
+    // box office at the front (left of the doors), concessions along the back
+    for (let i = 0; i < 3; i++) { K.box(du - 8 + i * 2.2, 0, 4.2, 1.8, 1.1, 0.8, [0.12, 0.12, 0.14], true); K.box(du - 8 + i * 2.2, 1.1, 4.2, 1.9, 0.05, 0.9, [0.85, 0.85, 0.86]); K.box(du - 8 + i * 2.2, 1.15, 4.4, 0.5, 0.35, 0.05, [0.3, 0.55, 0.85]); }
+    K.sign('TICKETS', '#e30613', '#ffffff', du - 10, 5.4, du - 3.4, 5.4, 2.6, 3.4, 0, 1);
+    K.box(du, 0, LD - 2.6, LW * 2 - 3, 1.05, 1.0, red, true); K.box(du, 1.05, LD - 2.6, LW * 2 - 2.9, 0.06, 1.1, [0.9, 0.9, 0.9]);
+    K.box(du, 0, LD - 0.5, LW * 2 - 3, 0.95, 0.7, [0.7, 0.7, 0.72], true);
+    for (let i = 0; i < 5; i++) { K.panel(du - 8 + i * 4 - 1.6, LD - 0.05, du - 8 + i * 4 + 1.6, LD - 0.05, 2.2, 3.6, [0.12, 0.12, 0.14], 0, -1); K.panel(du - 8 + i * 4 - 1.4, LD - 0.07, du - 8 + i * 4 + 1.4, LD - 0.07, 2.4, 3.4, [1, 0.82 - i * 0.05, 0.4 + i * 0.08], 0, -1); }
+    K.box(du - 7, 1.1, LD - 0.5, 0.8, 1.2, 0.6, [0.85, 0.7, 0.2]); K.box(du + 7, 1.1, LD - 0.5, 0.8, 1.2, 0.6, [0.85, 0.7, 0.2]);   // popcorn machines
+    K.sign('CONCESSIONS', '#1a1a1a', '#f2c440', du - 6, LD - 0.1, du + 6, LD - 0.1, 4.0, 4.9, 0, -1);
+    for (let i = 0; i < 6; i++) K.box(du + 6 - i * 0.7, 0, 9.5, 0.6, 0.9, 0.6, [[0.9, 0.3, 0.3], [0.3, 0.6, 0.9], [0.95, 0.8, 0.2], [0.4, 0.75, 0.3], [0.9, 0.5, 0.8], [0.95, 0.55, 0.2]][i], true);   // pick 'n' mix
+    for (const sd of [-1, 1]) for (let v = 2.5; v < LD - 3; v += 4) K.panel(du + sd * (LW - 0.05), v - 1, du + sd * (LW - 0.05), v + 1, 1.2, 3.8, [0.95, 0.85 - v / 60, 0.5 + v / 80], -sd, 0);   // lit posters
+    // wings: corridor + five screens each side
+    const nS = 5, sv = (D - 0.6) / nS;
+    for (const sd of [-1, 1]) {
+      const cu0 = du + sd * LW, cu1 = du + sd * SU, ou = sd > 0 ? W2 - 0.3 : -W2 + 0.3;
+      K.floor(Math.min(cu0, cu1), 0.3, Math.max(cu0, cu1), D - 0.3, carpet); K.ceil(Math.min(cu0, cu1), 0.3, Math.max(cu0, cu1), D - 0.3, 3.6, [0.22, 0.2, 0.26]);
+      for (let v = 2; v < D - 1; v += 4) K.light((cu0 + cu1) / 2, v, 3.6, 0.8, 0.8);
+      K.wall(cu0, LD, cu0, D - 0.3, 0, 3.6, wallc); K.wall(cu0, D - 0.3, cu1, D - 0.3, 0, 3.6, wallc);
+      K.wall(cu0, 0.2, cu0, LD, 3.6, 6, wallc);
+      K.sign(sd < 0 ? 'SCREENS 1-5' : 'SCREENS 6-10', '#1a1a1a', '#ffffff', cu0 + sd * 0.2, 2, cu1 - sd * 0.2, 2, 2.6, 3.3, 0, -1);
+      for (let i = 0; i < nS; i++) {
+        const v0 = 0.3 + i * sv, v1 = v0 + sv, n = sd < 0 ? i + 1 : 6 + i, dv0 = v0 + 1.0, dv1 = v0 + 2.8;
+        // wall between corridor and screen, with the door gap
+        K.wall(cu1, v0, cu1, dv0, 0, 3.6, wallc); K.wall(cu1, dv1, cu1, v1, 0, 3.6, wallc); K.wall(cu1, dv0, cu1, dv1, 2.6, 3.6, wallc);
+        K.sign('SCREEN ' + n, '#e30613', '#ffffff', cu1 - sd * 0.05, dv0 - 0.4, cu1 - sd * 0.05, dv1 + 0.4, 2.7, 3.3, -sd, 0);
+        K.walkOnly(Math.min(cu1 - sd * 0.6, cu1 + sd * 0.6), dv0 + 0.1, Math.max(cu1 - sd * 0.6, cu1 + sd * 0.6), dv1 - 0.1);
+        if (i < nS - 1) K.wall(cu1, v1, ou, v1, 0, 9, wallc);
+        const ru0 = Math.min(cu1, ou), ru1 = Math.max(cu1, ou);
+        K.floor(ru0, v0 + 0.1, ru1, v1 - 0.1, [0.16, 0.14, 0.2]); K.ceil(ru0, v0, ru1, v1, 9, [0.1, 0.1, 0.12]);
+        K.wall(ou, v0, ou, v1, 0, 9, [0.08, 0.08, 0.1]);
+        // the screen on the outer wall, glowing
+        K.panel(ou - sd * 0.1, v0 + 1.2, ou - sd * 0.1, v1 - 1.2, 1.6, 8.0, [0.94, 0.95, 0.98], -sd, 0);
+        K.panel(ou - sd * 0.12, v0 + 1.6, ou - sd * 0.12, v1 - 1.6, 2.0, 7.6, [0.55 + 0.04 * i, 0.62, 0.75 - 0.03 * i], -sd, 0);
+        // stepped seating rising away from the screen; aisle along the door side
+        const rows = Math.max(6, Math.floor((Math.abs(ou - cu1) - 6) / 1.1));
+        for (let r = 0; r < rows; r++) {
+          const u = ou - sd * (5 + r * 1.1), rh = r * 0.22, sa = dv1 + 0.4, sb = v1 - 0.6;
+          if (r) K.box(u, 0, (sa + sb) / 2, 1.1, rh, sb - sa, [0.14, 0.12, 0.18], true);
+          K.box(u, rh, (sa + sb) / 2, 0.55, 0.45, sb - sa, red, !r);
+          K.box(u + sd * 0.3, rh + 0.45, (sa + sb) / 2, 0.12, 0.55, sb - sa, [0.5, 0.06, 0.08]);
+          for (let v = sa; v <= sb; v += 0.55) K.box(u, rh + 0.45, v, 0.5, 0.18, 0.05, [0.12, 0.1, 0.12]);
+        }
+        for (let v = v0 + 1.2; v < v1 - 1; v += 3) K.light(ou - sd * 3, v, 9, 0.3, 0.3);
+      }
+      K.wall(ou, 0.2, ou, D - 0.3, 0, 0.01, wallc, false);
+    }
+    K.wall(du - LW, LD, du - SU, LD, 3.6, 6, wallc); K.wall(du + LW, LD, du + SU, LD, 3.6, 6, wallc);
+    return K;
+  }
+  // ---- Asda Clydebank (24 h superstore): lobby, a row of tills, aisles with section signs, produce at the front, chillers along the back ----
+  function ikSupermarket(s) {
+    const K = ikKit(s, ikSiteY(s)), W2 = s.w / 2, D = s.d, du = Math.max(-W2 + 9, Math.min(W2 - 9, s.du)), H = 6.5;
+    const green = [0.25, 0.55, 0.16], SECT = ['FRUIT & VEG', 'BAKERY', 'FRESH MEAT', 'DAIRY', 'FROZEN', 'DRINKS', 'BEER & WINE', 'CRISPS & SNACKS', 'TINS & JARS', 'CEREALS', 'WORLD FOODS', 'HOUSEHOLD', 'HEALTH & BEAUTY', 'BABY', 'PETS', 'GEORGE'];
+    ikEntrance(K, du, 6, 'ASDA', '#3f8f29', '#ffffff');
+    K.floor(-W2 + 0.3, 0.3, W2 - 0.3, D - 0.3, [0.86, 0.86, 0.86]); K.ceil(-W2 + 0.3, 0.3, W2 - 0.3, D - 0.3, H, [0.9, 0.9, 0.9]);
+    for (let v = 3; v < D - 1; v += 5) for (let u = -W2 + 3; u < W2 - 1; u += 5) K.light(u, v, H, 2.4, 0.4);
+    K.wall(-W2 + 0.3, 0.3, du - 3, 0.3, 0, H, [0.92, 0.92, 0.9]); K.wall(du + 3, 0.3, W2 - 0.3, 0.3, 0, H, [0.92, 0.92, 0.9]); K.wall(du - 3, 0.3, du + 3, 0.3, 3.4, H, [0.92, 0.92, 0.9]);
+    K.wall(-W2 + 0.3, D - 0.3, W2 - 0.3, D - 0.3, 0, H, [0.9, 0.9, 0.88]); K.wall(-W2 + 0.3, 0.3, -W2 + 0.3, D - 0.3, 0, H, [0.9, 0.9, 0.88]); K.wall(W2 - 0.3, 0.3, W2 - 0.3, D - 0.3, 0, H, [0.9, 0.9, 0.88]);
+    for (const sd of [-1, 1]) K.panel(sd * (W2 - 0.35), 0.5, sd * (W2 - 0.35), D - 0.5, H - 1.2, H - 0.6, green, -sd, 0);   // green band
+    K.panel(-W2 + 0.5, D - 0.35, W2 - 0.5, D - 0.35, H - 1.2, H - 0.6, green, 0, -1);
+    // trolley bay + produce tables by the door side
+    for (let i = 0; i < 4; i++) K.box(du + (du < 0 ? 5 : -5) + (du < 0 ? 1 : -1) * i * 0.7, 0, 2.2, 0.6, 1.0, 2.6, [0.6, 0.62, 0.66], true);
+    // tills: a row across the store about 9 m in, checkout lanes between them
+    const tv = 9.5, nT = Math.floor((s.w - 20) / 3.4);
+    for (let i = 0; i < nT; i++) { const u = -W2 + 10 + i * 3.4; if (Math.abs(u - du) < 3) continue;
+      K.box(u, 0, tv, 0.9, 0.85, 3.2, [0.3, 0.3, 0.32], true); K.box(u, 0.85, tv - 0.3, 0.7, 0.03, 2.4, [0.12, 0.12, 0.12]); K.box(u + 0.9, 0, tv + 0.9, 0.9, 0.9, 0.9, [0.85, 0.85, 0.86], true);
+      K.box(u, 0, tv + 2.0, 0.08, 2.4, 0.08, [0.3, 0.3, 0.32]); K.box(u, 2.4, tv + 2.0, 0.5, 0.4, 0.1, green); }
+    // produce (fruit & veg) at the front: angled tables of coloured cubes
+    for (let r = 0; r < 2; r++) for (let i = 0; i < 5; i++) { const u = (du < 0 ? 4 : -W2 + 6) + i * 3.2, v = 15 + r * 3.5; if (u > W2 - 4) continue; K.box(u, 0, v, 2.4, 0.8, 1.6, [0.45, 0.32, 0.2], true); for (let k = 0; k < 6; k++) K.box(u - 1.0 + k * 0.4, 0.8, v, 0.38, 0.2, 1.4, [[0.85, 0.15, 0.1], [0.95, 0.75, 0.15], [0.35, 0.65, 0.2], [0.95, 0.5, 0.1], [0.55, 0.75, 0.25], [0.6, 0.2, 0.4]][(k + i + r) % 6]); }
+    // aisles: gondolas running into the store, a cross aisle in the middle, section signs hanging above
+    const a0 = 22, a1 = D - 6, mid = (a0 + a1) / 2; let si = 0;
+    for (let u = -W2 + 3.5; u < W2 - 3; u += 3.4) {
+      const tint = [0.95 + 0.05 * mallHash(si), 0.9 + 0.1 * mallHash(si + 3), 0.9 + 0.1 * mallHash(si + 7)];
+      K.gondola(u, a0, mid - 1.4, 1.9, tint); K.gondola(u, mid + 1.4, a1, 1.9, tint);
+      if (si % 2 === 0 && si / 2 < SECT.length) { const t = SECT[(si / 2) | 0]; K.sign(t, '#3f8f29', '#ffffff', u + 1.7 - 1.6, a0 + 3, u + 1.7 + 1.6, a0 + 3, 3.4, 3.9, 0, -1); }
+      si++;
+    }
+    // chillers / freezers along the back wall and the right-hand wall
+    for (let u = -W2 + 1.5; u < W2 - 1.5; u += 2.0) { K.box(u, 0, D - 1.0, 1.95, 2.2, 1.0, [0.93, 0.94, 0.96], true); K.shelf(u - 0.95, D - 1.52, u + 0.95, D - 1.52, 0.2, 2.0, 0, -1, [0.75, 0.9, 1.0]); }
+    for (let v = 24; v < D - 4; v += 2.0) { K.box(W2 - 1.2, 0, v, 1.0, 0.9, 1.95, [0.93, 0.94, 0.96], true); K.box(W2 - 1.2, 0.9, v, 0.9, 0.02, 1.9, [0.55, 0.78, 0.92]); }
+    // bakery counter on the left wall
+    K.box(-W2 + 1.6, 0, 30, 1.2, 1.1, 10, [0.6, 0.42, 0.25], true); K.box(-W2 + 1.6, 1.1, 30, 1.0, 0.5, 9.8, [0.92, 0.82, 0.6]);
+    return K;
+  }
+  function ikBuild(site) {
+    const K = site.kind === 'cinema' ? ikCinema(site) : ikSupermarket(site);
+    const grp = new THREE.Group(); grp.name = 'ik_' + site.id; const r = K.mesh(grp);
+    group.add(grp); site._g = grp; site._r = r; site._K = K; site.y = K.y; IK.n++;
+  }
+  function ikDispose(site) {
+    if (!site._g) return; try { group.remove(site._g); site._g.traverse(o => { if (o.geometry) o.geometry.dispose(); }); site._r.mats.forEach(m => m.dispose()); site._r.texs.forEach(t => t.dispose()); } catch (_) {}
+    site._g = null; site._r = null; site._K = null; IK.n--;
+  }
+  function ikAt(x, z, noSolid) {
+    const L = IK.sites; if (!L) return null;
+    for (const s of L) {
+      const K = s._K; if (!K) continue;
+      const lx = x - s.cx, lz = z - s.cz, u = lx * s.ux + lz * s.uz, v = -(lx * s.fx + lz * s.fz);
+      if (u < -s.w / 2 - 4 || u > s.w / 2 + 4 || v < -5 || v > s.d + 2) continue;
+      let ok = false; for (const r of K.walk) if (u > r[0] + 0.3 && u < r[2] - 0.3 && v > r[1] + 0.3 && v < r[3] - 0.3) { ok = true; break; }
+      if (!ok) continue;
+      if (!noSolid) for (const r of K.solid) if (u > r[0] && u < r[2] && v > r[1] && v < r[3]) return null;
+      return K.y;
+    }
+    return null;
+  }
+  G.ikAt = ikAt;
+  function ikTick(px, pz) {
+    if (!IK.on) return;
+    if (!IK.sites) { if (!IK.loading && Math.hypot(px - 3540, pz - 3440) < 500) ikLoad(); return; }
+    for (const s of IK.sites) { const d = Math.hypot(px - s.cx, pz - s.cz); if (!s._g && d < 90) { ikBuild(s); return; } if (s._g && d > 140) ikDispose(s); }
+    try { ikClearTrees(); } catch (_) {}
+  }
+  // trees off the entrance aprons (mall doors + interior sites): scale those tree instances to zero
+  function ikClearTrees() {
+    const now = performance.now(); if (now - (IK.treeT || 0) < 2500) return; IK.treeT = now;
+    const pts = []; if (MALL.net && MALL.grp) for (const e of MALL.net.ents) pts.push([e.x + e.nx * 3, e.z + e.nz * 3]);
+    if (IK.sites) for (const s of IK.sites) if (s._g) { const du = s._K ? s.du : 0; pts.push([s.cx + s.ux * du + s.fx * 3, s.cz + s.uz * du + s.fz * 3]); }
+    if (!pts.length) return;
+    const m4 = new THREE.Matrix4(), v = new THREE.Vector3(), Z = new THREE.Matrix4().makeScale(0, 0, 0); IK.treeCut = IK.treeCut || 0;
+    scene.traverse(o => {
+      if (!o.isInstancedMesh || !o.count || !/^mcLidar_|mcTree|tree|Tree|canopy|Canopy/.test(o.name + ' ' + (o.parent ? o.parent.name : ''))) return;
+      if (o.userData.ikCut === o.count) return; o.userData.ikCut = o.count; let ch = false;
+      for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); v.setFromMatrixPosition(m4); v.applyMatrix4(o.matrixWorld);
+        for (const p of pts) if ((v.x - p[0]) * (v.x - p[0]) + (v.z - p[1]) * (v.z - p[1]) < 42) { o.setMatrixAt(i, Z); ch = true; IK.treeCut++; break; } }
+      if (ch) o.instanceMatrix.needsUpdate = true;
+    });
+  }
+  // smoother indoor camera: walkable (ignoring fittings) or open ground counts as room for the camera; eases back out
+  G.mallCamBack = function (back, fx, fz) {
+    try {
+      if (typeof P === 'undefined' || back <= 0) return back;
+      const ins = (x, z) => (MALL.grp && MALL2.built && (mall2At(x, z, 1) !== null || mallAt(x, z) !== null)) || ikAt(x, z, 1) !== null;
+      if (!ins(P.x, P.z)) { G._ikCamB = back; return back; }
+      let ok = 0; for (let t = 0.25; t <= back; t += 0.25) { const x = P.x - fx * t, z = P.z - fz * t; if (!ins(x, z) && terrainBlocked(x, z, P.y)) break; ok = t; }
+      const tgt = Math.max(1.4, Math.min(back, ok - 0.2)), prev = G._ikCamB == null ? tgt : G._ikCamB;
+      return (G._ikCamB = tgt < prev ? tgt : prev + (tgt - prev) * 0.12);
+    } catch (_) { return back; }
+  };
+  G.mallCamUp = function (up) { try { if (typeof P !== 'undefined' && ((MALL2.built && mall2InShop(P.x, P.z)) || ikAt(P.x, P.z, 1) !== null)) return Math.min(up, 1.9); } catch (_) {} return up; };
   function mall2Dispose() { MALL2.built = 0; if (MALL2.fit) { for (const m of MALL2.fit.values()) if (m) m.geometry.dispose(); MALL2.fit = null; } if (MALL2.fitMat) { MALL2.fitMat.dispose(); MALL2.fitMat = null; } }
 
   function refreshNear() {
