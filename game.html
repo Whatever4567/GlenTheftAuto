@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.324';
+const GAME_VERSION = '1.2.325';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -129472,7 +129472,7 @@ diffuseColor.rgb *= tx;`);
     if (!W.__noGlxEstateTone && b.cls >= 2 && b.cls <= 3 && b.roof !== 0) { try { const E = MC.rsEstAt(b); if (E && E.br != null) { const v2 = rdH(id, 13); rf = v2 < E.br ? (rdH(id, 15) < 0.5 ? rdPick(RD.tBrown, id, 17) : rdPick(RD.tRed, id, 17)) : (v2 < E.br + 0.5 ? rdPick(RD.tGrey, id, 17) : rdPick(RD.slate, id, 17)); MC.estRoof = (MC.estRoof || 0) + 1; } } catch (_) { } }   // GLX-ESTATE2 roofs: Esri brown-tile share per place
     if (!b.roof && A > 220) rf = rdPick(RD.felt, id, 19);
     const j = 0.94 + rdH(id, 7) * 0.12; w = [Math.min(1, w[0] * j), Math.min(1, w[1] * j), Math.min(1, w[2] * j)];
-    const kind = (b.cls <= 1 && b.h > 10) ? 2 : (A < 220 && b.h < 10) ? 1 : (b.h >= 7 ? 3 : 1);
+    const kind = ((b.cls <= 1 || (!W.__noGlxEstateTone && !W.__noGlxTenKind)) && b.h > 10) ? 2 : (A < 220 && b.h < 10) ? 1 : (b.h >= 7 ? 3 : 1);   // GLX-TENKIND v1.2.325: tall harl/brick blocks outside the LiDAR box (Knightswood, Scotstoun...) are tenement rows too. Off: __noGlxTenKind
     b.col = w.map(v => Math.round(v * 255)); b.mcRoofRGB = rf; b.mcRoof = 'slate';
     b.mcRs = { conf: 0, kind, wc: w, mat, def: 1 }; MC.rscDef = (MC.rscDef || 0) + 1;
   }
