@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.336';
+const GAME_VERSION = '1.2.337';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65819,6 +65819,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
 {"v":"v1.2.336","d":"2026-12-15","notes":["GlenTheftAuto: fixed the black screen on phones. The new edge-smoothing and sharpening pass from v1.2.333 was covering the whole picture with black on some phones. Phones and weaker devices now skip that pass, so the world is drawn the way it was before. On other devices the game checks the first frames and switches the pass off by itself if the picture comes out black. If a graphics effect ever fails to load, the game also switches off the newer extras (smooth ground, cube people and the HD train) the next time it starts. To turn this safety off: ?nophonesafe=1."]},
 {"v": "v1.2.335", "d": "2026-12-15", "notes": "GlenTheftAuto: people now walk the pavements round you, six outfits made of little cubes (hoodie, tracksuit, hi-vis, smart suit, mustard coat, older man in a cardigan). Off with ?noMzModels=1."},
 {"v":"v1.2.334","d":"2026-12-15","notes":["GlenTheftAuto: on foot, the camera is now the same as Glencraft's own first-person and third-person camera, and looking around turns the same way as in Glencraft (drag right looks right, drag up looks up, same on the controller). The camera button swaps between first person and third person. The car camera is unchanged. To get the old GTA camera back: ?gtacam=1."]},
@@ -115466,6 +115467,7 @@ try {
     ['CHUNKSLICE1470', 'view', ['__noChunkSlice1470', '__noGenSlice1470', '__noFastConv1470', '__noGenThrottle1470'], '__chunkSlice1470', 'DEFAULT OFF (opt-in ?chunkslice): New land never freezes: one shared chunk-meshing budget per frame (far chunks queued nearest/in-view first), short background-generation slices while playing, only after frames with headroom (or every 3rd frame on phones), native ore-conversion scan', 'nochunkslice'],
     ['GTALAG1', 'gpu', ['__noGtaLag1'], '__gta1524._tw1580', 'GlenTheftAuto: the whole-map 16 m terrain is drawn as 1 km sectors sharing the same vertex buffers, only inside the view distance (fog end + 300 m) and the camera side planes (was ~0.62 M triangles a frame, now ~50 k); same picture', 'nogtalag1'],
     ['GTALAG2', 'gpu', ['__noGtaLag2'], '__gta1524._ww1581', 'GlenTheftAuto: the whole-map water (84k merged boxes, ~1.0 M transparent triangles a frame) is drawn as 512 m sectors sharing the same buffers and material, only inside the view distance and the camera side planes (~10-130 k a frame); same picture', 'nogtalag2'],
+    ['DRIVESTREAM', 'load', ['__noDriveStream'], '__gta1524.ds', 'GlenTheftAuto: while driving, the heavy map jobs (city tile, near ground, fine ground, far roads) run one per frame, nearest and ahead of the car first, far roads in 4 slices; walking people off by default (?mzNpc=1 brings them back)', 'nodrivestream'],
     ['POSTSLICE1470', 'view', '__noPostSlice1470', '__postSlice1470', 'DEFAULT OFF (opt-in ?chunkslice): New worlds: cave/tunnel/ravine carving (C131) pauses between frames instead of one multi-second freeze; identical result', 'nopostslice'],
     ['POSTSCAN1470', 'view', '__noPostScan1470', '__postScan1470', 'DEFAULT OFF (opt-in ?chunkslice): New worlds: C131 column scan reads the world in memory order with a lookup table (same result, much faster)', 'nopostscan'],
     ['LITEDISP1469', 'display', '__noLiteDisp1469', '', 'Lite display: pixel ratio capped at 1.25 for phones/TVs with no preset (no textures touched)', 'nolitedisp']
@@ -125163,6 +125165,96 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   G.mallCamUp = function (up) { try { if (typeof P !== 'undefined' && ((MALL2.built && mall2InShop(P.x, P.z)) || ikAt(P.x, P.z, 1, P.y) !== null)) return Math.min(up, 1.9); } catch (_) {} return up; };
   function mall2Dispose() { MALL2.built = 0; if (MALL2.fit) { for (const m of MALL2.fit.values()) if (m) m.geometry.dispose(); MALL2.fit = null; } if (MALL2.fitMat) { MALL2.fitMat.dispose(); MALL2.fitMat = null; } }
 
+  /* ===== GLX-DRIVESTREAM (v1.2.337): driving fast no longer hitches while the map loads. Off: ?noDriveStream=1 or window.__noDriveStream = 1 =====
+     Why it hitched: every frame refreshNear ran ALL of its heavy jobs back to back (city tile, 160 m fine ground, 96 m near ground, the 1 km far
+     roads), and at 45 m/s several of those fall due on the same frame, so 100-300 ms of building landed in one frame. Same ideas as Glencraft's
+     streaming (one build per call, facing-first order, a budget that backs off when frames are already slow, hole-in-fog gets priority):
+       1. ONE heavy job per frame, picked by urgency (a hole in the player's own tile first, then near ground, fine ground, farther tiles, far roads);
+          anything waiting gets more urgent each frame it waits, so nothing starves.
+       2. Tiles are ordered facing-first (distance minus a bonus for being ahead of the car) and the ring is centred further ahead the faster you go.
+       3. Jobs that are not urgent skip a frame when the last frame was already slow (never more than 3 in a row).
+       4. The far roads are built in 4 slices over 4 frames into a NEW group that replaces the old one when finished (old roads stay until then).
+     Nothing is removed: the old refreshNear body runs unchanged when this is off, and the old refreshFarRoads / refreshTiles are still the ones used for
+     walking, the loading screen and QA hooks. Only active while in a car (any speed). */
+  const DSM = G.ds = { on: 1, frames: 0, ran: { tile: 0, hi: 0, fine: 0, far: 0 }, skipped: 0, maxMs: 0, lastT: 0, wait: { tile: 0, hi: 0, fine: 0, far: 0 }, skipRun: 0, far: null, ms: { tile: 0, hi: 0, fine: 0, far: 0 } };
+  function dsOff() { try { return !!(W.__noDriveStream || /[?&]noDriveStream\b/.test(location.search)); } catch (_) { return false; } }
+  function dsDriving() { return !!(G.inCar && G.car); }   // any speed: a bump or a brake used to drop to the old all-at-once path and every waiting job landed in one frame
+  function dsTileOrder(tx, tz, fx, fz) {
+    const TR = perf1575() === 2 ? 2 : TILER, want = [];
+    for (let iz = tz - TR; iz <= tz + TR; iz++) for (let ix = tx - TR; ix <= tx + TR; ix++) want.push([ix, iz]);
+    const sc = (p) => { const dx = p[0] - tx, dz = p[1] - tz, h = Math.hypot(dx, dz) || 1; return Math.abs(dx) + Math.abs(dz) - (h > 0.5 ? 1.2 * Math.max(0, (dx * fx + dz * fz) / h) : 0); };
+    want.sort((a, b) => sc(a) - sc(b));
+    return want;
+  }
+  function dsBuildTile(ix, iz) {
+    const k = ix + ',' + iz; if (tileMeshes.has(k)) return;
+    const x0 = Math.max(0, ix * TS), z0 = Math.max(0, iz * TS), x1 = Math.min(NX, (ix + 1) * TS), z1 = Math.min(NZ, (iz + 1) * TS);
+    const dest = new THREE.Group(); dest.name = 'gtaTile_' + k;
+    ribbonH = (x, z) => cgCell ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));
+    try { meshRegion(x0, z0, x1, z1, dest); } finally { ribbonH = null; }
+    group.add(dest); tileMeshes.set(k, dest);
+  }
+  function dsFarStep(px, pz) {   // returns true while a far-road rebuild is still in progress
+    const cx = Math.floor((px || 0) / CELL), cz = Math.floor((pz || 0) / CELL), q = 128;
+    const key = (Math.floor(cx / q) * q) + ',' + (Math.floor(cz / q) * q);
+    let F = DSM.far;
+    if (!F) {
+      if (key === lastFarKey) return false;
+      F = DSM.far = { key, grp: new THREE.Group(), n: 0, cx, cz, half: perf1575() === 2 ? 256 : 640 };
+      F.grp.name = 'gtaFarRoads';
+    }
+    const h = F.half, k = F.n, sx = k & 1, sz = k >> 1;   // 4 quadrants of the same square
+    const ax = F.cx - h + sx * h, az = F.cz - h + sz * h;
+    ribbonH = (x, z) => cgCell ? heightAt(x, z) : Math.max(heightAt(x, z), coarseHeightAt(x, z));
+    try { meshRoadRibbons(ax, az, ax + h, az + h, 2, F.grp, { kerbs: false, pave: false, marks: false, yLift: ROAD_LIFT }); } finally { ribbonH = null; }
+    F.n++;
+    if (F.n < 4) return true;
+    if (farRoadGroup) { group.remove(farRoadGroup); farRoadGroup.traverse(o => { if (o.geometry && !o.geometry.userData.shared && !o.userData.sharedGeo) o.geometry.dispose(); }); }
+    farRoadGroup = F.grp; group.add(farRoadGroup); lastFarKey = F.key; DSM.far = null; return false;
+  }
+  function refreshNearDS(px, pz, tx, tz, now) {
+    const c = G.car, u = Math.abs(c.u || 0), fx = Math.sin(c.yaw || 0), fz = Math.cos(c.yaw || 0);
+    const Pp = (typeof P !== 'undefined' && P) ? P : { x: px, z: pz };
+    const dtF = DSM.lastT ? now - DSM.lastT : 16; DSM.lastT = now; DSM.frames++;
+    // ring centre further ahead the faster you go (tiles are 256 m, so a ring of 2 is 512 m of road)
+    const ax = Pp.x + fx * Math.min(240, u * 1.6), az = Pp.z + fz * Math.min(240, u * 1.6), atx = Math.floor(ax / (CELL * TS)), atz = Math.floor(az / (CELL * TS));
+    const ptx = Math.floor(Pp.x / (CELL * TS)), ptz = Math.floor(Pp.z / (CELL * TS));
+    // what is due
+    const order = dsTileOrder(atx, atz, fx, fz), TR = perf1575() === 2 ? 2 : TILER;
+    let miss = null, missUrgent = false;
+    for (const p of order) { if (!tileMeshes.has(p[0] + ',' + p[1])) { miss = p; missUrgent = Math.max(Math.abs(p[0] - ptx), Math.abs(p[1] - ptz)) <= 1; break; } }
+    const hiKey = Math.round(px / 12) + ',' + Math.round(pz / 12), fineKey = Math.round(px / 16) + ',' + Math.round(pz / 16);
+    const due = {
+      tile: miss ? (missUrgent ? 0 : 2.6) : null,
+      hi: (nearGroup && (hiKey !== lastHiKey || !hiMesh)) ? 1 : null,
+      fine: (nearGroup && (fineKey !== lastFineKey || !fineMesh)) ? 1.6 : null,
+      far: (DSM.far || (detailOn() && group)) ? 3 : null
+    };
+    if (!DSM.far && due.far !== null) { const kx = Math.floor(px / CELL / 128), kz = Math.floor(pz / CELL / 128); if (((kx * 128) + ',' + (kz * 128)) === lastFarKey) due.far = null; }
+    let best = null, bs = 1e9;
+    for (const k in due) { if (due[k] === null) { DSM.wait[k] = 0; continue; } const s = due[k] - 0.45 * DSM.wait[k] - (k === 'far' && DSM.far ? 1.5 : 0); if (s < bs) { bs = s; best = k; } }
+    for (const k in due) if (due[k] !== null && k !== best) DSM.wait[k]++;
+    // stale unused tiles go (cheap) - same rule as the old ring, using the ahead-centred ring
+    const wantSet = new Set(order.map(p => p[0] + ',' + p[1]));
+    for (const [k, grp] of Array.from(tileMeshes.entries())) if (!wantSet.has(k)) { disposeGroup(grp); tileMeshes.delete(k); }
+    if (best) {
+      const urgent = best === 'tile' && missUrgent;
+      if (!urgent && dtF > 45 && DSM.skipRun < 3) { DSM.skipRun++; DSM.skipped++; }
+      else {
+        DSM.skipRun = 0; DSM.wait[best] = 0; const t0 = performance.now();
+        if (best === 'tile') dsBuildTile(miss[0], miss[1]);
+        else if (best === 'hi') refreshHi(px, pz);
+        else if (best === 'fine') refreshFine(px, pz);
+        else if (best === 'far') dsFarStep(px, pz);
+        const d = performance.now() - t0; DSM.ran[best]++; DSM.ms[best] += d; if (d > DSM.maxMs) DSM.maxMs = d; G.nTiles = tileMeshes.size;
+      }
+    }
+    try { terrWin1580(Pp.x, Pp.z); } catch (_) {}   // GLX-GTALAG1
+    try { watWin1581(Pp.x, Pp.z); } catch (_) {}    // GLX-GTALAG2
+    try { mallTick(Pp.x, Pp.z); } catch (_) {}
+  }
+  /* ===== /GLX-DRIVESTREAM ===== */
+
   function refreshNear() {
     if ((!G.active && !G._prebuild) || !mapL || !group) return;   // v1.2.265: _prebuild lets the loading screen build the spawn tiles before the reveal
     const cvel = G.car || {};
@@ -125172,6 +125264,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     const tx = Math.floor(px / (CELL * TS));
     const tz = Math.floor(pz / (CELL * TS));
     if (!nearGroup) { nearGroup = new THREE.Group(); nearGroup.name = 'gtaNear'; group.add(nearGroup); }
+    if (G.active && !G._dsBroken && !dsOff() && dsDriving()) { try { refreshNearDS(px, pz, tx, tz, performance.now()); refreshNear._ds = 1; return; } catch (e) { G.dsErr = String(e && e.stack || e).slice(0, 300); G._dsBroken = 1; } }   // GLX-DRIVESTREAM
+    if (G.inCar) { DSM.old = (DSM.old || 0) + 1; DSM.lastU = cvel.u; DSM.lastWhy = G._dsBroken ? 'broken' : (dsOff() ? 'off' : 'slow'); }   // GLX-DRIVESTREAM: counts driving frames that used the old path
     refreshTiles(px, pz, tx, tz);
     refreshFine(px, pz);
     try { terrWin1580((typeof P !== 'undefined' && P) ? P.x : px, (typeof P !== 'undefined' && P) ? P.z : pz); } catch (_) {}   // GLX-GTALAG1
@@ -131359,6 +131453,9 @@ diffuseColor.rgb *= tx;`);
 (function (W) {
   'use strict';
   try { if (/[?&](noMzModels|noMzNpc|nomzmodels|nomznpc)=1/.test(W.location.search || '')) W.__noMzNpc = 1; } catch (_) {}
+  /* v1.2.337 GLX-DRIVESTREAM: the walking people are OFF by default (Frankie 15 Dec 21:27: he wants to drive fast with no lag from loading; they cost frame time
+     while driving). All of this code is kept: opt in with ?mzNpc=1 (or window.__mzNpcOn = 1 before load). ?noMzNpc=1 still switches it off. */
+  try { if (!W.__mzNpcOn && !/[?&](mzNpc|mznpc)=1/.test(W.location.search || '')) W.__noMzNpc = 1; } catch (_) { W.__noMzNpc = 1; }
   const NPC = W.__mzNpc = { ver: '1.2.335', on: 0, n: 0, drawn: 0, err: null, ready: false, segs: 0 };
   if (W.__noMzNpc) return;
   const LIST = ['npc_casual_m', 'npc_casual_f', 'npc_tracksuit', 'npc_hivis', 'npc_elder', 'npc_smart'];
