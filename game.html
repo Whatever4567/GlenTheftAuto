@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.285';
+const GAME_VERSION = '1.2.286';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -19579,6 +19579,22 @@ if (window.__lobbyGta) {
               camera.lookAt(cp.x + fx * lb267 * cq * 10, cp.y + Math.sin(q) * 10, cp.z + fz * lb267 * cq * 10);
             } else
             camera.lookAt(P.x + fx * lb267 * 4, P.y + 1.35, P.z + fz * lb267 * 4);
+            /* >>> GLX-CAMROLL286 (v1.2.286): third-person view built from yaw and pitch only, no roll, every frame.
+               Cause (two things in the look-at above, both only in the aim angle q = P.pitch + atan2(1.35 - up, 4 + back)):
+               1) Look-behind / front view (lb267 = -1): back is negative there, so 4 + back is small or negative (at the mid and far views it is below zero) and atan2 returns about -2.7 rad
+                  instead of about -0.1. q then points the camera the wrong way: it looks away from the player and up/down are swapped, so the view flips as you free-look.
+               2) Looking right down: P.pitch is held to +/-1.4835, but the offset is -0.07 to -0.10 (camera sits above the player), so q reached -1.57 to -1.59, past straight down.
+                  cos q turns negative, the aim point jumps behind and the camera points almost along its own up axis, where lookAt has no stable heading (far view and portrait).
+               Now: yaw from the player (+ PI for look-behind), pitch = P.pitch + atan2(1.35 - up, 4 + |back|) clamped to +/-1.5 rad, camera.up (0,1,0), rotation.order YXZ, rotation.z 0.
+               Same framing everywhere else. Off: ?nocamroll or window.__noCamRoll = 1 (the look-at above is then left as it was). */
+            if (!(window.__noCamRoll || /[?&]nocamroll\b/.test(location.search))) {
+              const steerOn286 = !(window.__noSteerFix || /[?&]nosteerfix\b/i.test(location.search));
+              let pit286 = steerOn286 ? P.pitch + Math.atan2(1.35 - up, 4 + Math.abs(back)) : Math.atan2(1.35 - up, 4 + Math.abs(back));
+              pit286 = !(pit286 === pit286) ? 0 : pit286 > 1.5 ? 1.5 : (pit286 < -1.5 ? -1.5 : pit286);
+              camera.up.set(0, 1, 0);
+              camera.rotation.set(pit286, lb267 < 0 ? P.yaw + Math.PI : P.yaw, 0, 'YXZ');
+            }
+            /* <<< GLX-CAMROLL286 */
             const fov = portrait ? 72 : 66;
             if (Math.abs(camera.fov - fov) > 0.2) { camera.fov = fov; camera.updateProjectionMatrix(); }
             camera.updateMatrixWorld(true);
@@ -65771,6 +65787,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.286","d":"2026-12-15","notes":["GlenTheftAuto: the third-person camera no longer flips or tilts the horizon sideways when you look right down, on foot or with the jetpack. The view always stays level and the look-down stops just short of straight down. Off: ?nocamroll."]},
 {"v":"v1.2.279","d":"2026-12-14","notes":["GlenTheftAuto: while the site loads, the normal loading screen (picture, Loading Clydebank and Glasgow, loading bar) shows instead of the bare full-screen picture with Tap for sound. The main menu after it is unchanged. Off: ?nobootload279."]},
 {"v":"v1.2.276","d":"2026-12-14","notes":["GlenTheftAuto: sharper far-away edges and textures on phones. The picture the phone draws before it is stretched up now has smoothed edges (it had none), tower and flat windows and brick joins fade to their average colour in the distance instead of shimmering, and roads and walls stay crisper when seen at a slant. Off switch: ?nodistaa=1."]},
 {"v":"v1.2.273","d":"2026-12-14","notes":["GlenTheftAuto has a new original theme, Clyde Grey: a full 2 minute 26 second track with a Scottish pipe hook, strings, brass and a hip-hop beat, mixed to sound full on a phone and on a TV.","The theme starts when the game opens and plays the whole song. When the city has finished loading it is no longer faded out or stopped: it keeps playing to the end, then the game carries on as normal. It follows the music volume.","Off (back to Firth in Grey): window.__noGtaThemeV2 = 1, ?nogtathemev2, or localStorage glen_nogtathemev2 = 1. The old Firth in Grey files and the nogtaloadost switch are unchanged."]},
