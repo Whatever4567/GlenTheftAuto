@@ -129273,7 +129273,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
-  if (on1('noglxtreehd')) W.__noGlxTreeHD = 1;   // v1.2.331 natural round trees off
+  if (on1('noglxtreehd')) W.__noGlxTreeHD = 1; if (on1('noglxtreehdwoods')) W.__noGlxTreeHDWoods = 1;   // v1.2.331 natural round trees off
   if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopyclip')) W.__noGlxCanopyClip = 1; if (on1('noglxrailwoods')) W.__noGlxRailWoods = 1; if (on1('noglxcanopyjoin')) W.__noGlxCanopyJoin = 1; if (on1('noglxpropsnap')) W.__noGlxPropSnap = 1; if (on1('noglxcanopyhigh')) W.__noGlxCanopyHigh = 1; if (on1('noglxwoodhide')) W.__noGlxWoodHide = 1; if (on1('noglxroadlook')) W.__noGlxRoadLook = 1; if (on1('noglxslabalign')) W.__noGlxSlabAlign = 1; if (on1('noglxlotsurface')) W.__noGlxLotSurface = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
@@ -130656,7 +130656,7 @@ diffuseColor.rgb *= tx;`);
   }
   function hdTreeMat() {
     if (HDM) return HDM;
-    HDM = new THREE.MeshLambertMaterial({ vertexColors: true, map: hdTreeTex(), alphaTest: 0.42, side: THREE.DoubleSide });
+    HDM = new THREE.MeshLambertMaterial({ vertexColors: true, map: hdTreeTex(), alphaTest: 0.36, side: THREE.DoubleSide });
     HDM.userData.t = { value: 0 };
     HDM.onBeforeCompile = sh => {
       sh.uniforms.uTreeT = HDM.userData.t;
@@ -130682,7 +130682,7 @@ diffuseColor.rgb *= tx;`);
     const lod = cs >= 1.2 ? 2 : cs >= 0.6 ? 1 : 0, fine = cs > 0 && cs < 0.3, key = [seed, big ? 1 : 0, pal || '', lod, fine ? 1 : 0].join('_');
     if (HDG[key]) return HDG[key];
     const R = mcRng(2000 + seed), BK = big ? 1.6 : 1, BW = big ? 1.7 : 1, th = (1.9 + R() * 0.5) * BK, P = [], N = [], C = [], U = [], A = [], I = []; let nv = 0;
-    const base = pal === 'win' ? [0.36, 0.40, 0.20] : pal === 'cop' ? [0.42, 0.22, 0.16] : pal === 'con' ? [0.13, 0.28, 0.15] : [[0.30, 0.50, 0.20], [0.36, 0.55, 0.22], [0.26, 0.44, 0.17], [0.40, 0.58, 0.25]][seed & 3];
+    const base = pal === 'win' ? [0.36, 0.40, 0.20] : pal === 'cop' ? [0.42, 0.22, 0.16] : pal === 'con' ? [0.13, 0.28, 0.15] : [[0.24, 0.42, 0.15], [0.29, 0.47, 0.17], [0.21, 0.37, 0.13], [0.33, 0.50, 0.19]][seed & 3];
     const bark = [0.42, 0.36, 0.30];
     // trunk: 6-sided taper + 2 branch stubs into the crown (skipped at far LOD 2)
     const limb = (x0, y0, z0, x1, y1, z1, r0, r1, sides) => { const b = nv; for (let j = 0; j <= sides; j++) { const a = j / sides * 6.283, ca = Math.cos(a), sa = Math.sin(a);
@@ -130695,7 +130695,7 @@ diffuseColor.rgb *= tx;`);
     const cy0 = th + 1.25 * BK, lumps = [];
     if (pal === 'con') { for (let k = 0; k < 5; k++) { const t = k / 4; lumps.push([0, th + 0.4 + t * 3.6 * BK, 0, (1.5 * (1 - t) + 0.35) * BW]); } }
     else { lumps.push([0, cy0, 0, 1.35 * BW]); const nl = 3 + (R() * 3 | 0) + (big ? 2 : 0); for (let l = 0; l < nl; l++) { const a = R() * 6.283, r = (0.6 + R() * 0.4) * BW; lumps.push([Math.cos(a) * r, th + (0.7 + R() * 1.1) * BK, Math.sin(a) * r, (0.75 + R() * 0.35) * BW]); } }
-    const per = lod === 2 ? 0 : lod === 1 ? 4 : fine ? 16 : 10;   // cards per lump
+    const per = lod === 2 ? 0 : lod === 1 ? 5 : fine ? 18 : 14;   // cards per lump
     const card = (x, y, z, sz, ccx, ccy, ccz) => { let nx = x - ccx, ny = (y - ccy) * 1.2 + 0.35 * sz, nz = z - ccz; const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
       const rot = R() * 6.283, cr = Math.cos(rot), sr = Math.sin(rot), out = Math.min(1, Math.hypot(x - ccx, (y - ccy), z - ccz) / (1.6 * BW));
       const sh = (0.5 + 0.5 * (ny * 0.5 + 0.5)) * (0.7 + 0.3 * out) * (0.88 + R() * 0.24), b = nv;
@@ -130704,7 +130704,7 @@ diffuseColor.rgb *= tx;`);
     let mx = 0, my = 0, mz = 0; for (const L of lumps) { mx += L[0]; my += L[1]; mz += L[2]; } mx /= lumps.length; my /= lumps.length; mz /= lumps.length;
     if (lod === 2) { for (const L of lumps.slice(0, pal === 'con' ? 3 : 3)) card(L[0], L[1], L[2], L[3] * 2.5, mx, my - 1, mz); }   // far impostor: a few big soft cards
     else for (const L of lumps) { for (let k = 0; k < per; k++) { const t = (k + 0.5) / per, ph = Math.acos(1 - 2 * t), th2 = k * 2.39996 + R(), rr = L[3] * (0.55 + 0.3 * R());
-        card(L[0] + Math.sin(ph) * Math.cos(th2) * rr, L[1] + Math.cos(ph) * rr * 0.85, L[2] + Math.sin(ph) * Math.sin(th2) * rr, L[3] * (fine ? 0.95 : lod === 1 ? 1.7 : 1.25) * (0.85 + 0.3 * R()), mx, my - 0.6, mz); } }
+        card(L[0] + Math.sin(ph) * Math.cos(th2) * rr, L[1] + Math.cos(ph) * rr * 0.85, L[2] + Math.sin(ph) * Math.sin(th2) * rr, L[3] * (fine ? 1.1 : lod === 1 ? 1.8 : 1.45) * (0.85 + 0.3 * R()), mx, my - 0.6, mz); } }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('aCard', new THREE.Float32BufferAttribute(A, 2)); g.setIndex(I); g.computeBoundingSphere(); g.boundingSphere.radius += 3 * BW;
@@ -130720,17 +130720,17 @@ diffuseColor.rgb *= tx;`);
     if (!inside || Math.hypot(px - LT.cx, pz - LT.cz) < 60) return;
     LT.cx = px; LT.cz = pz;
     const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
-    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, DENSE = !W.__noGlxDenseCanopy, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = W.__noGlxTreeDeep ? 150 : 110, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
+    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, DENSE = !W.__noGlxDenseCanopy, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = W.__noGlxTreeDeep ? 150 : 110, CAPN = W.__noMicroCubeTrees ? 260 : (!W.__noGlxTreeHD && !W.__noGlxTreeHDWoods ? 360 : 170), CAPF = 900, HDC = !W.__noGlxTreeHD && !W.__noGlxTreeHDWoods && !W.__noMicroCubeTrees, CAPT = HDC ? 150 : 70, CAPFI = HDC ? 80 : 40;   // v1.2.331: HD trees are ~5x lighter, so the near caps grow to take the woods trees
     const useCT = !W.__noMicroCubeTrees, nearNames = useCT ? (W.__noMicroTreeHeight ? ['ct0', 'ct1', 'ct2', 'ct3'] : ['ct0', 'ct1', 'ct2', 'ct3', 'ctt0', 'ctt1'].concat(W.__noGlxCubeCanopy ? [] : ['cf0', 'cf1'])) : useGlb ? GLBT.list : [], farGeo = V.far;   // v1.2.274: cube trees near (GLB trees kept for __noMicroCubeTrees)
     if (!LT.meshes) {
       LT.meshes = []; LT.near = {}; LT.far = [];
-      for (const nm of nearNames) { const big = /^ctt/.test(nm), fine = /^cf/.test(nm); const THD = !W.__noGlxTreeHD && useCT, m = new THREE.InstancedMesh(useCT ? (THD ? hdTreeGeo : cubeTreeGeo)(+nm.replace(/\D/g, ''), big, null, fine ? 0.25 : 0) : GLBT.geo[nm], THD ? hdTreeMat() : V.mat, big ? 70 : fine ? 40 : CAPN); if (THD) hdTick(m); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(dcKeep(m)); }
+      for (const nm of nearNames) { const big = /^ctt/.test(nm), fine = /^cf/.test(nm); const THD = !W.__noGlxTreeHD && useCT, m = new THREE.InstancedMesh(useCT ? (THD ? hdTreeGeo : cubeTreeGeo)(+nm.replace(/\D/g, ''), big, null, fine ? 0.25 : 0) : GLBT.geo[nm], THD ? hdTreeMat() : V.mat, big ? CAPT : fine ? CAPFI : CAPN); if (THD) hdTick(m); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(dcKeep(m)); }
       LT.far2 = [];
       if (FARX) { const SD = [0, 1, 2, 3, 2, 1], PL = [null, null, null, 'con', 'win', 'cop']; for (let k = 0; k < 6; k++) { const THD = !W.__noGlxTreeHD, m = new THREE.InstancedMesh((THD ? hdTreeGeo : cubeTreeGeo)(SD[k], true, PL[k], 1.25), THD ? hdTreeMat() : V.mat, CAPG); m.name = 'mcLidarG' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far2.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); } }   // v1.2.286: cheap coarse (1.25 m cube) clumps from 150 m out to 440 m, one per 4 m cell, so aerials are dense green. Off: __noGlxFarTrees
       for (let k = 0; k < farGeo.length; k++) { const THD = !W.__noGlxTreeHD, SDF = [0, 1, 2, 3, 2, 1], PLF = [null, null, null, 'con', 'win', 'cop'], m = new THREE.InstancedMesh(THD ? hdTreeGeo(SDF[k] % 4, true, PLF[k], 0.625) : farGeo[k], THD ? hdTreeMat() : V.mat, CAPF); m.name = 'mcLidarF' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); }
     }
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), C = new THREE.Color();
-    const WHD = !W.__noGlxWoodHide && !!CM.woods; let WGRID = LT.wgrid;   // v1.2.313 woods grid (64 m cells)
+    const WHD = !W.__noGlxWoodHide && !!CM.woods && !HDC;   // v1.2.331: with HD trees the woods get real trees again (off: __noGlxTreeHDWoods) let WGRID = LT.wgrid;   // v1.2.313 woods grid (64 m cells)
     if (WHD && (!WGRID || LT.wgridSrc !== CM.woods)) { WGRID = new Map(); for (const w of CM.woods) for (let gx = Math.floor(w.a / 64); gx <= Math.floor(w.c / 64); gx++) for (let gz = Math.floor(w.b / 64); gz <= Math.floor(w.d / 64); gz++) { const k = gx * 4096 + gz; let l = WGRID.get(k); if (!l) WGRID.set(k, l = []); l.push(w); } LT.wgrid = WGRID; LT.wgridSrc = CM.woods; }
     const cntN = {}, cntF = LT.far.map(() => 0), cntG = (LT.far2 || []).map(() => 0), taken = new Set(), taken2 = new Set();
     const c0x = Math.max(0, (px - FAR) >> 6), c1x = (px + FAR) >> 6, c0z = Math.max(0, (pz - FAR) >> 6), c1z = (pz + FAR) >> 6;
@@ -130744,7 +130744,7 @@ diffuseColor.rgb *= tx;`);
         const g = 0.9 + 0.2 * hy; C.setRGB(g * (0.96 + 0.08 * hx), g, g * 0.97);
         if (d < NEAR && useCT) {   // detached small cube trees: at most one per 3.5 m cell so belts read as rows of separate trees
           const tk = Math.floor(x / 3.5) * 100003 + Math.floor(z / 3.5); if (taken.has(tk)) continue; taken.add(tk);
-          const tall = !W.__noMicroTreeHeight && hh >= 11, fine = !tall && !W.__noGlxCubeCanopy && d < 26 && LT.near.cf0, nm = tall ? 'ctt' + ((hx * 100 | 0) & 1) : fine ? 'cf' + ((hx * 100 | 0) & 1) : 'ct' + ((hx * 100 | 0) & 3), m = LT.near[nm], k = cntN[nm] || 0; if (!m || k >= (tall ? 70 : fine ? 40 : CAPN)) continue;
+          const tall = !W.__noMicroTreeHeight && hh >= 11, fine = !tall && !W.__noGlxCubeCanopy && d < 26 && LT.near.cf0, nm = tall ? 'ctt' + ((hx * 100 | 0) & 1) : fine ? 'cf' + ((hx * 100 | 0) & 1) : 'ct' + ((hx * 100 | 0) & 3), m = LT.near[nm], k = cntN[nm] || 0; if (!m || k >= (tall ? CAPT : fine ? CAPFI : CAPN)) continue;
           const sy = tall ? Math.max(0.8, Math.min(W.__noMicroTreeDist ? 2.3 : 3.4, hh / 7.5)) : Math.max(0.8, Math.min(2.0, hh / (W.__noMicroTreeDist ? 6 : 5.3))), sx = Math.max(0.85, Math.min(W.__noMicroTreeDist ? 1.3 : 1.45, Math.sqrt(sy))); S.set(sx, sy, sx); Pv.set(x, y + 0.2, z); M4.compose(Pv, Q, S); m.setMatrixAt(k, M4);
           C.setRGB(g, g, g); m.setColorAt(k, C); cntN[nm] = k + 1;
         } else if (d < NEAR && useGlb && v !== 3) {
@@ -130840,7 +130840,7 @@ diffuseColor.rgb *= tx;`);
     const m = new THREE.Mesh(vxGeo(q), DK ? CM.mat : V.mat); m.name = 'mcCanopy'; m.userData.mcRole = 'tree'; m.matrixAutoUpdate = false; m.userData.nv = q.v; return m;
   }
   function canopyRing() {
-    if (W.__noGlxCanopyMass || W.__noMicroCubes) { for (const [, c] of CM.chunks) if (c.m) c.m.visible = false; return; }
+    if (W.__noGlxCanopyMass || W.__noMicroCubes || (!W.__noGlxTreeHD && !W.__noGlxTreeHDWoods && !W.__noMicroCubeTrees)) { for (const [, c] of CM.chunks) if (c.m) c.m.visible = false; return; }   // v1.2.331: cube canopy mass hidden while HD trees fill the woods
     const G = W.__gta1524; if (!G || !G.active || typeof P === 'undefined' || !P || !G.heightAt || !LT.ready) return;
     if (CM.woods && !CM.wApplied) { CM.wApplied = 1; for (const [, c] of CM.chunks) if (c.m) { scene.remove(c.m); c.m.geometry.dispose(); CM.verts -= c.m.userData.nv; } CM.chunks.clear(); }   // woods arrived after the first chunks: rebuild them
     if (!CM.t0) CM.t0 = performance.now();
