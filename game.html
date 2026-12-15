@@ -130730,7 +130730,7 @@ diffuseColor.rgb *= tx;`);
       for (let k = 0; k < farGeo.length; k++) { const THD = !W.__noGlxTreeHD, SDF = [0, 1, 2, 3, 2, 1], PLF = [null, null, null, 'con', 'win', 'cop'], m = new THREE.InstancedMesh(THD ? hdTreeGeo(SDF[k] % 4, true, PLF[k], 0.625) : farGeo[k], THD ? hdTreeMat() : V.mat, CAPF); m.name = 'mcLidarF' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); }
     }
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), C = new THREE.Color();
-    const WHD = !W.__noGlxWoodHide && !!CM.woods && !HDC;   // v1.2.331: with HD trees the woods get real trees again (off: __noGlxTreeHDWoods) let WGRID = LT.wgrid;   // v1.2.313 woods grid (64 m cells)
+    const WHD = !W.__noGlxWoodHide && !!CM.woods && !HDC; let WGRID = LT.wgrid;   // v1.2.313 woods grid (64 m cells); v1.2.331: with HD trees the woods get real trees again (off: __noGlxTreeHDWoods)
     if (WHD && (!WGRID || LT.wgridSrc !== CM.woods)) { WGRID = new Map(); for (const w of CM.woods) for (let gx = Math.floor(w.a / 64); gx <= Math.floor(w.c / 64); gx++) for (let gz = Math.floor(w.b / 64); gz <= Math.floor(w.d / 64); gz++) { const k = gx * 4096 + gz; let l = WGRID.get(k); if (!l) WGRID.set(k, l = []); l.push(w); } LT.wgrid = WGRID; LT.wgridSrc = CM.woods; }
     const cntN = {}, cntF = LT.far.map(() => 0), cntG = (LT.far2 || []).map(() => 0), taken = new Set(), taken2 = new Set();
     const c0x = Math.max(0, (px - FAR) >> 6), c1x = (px + FAR) >> 6, c0z = Math.max(0, (pz - FAR) >> 6), c1z = (pz + FAR) >> 6;
