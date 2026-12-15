@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.295';
+const GAME_VERSION = '1.2.296';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65771,6 +65771,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.289","d":"2026-12-15","notes":["GlenTheftAuto touch controls tidied up: LB and LT stacked top left with a money counter and the coordinates beside them, the minimap under them with a clean orange frame, VIEW and MENU in the top middle, RB and RT top right, the place name and hint in one small panel under VIEW and MENU, the d-pad and move stick bottom left, the look stick and the four round buttons bottom right, and the jetpack and car buttons in their own column on the right. Nothing overlaps any more and every button still does what it did. Off: add ?noTidyHud=1 to the address (or window.__noTidyHud = 1) to get the old layout back."]},
 {"v":"v1.2.279","d":"2026-12-14","notes":["GlenTheftAuto: while the site loads, the normal loading screen (picture, Loading Clydebank and Glasgow, loading bar) shows instead of the bare full-screen picture with Tap for sound. The main menu after it is unchanged. Off: ?nobootload279."]},
 {"v":"v1.2.276","d":"2026-12-14","notes":["GlenTheftAuto: sharper far-away edges and textures on phones. The picture the phone draws before it is stretched up now has smoothed edges (it had none), tower and flat windows and brick joins fade to their average colour in the distance instead of shimmering, and roads and walls stay crisper when seen at a slant. Off switch: ?nodistaa=1."]},
 {"v":"v1.2.273","d":"2026-12-14","notes":["GlenTheftAuto has a new original theme, Clyde Grey: a full 2 minute 26 second track with a Scottish pipe hook, strings, brass and a hip-hop beat, mixed to sound full on a phone and on a TV.","The theme starts when the game opens and plays the whole song. When the city has finished loading it is no longer faded out or stopped: it keeps playing to the end, then the game carries on as normal. It follows the music volume.","Off (back to Firth in Grey): window.__noGtaThemeV2 = 1, ?nogtathemev2, or localStorage glen_nogtathemev2 = 1. The old Firth in Grey files and the nogtaloadost switch are unchanged."]},
@@ -129265,5 +129266,113 @@ diffuseColor.rgb *= tx;`);
   }
   setTimeout(install, 700);
 })(window);
+</script>
+<style id="glx-tidyHud289-css">
+/* GLX-TIDYHUD289: tidy GTA touch HUD. Pure positioning + one consistent look. Off switch: ?noTidyHud=1 or window.__noTidyHud = 1 (the html.tidyHud class is never added and the old layout is untouched). */
+html.tidyHud{--tt:clamp(44px,11vmin,64px);--tg:8px;--tp:4px;--pl:calc(8px + var(--sal,0px));--pr:calc(8px + var(--sar,0px));--pt:calc(8px + var(--sat,0px));--pb:calc(8px + var(--sab,0px));
+ --pw:calc(var(--tt) * 1.45);--vw:calc(var(--tt) * 1.5);--ts:calc(var(--tt) * 2.3);--rs:calc(var(--tt) * 2.1);--mmw:clamp(88px,min(32vmin,calc(100vh - var(--mmt) - var(--pb) - var(--tt) * 3 - var(--tp) * 2 - 10px)),158px);--mmh:var(--mmw);
+ --dpw:calc(var(--tt) * 3 + var(--tp) * 2);--fdw:calc(var(--tt) * 3 + 12px);--mh:calc(var(--tt) * .8);--cy:calc(var(--pt) + var(--mh) + var(--tg));--mmt:calc(var(--pt) + var(--tt) * 2 + var(--tg) * 2);
+ --tcol:#f3f1ea;--tbg:rgba(14,16,20,.72);--tbd:rgba(255,255,255,.34)}
+/* ---- one consistent button look ---- */
+html.tidyHud body.gta1524.touch #touch .xb{opacity:.92!important;background:var(--tbg)!important;border:1.5px solid var(--tbd)!important;color:var(--tcol)!important;box-shadow:0 2px 6px rgba(0,0,0,.35)!important;text-transform:uppercase;letter-spacing:.04em;font-weight:800!important;text-shadow:none!important;transform:none!important;filter:none!important;
+ display:flex!important;align-items:center;justify-content:center;box-sizing:border-box!important;margin:0!important;padding:0!important;line-height:1!important;-webkit-text-fill-color:var(--tcol)!important}
+html.tidyHud body.gta1524.touch #touch .xb.prs,html.tidyHud body.gta1524.touch #touch .xb.on{background:rgba(70,74,84,.9)!important;border-color:rgba(255,255,255,.8)!important}
+html.tidyHud body.gta1524.touch #touch .xb.sh,html.tidyHud body.gta1524.touch #touch .xb.sm{width:var(--pw)!important;height:var(--tt)!important;border-radius:999px!important;font-size:calc(var(--tt) * .3)!important;top:auto!important;bottom:auto!important;left:auto!important;right:auto!important}
+html.tidyHud body.gta1524.touch #touch .xb.trig{height:var(--tt)!important;border-radius:999px!important}
+/* min sizes + margins forced by body.touch .tbtn{min 64px; margin 4px} are reset so the tidy sizes hold; small buttons get an invisible 8px wider touch area */
+html.tidyHud body.gta1524.touch #touch .tbtn.xb{min-width:0!important;min-height:0!important;margin:0!important}
+html.tidyHud body.gta1524.touch #touch .xb::before{content:'';position:absolute;inset:-4px}
+/* top-left: LB / LT stacked */
+html.tidyHud body.gta1524.touch #touch #bLB.xb{left:var(--pl)!important;top:var(--pt)!important}
+html.tidyHud body.gta1524.touch #touch #bPlace.xb{left:var(--pl)!important;top:calc(var(--pt) + var(--tt) + var(--tg))!important}
+/* top-right: RB / RT side by side */
+html.tidyHud body.gta1524.touch #touch #bMine.xb{right:var(--pr)!important;top:var(--pt)!important}
+html.tidyHud body.gta1524.touch #touch #bRB.xb{right:calc(var(--pr) + var(--pw) + var(--tg))!important;top:var(--pt)!important}
+/* top-centre: VIEW + MENU */
+html.tidyHud body.gta1524.touch #touch #bCam.xb{width:var(--vw)!important;left:calc(50% - var(--tg) / 2 - var(--vw))!important;top:var(--pt)!important}
+html.tidyHud body.gta1524.touch #touch #bPause.xb{width:var(--vw)!important;left:calc(50% + var(--tg) / 2)!important;top:var(--pt)!important}
+/* bottom-left: d-pad (plus shape) */
+html.tidyHud body.gta1524.touch #touch .xb.dp{width:var(--tt)!important;height:var(--tt)!important;border-radius:22%!important;font-size:calc(var(--tt) * .4)!important;top:auto!important;right:auto!important;
+ left:calc(var(--pl) + var(--dx) * (var(--tt) + var(--tp)))!important;bottom:calc(var(--pb) + var(--dy) * (var(--tt) + var(--tp)))!important}
+/* move stick (picture) just right of the d-pad, LS above it */
+html.tidyHud body.gta1524.touch #touch #stickBase{left:calc(var(--pl) + var(--dpw) + 12px)!important;bottom:var(--pb)!important;width:var(--ts)!important;height:var(--ts)!important;opacity:.7;background:var(--tbg)!important;border:1.5px solid var(--tbd)!important}
+html.tidyHud body.gta1524.touch #touch #bSprint.xb{width:var(--tt)!important;height:var(--tt)!important;border-radius:50%!important;font-size:calc(var(--tt) * .3)!important;left:calc(var(--pl) + var(--dpw) + 12px + (var(--ts) - var(--tt)) / 2)!important;bottom:calc(var(--pb) + var(--ts) + var(--tg) + 3px)!important;right:auto!important;top:auto!important}
+/* bottom-right: look stick (picture) + diamond of face buttons */
+html.tidyHud body.gta1524.touch #touch #rStick{right:calc(var(--pr) + var(--fdw) + 12px)!important;bottom:var(--pb)!important;width:var(--rs)!important;height:var(--rs)!important;opacity:.7!important;border:1.5px solid var(--tbd)!important}
+html.tidyHud body.gta1524.touch #touch #rStick b{color:var(--tcol)!important;font-size:calc(var(--tt) * .26)!important}
+html.tidyHud body.gta1524.touch #touch .xb.face,html.tidyHud body.gta1524.touch #touch #bB.xb,html.tidyHud body.gta1524.touch #touch #bY.xb,html.tidyHud body.gta1524.touch #touch #bCraft.xb,html.tidyHud body.gta1524.touch #touch #bJump.xb{width:var(--tt)!important;height:var(--tt)!important;border-radius:50%!important;font-size:calc(var(--tt) * .4)!important;top:auto!important;left:auto!important;flex-direction:column}
+html.tidyHud body.gta1524.touch #touch #bJump.xb{right:calc(var(--pr) + var(--tt) + 6px)!important;bottom:var(--pb)!important;border-color:#4fd35b!important;color:#8dffa0!important;-webkit-text-fill-color:#8dffa0!important}
+html.tidyHud body.gta1524.touch #touch #bB.xb{right:var(--pr)!important;bottom:calc(var(--pb) + var(--tt) + 6px)!important;border-color:#ff5a4f!important;color:#ff9a92!important;-webkit-text-fill-color:#ff9a92!important}
+html.tidyHud body.gta1524.touch #touch #bCraft.xb{right:calc(var(--pr) + (var(--tt) + 6px) * 2)!important;bottom:calc(var(--pb) + var(--tt) + 6px)!important}
+html.tidyHud body.gta1524.touch #touch #bY.xb{right:calc(var(--pr) + var(--tt) + 6px)!important;bottom:calc(var(--pb) + (var(--tt) + 6px) * 2)!important;border-color:#f2c440!important;color:#ffe083!important;-webkit-text-fill-color:#ffe083!important}
+html.tidyHud body.gta1524.touch #touch #bJump.xb::after,html.tidyHud body.gta1524.touch #touch #bB.xb::after,html.tidyHud body.gta1524.touch #touch #bCraft.xb::after,html.tidyHud body.gta1524.touch #touch #bY.xb::after{display:block;font-size:calc(var(--tt) * .2);font-weight:700;letter-spacing:.02em;margin-top:2px;opacity:.9}
+html.tidyHud body.gta1524.touch #touch #bJump.xb::after{content:'Jump'}
+html.tidyHud body.gta1524.touch #touch #bB.xb::after{content:'Sneak'}
+html.tidyHud body.gta1524.touch #touch #bCraft.xb::after{content:'Craft'}
+html.tidyHud body.gta1524.touch #touch #bY.xb::after{content:'Car'}
+/* jetpack / car column: own tidy column, right edge under RB/RT, above the face buttons */
+html.tidyHud body.gta1524.touch #gtaPad{right:var(--pr)!important;top:calc(var(--pt) + var(--tt) + var(--tg) * 2)!important;bottom:auto!important;left:auto!important;gap:var(--tg)!important;align-items:flex-end}
+html.tidyHud body.gta1524.touch #gtaPad .gtaPadBtn{min-width:calc(var(--pw) * 1.15)!important;min-height:var(--tt)!important;height:var(--tt)!important;padding:0 12px!important;border-radius:999px!important;border:1.5px solid var(--tbd)!important;background:var(--tbg)!important;color:var(--tcol)!important;font-size:calc(var(--tt) * .27)!important;letter-spacing:.05em;text-transform:uppercase;box-shadow:0 2px 6px rgba(0,0,0,.35)}
+html.tidyHud body.gta1524.touch #gtaPad .gtaPadBtn:active,html.tidyHud body.gta1524.touch #gtaPad .gtaPadBtn.held{background:rgba(70,74,84,.9)!important;border-color:rgba(255,255,255,.8)!important}
+html.tidyHud body.gta1524.touch #gtaPad .gtaPadBtn.jpToggle.on{border-color:#8fd89a!important}
+/* money counter (new, display only) + coords */
+#gtaMoney289{display:none}
+html.tidyHud body.gta1524.touch #gtaMoney289{display:flex;position:fixed;z-index:46;left:calc(var(--pl) + var(--pw) + var(--tg));top:var(--pt);height:var(--mh);min-width:calc(var(--tt) * 2.9);box-sizing:border-box;padding:0 12px;align-items:center;gap:8px;border-radius:8px;background:#06120a;border:2px solid #2a4a2e;box-shadow:0 0 0 1px rgba(0,0,0,.6);color:#5cf26a;font:800 calc(var(--tt) * .36)/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;pointer-events:none}
+html.tidyHud body.gta1524.touch #hudXYZ{position:fixed!important;left:calc(var(--pl) + var(--pw) + var(--tg))!important;top:var(--cy)!important;right:auto!important;bottom:auto!important;font-size:calc(var(--tt) * .27)!important;padding:3px 9px 3px 8px!important;border-radius:8px!important;z-index:46}
+/* minimap: under LB/LT, tidy orange frame with a thin dark border; never touches a button */
+html.tidyHud body.gta1524.touch #gtaMini{left:var(--pl)!important;top:var(--mmt)!important;bottom:auto!important;right:auto!important;width:var(--mmw)!important;height:var(--mmh)!important;border:3px solid #e8932f!important;border-radius:8px!important;box-shadow:0 0 0 2px rgba(0,0,0,.75),0 4px 10px rgba(0,0,0,.45)!important}
+html.tidyHud body.gta1524.touch #gtaMini canvas,html.tidyHud body.gta1524.touch #gtaMiniCanvas{object-fit:cover!important;object-position:center!important}
+/* place name + hint: one small dark rounded panel, top-centre under VIEW/MENU */
+html.tidyHud body.gta1524.touch #gtaHud{left:50%!important;right:auto!important;bottom:auto!important;top:calc(var(--pt) + var(--tt) + var(--tg))!important;transform:translateX(-50%);width:min(calc(100vw - 2 * (var(--pl) + var(--pw) + var(--tg) + var(--tt) * 3.4 + var(--tg))),560px);box-sizing:border-box;padding:5px 12px 6px;border-radius:10px;background:var(--tbg);border:1px solid rgba(255,255,255,.22);text-align:center;text-shadow:none!important;font-size:calc(var(--tt) * .26)!important;line-height:1.3;z-index:44}
+html.tidyHud body.gta1524.touch #gtaHud #gtaHudPlace{font-weight:800;font-size:calc(var(--tt) * .3);color:#ffe083;margin-bottom:1px}
+html.tidyHud body.gta1524.touch #gtaHud #gtaHudHint{font-weight:600;font-size:calc(var(--tt) * .24);color:var(--tcol);opacity:.95}
+/* fullscreen button: tucked under RT so it never covers a button */
+html.tidyHud body.gta1524.touch #fsBtn{top:calc(var(--pt) + var(--tt) + var(--tg))!important;right:calc(var(--pr) + (var(--pw) - 40px) / 2)!important;width:40px!important;height:40px!important}
+html.tidyHud body.gta1524.touch:has(#gtaPad.show .gtaPadBtn:not([style*="none"])) #fsBtn,html.tidyHud body.gta1524.touch #fsBtn.tidyHide{display:none!important}
+/* portrait: stack sensibly */
+@media (orientation:portrait){
+ html.tidyHud{--vw:calc(var(--tt) * 1.17);--ts:calc(var(--tt) * 2.3);--b2:calc(var(--pb) + var(--tt) * 3 + 12px + var(--tg) * 2)}
+ html.tidyHud body.gta1524.touch #touch #bRB.xb{right:var(--pr)!important;top:var(--pt)!important}
+ html.tidyHud body.gta1524.touch #touch #bMine.xb{right:var(--pr)!important;top:calc(var(--pt) + var(--tt) + var(--tg))!important}
+ html.tidyHud body.gta1524.touch #touch #bPause.xb{left:auto!important;right:calc(var(--pr) + var(--pw) + var(--tg))!important}
+ html.tidyHud body.gta1524.touch #touch #bCam.xb{left:auto!important;right:calc(var(--pr) + var(--pw) + var(--tg) * 2 + var(--vw))!important}
+ html.tidyHud body.gta1524.touch #touch .xb.dp{bottom:calc(var(--b2) + var(--dy) * (var(--tt) + var(--tp)))!important}
+ html.tidyHud body.gta1524.touch #touch #stickBase{left:var(--pl)!important;bottom:var(--pb)!important}
+ html.tidyHud body.gta1524.touch #touch #bSprint.xb{left:calc(var(--pl) + var(--ts) + var(--tg))!important;bottom:calc(var(--pb) + (var(--ts) - var(--tt)) / 2)!important}
+ html.tidyHud body.gta1524.touch #touch #rStick{right:calc(var(--pr) + (var(--fdw) - var(--rs)) / 2)!important;bottom:var(--b2)!important}
+ html.tidyHud body.gta1524.touch #gtaPad{top:auto!important;bottom:calc(var(--b2) + var(--rs) + var(--tg))!important}
+ html.tidyHud{--mmt:calc(var(--pt) + var(--tt) * 2 + var(--mh) + var(--tg) * 3 + 24px)}
+ html.tidyHud body.gta1524.touch #gtaMoney289{left:var(--pl)!important;top:calc(var(--pt) + var(--tt) * 2 + var(--tg) * 2)!important}
+ html.tidyHud body.gta1524.touch #hudXYZ{left:var(--pl)!important;top:calc(var(--pt) + var(--tt) * 2 + var(--mh) + var(--tg) * 3)!important}
+ html.tidyHud body.gta1524.touch #touch #bSprint.xb{bottom:calc(var(--pb) + (var(--ts) - var(--tt)) / 2)!important;left:calc(var(--pl) + var(--ts) + var(--tg) + 3px)!important}
+ html.tidyHud body.gta1524.touch #hudXYZ{margin-bottom:0!important}
+ html.tidyHud{--mmt:calc(var(--pt) + var(--tt) * 2 + var(--mh) + var(--tg) * 3 + 32px)}
+ html.tidyHud body.gta1524.touch #gtaHud{left:calc(var(--pl) + var(--mmw) + var(--tg))!important;right:var(--pr)!important;width:auto;transform:none;top:var(--mmt)!important;text-align:left}
+ html.tidyHud body.gta1524.touch #gtaHudSpeed{left:calc(50% + 14px)!important;bottom:calc(var(--b2) + var(--tg))!important}
+}
+</style>
+<script id="glx-tidyHud289">
+/* GLX-TIDYHUD289 (v1.2.289): tidy GTA touch controls. Only positions and restyles the existing buttons (every handler is untouched) and adds a display-only money counter.
+   Off switch: ?noTidyHud=1 in the address, or window.__noTidyHud = 1 (also works while playing). Off = the old layout exactly as before. */
+(function () {
+  var W = window, D = document, HTML = D.documentElement;
+  var urlOff = false; try { urlOff = /[?&]noTidyHud(=1|=true|=on)?(&|#|$)/i.test(location.search); } catch (_) {}
+  var U = W.__tidyHud289 = { v: '1.2.289', urlOff: urlOff, money: null };
+  function isOff() { return !!(W.__noTidyHud || urlOff); }
+  function sync() { try { var off = isOff(); if (off) HTML.classList.remove('tidyHud'); else HTML.classList.add('tidyHud'); U.on = !off; } catch (_) {} }
+  sync();
+  function ensureMoney() {
+    try {
+      if (!D.body) return;
+      var el = D.getElementById('gtaMoney289');
+      if (!el) { el = D.createElement('div'); el.id = 'gtaMoney289'; el.setAttribute('data-testid', 'gta-money'); el.innerHTML = '<span>$</span><b id="gtaMoneyN289">00000000</b>'; D.body.appendChild(el); U.money = el; }
+      var v = W.__gtaMoney; if (typeof v !== 'number') { var G = W.__gta1524; v = G && typeof G.money === 'number' ? G.money : 0; }
+      var s = String(Math.max(0, Math.min(99999999, Math.floor(v)))); while (s.length < 8) s = '0' + s;
+      var n = D.getElementById('gtaMoneyN289'); if (n && n.textContent !== s) n.textContent = s;
+    } catch (_) {}
+  }
+  setInterval(function () { sync(); ensureMoney(); }, 500);
+  if (D.readyState !== 'loading') ensureMoney(); else D.addEventListener('DOMContentLoaded', ensureMoney);
+})();
 </script>
 </html>
