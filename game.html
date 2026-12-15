@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.312';
+const GAME_VERSION = '1.2.313';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -122662,7 +122662,10 @@ float fGlass = 0.0;
     float sl = gfRow ? max(sill, 0.85) : min(sill, stH * 0.3);
     float tp = gfRow ? min(sl + wh, gf - 0.45) : min(sl + wh, stH - 0.3);
     bool isDoor = gfRow && doorBay >= 0.0 && abs(xm) < 0.6 && y < 2.3 && (abs(bi - doorBay) < 0.5 || (drep > 0.5 && abs(mod(bi - doorBay + 0.25, drep)) < 0.5));
-    if (gfRow && shop > 0.5) {
+    if (gfRow && shop > 1.5) {   // v1.2.312 GLX-PIERS: the ground floor beside a named shopfront = plain wall piers with closed roller shutters (no dark glass)
+      if (y > 0.35 && y < gf - 0.95 && abs(xm) < bw * 0.5 - 0.3) { float slt = fract(y * 5.0); c = vec3(0.36, 0.39, 0.38) * (0.8 + 0.25 * step(0.14, slt)); fGlass = 0.0; }
+      else if (y < 0.35) c *= 0.8;
+    } else if (gfRow && shop > 0.5) {
       if (y > gf - 0.9 && y < gf - 0.15) {
         vec2 q = floor(vec2(bu * bw * 3.0, (y - gf + 0.9) * 7.0));
         float lt = step(0.5, fract(sin(q.x * 1.37 + q.y * 7.13 + eave) * 91.7)) * step(abs(xm), bw * 0.42) * step(gf - 0.72, y) * step(y, gf - 0.32);
@@ -123052,14 +123055,14 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
               }
               const close = fp.door === 2, shopOn = road && fp.shop && eave > fp.gf + 0.5;
               let doorBay = -1;
-              if (road && fp.door && (!fpDoorDone || close) && !(shopOn && nBay < 2)) { doorBay = Math.min(nBay - 1, Math.floor(fp.doorF * nBay)); fpDoorDone = true; }
+              if (road && fp.door && (!fpDoorDone || close) && !(shopOn && nBay < 2)) { doorBay = Math.min(nBay - 1, Math.floor((fp.dfe && fp.dfe[i] != null ? fp.dfe[i] : fp.doorF) * nBay)); fpDoorDone = true; }
               const fl = fp.floors > 1 ? fp.floors : Math.max(1, Math.round((eave - fp.gf) / 3) + 1);
               const gfE = shopOn ? fp.gf : Math.min(fp.gf, eave / fl * 1.1);
               const stH = fl > 1 ? Math.max(2.3, Math.min(4.6, (eave - gfE) / (fl - 1))) : 99;
               const S = shopOn ? fp.shopC : (doorBay >= 0 ? fp.frame.map((v, k) => [0.42, 0.12, 0.12][k] * (fp.gi & 1) + v * (1 - (fp.gi & 1)) * 0.6) : fp.frame);
               if (fp.mat === 'dp') fpPack('dp').fkv = [L, L < dpLmax * 0.7 ? 1 : 0, 0, 0];   // GLX-DALPHOTO270: short side faces are all orange brick
               fpVerts(fpPack(fp.mat), [[ax, y0, az, 0, 0], [bx, y0, bz, nBay, L], [bx, wallTop, bz, nBay, L], [ax, wallTop, az, 0, 0]], [nx, 0, nz], fcol, g0,
-                [eave, doorBay], [stH, gfE, L < 1.2 ? 0 : fp.ww, fp.wh], [fp.sill, bw, shopOn ? 1 : 0, close && nBay >= 6 ? 4 : 0], S, fp.frame);
+                [eave, doorBay], [stH, gfE, L < 1.2 ? 0 : fp.ww, fp.wh], [fp.sill, bw, shopOn ? (fp.shop > 1 ? 2 : 1) : 0, close && nBay >= 6 ? 4 : 0], S, fp.frame);
               u = u1; continue;
             }
             if (near && nearAO && wallTop - y0 > 1) wallAO(pk, ax, az, bx, bz, y0, wallTop, [nx, 0, nz], col, u, u1, v0, v1);
@@ -123096,6 +123099,14 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
           if (R.hip) {
             tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rc[0], rc[1], rc[2]);
             tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rc[0], rc[1], rc[2]);
+            /* GLX-HIPCHIM: hip roofs get one or two stacks on the ridge (semis: one at the party end, detached: near both ends) */
+            if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 5 && !W.__noGlxHipChims) {
+              const rL = Math.hypot(R.r2[0] - R.r1[0], R.r2[1] - R.r1[1]);
+              if (rL < 1.2) chims.push({ x: (R.r1[0] + R.r2[0]) / 2, y: yR + 0.4, z: (R.r1[1] + R.r2[1]) / 2 });
+              else { const t = Math.min(0.3, 1.0 / rL);
+                chims.push({ x: R.r1[0] + (R.r2[0] - R.r1[0]) * t, y: yR + 0.4, z: R.r1[1] + (R.r2[1] - R.r1[1]) * t });
+                if (rL > 5) chims.push({ x: R.r2[0] + (R.r1[0] - R.r2[0]) * t, y: yR + 0.4, z: R.r2[1] + (R.r1[1] - R.r2[1]) * t }); }
+            }
           } else {
             const m1 = [R.m1[0], yR, R.m1[1]], m2 = [R.m2[0], yR, R.m2[1]];
             const g1 = up(Bq, Cq), g2 = up(D, A);
@@ -123127,6 +123138,12 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             quad(RP, A, Bq, r1, r2, up(A, Bq), rcS); quad(RP, Cq, D, r2, r1, up(Cq, D), rcS);
             tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rcS[0], rcS[1], rcS[2]);
             tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rcS[0], rcS[1], rcS[2]);
+            /* GLX-HIPCHIM: L / T / U houses get a stack near the outer end of each wing ridge */
+            if (near && chims.length < 350 && (fp ? fp.chim : b.cls <= 3) && R.sh > 4.5 && !W.__noGlxHipChims) {
+              const cc0 = lmCen(o), d1 = (r1[0] - cc0[0]) ** 2 + (r1[2] - cc0[1]) ** 2, d2 = (r2[0] - cc0[0]) ** 2 + (r2[2] - cc0[1]) ** 2;
+              const E = d1 >= d2 ? r1 : r2, F = d1 >= d2 ? r2 : r1, eL = Math.hypot(F[0] - E[0], F[2] - E[2]) || 1, t = Math.min(0.35, 0.9 / eL);
+              chims.push({ x: E[0] + (F[0] - E[0]) * t, y: yR + 0.4, z: E[2] + (F[2] - E[2]) * t });
+            }
           }
           // the rectangles cover the plan; a flat cap at the eave under them keeps any sliver closed
           { const contour = [], all = []; for (let i = 0; i < o.length; i += 2) contour.push(new T3.Vector2(o[i], o[i + 1])); let faces = null; try { faces = T3.ShapeUtils.triangulateShape(contour, []); } catch (_) { faces = null; }
@@ -128936,6 +128953,28 @@ diffuseColor.rgb *= tx;`);
     MC.brefP = Promise.all([MC.brefP, rp, lp]);
   }
   const RS_FPM = ['ashlar', 'render', 'brick', 'panel', 'corrugated', 'block'];
+  // v1.2.312 semis / terraces: two houses whose footprint edges run parallel <0.45 m apart and overlap >= 2 m share a party wall. Chains of houses are paired
+  // (1+2, 3+4, ...) and each house's front door goes to the bay next to the shared wall, so doors sit in pairs like the real estates. Off: __noGlxParty
+  MC.rsParty = function (arr) {
+    const H = []; for (const b of arr) { if (b.ovr || !b.mcRs || b.mcRs.kind !== 1 || b.rings.length !== 1 || b.mcPD) continue; const p = b.rings[0], m = p.length / 2; if (m < 4 || m > 12) continue; let cx = 0, cz = 0; for (let i = 0; i < m; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } b.mcPD = 1; H.push({ b, p, m, cx: cx / m, cz: cz / m, nb: [] }); }
+    if (H.length < 2) return; const G = new Map(), key = (x, z) => ((x / 24) | 0) * 100003 + ((z / 24) | 0);
+    for (const h of H) { const k = key(h.cx, h.cz); let a = G.get(k); if (!a) G.set(k, a = []); a.push(h); }
+    const share = (A, B) => {
+      for (let i = 0; i < A.m; i++) { const ax = A.p[i * 2], az = A.p[i * 2 + 1], bx = A.p[((i + 1) % A.m) * 2], bz = A.p[((i + 1) % A.m) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L < 2.5) continue; const ux = (bx - ax) / L, uz = (bz - az) / L;
+        for (let j = 0; j < B.m; j++) { const cx = B.p[j * 2], cz = B.p[j * 2 + 1], dx = B.p[((j + 1) % B.m) * 2], dz = B.p[((j + 1) % B.m) * 2 + 1], L2 = Math.hypot(dx - cx, dz - cz); if (L2 < 2.5) continue;
+          if (Math.abs(((dx - cx) * uz - (dz - cz) * ux) / L2) > 0.1) continue; const dist = Math.abs((cx - ax) * uz - (cz - az) * ux); if (dist > 0.45) continue;
+          const t0 = (cx - ax) * ux + (cz - az) * uz, t1 = (dx - ax) * ux + (dz - az) * uz, lo = Math.max(0, Math.min(t0, t1)), hi = Math.min(L, Math.max(t0, t1)); if (hi - lo >= 2.0) return i; } }
+      return -1; };
+    for (const h of H) { const gx = (h.cx / 24) | 0, gz = (h.cz / 24) | 0; for (let a = -1; a <= 1; a++) for (let c = -1; c <= 1; c++) { const l = G.get((gx + a) * 100003 + (gz + c)); if (!l) continue;
+      for (const o of l) { if (o === h || Math.hypot(o.cx - h.cx, o.cz - h.cz) > 22) continue; const e = share(h, o); if (e >= 0) h.nb.push({ o, e }); } } }
+    const seen = new Set();
+    for (const h of H) { if (seen.has(h) || h.nb.length !== 1) continue;   // walk each chain from a row end
+      let prev = null, cur = h, idx = 0; const chain = [];
+      while (cur && !seen.has(cur) && cur.nb.length <= 2) { seen.add(cur); chain.push(cur); const nx = cur.nb.find(q => q.o !== prev); prev = cur; cur = nx ? nx.o : null; }
+      for (let q = 0; q + 1 < chain.length; q += 2) for (const [A, B] of [[chain[q], chain[q + 1]], [chain[q + 1], chain[q]]]) { const link = A.nb.find(z => z.o === B); if (!link) continue; const pe = link.e, dfe = []; for (let i = 0; i < A.m; i++) dfe[i] = null;
+          dfe[(pe + A.m - 1) % A.m] = 0.92; dfe[(pe + 1) % A.m] = 0.08; A.b.mcDfe = dfe; MC.partyPairs = (MC.partyPairs || 0) + 0.5; }
+      MC.partyRows = (MC.partyRows || 0) + 1; }
+  };
   function rscApply(arr) {
     if (!RSC.m || W.__noGlxBldgRescan) return; const dv = RSC.dv;
     for (const b of arr) {
@@ -128946,7 +128985,7 @@ diffuseColor.rgb *= tx;`);
       const top = dv.getUint16(o + 8, true) / 10, rise = dv.getUint8(o + 10) / 10, roof = dv.getUint8(o + 11), fl = dv.getUint8(o + 12), kit = dv.getUint8(o + 13), mat = dv.getUint8(o + 14), conf = dv.getUint8(o + 15), cov = dv.getUint8(o + 22);
       const s = { conf, top, rise, roof, fl, kind: dv.getUint8(o + 23) };
       const le = RSC.lm && RSC.lm.get(b.id); if (le && (cx - le[1]) ** 2 + (cz - le[2]) ** 2 < 9) { s.fx = le[3]; MC.rscLmHit = (MC.rscLmHit || 0) + 1; }
-      if (RSC.sfB && RSC.sfB.has(b.id) && !W.__noGlxShopfront && !W.__noGlxHideProcShop) { s.fx = Object.assign({}, s.fx || {}, { shopC: [0.2, 0.21, 0.24] }); MC.procShopOff = (MC.procShopOff || 0) + 1; }   // v1.2.309 named shopfronts replace the procedural red fascias (stray red sign bits beside Picasso)
+      if (RSC.sfB && RSC.sfB.has(b.id) && !W.__noGlxShopfront && !W.__noGlxHideProcShop) { s.fx = Object.assign({}, s.fx || {}, W.__noGlxPierGaps ? { shopC: [0.2, 0.21, 0.24] } : { shop: 2 }); MC.procShopOff = (MC.procShopOff || 0) + 1; }   // v1.2.309 named shopfronts replace the procedural red fascias (stray red sign bits beside Picasso)
       if (top >= 2.5) { b.mcH0 = b.h; b.h = b.cls === 7 && top > 25 ? top - 2.3 : top; }   // tower blocks: roof plant is drawn on top of the wall, as v1.2.282
       if (roof !== 255) { b.roof = roof; if (roof) b.mcRise = rise; }
       if (kit !== 255 && (b.cls <= 3 || b.cls === 5 || b.cls === 8) && (kit <= 3 || kit === 5 || kit === 8)) b.cls = kit;
@@ -128958,6 +128997,7 @@ diffuseColor.rgb *= tx;`);
       b.mcRs = s; RSC.hit++;
     }
     MC.rscHit = RSC.hit;
+    if (!W.__noGlxParty && !W.__noGlxHouseDoors) { try { MC.rsParty(arr); } catch (e) { MC.partyErr = String(e && e.stack || e).slice(0, 200); } }
   }
   // ---- v1.2.303: buildings with no rescan record (64k, mostly outside the LiDAR box: Yoker, Scotstoun, Knightswood, Drumchapel, Erskine side) get
   // real Scottish palettes from their OSM-derived class (sandstone / red sandstone / harl / brick) + footprint size, real roof colours and the
@@ -129124,6 +129164,9 @@ diffuseColor.rgb *= tx;`);
     else if (k === 2) { o.bay = cl(o.bay, 2.8, 3.4); o.ww = cl(o.ww, 0.42, 0.55); o.wh = cl(o.wh, 1.55, 1.9); o.sill = 0.85; o.gf = Math.max(o.gf, 3.4); }
     else if (k === 3) { o.bay = cl(o.bay, 2.6, 3.0); o.ww = cl(o.ww, 0.4, 0.6); o.wh = cl(o.wh, 1.15, 1.4); o.shop = 0; }
     else if (k === 4) { o.ww = Math.min(o.ww, 0.3); o.shop = 0; o.floors = 1; }
+    // v1.2.312 house details: chimneys on tenements and most houses (stacks sit on the gable ends = the party walls), a front door on every house, door pairs on semis / terraces
+    if (!W.__noGlxChimneys && (k === 1 || k === 2)) o.chim = k === 2 ? 1 : (rdH(b.id, 83) < 0.8 ? 1 : 0);
+    if (!W.__noGlxHouseDoors && k === 1) { o.door = 1; o.doorF = 0.2 + rdH(b.id, 89) * 0.6; if (b.mcDfe) o.dfe = b.mcDfe; }
     if (s.fx) { const f = s.fx; for (const key of ['shop', 'bay', 'ww', 'wh', 'sill', 'gf', 'floors']) if (f[key] != null) o[key] = f[key]; if (f.shopC) o.shopC = f.shopC; if (f.frame && f.frame.length) o.frame = f.frame; if (f.col) o.col = f.col; if (f.mat) o.mat = f.mat; }
     return o; };
   function hfxApply(arr) {
