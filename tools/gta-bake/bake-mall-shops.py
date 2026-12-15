@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""v1.2.3xx GLX-MALL2: bake the Clyde Shopping Centre shop units into world/gta-mall-shops.json.
+"""v1.2.301 GLX-MALL2: bake the Clyde Shopping Centre shop units into world/gta-mall-shops.json.
 
 Sources (no Google data):
   * OpenStreetMap (ODbL) via the OSM API 0.6 map call: shop=*/amenity=* nodes and shop ways in the centre, the centre footprint

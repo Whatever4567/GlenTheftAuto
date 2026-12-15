@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.300';
+const GAME_VERSION = '1.2.301';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -123921,7 +123921,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   }
   G.mallTick = mallTick; G.mallAt = mallAt;
 
-  // ---- v1.2.3xx GLX-MALL2: real shops in the Clyde Shopping Centre (world/gta-mall-shops.json, tools/gta-bake/bake-mall-shops.py) ----
+  // ---- v1.2.301 GLX-MALL2: real shops in the Clyde Shopping Centre (world/gta-mall-shops.json, tools/gta-bake/bake-mall-shops.py) ----
   // Every unit along the real corridors gets a shopfront with its real name on a plain text fascia (brand-ish colours, no logos), a door
   // you can walk through and a room behind it (floor / walls / ceiling in the micro-cube tile look: 0.25 m floor tiles, 0.3 m wall tiles,
   // thin dark joints). Positions: OpenStreetMap shop nodes/ways anchor the units; the rest follow the centre's own unit numbers.

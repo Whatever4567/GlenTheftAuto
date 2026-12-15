@@ -89,3 +89,8 @@ the Open Government Licence v3.0. Building footprints used as a mask: (c) OpenSt
 - Footprints, shop/amenity nodes (Dalmuir shops, Co-op, library): © OpenStreetMap contributors, ODbL 1.0 (Overpass mirror maps.mail.ru, 15 Dec 2026).
 - Wall/roof material and colour: Skulpter's buildings-ref.json (OSM + LiDAR + Geograph photos + inference), plus Geograph Britain and Ireland photos looked at for the Dalmuir landmarks (reference only, no pixels used), all CC BY-SA 2.0: 7586010 and 7076431 (Richard Sutcliffe), 4136385 (Leslie Barrie), 7077310 (Richard Sutcliffe), 670816 (Stephen Sweeney).
 - No Google data of any kind.
+
+## v1.2.301 GLX-MALL2 (Visualz): Clyde Shopping Centre real shops, walk-in units
+- Shop positions, centre footprint (way 897327718), indoor corridors and entrances: © OpenStreetMap contributors, ODbL 1.0 (OSM API 0.6 map call, 15 Dec 2026).
+- Shop names and unit numbers / street (Sylvania Way, Sylvania Way South, Carinthia Way, Britannia Way): the centre's own public store directory, clyde-shoppingcentre.co.uk/stores (facts only; no logos, photos or text copied). Fascia colours are plain brand-ish colours with plain text, no logos.
+- Interiors are generic per shop type (made in code). Baked by tools/gta-bake/bake-mall-shops.py into world/gta-mall-shops.json. No Google data of any kind.
