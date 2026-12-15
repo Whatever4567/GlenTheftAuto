@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.333';
+const GAME_VERSION = '1.2.334';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -19587,6 +19587,17 @@ if (window.__lobbyGta) {
           camera.position.set(L.x, L.y, L.z);
           camera.lookAt(L.lx, L.ly, L.lz);
           camera.updateMatrixWorld(true);
+        } else if (!G.inCar && typeof camera !== 'undefined' && camera && typeof P !== 'undefined' && !(window.__gtaCam || /[?&]gtacam(=1|=true|=on)?(&|#|$)/i.test(location.search))) {
+          /* >>> GLX-GTAGLENCAM334 (v1.2.334): on foot, the camera is Glencraft's own first-person / third-person camera (same as Glencraft render():
+             camera.rotation = P.pitch / P.yaw, then placeCamera with the current camMode). The GTA chase camera below is skipped.
+             Look input stays Glencraft's own (drag / right stick / mouse), so it turns the same way as in Glencraft.
+             Off (old GTA chase camera back): ?gtacam=1 or window.__gtaCam = 1. Nothing is deleted. */
+          const rx333 = Math.cos(P.yaw), rz333 = -Math.sin(P.yaw);
+          camera.rotation.set(P.pitch, P.yaw, 0);
+          if (typeof placeCamera === 'function') placeCamera(0, 0, rx333, rz333);
+          if (Math.abs(camera.fov - 70) > 0.2 && !(G.inCar)) { camera.fov = 70; camera.updateProjectionMatrix(); }
+          camera.updateMatrixWorld(true);
+          // <<< GLX-GTAGLENCAM334
         } else if (!G.inCar && typeof camera !== 'undefined' && camera && typeof P !== 'undefined') {
           /* v1.2.240: GTA-style third-person chase, about 5.5 m behind and a bit above. Portrait is a touch further (7.2 m) because the horizontal FOV is narrower. Does not use placeCamera/solid(), which could pull the camera into hidden Glencraft voxels and zoom in too far. Off: ?nogtazoom1568 or window.__noGtaZoom1568 = 1 (falls back to placeCamera). */
           if (window.__noGtaZoom1568 || /[?&]nogtazoom1568\b/.test(location.search)) {
@@ -65808,6 +65819,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.334","d":"2026-12-15","notes":["GlenTheftAuto: on foot, the camera is now the same as Glencraft's own first-person and third-person camera, and looking around turns the same way as in Glencraft (drag right looks right, drag up looks up, same on the controller). The camera button swaps between first person and third person. The car camera is unchanged. To get the old GTA camera back: ?gtacam=1."]},
 {"v":"v1.2.332","d":"2026-12-15","notes":["GlenTheftAuto has a new version of its theme: the same hook and the lift in the final section, now played by warmer lead synths, a talkbox-style lead, strings, choir, harmonica, sax, electric piano and a funk bass, with softer, simpler drums.","The theme still starts when the game opens, loops on the title and loading screens, and after the city has loaded it plays the whole song once to the end. It is not faded out or restarted.","Off (back to the previous theme): window.__noGtaThemeV3 = 1, ?nogtathemev3, or localStorage glen_nogtathemev3 = 1. The older theme switches still work as before."]},
 {"v":"v1.2.331","d":"2026-12-15","notes":["GlenTheftAuto: the touch sticks are back to the Glencraft ones. The move stick appears where your thumb lands at the bottom left, and you look around by dragging anywhere on the screen. The newer look stick is hidden. Jump, enter and exit car, menu, camera and the car pedals stay where they are. To get the newer sticks back: ?newsticks=1.","Steering now follows the stick straight away, like a real steering wheel: push a bit, turn a bit, hold it and it holds, let go and it straightens. The front wheels turn with it. At high speed the steering is gentler and the car grips the road, so it no longer slides out from normal steering. Only the handbrake gives a real slide. Smooth traction control stops wheelspin when pulling away hard. Off switches: ?nohsgrip=1 and ?nowheelsteer=1."]},
 {"v":"v1.2.317","d":"2026-12-15","notes":["GlenTheftAuto: the on-screen touch sticks work properly again. The move stick is now a fixed stick right on its round base: the knob sits in the middle, follows your thumb exactly, stops at the edge of the circle, has a small dead zone in the middle, and springs back to centre when you let go. The look stick on the right now works too (push it to turn the view; it was only a picture before). Touching the stick no longer just turns the camera. Each stick follows its own finger, so using both at once is fine. Off: ?nostickfix=1."]},
@@ -126454,6 +126466,19 @@ diffuseColor.rgb *= tx;`);
     G.camMode = v === 3 ? 'fp' : 'chase';
   }
   function cycleCam267() {
+    // >>> GLX-GTAGLENCAM334 (v1.2.334): on foot the camera button / V / RB just swaps Glencraft first person <-> Glencraft third person (behind).
+    // In cars, and with ?gtacam=1 or window.__gtaCam = 1, the old GTA cycle (close / mid / far / first person) is unchanged.
+    try {
+      if (!G.inCar && !(W.__gtaCam || /[?&]gtacam(=1|=true|=on)?(&|#|$)/i.test(location.search))) {
+        let m = 1; try { m = camMode === 0 ? 1 : 0; camMode = m; } catch (_) {}
+        G._camView267 = m === 0 ? 3 : 1;
+        try { localStorage.setItem('gtaCamView267', String(G._camView267)); } catch (_) {}
+        G.camMode = m === 0 ? 'fp' : 'chase';
+        try { toast(m === 0 ? 'First person view' : 'Third person view'); } catch (_) {}
+        return;
+      }
+    } catch (_) {}
+    // <<< GLX-GTAGLENCAM334
     const v = (camView267() + 1) % 4;
     G._camView267 = v;
     try { localStorage.setItem('gtaCamView267', String(v)); } catch (_) {}
