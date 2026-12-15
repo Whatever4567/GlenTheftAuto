@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.335';
+const GAME_VERSION = '1.2.336';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65819,6 +65819,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.336","d":"2026-12-15","notes":["GlenTheftAuto: fixed the black screen on phones. The new edge-smoothing and sharpening pass from v1.2.333 was covering the whole picture with black on some phones. Phones and weaker devices now skip that pass, so the world is drawn the way it was before. On other devices the game checks the first frames and switches the pass off by itself if the picture comes out black. If a graphics effect ever fails to load, the game also switches off the newer extras (smooth ground, cube people and the HD train) the next time it starts. To turn this safety off: ?nophonesafe=1."]},
 {"v": "v1.2.335", "d": "2026-12-15", "notes": "GlenTheftAuto: people now walk the pavements round you, six outfits made of little cubes (hoodie, tracksuit, hi-vis, smart suit, mustard coat, older man in a cardigan). Off with ?noMzModels=1."},
 {"v":"v1.2.334","d":"2026-12-15","notes":["GlenTheftAuto: on foot, the camera is now the same as Glencraft's own first-person and third-person camera, and looking around turns the same way as in Glencraft (drag right looks right, drag up looks up, same on the controller). The camera button swaps between first person and third person. The car camera is unchanged. To get the old GTA camera back: ?gtacam=1."]},
 {"v":"v1.2.332","d":"2026-12-15","notes":["GlenTheftAuto has a new version of its theme: the same hook and the lift in the final section, now played by warmer lead synths, a talkbox-style lead, strings, choir, harmonica, sax, electric piano and a funk bass, with softer, simpler drums.","The theme still starts when the game opens, loops on the title and loading screens, and after the city has loaded it plays the whole song once to the end. It is not faded out or restarted.","Off (back to the previous theme): window.__noGtaThemeV3 = 1, ?nogtathemev3, or localStorage glen_nogtathemev3 = 1. The older theme switches still work as before."]},
@@ -118731,6 +118732,81 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   }
   try { if (!install()) { let n = 0; const iv = setInterval(() => { if (install() || ++n > 120) clearInterval(iv); }, 500); } } catch (e) { ERR('install', e); }
 })(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="glx-phonesafe336">
+/* >>> GLX-PHONESAFE336 (v1.2.336, Frankie: "I can play move around but it's black").
+   Cause: the GLX-SHARP333 full-screen pass (edge smoothing + sharpen, added in v1.2.333) copies the finished picture into a texture and draws it back
+   over the whole screen. On Frankie's phone that copy comes out black, so the black quad covers the whole world (the HUD is HTML so it still shows).
+   Reproduced headless: with the FSR upscaler off the live 1.2.335 page is fully black; with ?noSharp=1 the world draws.
+   What this does (nothing is deleted, no textures are touched):
+   1. Phones and weak devices (mobile browser, or deviceMemory <= 4, or 4 or fewer CPU cores): the sharp pass is skipped (window.__noSharp = 1),
+      so the picture is drawn exactly as before v1.2.333.
+   2. Everywhere else: the first few sharp passes are checked; if the screen comes out pure black, the sharp pass switches itself off.
+   3. Safety net: if a shader program fails to link, the sharp pass is switched off at once, and on the next start the new heavy extras
+      (smooth ground GLX-GROUND2, cube people GLX-MZNPC334, HD train GLX-TRAINHD) are skipped too (remembered in localStorage glx_phonesafe336).
+   Off: ?nophonesafe=1 or window.__noPhoneSafe = 1. Clear the remembered shader failure: ?phonesafereset=1. */
+(function (W) {
+  'use strict';
+  let off = false, qs = '';
+  try { qs = W.location.search || ''; off = !!(W.__noPhoneSafe || /[?&]nophonesafe(=1|=true|=on)?(&|#|$)/i.test(qs)); } catch (_) {}
+  const U = W.__phoneSafe336 = { v: '1.2.336', on: !off, weak: false, sharpOff: '', shaderFails: 0, blackChecks: 0, remembered: false };
+  if (off) return;
+  try { if (/[?&]phonesafereset=1/i.test(qs)) localStorage.removeItem('glx_phonesafe336'); } catch (_) {}
+  let weak = false;
+  try {
+    const n = W.navigator || {}, ua = n.userAgent || '';
+    weak = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (typeof n.deviceMemory === 'number' && n.deviceMemory <= 4) || (typeof n.hardwareConcurrency === 'number' && n.hardwareConcurrency > 0 && n.hardwareConcurrency <= 4);
+  } catch (_) {}
+  U.weak = weak;
+  function sharpOff(why) { if (!U.sharpOff) U.sharpOff = why; W.__noSharp = 1; }
+  if (weak) sharpOff('weak device');
+  // remembered shader failure from an earlier run: skip the new heavy extras before they build
+  try { if (localStorage.getItem('glx_phonesafe336')) { U.remembered = true; sharpOff('shader failed before'); W.__noSmoothGround = 1; W.__noMzNpc = 1; W.__noGlxTrainHD = 1; } } catch (_) {}
+  function remember() { try { localStorage.setItem('glx_phonesafe336', JSON.stringify({ t: Date.now(), n: U.shaderFails })); } catch (_) {} }
+  let hookedGl = false, hookedRender = false, tries = 0, lastPasses = 0;
+  function hookGl() {
+    if (hookedGl || typeof renderer === 'undefined' || !renderer || !renderer.getContext) return;
+    const gl = renderer.getContext(); if (!gl || !gl.getProgramParameter) return;
+    hookedGl = true;
+    const gpp = gl.getProgramParameter;
+    gl.getProgramParameter = function (prog, pname) {
+      const v = gpp.call(this, prog, pname);
+      try { if (pname === gl.LINK_STATUS && v === false) { U.shaderFails++; sharpOff('shader failed'); remember(); } } catch (_) {}
+      return v;
+    };
+  }
+  function blackNow() {
+    try {
+      const gl = renderer.getContext(), c = gl.canvas, w = gl.drawingBufferWidth, h = gl.drawingBufferHeight; if (!w || !h || !c) return false;
+      const px = new Uint8Array(4); let lit = 0;
+      for (const fx of [0.25, 0.5, 0.75]) for (const fy of [0.3, 0.5, 0.7]) { gl.readPixels((w * fx) | 0, (h * fy) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (px[0] + px[1] + px[2] > 3) lit++; }
+      return lit === 0;
+    } catch (_) { return false; }
+  }
+  function hookRender() {
+    // installed once the GTA game is running, so it sits outside the sharp pass and sees the finished picture
+    if (hookedRender) return;
+    const G = W.__gta1524;
+    if (typeof renderer === 'undefined' || !renderer || !G || !G.active) return;
+    hookedRender = true;
+    const rd = renderer.render;
+    const w = function (s, c) {
+      const r = rd.apply(this, arguments);
+      try {
+        const S = W.__sharp333;
+        if (S && !W.__noSharp && S.passes > lastPasses && U.blackChecks < 4 && this.getRenderTarget() === null) {
+          lastPasses = S.passes; U.blackChecks++;
+          if (U.blackChecks >= 2 && blackNow()) sharpOff('black picture');
+        }
+      } catch (_) {}
+      return r;
+    };
+    for (const k in rd) { try { w[k] = rd[k]; } catch (_) {} }
+    renderer.render = w;
+  }
+  const iv = setInterval(function () { try { hookGl(); hookRender(); } catch (_) {} if ((hookedGl && hookedRender) || ++tries > 2400) clearInterval(iv); }, 500);
+})(window);
+/* <<< GLX-PHONESAFE336 */
 </script>
 <script id="glx-gta1524">
 /* ===================== GLX-GTA1524 (v1.2.222): GlenTheftAuto, a second game on the Glencraft engine =====================
