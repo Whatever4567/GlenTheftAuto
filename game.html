@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.327';
+const GAME_VERSION = '1.2.328';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -124508,7 +124508,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     // ground ramp apron so the door has no step
     const h0 = Math.max(-1.5, Math.min(1.5, outG - y + 0.02));
     { const P = [K.W(du - dw / 2 - 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, 0.01, 0), K.W(du - dw / 2 - 0.3, 0.01, 0)]; mallQuad(K.T, P, mallC([0.45, 0.45, 0.47]), P.map(p => [p[0], p[2]]), [0, 1, 0]); K.walk.push([du - dw / 2 - 0.3, -3.0, du + dw / 2 + 0.3, 0.0, h0, 0]); }
-    K.walkOnly(du - dw / 2 - 0.3, IK.cutOn ? -1.0 : -0.5, du + dw / 2 + 0.3, 1.6);   // v1.2.311: overlap the apron by more than the 0.3 m margins (no 0.1 m gap at the threshold)
+    K.walkOnly(du - dw / 2 - 0.3, -1.0, du + dw / 2 + 0.3, 1.6);   // v1.2.311: overlap the apron by more than the 0.3 m margins (no 0.1 m gap at the threshold)
     // room shell
     K.floor(-hw, 0.0, hw, s.d, cat[0]); K.ceil(-hw, 0.0, hw, s.d, RH, [0.88, 0.88, 0.86]);
     for (let v = 1.8; v < s.d - 0.8; v += 3) for (let u = -hw + 1.5; u < hw - 1; u += 3) K.light(u, v, RH, 1.2, 0.6);
