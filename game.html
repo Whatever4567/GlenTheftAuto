@@ -124374,7 +124374,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       counter(hw - 1.4, d - 1.6, 1.6);
     } else if (k === 'big' || k === 'pharm' || k === 'cards' || k === 'shop') {
       const tall = k === 'big' ? 1.9 : 1.5;
-      for (let u = -hw + 1.3; u < hw - 1.0; u += 2.3) { if (!free(u) && d < 7) continue; gondola(u, free(u) ? 1.6 : 3.0, d - 1.8, tall, Math.round(u * 17)); }
+      for (let u = -hw + 1.3; u < hw - 1.0; u += 2.3) { if (!free(u) && d < 7) continue; if (!free(u) && Math.abs(u - s.du) < 0.63 + 0.28 + 0.3) continue;   /* v1.2.329: a gondola whose collider covers the door lane blocked the way in at v~2.8 (Dalmuir Co-op, Terminus) */ gondola(u, free(u) ? 1.6 : 3.0, d - 1.8, tall, Math.round(u * 17)); }
       for (let u = -hw + 0.5; u < hw - 0.4; u += 1.0) products(u, 0.3, d - 0.3, 0.95, 0.4, Math.round(u * 5));
       counter(s.du < 0 ? hw - 1.3 : -hw + 1.3, 1.6, 1.4);
       if (k === 'pharm') counter(-hw + 1.6, d - 1.4, 2.2);
@@ -124547,7 +124547,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         K.walkOnly(Math.min(cu1 - sd * 0.6, cu1 + sd * 0.6), dv0 + 0.1, Math.max(cu1 - sd * 0.6, cu1 + sd * 0.6), dv1 - 0.1);
         if (i < nS - 1) K.wall(cu1, v1, ou, v1, 0, 9, wallc);
         const ru0 = Math.min(cu1, ou), ru1 = Math.max(cu1, ou);
-        K.floor(ru0, v0 + 0.1, ru1, v1 - 0.1, [0.16, 0.14, 0.2]); K.ceil(ru0, v0, ru1, v1, 9, [0.1, 0.1, 0.12]);
+        K.floor(ru0, i === 0 ? 0.1 : v0 + 0.1, ru1, v1 - 0.1, [0.16, 0.14, 0.2]); K.ceil(ru0, v0, ru1, v1, 9, [0.1, 0.1, 0.12]);
+        if (i === 0) { K.wall(ru0, 0.2, ru1, 0.2, 0, 9, wallc); K.floor(ru0, 0.1, ru1, 0.45, [0.16, 0.14, 0.2]); }   // v1.2.329: front screen rooms had no front wall of their own (grass showed at the left)
         K.wall(ou, v0, ou, v1, 0, 9, [0.08, 0.08, 0.1]);
         // the screen on the outer wall, glowing
         K.panel(ou - sd * 0.1, v0 + 1.2, ou - sd * 0.1, v1 - 1.2, 1.6, 8.0, [0.94, 0.95, 0.98], -sd, 0);
