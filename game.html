@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.323';
+const GAME_VERSION = '1.2.324';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -124276,7 +124276,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     K.walkOnly = (u0, v0, u1, v1) => K.walk.push([Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1)]);
     K.ceil = (u0, v0, u1, v1, h, col) => { const P = [K.W(u0, h, v0), K.W(u1, h, v0), K.W(u1, h, v1), K.W(u0, h, v1)]; mallQuad(K.T, P, mallC(col), P.map(p => [p[0] / 2, p[2] / 2]), [0, -1, 0]); };
     K.wall = (u0, v0, u1, v1, h0, h1, col, both) => {   // vertical tiled panel (0.3 m tiles); both = draw both faces
-      const P = [K.W(u0, h0, v0), K.W(u1, h0, v0), K.W(u1, h1, v1), K.W(u0, h1, v1)], L = Math.hypot(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L, nv = (u1 - u0) / L;
+      const P = [K.W(u0, h0, v0), K.W(u1, h0, v1), K.W(u1, h1, v1), K.W(u0, h1, v0)], L = Math.hypot(u1 - u0, v1 - v0) || 1, nu = -(v1 - v0) / L, nv = (u1 - u0) / L;   /* v1.2.324: corners were (u1,h0,v0)/(u0,h1,v1) = a zero-area quad for every wall running along v, so all side walls were invisible */
       const UV = [[0, h0 / 1.2], [L / 1.2, h0 / 1.2], [L / 1.2, h1 / 1.2], [0, h1 / 1.2]];
       mallQuad(K.T, P, mallC(col), UV, K.N(nu, nv)); if (both !== false) mallQuad(K.T, P, mallC(col.map(c => c * 0.92)), UV, K.N(-nu, -nv));
     };
@@ -124639,23 +124639,31 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     const fr = [0.3, 0.22, 0.14];
     if (axis === 'u') { K.box(u, h, v, 0.04, ht, wd, fr); K.box(u, h + 0.05, v, 0.05, ht - 0.1, wd - 0.1, col); } else { K.box(u, h, v, wd, ht, 0.04, fr); K.box(u, h + 0.05, v, wd - 0.1, ht - 0.1, 0.05, col); }
   }
-  function ikGlowTex(type) {   // painted hallway seen through the open front door (one cheap 64x128 canvas per type)
+  function ikGlowTex(type) {   // painted lit hallway in one-point perspective (128x256 canvas per type): dark reveal edges, side walls + ceiling + floor converging on a small warm back wall
     IK._gTex = IK._gTex || {}; if (IK._gTex[type]) return IK._gTex[type];
-    const c = document.createElement('canvas'); c.width = 64; c.height = 128; const g = c.getContext('2d');
-    g.fillStyle = type === 'house' ? '#e8d6ad' : type === 'tenement' ? '#e2dcc4' : '#d3dbe3'; g.fillRect(0, 0, 64, 128);
-    g.fillStyle = type === 'house' ? '#6b4f36' : type === 'tenement' ? '#8d8d90' : '#586075'; g.fillRect(0, 104, 64, 24);
-    if (type === 'tenement') {
-      g.fillStyle = '#3f7a63'; g.fillRect(0, 62, 64, 42); g.fillStyle = '#2a5646'; for (let x = 0; x < 64; x += 8) g.fillRect(x, 62, 1, 42); for (let y = 62; y < 104; y += 8) g.fillRect(0, y, 64, 1); g.fillStyle = '#f4eed6'; g.fillRect(0, 59, 64, 3);
-      g.fillStyle = '#a2a2a8'; g.beginPath(); g.moveTo(8, 104); g.lineTo(50, 52); g.lineTo(64, 52); g.lineTo(64, 104); g.fill(); g.fillStyle = '#6f6f76'; for (let i = 0; i < 8; i++) g.fillRect(8 + i * 6, 98 - i * 6, 64, 2);
-      for (let x = 0; x < 64; x += 16) for (let y = 104; y < 128; y += 12) { g.fillStyle = ((x / 16 + y / 12) % 2) ? '#d8d4c8' : '#1e1e24'; g.fillRect(x, y, 16, 12); }
+    const c = document.createElement('canvas'); c.width = 128; c.height = 256; const g = c.getContext('2d');
+    const X0 = 42, X1 = 86, Y0 = 92, Y1 = 158, cols = type === 'tenement' ? { wl: '#cfc7a8', fl: '#9a9aa0', bk: '#fff0c0', ce: '#c8c2aa' } : type === 'house' ? { wl: '#d9c391', fl: '#7a5638', bk: '#ffe6a8', ce: '#d8cfb4' } : { wl: '#c4ccd6', fl: '#5d6679', bk: '#f4f7ff', ce: '#d4dae2' };
+    const poly = (pts, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); };
+    g.fillStyle = '#201a14'; g.fillRect(0, 0, 128, 256);
+    poly([[0, 0], [128, 0], [X1, Y0], [X0, Y0]], cols.ce); poly([[0, 0], [X0, Y0], [X0, Y1], [0, 256]], cols.wl); poly([[128, 0], [X1, Y0], [X1, Y1], [128, 256]], cols.wl); poly([[0, 256], [X0, Y1], [X1, Y1], [128, 256]], cols.fl); poly([[X0, Y0], [X1, Y0], [X1, Y1], [X0, Y1]], cols.bk);
+    const L = (t, a, b) => a + (b - a) * t;   // t: 0 = near edge, 1 = back wall
+    if (type === 'tenement') {   // green tiled dado on both walls, border line, chequer floor, flight of steps going up
+      for (const sd of [0, 1]) { const xs = sd ? [128, X1] : [0, X0]; poly([[xs[0], L(0, 150, 160)], [xs[1], L(1, 150, 160) - 0], [xs[1], Y1], [xs[0], 256]], '#2f6b55'); poly([[xs[0], 140], [xs[1], 136], [xs[1], 130], [xs[0], 132]], '#f4eed6'); g.strokeStyle = 'rgba(20,60,45,0.7)'; g.lineWidth = 1; for (let k = 1; k < 7; k++) { const t = k / 7, x = L(t, xs[0], xs[1]); g.beginPath(); g.moveTo(x, L(t, 150, 150)); g.lineTo(x, L(t, 256, Y1)); g.stroke(); } }
+      for (let k = 0; k < 6; k++) for (let i = 0; i < 4; i++) { const t0 = k / 6 * 0.55, t1 = (k + 1) / 6 * 0.55, y0 = L(t0, 256, Y1), y1 = L(t1, 256, Y1), xa0 = L(t0, 0, X0), xb0 = L(t0, 128, X1), xa1 = L(t1, 0, X0), xb1 = L(t1, 128, X1), f = (i) / 4, f1 = (i + 1) / 4; poly([[L(f, xa0, xb0), y0], [L(f1, xa0, xb0), y0], [L(f1, xa1, xb1), y1], [L(f, xa1, xb1), y1]], (i + k) % 2 ? '#d9d4c6' : '#262629'); }
+      for (let k = 0; k < 7; k++) { const t = 0.55 + k * 0.065, t1 = t + 0.06, ya = L(t, 256, Y1) - k * 4, yb = L(t1, 256, Y1) - (k + 1) * 4, xa = L(t, 14, X0), xb = L(t, 100, X1 - 4), xa1 = L(t1, 14, X0), xb1 = L(t1, 100, X1 - 4); poly([[xa, ya], [xb, ya], [xb1, yb], [xa1, yb]], '#b4b4ba'); poly([[xa1, yb], [xb1, yb], [xb1, yb - 3], [xa1, yb - 3]], '#6c6c74'); }
+      poly([[X0 + 8, Y1 - 14], [X1 - 8, Y1 - 14], [X1 - 8, Y0 + 14], [X0 + 8, Y0 + 14]], '#8a5a3a');   // flat door on the half landing
     } else if (type === 'house') {
-      g.fillStyle = '#4a2c1a'; g.fillRect(22, 34, 20, 70); g.fillStyle = '#c9a24f'; g.fillRect(38, 70, 2, 3); g.fillStyle = '#b8925f'; g.beginPath(); g.moveTo(44, 104); g.lineTo(64, 66); g.lineTo(64, 104); g.fill(); g.fillStyle = '#8a6a40'; for (let i = 0; i < 6; i++) g.fillRect(46 + i * 3, 100 - i * 6, 20, 2);
-      g.fillStyle = '#7a1f1f'; g.fillRect(20, 108, 24, 20);
-    } else { g.fillStyle = '#8a6446'; g.fillRect(6, 74, 52, 30); g.fillStyle = '#1f3a5c'; g.fillRect(12, 38, 40, 12); g.fillStyle = '#ffffff'; g.fillRect(18, 42, 28, 3); }
-    let gr = g.createLinearGradient(0, 0, 0, 40); gr.addColorStop(0, 'rgba(0,0,0,0.7)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 40);
-    gr = g.createLinearGradient(0, 0, 12, 0); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 12, 128);
-    gr = g.createLinearGradient(64, 0, 52, 0); gr.addColorStop(0, 'rgba(0,0,0,0.6)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(52, 0, 12, 128);
-    gr = g.createRadialGradient(32, 50, 2, 32, 50, 44); gr.addColorStop(0, 'rgba(255,240,190,0.45)'); gr.addColorStop(1, 'rgba(255,240,190,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128);
+      poly([[X0 + 10, Y1], [X1 - 10, Y1], [X1 - 10, Y0 + 16], [X0 + 10, Y0 + 16]], '#4a2c1a'); g.fillStyle = '#d9b050'; g.fillRect(X1 - 16, 128, 3, 3);
+      for (let k = 0; k < 7; k++) { const t = k / 7, ya = L(t, 256, Y1) - k * 3, xa = L(t, 70, X1 - 2), xb = L(t, 128, X1), t1 = (k + 1) / 7, yb = L(t1, 256, Y1) - (k + 1) * 3; poly([[xa, ya], [xb, ya], [L(t1, 128, X1), yb], [L(t1, 70, X1 - 2), yb]], k % 2 ? '#b8925f' : '#9a7448'); }
+      poly([[L(0, 20, X0 + 4), 256], [L(0, 60, X1 - 20), 256], [L(0.7, 60, X1 - 20), L(0.7, 256, Y1)], [L(0.7, 20, X0 + 4), L(0.7, 256, Y1)]], '#7a1f1f');
+    } else {
+      poly([[X0 + 2, Y1 - 4], [X1 - 2, Y1 - 4], [X1 - 2, Y1 - 24], [X0 + 2, Y1 - 24]], '#8a6446'); poly([[X0 + 6, Y0 + 12], [X1 - 6, Y0 + 12], [X1 - 6, Y0 + 24], [X0 + 6, Y0 + 24]], '#1f3a5c');
+      for (let k = 1; k < 6; k++) { const t = k / 6; g.fillStyle = 'rgba(240,245,255,0.9)'; g.fillRect(L(t, 20, 60), L(t, 6, 80), 4, 4); g.fillRect(L(t, 100, 68), L(t, 6, 80), 4, 4); }
+    }
+    for (let k = 1; k <= 3; k++) { const t = k / 4; g.fillStyle = 'rgba(255,244,200,0.95)'; const y = L(t, 4, Y0 - 2), w = L(t, 30, 10), x = 64 - w / 2; g.fillRect(x, y, w, 3); }   // ceiling lights
+    let gr = g.createRadialGradient(64, 125, 4, 64, 125, 120); gr.addColorStop(0, 'rgba(255,225,150,0.5)'); gr.addColorStop(0.35, 'rgba(255,200,110,0.18)'); gr.addColorStop(1, 'rgba(255,200,110,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+    gr = g.createRadialGradient(64, 128, 40, 64, 128, 175); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(0.55, 'rgba(8,5,3,0.35)'); gr.addColorStop(1, 'rgba(8,5,3,0.92)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 256);
+    gr = g.createLinearGradient(0, 0, 0, 70); gr.addColorStop(0, 'rgba(0,0,0,0.65)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 70);
     const tex = new THREE.CanvasTexture(c); return (IK._gTex[type] = tex);
   }
   function ikDoorGlow(s, K, grp, rr) {   // simple see-in: a lit, painted hallway just in front of the facade door (used while the stencil hole is off)
