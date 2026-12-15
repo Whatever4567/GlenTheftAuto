@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.332';
+const GAME_VERSION = '1.2.333';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -14636,7 +14636,7 @@ renderer.setPixelRatio(PERF ? Math.max(0.55, Math.min(DPR, 1.5) * 0.7) : HIGH ? 
 /* v1.2.299 GLX-ANTISHIMMER (Frankie t1767: roofs/ground crawl when moving). Every picture on walls, roofs, roads and ground gets mipmaps + trilinear + anisotropy (cap 8) as it is uploaded,
    and the 0.25 m tile grid shaders filter their lines by pixel size (fwidth) and fade out where a tile is only a few pixels wide. Off: ?noAntiShimmer=1 or window.__noAntiShimmer = 1 (old code paths exactly). */
 window.__antiShimmer = (function () {
-  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.331', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
+  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.333', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
   const pm = new WeakMap();
   A.plate = function (base) { if (!A.on || ((window.__asDbg | 0) & 8) || !base || !base.clone) return base; let m = pm.get(base); if (!m) { m = base.clone(); m.userData = Object.assign({}, base.userData, { cgPlate: 1 }); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; pm.set(base, m); } return m; };   // old 4 m flat path plates: same look, but cut away wherever the cube ground has been built
   if (!A.on) return A;
@@ -127419,7 +127419,7 @@ diffuseColor.rgb *= tx;`);
   const Q = 0.25, CS = 16, TEXN = 32;
   const AS = !!(W.__antiShimmer && W.__antiShimmer.on) && !((W.__asDbg | 0) & 4);   // v1.2.299 GLX-ANTISHIMMER (off: ?noAntiShimmer=1)
   const VQ = AS ? '?v=' + (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : '') : '';   // data and picture requests carry the version, so phones never reuse an old cached copy
-  const SM = AS && !W.__noSmoothGround && !/[?&]noSmoothGround=1\b/.test(location.search);   // v1.2.331 GLX-GROUND2 smooth ground (off: ?noSmoothGround=1, or ?noAntiShimmer=1)
+  const SM = AS && !W.__noSmoothGround && !/[?&]noSmoothGround=1\b/.test(location.search);   // v1.2.333 GLX-GROUND2 smooth ground (off: ?noSmoothGround=1, or ?noAntiShimmer=1)
   const CG = W.__cubeGround = {
     ver: '1.2.291', Q: Q, ready: false, err: null, disabled: isOff(),
     credits: ['Contains Scottish Government data \u00a9 Crown copyright, OGL v3', 'Contains modified Copernicus Sentinel data 2026'],
@@ -127714,7 +127714,7 @@ diffuseColor.rgb *= tx;`);
     rec.m = m; rec.tris = I.length / 3; return rec;
   }
 
-  // ---- v1.2.331 GLX-GROUND2 (Frankie 15 Dec: "should be smooth, not built tile squares"): one smooth ground surface instead of stepped 0.25 m columns,
+  // ---- v1.2.333 GLX-GROUND2 (Frankie 15 Dec: "should be smooth, not built tile squares"): one smooth ground surface instead of stepped 0.25 m columns,
   //      real CC0 textures (lawn: ambientCG Grass004; ballast: ambientCG Gravel022; paving: running-bond setts drawn for the game), world UVs with mipmaps
   //      and anisotropy, and every material edge (grass/paving/kerb/ballast) taken from a smooth field over the 4 m map cells (tent blur + bilinear,
   //      read as a distance in metres and anti-aliased by the pixel size) so edges are straight/curved lines, not cell stairs. The old builder is kept.
@@ -127763,7 +127763,7 @@ diffuseColor.rgb *= tx;`);
     '  float n1 = g2Ns(wl / 8.0 + g2Off * 2.0), n2 = g2Ns(wl / 2.0 + g2Off * 8.0);',
     '  vec3 gr = texture2D(g2Gr, wl / 1.6, -0.6).rgb, gr2 = texture2D(g2Gr, mat2(0.8, 0.6, -0.6, 0.8) * wl / 3.2, -0.6).rgb;',   // two lawn samples (one turned) so the repeat does not show
     '  vec3 grm = texture2D(g2Gr, wl / 1.6, 7.0).rgb;',   // the lawn's mean colour (coarse mip): blade detail is lifted against it, still filtered
-    '  gr = mix(gr, gr2, 0.35); gr = max(grm + (gr - grm) * 1.7, vec3(0.0)) * (0.80 + 0.36 * n1) * (0.80 + 0.30 * g2Ns(wl * 1.0 + g2Off * 16.0)) * 0.95; gr = max(mix(vec3(dot(gr, vec3(0.333))), gr, 1.2), vec3(0.0));',
+    '  gr = mix(gr, gr2, 0.35); gr = max(grm + (gr - grm) * 1.7, vec3(0.0)) * (0.80 + 0.36 * n1) * (0.80 + 0.30 * g2Ns(wl * 1.0 + g2Off * 16.0)) * 0.84; gr = max(mix(vec3(dot(gr, vec3(0.333))), gr, 1.2), vec3(0.0));',
     '  vec3 pv = texture2D(g2Pv, wl / 2.0).rgb * (0.95 + 0.08 * n1);',
     '  vec3 bl = texture2D(g2Bl, wl).rgb * (0.92 + 0.14 * n1);',
     '  float sdP = max(sd.r, sd.g), wP = clamp(sdP / pw + 0.5, 0.0, 1.0), wB = clamp(sd.b / pw + 0.5, 0.0, 1.0);',
@@ -127815,7 +127815,7 @@ diffuseColor.rgb *= tx;`);
     m.onBeforeRender = function (r, s, c) { cgCamU(r, s, c); g2Cam(r, s, c); }; m.matrixAutoUpdate = false; m.updateMatrix(); m.receiveShadow = true;
     rec.m = m; rec.tris = I.length / 3; G2.built++; return rec;
   }
-  // v1.2.331 GLX-GROUND2: a light-grey bevelled kerb strip along the long straight edges of station platform tops (Frankie's platform refs)
+  // v1.2.333 GLX-GROUND2: a light-grey bevelled kerb strip along the long straight edges of station platform tops (Frankie's platform refs)
   function g2KerbPass() {
     if (!SM || typeof scene === 'undefined') return; G2.kb = G2.kb || { n: 0, segs: 0, err: null };
     scene.traverse(function (o) {
@@ -127862,7 +127862,7 @@ diffuseColor.rgb *= tx;`);
     if (!CG.ready || isOff()) return old;
     const c = NC.get(Math.floor(x / CS) + ',' + Math.floor(z / CS)); if (!c) return old;
     const i = Math.min(c.N - 1, Math.floor((x - c.x0) / c.V)), j = Math.min(c.N - 1, Math.floor((z - c.z0) / c.V)), k = j * c.N + i;
-    if (c.hv && !c.flats[k]) return g2At(c, x, z);   // v1.2.331 GLX-GROUND2: the smooth surface
+    if (c.hv && !c.flats[k]) return g2At(c, x, z);   // v1.2.333 GLX-GROUND2: the smooth surface
     return c.flats[k] ? old : c.tops[k];
   };
   function tick() {
@@ -127900,7 +127900,7 @@ diffuseColor.rgb *= tx;`);
     '  float d = length(wr), ef = 1.0 - smoothstep(40.0, 130.0, d), vf = 1.0 - smoothstep(90.0, 220.0, d);\n' +
     '  float gap = 1.0 - smoothstep(0.012, 0.026, e); float bev = (1.0 - smoothstep(0.02, 0.07, e)) * (f.x + f.y < 1.0 ? 0.03 : -0.03);\n' +
     '  return mix(1.0, (1.0 + bev) * mix(1.0, 0.88, gap), ef) * (1.0 + (cgTH(cell) - 0.5) * amp * vf); }\n';
-  // v1.2.331 GLX-GROUND2 tile looks (world UVs from the camera cell, so the numbers stay small on phones; 16 m repeat of the origin keeps every picture seamless)
+  // v1.2.333 GLX-GROUND2 tile looks (world UVs from the camera cell, so the numbers stay small on phones; 16 m repeat of the origin keeps every picture seamless)
   const G2W = 'vec2 g2w = vCgTW.xz + cgCamF.xz + mod(cgCamC.xz, 64.0) * ' + Q.toFixed(2) + ';';
   const G2TILE = { 1: '{ ' + G2W + ' diffuseColor.rgb *= 0.95 + 0.10 * g2Ns(g2w / 2.0) * (1.0 - smoothstep(0.02, 0.2, length(fwidth(g2w)))); }',   // asphalt: no tile joints, only a soft wear variation
     2: '{ ' + G2W + ' vec3 an = abs(vCgTN); diffuseColor.rgb = an.y > 0.5 ? texture2D(g2Pv, g2w / 2.0).rgb * g2Gain : vec3(0.56, 0.56, 0.55) * (0.94 + 0.12 * g2Ns(vec2(g2w.x + g2w.y, vCgTW.y) * 3.0)) * g2Gain; }',   // top: setts; side faces: plain concrete   // pavements and platforms: grey running-bond setts
@@ -127922,7 +127922,7 @@ diffuseColor.rgb *= tx;`);
       if (isOff() || sh.vertexShader.indexOf('vCgTW') >= 0) return;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 cgCamP;\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCgTW = (modelMatrix * vec4(position, 1.0)).xyz - cgCamP; vCgTN = normalize(mat3(modelMatrix) * normal);');   // v1.2.287: inside main() at begin_vertex (Basic/Lambert/Standard all have it), not appended after main()
-      if (SM && G2TILE[mode | 0]) { const T = g2Tex(); sh.uniforms.g2Pv = { value: T.pv }; sh.uniforms.g2Bl = { value: T.bl }; sh.uniforms.g2Gr = { value: T.gr }; sh.uniforms.g2Gain = G2.gain; }   // v1.2.331 GLX-GROUND2: real paving / kerb / ballast pictures on the old pavement, platform, kerb and track-bed meshes
+      if (SM && G2TILE[mode | 0]) { const T = g2Tex(); sh.uniforms.g2Pv = { value: T.pv }; sh.uniforms.g2Bl = { value: T.bl }; sh.uniforms.g2Gr = { value: T.gr }; sh.uniforms.g2Gain = G2.gain; }   // v1.2.333 GLX-GROUND2: real paving / kerb / ballast pictures on the old pavement, platform, kerb and track-bed meshes
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;\n' + TILE_GLSL + (AS ? AS_GLSL + AS_TILE_GLSL : '') + ((SM && G2TILE[mode | 0]) ? G2_GLSL : ''))
         .replace('#include <map_fragment>', AS ? '#include <map_fragment>\n' + (m.userData && m.userData.cgPlate ? AS_PCUT : '') + ((SM && G2TILE[mode | 0]) ? G2TILE[mode | 0] : 'diffuseColor.rgb *= cgTileA(vCgTW, vCgTN, ' + amp.toFixed(2) + ', ' + (mode || 0).toFixed(1) + ');') : '#include <map_fragment>\ndiffuseColor.rgb *= cgTile(vCgTW, vCgTN, ' + amp.toFixed(2) + ');');   // v1.2.287: map_fragment is in Basic, Lambert and Standard; multiply the surface colour before lighting/fog
     };
