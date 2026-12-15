@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.297';
+const GAME_VERSION = '1.2.298';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -127558,7 +127558,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
-  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopyclip')) W.__noGlxCanopyClip = 1; if (on1('noglxrailwoods')) W.__noGlxRailWoods = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
+  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopyclip')) W.__noGlxCanopyClip = 1; if (on1('noglxrailwoods')) W.__noGlxRailWoods = 1; if (on1('noglxcanopyjoin')) W.__noGlxCanopyJoin = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
@@ -128713,14 +128713,23 @@ diffuseColor.rgb *= tx;`);
     const fill = new Uint8Array(WD * WD), top = new Float32Array(WD * WD), gnd = new Float32Array(WD * WD);
     for (let gz = 2; gz < WD - 2; gz++) for (let gx = 2; gx < WD - 2; gx++) {   // v1.2.293: a cell is canopy when it touches a tree and >=3 trees stand within 8 m (LiDAR here is ~1 tree per 4 m cell, so a single-cell test never fired)
       let n5 = 0, n3 = 0, hm = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const j = (gz + a) * WD + gx + b; n5 += cnt[j]; if (a >= -1 && a <= 1 && b >= -1 && b <= 1) { n3 += cnt[j]; if (mh[j] > hm) hm = mh[j]; } }
-      const j = gz * WD + gx; if (!bad[j] && (wood[j] || (n5 >= 3 && n3 >= 1) || (RS && rd[j] < 40 && n5 >= 1))) { fill[j] = 1; const wx = x0 + (gx - B + 0.5) * S, wz = z0 + (gz - B + 0.5) * S; let h = mh[j] || hm * 0.7; if (!h) h = 8 + 5 * vxH(Math.floor(wx / 12), Math.floor(wz / 12), 3); top[j] = Math.max(4, Math.round(h * 0.8)); gnd[j] = gh(wx, wz); }
+      const j = gz * WD + gx; if (!bad[j] && (wood[j] || (n5 >= 3 && n3 >= 1) || (RS && rd[j] < 40 && n5 >= 1))) { fill[j] = 1; const wx = x0 + (gx - B + 0.5) * S, wz = z0 + (gz - B + 0.5) * S; let h = mh[j] || hm * 0.7; if (!h) h = 8 + 5 * vxH(Math.floor(wx / 12), Math.floor(wz / 12), 3); top[j] = Math.max(4, Math.round(h * (W.__noGlxCanopyJoin ? 0.8 : 0.9))); gnd[j] = gh(wx, wz); }
     }
-    { const f2 = fill.slice();   // v1.2.294: fill one-cell gaps between filled neighbours (both sides, or 3 of 4)
+    { const f2 = fill.slice(), JN = !W.__noGlxCanopyJoin;   // v1.2.294 one-cell gaps; v1.2.298: gaps up to 2 cells wide along either axis, so woods join into one mass. Off: __noGlxCanopyJoin
       for (let gz = 3; gz < WD - 3; gz++) for (let gx = 3; gx < WD - 3; gx++) { const j = gz * WD + gx; if (fill[j] || bad[j]) continue;
-        const e = fill[j + 1], w = fill[j - 1], so = fill[j + WD], no = fill[j - WD]; if (!((e && w) || (so && no) || e + w + so + no >= 3)) continue;
-        const c = e + w + so + no; f2[j] = 1; top[j] = Math.max(4, Math.round(((e ? top[j + 1] : 0) + (w ? top[j - 1] : 0) + (so ? top[j + WD] : 0) + (no ? top[j - WD] : 0)) / c)); gnd[j] = gh(x0 + (gx - B + 0.5) * S, z0 + (gz - B + 0.5) * S); }
-      fill.set(f2); }
-    const DK = !W.__noGlxCanopyDark, q = vxQ(), BASE = DK ? [[0.07, 0.19, 0.05], [0.09, 0.23, 0.06], [0.06, 0.16, 0.045], [0.11, 0.26, 0.07]] : [[0.10, 0.25, 0.07], [0.13, 0.30, 0.08], [0.09, 0.22, 0.065], [0.16, 0.34, 0.10]];
+        const R2 = JN ? 2 : 1, tp = [];
+        const look = (st) => { for (let k = 1; k <= R2; k++) { const jj = j + st * k; if (fill[jj]) return jj; } return -1; };
+        const e = look(1), w = look(-1), so = look(WD), no = look(-WD), n4 = (e >= 0) + (w >= 0) + (so >= 0) + (no >= 0);
+        if (!((e >= 0 && w >= 0) || (so >= 0 && no >= 0) || n4 >= 3)) continue;
+        let sum = 0; for (const jj of [e, w, so, no]) if (jj >= 0) sum += top[jj];
+        f2[j] = 1; top[j] = Math.max(4, Math.round(sum / n4)); gnd[j] = gh(x0 + (gx - B + 0.5) * S, z0 + (gz - B + 0.5) * S); }
+      fill.set(f2);
+      if (JN) { const t2 = top.slice();   // smooth stepped top: 3x3 mean of the filled neighbours, 1 m steps
+        for (let gz = 3; gz < WD - 3; gz++) for (let gx = 3; gx < WD - 3; gx++) { const j = gz * WD + gx; if (!fill[j]) continue; let sm = 0, c = 0;
+          for (let a = -1; a <= 1; a++) for (let b2 = -1; b2 <= 1; b2++) { const jj = j + a * WD + b2; if (fill[jj]) { sm += top[jj]; c++; } }
+          t2[j] = Math.max(4, Math.round(sm / c)); }
+        top.set(t2); } }
+    const DK = !W.__noGlxCanopyDark, q = vxQ(), BASE = DK ? (W.__noGlxCanopyJoin ? [[0.07, 0.19, 0.05], [0.09, 0.23, 0.06], [0.06, 0.16, 0.045], [0.11, 0.26, 0.07]] : [[0.055, 0.15, 0.04], [0.07, 0.18, 0.05], [0.048, 0.13, 0.036], [0.085, 0.205, 0.055]]) : [[0.10, 0.25, 0.07], [0.13, 0.30, 0.08], [0.09, 0.22, 0.065], [0.16, 0.34, 0.10]];
     for (let gz = B - 1 + 0; gz < N + B; gz++) for (let gx = B; gx < N + B; gx++) {
       const j = gz * WD + gx; if (!fill[j] || gz < B) continue;
       const xa = x0 + (gx - B) * S, za = z0 + (gz - B) * S, xb = xa + S, zb = za + S, yT = gnd[j] + top[j], h1 = vxH(cx * N + gx, cz * N + gz, 91), h2 = vxH(cx * N + gx, cz * N + gz, 17), bs = BASE[(h1 * 4) | 0], g = 0.8 + 0.4 * h2, tp = top[j] > 14 ? 1.08 : 1;
