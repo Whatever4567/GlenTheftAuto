@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.288';
+const GAME_VERSION = '1.2.290';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -128352,6 +128352,278 @@ diffuseColor.rgb *= tx;`);
   function voxCarsOff() { if (typeof scene === 'undefined') return; scene.traverse(o => { if (o.__mcHid) { o.visible = true; o.__mcHid = 0; } if (o.__mcVox) o.__mcVox.visible = false; }); }
   MC.sweep = sweep;
   setInterval(function () { try { sweep(); } catch (e) { MC.err = String(e); } }, 1500);
+})(window);
+</script>
+<script id="glx-cube-clouds">
+/* GLX-CUBECLOUDS (v1.2.276): blocky cube clouds on a clear blue sky for GlenTheftAuto, after Frankie's t128 / t1745 targets.
+   Clusters of stacked chunky white cubes (uneven heights, a few cubes poking up) with light grey undersides, spread in every direction, with thin faint lines on the clouds' own 2 m grid and a thin faint joint round each cube, sitting high, drifting slowly.
+   One merged mesh (1 draw call), unlit flat face shades, no fog on the clouds (they stay crisp white), horizon fade into the sky.
+   The old GTA sky dome (gtaOvercast) and the old box clouds are only hidden / recoloured while this is on, never removed.
+   Overcast / rain weather (weather.dark) turns the sky back to the old grey and greys the clouds.
+   OFF switch: ?noCubeClouds=1 (or window.__noCubeClouds = 1). Debug: window.__cubeClouds. */
+(function (W) {
+  'use strict';
+  var U = W.__cubeClouds = { on: 0, built: 0, boxes: 0, err: null, frames: 0 };
+  var qs; try { qs = new URLSearchParams(W.location.search || ''); } catch (_) { qs = { get: function () { return null; } }; }
+  if (qs.get('noCubeClouds') === '1' || qs.get('nocubeclouds') === '1' || W.__noCubeClouds) {
+    U.off = 1;
+    // Visualz's GLX-MICROCUBE skips its own clouds when it sees our script tag; with our off switch on, rename the tag so its clouds come back
+    try { var el0 = document.getElementById('glx-cube-clouds'); if (el0) el0.id = 'glx-cube-clouds-off'; } catch (_) {}
+    try { delete W.__cubeClouds; } catch (_) { W.__cubeClouds = undefined; }   // Visualz checks this too
+    return;
+  }
+  function off() { return !!W.__noCubeClouds; }
+  function ERR(e) { if (!U.err) U.err = String(e && e.stack || e).slice(0, 300); }
+
+  var CS = 16, CH = 13;          // chunky cube: 16 m footprint, 13 m tall (v1.2.282 look pass: stacked chunky cubes, not flat slabs)
+  var L = 3600;                  // cloud field repeats every 3600 m around the camera
+  var Y0 = 215;                  // base height of the cloud layer (fairly high)
+  var DRIFT = 1.6;               // m/s slow drift
+  var GRID = 2.0;                // clouds' own grid: 2 m cells with thin faint lines (the shared 0.25 m joints vanish at cloud distance)
+
+  function rng(seed) { var s = seed >>> 0; return function () { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+  // ---- build clusters of stacked chunky cubes, spread evenly so every direction has clouds ----
+  function buildBoxes(phone) {
+    var R = rng(1745), boxes = [], G = phone ? 13 : 15, cell = L / G;
+    for (var gx = 0; gx < G; gx++) for (var gz = 0; gz < G; gz++) {
+      if (R() < 0.06) continue;                       // a few gaps so the sky is not uniform
+      var bx = (gx + 0.15 + R() * 0.7) * cell, bz = (gz + 0.15 + R() * 0.7) * cell, by = Y0 + R() * 70;
+      var rx = 2 + Math.floor(R() * 3), rz = 1 + Math.floor(R() * 2);   // half sizes in cubes
+      var H = {}, SC = {}, i, j, key;
+      // puffy dome: filled rounded footprint
+      for (j = -rz - 1; j <= rz + 1; j++) for (i = -rx - 1; i <= rx + 1; i++) {
+        var e = (i * i) / ((rx + 0.6) * (rx + 0.6)) + (j * j) / ((rz + 0.7) * (rz + 0.7));
+        if (e < 0.8 || (e < 1.05 && R() < 0.45)) H[i + ',' + j] = 1;
+      }
+      // a few smaller satellite cubes just off the edge
+      var sats = 1 + Math.floor(R() * 3);
+      for (var k = 0; k < sats; k++) {
+        var si = (R() < 0.5 ? -1 : 1) * (rx + 2 + Math.floor(R() * 2)), sj = Math.round((R() - 0.5) * 2 * rz);
+        var sk = si + ',' + sj; if (!H[sk]) { H[sk] = 1; SC[sk] = 0.55 + R() * 0.2; }
+      }
+      // dome heights: tallest in the middle, stepping down to the edges
+      var cx = (R() - 0.5) * rx * 0.6, cz = (R() - 0.5) * rz * 0.6;
+      var hmax = 2 + (rx >= 3 ? 1 : 0) + (R() < 0.35 ? 1 : 0);
+      for (key in H) {
+        if (SC[key]) { H[key] = 1; continue; }
+        var p = key.split(','), pi = +p[0], pj = +p[1];
+        var dd = Math.sqrt(Math.pow((pi - cx) / (rx + 1.2), 2) + Math.pow((pj - cz) / (rz + 1.2), 2));
+        var h = Math.round(1 + (hmax - 1) * Math.max(0, 1 - dd * dd * 1.1));
+        if (R() < 0.18) h += R() < 0.5 ? 1 : -1;          // a little unevenness
+        H[key] = Math.max(1, Math.min(hmax + 1, h));
+        SC[key] = 1.04 + R() * 0.1;   // slightly bigger than the cell so neighbours overlap: no sky cracks between cubes                          // cube sizes vary a bit
+      }
+      // cluster vertical range (for the smooth gradient)
+      var top = 0; for (key in H) top = Math.max(top, H[key]);
+      var tone = 0.985 + R() * 0.015;
+      for (key in H) {
+        var q = key.split(','), ci = +q[0], cj = +q[1], hh = H[key], sc = SC[key] || 1;
+        var nb = function (a, b) { return H[(ci + a) + ',' + (cj + b)] || 0; };
+        // merge the whole column into ONE box (same outer faces as the stacked cubes, fewer triangles)
+        var ao = (nb(1, 0) > hh ? 1 : 0) + (nb(-1, 0) > hh ? 1 : 0) + (nb(0, 1) > hh ? 1 : 0) + (nb(0, -1) > hh ? 1 : 0);
+        boxes.push({ x: bx + ci * CS, z: bz + cj * CS, y: by + (hh - 1) * CH * 0.46 + (top - hh) * CH * 0.30,tone: tone, l: 0, sc: sc, hh: hh,   // shorter edge columns sit higher: stepped, rounded underside
+          g0: 0, g1: hh / top, ao: ao,
+          top: false, bot: false,
+          px: nb(1, 0) >= hh, nx: nb(-1, 0) >= hh, pz: nb(0, 1) >= hh, nz: nb(0, -1) >= hh,
+          spx: nb(1, 0), snx: nb(-1, 0), spz: nb(0, 1), snz: nb(0, -1) });
+      }
+    }
+    return boxes;
+  }
+
+  // unit cube faces: [normal, 4 corners]
+  var FACES = [
+    [[0, 1, 0], [[-0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5]]],
+    [[0, -1, 0], [[-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5]]],
+    [[1, 0, 0], [[0.5, -0.5, 0.5], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, 0.5]]],
+    [[-1, 0, 0], [[-0.5, -0.5, -0.5], [-0.5, -0.5, 0.5], [-0.5, 0.5, 0.5], [-0.5, 0.5, -0.5]]],
+    [[0, 0, 1], [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]]],
+    [[0, 0, -1], [[0.5, -0.5, -0.5], [-0.5, -0.5, -0.5], [-0.5, 0.5, -0.5], [0.5, 0.5, -0.5]]]
+  ];
+
+  var mesh = null, uni = null, basePos = null, skyHooked = null, hiddenOld = [];
+  function build(T, scene, phone) {
+    var boxes = buildBoxes(phone), pos = [], nrm = [], col = [], idx = [], base = [], grd = [];
+    var TOP = 1.0, SIDE_TOP = 0.98, SIDE_BOT = 0.90, BOT = 0.84;   // soft pass: gradient is done per pixel from aGrad; these are fallbacks   // bright white tops/sides, light grey undersides, soft vertical gradient on sides
+    for (var b = 0; b < boxes.length; b++) {
+      var B = boxes[b];
+      for (var f = 0; f < 6; f++) {
+        var n = FACES[f][0];
+        if (n[1] > 0.5 && B.top) continue;
+        if (n[1] < -0.5 && B.bot) continue;
+        if (n[0] > 0.5 && B.px) continue;
+        if (n[0] < -0.5 && B.nx) continue;
+        if (n[2] > 0.5 && B.pz) continue;
+        if (n[2] < -0.5 && B.nz) continue;
+        var vi = pos.length / 3;
+        var fw = B.sc, fh = 0.92 * B.hh;
+        for (var q = 0; q < 4; q++) {
+          var cc = FACES[f][1][q];
+          var v = B.tone;
+          if (n[1] > 0.5 && B.ao) v *= 1 - 0.025 * B.ao;    // subtle fake AO on tops beside taller neighbours
+          pos.push(cc[0] * CS * fw, cc[1] * CH * fh, cc[2] * CS * fw);
+          nrm.push(n[0], n[1], n[2]);
+          col.push(v, v, Math.min(1, v * 1.006));
+          base.push(B.x, B.y, B.z);
+          grd.push(n[1] > 0.5 ? B.g1 : n[1] < -0.5 ? B.g0 : (cc[1] > 0 ? B.g1 : B.g0));
+        }
+        idx.push(vi, vi + 1, vi + 2, vi, vi + 2, vi + 3);
+      }
+    }
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new T.Float32BufferAttribute(nrm, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
+    g.setAttribute('aBase', new T.Float32BufferAttribute(base, 3));
+    g.setAttribute('aGrad', new T.Float32BufferAttribute(grd, 1));
+    g.setIndex(idx);
+    uni = {
+      uCam: { value: new T.Vector3() }, uDrift: { value: new T.Vector2() }, uL: { value: L },
+      uLines: { value: 0 }, uTint: { value: new T.Color(1, 1, 1) }, uFade: { value: new T.Color(0.62, 0.80, 0.98) }, uAlpha: { value: 1 }, uMpp: { value: 0.0036 }
+    };
+    var m = new T.ShaderMaterial({
+      uniforms: uni, vertexColors: true, fog: false, depthWrite: false, side: T.FrontSide,
+      vertexShader: 'attribute vec3 aBase; attribute float aGrad; varying float vG; uniform vec3 uCam; uniform vec2 uDrift; uniform float uL; varying vec3 vCol; varying vec3 vW; varying vec3 vLP; varying vec3 vN;'
+        + 'void main(){ vG = aGrad; vCol = color; vLP = position; vN = normal; vec3 c = aBase;'
+        + ' c.x = mod(c.x + uDrift.x - uCam.x + uL * 0.5, uL) - uL * 0.5 + uCam.x;'
+        + ' c.z = mod(c.z + uDrift.y - uCam.z + uL * 0.5, uL) - uL * 0.5 + uCam.z;'
+        + ' vec3 wp = position + c; vW = wp - uCam; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }',
+      fragmentShader: 'uniform float uLines; uniform vec3 uTint; uniform vec3 uFade; uniform float uAlpha; uniform float uMpp; uniform float uL; varying vec3 vCol; varying vec3 vW; varying vec3 vLP; varying vec3 vN; varying float vG;'
+        + 'void main(){ float d = length(vW); float el = vW.y / max(d, 0.001);'
+        + ' float k = smoothstep(0.0, 0.07, el) * (1.0 - smoothstep(uL * 0.42, uL * 0.5, d));'
+        + ' vec3 an = abs(vN); vec2 c = an.y > 0.5 ? vLP.xz : (an.x > 0.5 ? vec2(vLP.z, vLP.y) : vec2(vLP.x, vLP.y));'
+        + ' vec2 hs = vec2(8.0, an.y > 0.5 ? 8.0 : 6.0);'
+        + ' float px = max(d * uMpp, 0.0001);'
+        // smooth vertical gradient over the whole cluster: light grey underside -> gentle mid -> bright white top
+        + ' float g = clamp(vG, 0.0, 1.0);'
+        + ' float grad = mix(0.86, 1.0, smoothstep(0.0, 0.85, g));'
+        + ' vec2 eb = hs - abs(c); float ebd = min(eb.x, eb.y);'
+        // old grid + cube joints kept, but faded right down (darken 0.95) and faded further with distance; ?cloudLines=1 brings the old strength back
+        + ' float G = 2.0; vec2 q = c / G + 0.0007; vec2 fr = q - floor(q); float e = min(min(fr.x, 1.0 - fr.x), min(fr.y, 1.0 - fr.y));'
+        + ' float vis = 1.0 - smoothstep(0.06, 0.28, px / G);'
+        + ' float lw = clamp(px * 1.0 / G, 0.02, 0.16);'
+        + ' float gap = 1.0 - smoothstep(lw * 0.5, lw, e);'
+        + ' float ow = max(0.05, px * 1.0);'
+        + ' float outline = 1.0 - smoothstep(ow * 0.6, ow * 1.4, ebd);'
+        + ' float lineK = uLines;'
+        + ' float below = step(vN.y, -0.5);'
+        + ' float sh = mix(1.0, mix(0.965, 0.88, lineK), gap * vis * (1.0 - below)) * mix(1.0, mix(0.96, 0.86, lineK), outline * (1.0 - below) * (1.0 - smoothstep(0.08, 0.35, px / 4.0)));'
+        // soft rounded-edge look: faces lighten gently toward their edges so neighbouring cubes blend instead of showing hard tiles
+        + ' float edge = 1.0 - smoothstep(0.0, 2.6, ebd);'
+        + ' float soft = mix(1.0 + 0.035 * edge, 1.0, lineK);'
+        + ' if (vN.y < -0.5) grad = mix(0.885, 0.865, edge);'
+        // subtle fake AO where cubes meet: slight shade in a narrow band along the cube border, sides only
+        + ' float ao = (1.0 - smoothstep(0.0, 1.2, ebd)) * (an.y > 0.5 ? 0.0 : 1.0);'
+        + ' sh *= 1.0 - 0.035 * ao * (1.0 - lineK) * (1.0 - step(vN.y, -0.5));'
+        + ' vec3 c3 = vCol * grad * uTint * sh * soft; c3 = min(c3, vec3(1.0)); c3 = mix(uFade, c3, k); gl_FragColor = vec4(c3, uAlpha);'
+        + ' }'
+    });
+    try { if (qs.get('cloudLines') === '1') uni.uLines.value = 1; } catch (_) {}
+    try { m.toneMapped = false; } catch (_) {}
+    mesh = new T.Mesh(g, m);
+    mesh.name = 'glxCubeClouds'; mesh.frustumCulled = false; mesh.renderOrder = -4;
+    mesh.userData.__dcR = 1e9; mesh.userData.__dcK = 0;
+    scene.add(mesh);
+    U.built = 1; U.boxes = boxes.length; U.tris = idx.length / 3;
+  }
+
+  // ---- sky: clear blue gradient on the existing GTA sky dome while on ----
+  var BLUE_TOP = null, BLUE_HOR = null, GREY_TOP = null, GREY_HOR = null, tmpA = null, tmpB = null;
+  function hookSky(T, G) {
+    var ov = G && G._overcast;
+    if (!ov || !ov.onBeforeRender || ov.onBeforeRender.__cubeClouds) return;   // re-wraps if another pass wrapped after us
+    var prev = ov.onBeforeRender;
+    var w = function (r, sc, cam) {
+      var rv = prev.apply(this, arguments);
+      try {
+        if (off() || !G.active) return rv;
+        var u = this.material && this.material.uniforms; if (!u || !u.top) return rv;
+        var wd = overcast();
+        tmpA.copy(BLUE_TOP); tmpB.copy(BLUE_HOR);
+        if (wd > 0) { tmpA.lerp(GREY_TOP, wd); tmpB.lerp(GREY_HOR, wd); }
+        var dl = daylightK(), dk = 1 - dl;
+        if (dk > 0) { tmpA.lerp(NIGHT_TOP, dk); tmpB.lerp(NIGHT_HOR, dk); }
+        u.top.value.copy(tmpA); u.hor.value.copy(tmpB);
+      } catch (e) { ERR(e); }
+      return rv;
+    };
+    w.__cubeClouds = 1; ov.onBeforeRender = w; skyHooked = ov;
+  }
+  var NIGHT_TOP = null, NIGHT_HOR = null;
+  function daylightK() { try { return typeof daylight === 'number' ? Math.max(0, Math.min(1, daylight)) : 1; } catch (_) { return 1; } }
+  function overcast() {
+    try { var wd = (typeof weather !== 'undefined' && weather) ? (weather.dark || 0) : 0; return Math.max(0, Math.min(1, wd * 1.6)); } catch (_) { return 0; }
+  }
+
+  function hideOld(on) {
+    try {
+      if (typeof clouds !== 'undefined' && Array.isArray(clouds)) for (var i = 0; i < clouds.length; i++) {
+        var c = clouds[i]; if (!c) continue;
+        if (on) { if (c.visible && c.__ccPrev === undefined) { c.__ccPrev = 1; hiddenOld.push(c); } if (c.__ccPrev) c.visible = false; }
+      }
+      if (!on) { for (var j = 0; j < hiddenOld.length; j++) { hiddenOld[j].visible = true; hiddenOld[j].__ccPrev = undefined; } hiddenOld = []; }
+    } catch (e) { ERR(e); }
+  }
+
+  var last = 0, drift = 0, oldHidden = 0;
+  function frame(T) {
+    var G = W.__gta1524, active = !!(G && G.active);
+    var on = active && !off();
+    if (!on) {
+      if (off()) { try { var el1 = document.getElementById('glx-cube-clouds'); if (el1) el1.id = 'glx-cube-clouds-off'; } catch (_) {} }
+      if (off()) { try { delete W.__cubeClouds; } catch (_) { W.__cubeClouds = undefined; } }
+      if (mesh && mesh.visible) mesh.visible = false;
+      if (W.__mcNoClouds) W.__mcNoClouds = false;
+      if (oldHidden) { hideOld(false); oldHidden = 0; }
+      return;
+    }
+    var sc = null; try { sc = (typeof scene !== 'undefined') ? scene : (W.scene || null); } catch (_) {}
+    if (!sc || typeof camera === 'undefined') return;
+    var phone = false; try { phone = G.perf1575 && G.perf1575() === 2; } catch (_) {}
+    if (!mesh) build(T, sc, phone);
+    hookSky(T, G);
+    if (!oldHidden) { hideOld(true); oldHidden = 1; }
+    // hide Visualz micro-cube clouds if that flag is also on, so the sky never shows two cloud layers
+    try { var mc = sc.getObjectByName('mcClouds271'); if (mc && mc.visible) mc.visible = false; } catch (_) {}
+    mesh.visible = true;
+    W.__mcNoClouds = true;   // Visualz's mcClouds271 steps aside while our clouds are on
+    var now = performance.now() / 1000; if (last) drift += Math.min(0.1, now - last) * DRIFT; last = now;
+    uni.uCam.value.copy(camera.position);
+    try { var bh = renderer.getDrawingBufferSize(new T.Vector2()).y || 390; uni.uMpp.value = 2 * Math.tan(camera.fov * Math.PI / 360) / bh; } catch (_) {}
+    uni.uDrift.value.set(drift, drift * 0.3);
+    var dl = daylightK(), wd = overcast();
+    var t = 0.22 + 0.78 * dl;
+    uni.uTint.value.setRGB(t * (1 - 0.25 * wd), t * (1 - 0.24 * wd), Math.min(1, t * 1.02) * (1 - 0.2 * wd));
+    if (dl < 0.5) uni.uTint.value.lerp(DUSK_TINT, (0.5 - dl) * 0.6 * (1 - wd));
+    tmpA.copy(BLUE_HOR); if (wd > 0) tmpA.lerp(GREY_HOR, wd); if (dl < 1) tmpA.lerp(NIGHT_HOR, 1 - dl);
+    uni.uFade.value.copy(tmpA);
+    U.on = 1; U.frames++;
+  }
+  var DUSK_TINT = null;
+
+  var tries = 0;
+  function install() {
+    var T = W.THREE;
+    if (!T || typeof camera === 'undefined') { if (tries++ < 3000) setTimeout(install, 300); return; }
+    BLUE_TOP = new T.Color(0x4f9bf5); BLUE_HOR = new T.Color(0x9ccbfb);
+    GREY_TOP = new T.Color(0xd2dbe3); GREY_HOR = new T.Color(0xe8eef2);
+    NIGHT_TOP = new T.Color(0x0b1530); NIGHT_HOR = new T.Color(0x1d2a4a);
+    DUSK_TINT = new T.Color(0xffc9a0);
+    tmpA = new T.Color(); tmpB = new T.Color();
+    var hooked = false;
+    try {
+      if (typeof updateSky === 'function') {
+        var us = updateSky;
+        updateSky = function () { var r = us.apply(this, arguments); try { frame(T); } catch (e) { ERR(e); } return r; };
+        hooked = true;
+      }
+    } catch (e) { ERR(e); }
+    // always run our own light timer too: in GTA the main loop may not call updateSky every frame
+    var iv = setInterval(function () { try { frame(T); } catch (e) { ERR(e); } }, 50); U.interval = 1; U.hooked = hooked ? 1 : 0;
+    U.installed = 1;
+  }
+  setTimeout(install, 400);
 })(window);
 </script>
 </body>
