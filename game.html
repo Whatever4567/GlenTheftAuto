@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.306';
+const GAME_VERSION = '1.2.307';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -122642,6 +122642,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   //  fc = (sill m, bay width m, shopfront 0/1, close repeat in bays or 0)     fs = shop fascia / door rgb   ff = frame rgb
   const FP_VS = 'attribute vec4 fa;\nattribute vec4 fb;\nattribute vec4 fc;\nattribute vec3 fs;\nattribute vec3 ff;\nvarying vec4 vFa;\nvarying vec4 vFb;\nvarying vec4 vFc;\nvarying vec3 vFs;\nvarying vec3 vFf;\n';
   const DAA = window.__distAAon();   // GLX-DISTAA273
+  const FP_WQ = (() => { try { const q = new URLSearchParams(location.search); return !(W.__noGlxWinTiles || W.__noMicroCubes || q.get('noglxwintiles') === '1' || q.get('microcubes') === '0' || q.get('nomicrocubes') === '1'); } catch (_) { return false; } })();   // v1.2.303 GLX-WINTILES: windows as dark 0.25 m tiles with light frames on the cube grid. Off: __noGlxWinTiles / ?noglxwintiles=1
+  W.__mcWQ = FP_WQ;
   const FP_FS0 = `
 float fGlass = 0.0;
 {
@@ -122673,7 +122675,22 @@ float fGlass = 0.0;
       if (!edge && y > 1.8) { c = vec3(0.2, 0.25, 0.3); fGlass = 1.0; }
     } else {
       float hw = ww * bw * 0.5;
-      if (abs(xm) < hw && ly > sl && ly < tp) {
+${FP_WQ ? `      float GQ = 0.25, hwq = max(GQ * 2.0, floor(hw / GQ + 0.5) * GQ), slq = floor(sl / GQ + 0.5) * GQ, tpq = max(slq + GQ * 3.0, floor(tp / GQ + 0.5) * GQ);
+      float xmq = xm + 0.0;
+      if (abs(xmq) < hwq && ly > slq && ly < tpq) {
+        vec2 cq = floor(vec2((xmq + hwq) / GQ, (ly - slq) / GQ)); vec2 cf = fract(vec2((xmq + hwq) / GQ, (ly - slq) / GQ));
+        float h = fract(sin(bi * 1.731 + sti * 5.917 + eave * 0.37) * 91.3), hc = fract(sin(dot(cq, vec2(12.9898, 78.233)) + bi * 3.1 + sti) * 43758.5);
+        float rowsN = floor((tpq - slq) / GQ + 0.5), vt = (cq.y + 0.5) / max(1.0, rowsN);
+        vec3 g = vec3(0.10, 0.12, 0.145) * (0.9 + 0.2 * hc) + vec3(0.10, 0.12, 0.14) * smoothstep(0.55, 1.0, vt);
+        if (h > 0.97) g = vec3(0.86, 0.74, 0.46) * (0.9 + 0.1 * hc);
+        if (h < 0.3 && cq.x < 1.0) g = mix(vec3(0.62, 0.56, 0.47), vec3(0.75, 0.72, 0.66), h * 3.0);
+        c = g; fGlass = 1.0;
+        if (min(cf.x, cf.y) < 0.06) c *= 0.72;
+        float fx = hwq - abs(xmq), fyb = ly - slq, fyt = tpq - ly;
+        if (fx < 0.07 || fyb < 0.07 || fyt < 0.07 || abs(xmq) < 0.035 || abs(ly - (slq + floor(rowsN * 0.62) * GQ)) < 0.03) { c = vFf; fGlass = 0.0; }
+      } else if (abs(xmq) < hwq + 0.125 && ly > slq - GQ && ly <= slq) c = min(c * 1.22, vec3(1.0));
+      hw = -1.0;   /* the old window code below now finds nothing to draw */
+` : ''}      if (abs(xm) < hw && ly > sl && ly < tp) {
         float u = xm / hw, v = (ly - sl) / (tp - sl), fw = 0.07 / hw, fh = 0.07 / (tp - sl);
         float h = fract(sin(bi * 1.731 + sti * 5.917 + eave * 0.37) * 91.3);
         vec3 g = mix(vec3(0.09, 0.11, 0.13), vec3(0.46, 0.53, 0.6), smoothstep(0.1, 1.0, v)) * (0.85 + 0.3 * h);
@@ -123004,7 +123021,9 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             ridge = { A, B: Bp, C: Cp, D, r1, r2, m1, m2, rh, hip: b.roof >= 2, sh };
           }
         }
-        let wallTop = ridge ? top - ridge.rh : top;
+        let subR = null;   // v1.2.303 GLX-BLDG-RESCAN: L / T / U pitched roofs (split into rectangles)
+        if (!ridge && b.roof && b.rings.length === 1 && b.mcRs && !W.__noGlxLRoofs && !W.__noGlxBldgRescan && W.__mc271 && W.__mc271.rsSplit) { try { subR = W.__mc271.rsSplit(o, b.mcRise || 0); } catch (_) { subR = null; } if (subR) W.__mc271.lRoofs = (W.__mc271.lRoofs || 0) + 1; }
+        let wallTop = ridge ? top - ridge.rh : (subR ? top - subR.rh : top);
         if (fp && fp.floors > 1 && fp.style !== 5 && fp.style !== 6) {          // the baked storey count wins over a short LiDAR height: lift the eave (and ridge) to fit the floors
           const need = Math.min(fp.gf, 2.9) + (fp.floors - 1) * 2.6;
           if (wallTop - g0 < need) { const dl = need - (wallTop - g0); wallTop += dl; top += dl; }
@@ -123094,6 +123113,22 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
               chims.push({ x: m2[0] + (m1[0] - m2[0]) * t, y: yR + 0.4, z: m2[2] + (m1[2] - m2[2]) * t });
             }
           }
+        } else if (subR) {   // v1.2.303: one hipped roof per rectangle, shared eave
+          const rcS = (b.mcRoofRGB && W.__mc271.rsRoofC) ? W.__mc271.rsRoofC(b, 0) : [0.92, 0.92, 0.94];
+          for (const R of subR.rects) {
+            const yT = wallTop, rh = Math.min(subR.rh, R.sh * 0.55), yR = yT + rh, t = (R.sh / 2) / R.lg;
+            const m1 = [(R.B[0] + R.C[0]) / 2, (R.B[1] + R.C[1]) / 2], m2 = [(R.D[0] + R.A[0]) / 2, (R.D[1] + R.A[1]) / 2];
+            const r1 = [m1[0] + (m2[0] - m1[0]) * t, yR, m1[1] + (m2[1] - m1[1]) * t], r2 = [m2[0] + (m1[0] - m2[0]) * t, yR, m2[1] + (m1[1] - m2[1]) * t];
+            const A = [R.A[0], yT, R.A[1]], Bq = [R.B[0], yT, R.B[1]], Cq = [R.C[0], yT, R.C[1]], D = [R.D[0], yT, R.D[1]];
+            const ccx = (R.A[0] + R.C[0]) / 2, ccz = (R.A[1] + R.C[1]) / 2, up = (P1, P2) => { const mx = (P1[0] + P2[0]) / 2 - ccx, mz = (P1[2] + P2[2]) / 2 - ccz; return [mx, Math.hypot(mx, mz) * 1.2 + 0.1, mz]; };
+            { const ex = R.B[0] - R.A[0], ez = R.B[1] - R.A[1], el = Math.hypot(ex, ez) || 1; RP.fr = [R.A[0], R.A[1], ex / el, ez / el, -ez / el * 1.3, ex / el * 1.3]; }
+            quad(RP, A, Bq, r1, r2, up(A, Bq), rcS); quad(RP, Cq, D, r2, r1, up(Cq, D), rcS);
+            tri(RP, Bq[0], Bq[1], Bq[2], Cq[0], Cq[1], Cq[2], r1[0], r1[1], r1[2], ...up(Bq, Cq), rcS[0], rcS[1], rcS[2]);
+            tri(RP, D[0], D[1], D[2], A[0], A[1], A[2], r2[0], r2[1], r2[2], ...up(D, A), rcS[0], rcS[1], rcS[2]);
+          }
+          // the rectangles cover the plan; a flat cap at the eave under them keeps any sliver closed
+          { const contour = [], all = []; for (let i = 0; i < o.length; i += 2) contour.push(new T3.Vector2(o[i], o[i + 1])); let faces = null; try { faces = T3.ShapeUtils.triangulateShape(contour, []); } catch (_) { faces = null; }
+            if (faces) for (const f of faces) { const a = contour[f[0]], c = contour[f[1]], d = contour[f[2]]; tri(RP, a.x, wallTop - 0.02, a.y, c.x, wallTop - 0.02, c.y, d.x, wallTop - 0.02, d.y, 0, 1, 0, rcS[0] * 0.8, rcS[1] * 0.8, rcS[2] * 0.8); } }
         } else {
           // flat roof: triangulated footprint (holes kept)
           const contour = [], holes = [];
@@ -123107,6 +123142,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
               const a = all[faces[f][0]], c = all[faces[f][1]], d = all[faces[f][2]];
               tri(roofF, a.x, top, a.y, c.x, top, c.y, d.x, top, d.y, 0, 1, 0, rc[0], rc[1], rc[2]);
             }
+            if (W.__mc271 && W.__mc271.rsFlatTrim && b.mcRs) { try { W.__mc271.rsFlatTrim(b, o, top, quad, roofF, near); } catch (e) { W.__mc271.flatTrimErr = String(e); } }   // v1.2.303 coping + plant boxes
           }
         }
         if (near && b.cls === 7 && b.rings.length === 1) {                       // 60s/70s block: lift motor room + stair head on the roof
@@ -128424,6 +128460,7 @@ diffuseColor.rgb *= tx;`);
     try { ensureTrain(); } catch (e) { MC.trainErr = String(e); }
     try { hedgeRing(); } catch (e) { MC.hedgeErr = String(e); }
     try { if (!W.__noMicroCars) carGround(); } catch (e) { MC.carGroundErr = String(e); }
+    try { if (MC.sfBuild) MC.sfBuild(); } catch (e) { MC.sfErr = String(e && e.stack || e).slice(0, 200); }   // v1.2.303 named shopfronts
     try { hedgeRing(); } catch (e) { MC.hedgeErr = String(e); }
     if (!G || !G.active || typeof scene === 'undefined' || !scene || typeof THREE === 'undefined') return;
     const cam = (typeof camera !== 'undefined') ? camera : null;
@@ -128592,7 +128629,7 @@ diffuseColor.rgb *= tx;`);
   const RSC = { m: null, hit: 0 };
   try { if (/[?&]noglxbldgrescan=1/.test(W.location.search || '')) W.__noGlxBldgRescan = 1; } catch (_) {}
   if (!W.__noMicroBuildings && !W.__noGlxBldgRescan) {
-    const rp = fetch('world/microcube/bldg-rescan.bin.gz?v=1.2.300').then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
+    const rp = fetch('world/microcube/bldg-rescan.bin.gz?v=1.2.303').then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
       if (!ab) return;
       let buf = new Uint8Array(ab);
       if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
@@ -128602,8 +128639,8 @@ diffuseColor.rgb *= tx;`);
     }).catch(e => { MC.rscErr = String(e); });
     // Dalmuir landmarks + every Dalmuir shop + the red sandstone tenement streets: facade extras (shopfront, fascia colour, window grid, frames),
     // from OSM shop/amenity nodes and Geograph photos (tools/gta-bake/landmarks-dalmuir.json). ~4 KB.
-    const lp = fetch('world/microcube/bldg-landmarks.json?v=1.2.300').then(r => r.ok ? r.json() : null).then(j => {
-      if (!j || !j.b) return; const m = new Map(); for (const e of j.b) m.set(e[0], e); RSC.lm = m; MC.rscLmN = m.size;
+    const lp = fetch('world/microcube/bldg-landmarks.json?v=1.2.303').then(r => r.ok ? r.json() : null).then(j => {
+      if (!j || !j.b) return; const m = new Map(); for (const e of j.b) m.set(e[0], e); RSC.lm = m; MC.rscLmN = m.size; if (j.sf) { RSC.sf = j.sf; MC.sfN = j.sf.length; }
     }).catch(e => { MC.rscLmErr = String(e); });
     MC.brefP = Promise.all([MC.brefP, rp, lp]);
   }
@@ -128612,7 +128649,7 @@ diffuseColor.rgb *= tx;`);
     if (!RSC.m || W.__noGlxBldgRescan) return; const dv = RSC.dv;
     for (const b of arr) {
       if (b.ovr || b.mcRs) continue;
-      const o = RSC.m.get(b.id); if (o === undefined) continue;
+      const o = RSC.m.get(b.id); if (o === undefined) { if (!W.__noGlxBldgDefaults) rsDefault(b); continue; }
       const r0 = b.rings[0]; if (!r0) continue; let cx = 0, cz = 0; const n = r0.length / 2; for (let i = 0; i < n; i++) { cx += r0[i * 2]; cz += r0[i * 2 + 1]; } cx /= n; cz /= n;
       if ((cx - dv.getUint16(o + 4, true) / 2) ** 2 + (cz - dv.getUint16(o + 6, true) / 2) ** 2 > 9) continue;
       const top = dv.getUint16(o + 8, true) / 10, rise = dv.getUint8(o + 10) / 10, roof = dv.getUint8(o + 11), fl = dv.getUint8(o + 12), kit = dv.getUint8(o + 13), mat = dv.getUint8(o + 14), conf = dv.getUint8(o + 15), cov = dv.getUint8(o + 22);
@@ -128630,8 +128667,137 @@ diffuseColor.rgb *= tx;`);
     }
     MC.rscHit = RSC.hit;
   }
+  // ---- v1.2.303: buildings with no rescan record (64k, mostly outside the LiDAR box: Yoker, Scotstoun, Knightswood, Drumchapel, Erskine side) get
+  // real Scottish palettes from their OSM-derived class (sandstone / red sandstone / harl / brick) + footprint size, real roof colours and the
+  // window grid by kind. No extra download. Off: __noGlxBldgDefaults
+  const RD = { harlC: [[0.89, 0.87, 0.81], [0.86, 0.82, 0.72], [0.82, 0.78, 0.68], [0.91, 0.90, 0.86]], harlG: [[0.72, 0.71, 0.68], [0.64, 0.64, 0.62], [0.78, 0.77, 0.74]],
+    redS: [[0.60, 0.34, 0.27], [0.56, 0.31, 0.25], [0.63, 0.37, 0.29]], blondS: [[0.78, 0.68, 0.52], [0.73, 0.63, 0.48], [0.82, 0.73, 0.57]],
+    brickR: [[0.60, 0.36, 0.27], [0.53, 0.31, 0.24], [0.66, 0.43, 0.32]], brickB: [[0.76, 0.62, 0.45], [0.70, 0.57, 0.41]],
+    slate: [[0.30, 0.31, 0.34], [0.34, 0.35, 0.38], [0.27, 0.28, 0.31]], tGrey: [[0.38, 0.38, 0.40], [0.33, 0.33, 0.35], [0.43, 0.43, 0.44]],
+    tBrown: [[0.40, 0.33, 0.28], [0.36, 0.30, 0.26]], tRed: [[0.55, 0.37, 0.31], [0.50, 0.34, 0.29]], felt: [[0.28, 0.28, 0.29], [0.33, 0.33, 0.34], [0.46, 0.45, 0.43]] };
+  const rdH = (i, k) => { let h = Math.imul((i | 0) ^ Math.imul(k, 0x9E3779B1), 0x85EBCA6B); h ^= h >>> 13; h = Math.imul(h, 0xC2B2AE35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const rdPick = (a, i, k) => a[Math.floor(rdH(i, k) * a.length) % a.length];
+  function rsDefault(b) {
+    if (b.ovr || b.mcRs || b.cls > 3) return;
+    const r0 = b.rings[0]; if (!r0) return; let A = 0; const n = r0.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += r0[i * 2] * r0[j * 2 + 1] - r0[j * 2] * r0[i * 2 + 1]; } A = Math.abs(A) / 2;
+    const id = b.id, u = rdH(id, 11); let w, mat, rf;
+    if (b.cls === 0) { w = rdPick(RD.blondS, id, 3); mat = 'ashlar'; rf = rdPick(RD.slate, id, 17); }
+    else if (b.cls === 1) { w = rdPick(RD.redS, id, 3); mat = 'ashlar'; rf = rdPick(RD.slate, id, 17); }
+    else if (b.cls === 2) { w = u < 0.3 ? rdPick(RD.harlG, id, 5) : rdPick(RD.harlC, id, 5); mat = 'render'; const v = rdH(id, 13); rf = v < 0.6 ? rdPick(RD.tGrey, id, 17) : v < 0.8 ? rdPick(RD.tBrown, id, 17) : rdPick(RD.tRed, id, 17); }
+    else { w = u < 0.65 ? rdPick(RD.brickR, id, 5) : rdPick(RD.brickB, id, 5); mat = 'brick'; rf = rdH(id, 13) < 0.7 ? rdPick(RD.tGrey, id, 17) : rdPick(RD.tBrown, id, 17); }
+    if (!b.roof && A > 220) rf = rdPick(RD.felt, id, 19);
+    const j = 0.94 + rdH(id, 7) * 0.12; w = [Math.min(1, w[0] * j), Math.min(1, w[1] * j), Math.min(1, w[2] * j)];
+    const kind = (b.cls <= 1 && b.h > 10) ? 2 : (A < 220 && b.h < 10) ? 1 : (b.h >= 7 ? 3 : 1);
+    b.col = w.map(v => Math.round(v * 255)); b.mcRoofRGB = rf; b.mcRoof = 'slate';
+    b.mcRs = { conf: 0, kind, wc: w, mat, def: 1 }; MC.rscDef = (MC.rscDef || 0) + 1;
+  }
+  // ---- v1.2.303 L / T / U-shaped pitched roofs: split a near-rectilinear footprint into up to 4 rectangles (slab decomposition in its own
+  // axes), each gets a hipped roof at the same eave. Off: __noGlxLRoofs
+  MC.rsSplit = function (o, rise) {
+    const n = o.length / 2; if (n < 5 || n > 16) return null;
+    let lx = 1, lz = 0, lL = 0; for (let i = 0; i < n; i++) { const ax = o[i * 2], az = o[i * 2 + 1], bx = o[((i + 1) % n) * 2], bz = o[((i + 1) % n) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L > lL) { lL = L; lx = (bx - ax) / L; lz = (bz - az) / L; } }
+    const U = [], V = [];
+    for (let i = 0; i < n; i++) { U.push(o[i * 2] * lx + o[i * 2 + 1] * lz); V.push(-o[i * 2] * lz + o[i * 2 + 1] * lx); }
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, du = Math.abs(U[j] - U[i]), dv = Math.abs(V[j] - V[i]), L = Math.hypot(du, dv); if (L < 0.4) continue; if (Math.min(du, dv) / L > 0.2) return null; }
+    const snap = arr => { const s = arr.slice().sort((a, b) => a - b), c = []; for (const v of s) { if (!c.length || v - c[c.length - 1][c[c.length - 1].length - 1] > 0.7) c.push([v]); else c[c.length - 1].push(v); } return c.map(g => g.reduce((a, b) => a + b, 0) / g.length); };
+    const us = snap(U), vs = snap(V); if (us.length > 6 || vs.length > 6) return null;
+    const pip = (pu, pv) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { if ((V[i] > pv) !== (V[j] > pv) && pu < (U[j] - U[i]) * (pv - V[i]) / (V[j] - V[i]) + U[i]) c = !c; } return c; };
+    const best = [];
+    for (const dir of [0, 1]) {
+      const A1 = dir ? vs : us, A2 = dir ? us : vs, rects = [];
+      for (let i = 0; i < A1.length - 1; i++) { let run = -1;
+        for (let k = 0; k <= A2.length - 1; k++) { const inside = k < A2.length - 1 && (dir ? pip((A2[k] + A2[k + 1]) / 2, (A1[i] + A1[i + 1]) / 2) : pip((A1[i] + A1[i + 1]) / 2, (A2[k] + A2[k + 1]) / 2));
+          if (inside && run < 0) run = k; if (!inside && run >= 0) { rects.push([A1[i], A1[i + 1], A2[run], A2[k]]); run = -1; } } }
+      for (let a = 0; a < rects.length; a++) for (let c = a + 1; c < rects.length; c++) { const R = rects[a], Q = rects[c]; if (R && Q && Math.abs(R[1] - Q[0]) < 1e-6 && Math.abs(R[2] - Q[2]) < 1e-6 && Math.abs(R[3] - Q[3]) < 1e-6) { R[1] = Q[1]; rects[c] = null; c = a; } }
+      const rr = rects.filter(Boolean).map(R => dir ? [R[2], R[3], R[0], R[1]] : R);
+      if (!best.length || rr.length < best.length) { best.length = 0; best.push(...rr); }
+    }
+    if (best.length < 2 || best.length > 4) return null;
+    const out = []; let rh = 99;
+    for (const R of best) { const wu = R[1] - R[0], wv = R[3] - R[2], sh = Math.min(wu, wv); if (sh < 2.4 || sh > 16) return null;
+      const P = (pu, pv) => [pu * lx - pv * lz, pu * lz + pv * lx], c = [P(R[0], R[2]), P(R[1], R[2]), P(R[1], R[3]), P(R[0], R[3])];
+      const q = wu >= wv ? [c[0], c[1], c[2], c[3]] : [c[1], c[2], c[3], c[0]];   // A->B along the long side
+      out.push({ A: q[0], B: q[1], C: q[2], D: q[3], sh, lg: Math.max(wu, wv) }); rh = Math.min(rh, sh * 0.55); }
+    rh = Math.max(0.8, Math.min(rh, Math.max(rise || 0, 1.6)));
+    return { rects: out, rh };
+  };
+  // ---- v1.2.303 big flat roofs: coping trim round the edge + plant boxes on the larger ones (merged into the roof mesh). Off: __noGlxFlatRoofTrim
+  MC.rsFlatTrim = function (b, o, top, quad, roofF, near) {
+    if (W.__noGlxFlatRoofTrim || W.__noGlxBldgRescan || !b.mcRs || !near) return;
+    const n = o.length / 2; let A = 0, cx = 0, cz = 0, mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9;
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n; A += o[i * 2] * o[j * 2 + 1] - o[j * 2] * o[i * 2 + 1]; cx += o[i * 2]; cz += o[i * 2 + 1]; mnx = Math.min(mnx, o[i * 2]); mxx = Math.max(mxx, o[i * 2]); mnz = Math.min(mnz, o[i * 2 + 1]); mxz = Math.max(mxz, o[i * 2 + 1]); }
+    A = Math.abs(A) / 2; cx /= n; cz /= n; if (A < 70) return;
+    const k = [0.28, 0.29, 0.30], cop = [0.66 / k[0], 0.65 / k[1], 0.62 / k[2]], ph = 0.38;
+    for (let i = 0; i < n; i++) { const ax = o[i * 2], az = o[i * 2 + 1], bx = o[((i + 1) % n) * 2], bz = o[((i + 1) % n) * 2 + 1], L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
+      let nx = (bz - az) / L, nz = -(bx - ax) / L; if ((ax + bx) / 2 * nx + (az + bz) / 2 * nz - (cx * nx + cz * nz) < 0) { nx = -nx; nz = -nz; }
+      quad(roofF, [ax, top - 0.05, az], [bx, top - 0.05, bz], [bx, top + ph, bz], [ax, top + ph, az], [nx, 0, nz], cop);
+      quad(roofF, [ax, top, az], [bx, top, bz], [bx, top + ph, bz], [ax, top + ph, az], [-nx, 0, -nz], [cop[0] * 0.8, cop[1] * 0.8, cop[2] * 0.8]);
+      const ix = -nx * 0.3, iz = -nz * 0.3; quad(roofF, [ax, top + ph, az], [bx, top + ph, bz], [bx + ix, top + ph, bz + iz], [ax + ix, top + ph, az + iz], [0, 1, 0], [cop[0] * 1.08, cop[1] * 1.08, cop[2] * 1.08]); }
+    if (A < 220) return;
+    const pipF = (px, pz) => { let c = false; for (let i = 0, j = n - 1; i < n; j = i++) { const xi = o[i * 2], zi = o[i * 2 + 1], xj = o[j * 2], zj = o[j * 2 + 1]; if ((zi > pz) !== (zj > pz) && px < (xj - xi) * (pz - zi) / (zj - zi) + xi) c = !c; } return c; };
+    const nb = A > 2000 ? 4 : A > 800 ? 3 : 2, pc = [0.56 / k[0], 0.57 / k[1], 0.58 / k[2]];
+    for (let q = 0; q < nb; q++) { const hx = rdH(b.id, 31 + q), hz = rdH(b.id, 41 + q), x = mnx + (mxx - mnx) * (0.2 + hx * 0.6), z = mnz + (mxz - mnz) * (0.2 + hz * 0.6);
+      if (!pipF(x, z)) continue; const w = 1.0 + rdH(b.id, 51 + q) * 1.6, d = 0.8 + rdH(b.id, 61 + q) * 1.2, h = 0.6 + rdH(b.id, 71 + q) * 0.9, x0 = x - w / 2, x1 = x + w / 2, z0 = z - d / 2, z1 = z + d / 2, y0 = top, y1 = top + h;
+      quad(roofF, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], [0, 1, 0], pc);
+      quad(roofF, [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], pc.map(v => v * 0.85));
+      quad(roofF, [x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0], [0, 0, -1], pc.map(v => v * 0.85));
+      quad(roofF, [x1, y0, z0], [x1, y0, z1], [x1, y1, z1], [x1, y1, z0], [1, 0, 0], pc.map(v => v * 0.75));
+      quad(roofF, [x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], pc.map(v => v * 0.75)); }
+    MC.flatTrim = (MC.flatTrim || 0) + 1;
+  };
+  // ---- v1.2.303 GLX-SHOPFRONT: the named Dalmuir shops get their own fronts: stall riser, glazing with mullions, door, fascia board and a readable
+  // sign with the shop's name (canvas texture, kept out of the cube shading so it stays sharp). Fronts sit on the footprint edge nearest each
+  // shop's OSM point (Co-op, Picasso 768 + Dalmuir Pharmacy 770-772 Dumbarton Rd, Barber, Day-Today, Mountblow pub, Villa Bakery, ...). Off: __noGlxShopfront
+  const SFK = { done: 0, mats: new Map() };
+  function sfMat(c) { const k = c.map(v => Math.round(v * 255)).join(','); let m = SFK.mats.get(k); if (!m) { m = new THREE.MeshLambertMaterial({ color: new THREE.Color(c[0], c[1], c[2]) }); SFK.mats.set(k, m); } return m; }
+  function sfSign(text, fc, tc, cross, Lm) {
+    const cv = document.createElement('canvas'), Hh = 64, Ww = Math.max(128, Math.min(1024, Math.round(Lm / 0.55 * Hh / 64) * 64)); cv.width = Ww; cv.height = Hh;
+    const x = cv.getContext('2d'), hx = a => 'rgb(' + a.map(v => Math.round(v * 255)).join(',') + ')';
+    x.fillStyle = hx(fc); x.fillRect(0, 0, Ww, Hh); x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 4; x.strokeRect(2, 2, Ww - 4, Hh - 4);
+    let pad = 10; if (cross) { x.fillStyle = '#3fe07a'; x.fillRect(18, 22, 30, 20); x.fillRect(23, 12, 20, 40); x.fillStyle = hx(fc); x.fillRect(26, 25, 14, 14); x.fillStyle = '#3fe07a'; x.fillRect(29, 18, 8, 28); x.fillRect(22, 28, 22, 8); pad = 60; }
+    let fs = 40; x.font = 'bold ' + fs + 'px sans-serif'; while (fs > 14 && x.measureText(text).width > Ww - pad - 12) { fs -= 2; x.font = 'bold ' + fs + 'px sans-serif'; }
+    x.fillStyle = hx(tc); x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(text, pad + (Ww - pad) / 2, Hh / 2 + 2);
+    const t = new THREE.CanvasTexture(cv); t.anisotropy = 2; return t;
+  }
+  MC.sfBuild = function () {
+    if (SFK.done || !RSC.sf || W.__noGlxShopfront || W.__noGlxBldgRescan) return;
+    const G = W.__gta1524; if (!G || !G.active || !G.heightAt || typeof scene === 'undefined') return;
+    if (W.__cubeGround && !W.__cubeGround.ready && (SFK.wait = (SFK.wait || 0) + 1) < 600) return;
+    SFK.done = 1; const cg = W.__cubeGround && W.__cubeGround.ready && W.__cubeGround.heightAt ? W.__cubeGround : null, hA = (x, z) => cg ? cg.heightAt(x, z) : G.heightAt(x, z);
+    const grp = new THREE.Group(); grp.name = 'mcShopfronts'; let nS = 0;
+    for (const s of RSC.sf) {
+      const x0 = s[0], z0 = s[1], x1 = s[2], z1 = s[3], nx = s[4], nz = s[5], text = s[6], fc = s[7], tc = s[8], cross = s[9];
+      const L = Math.hypot(x1 - x0, z1 - z0); if (L < 1.5) continue;
+      const g = Math.min(hA(x0, z0), hA(x1, z1), hA((x0 + x1) / 2, (z0 + z1) / 2)), ang = Math.atan2(nx, nz), ux = (x1 - x0) / L, uz = (z1 - z0) / L, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
+      const box = (w, h, d, al, y, out, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sfMat(col)); m.rotation.y = ang; m.position.set(mx + ux * al + nx * out, y, mz + uz * al + nz * out); m.userData.mcRole = 'prop'; grp.add(m); return m; };
+      const dark = fc.map(v => v * 0.35 + 0.03), frm = [0.16, 0.17, 0.19];
+      box(L, 0.4, 0.14, 0, g + 0.2, 0.07, dark);                                   // stall riser
+      box(L - 0.1, 2.3, 0.05, 0, g + 0.4 + 1.15, 0.035, [0.11, 0.14, 0.17]);     // glazing
+      const nm = Math.max(1, Math.round((L - 0.1) / 1.6)); for (let i = 0; i <= nm; i++) box(0.09, 2.3, 0.09, -(L - 0.1) / 2 + i * (L - 0.1) / nm, g + 1.55, 0.06, frm);   // mullions
+      box(L - 0.1, 0.09, 0.09, 0, g + 2.07, 0.06, frm);                           // transom
+      box(1.0, 2.05, 0.07, -L / 2 + 0.9, g + 0.4 + 1.02, 0.07, [0.06, 0.07, 0.08]);   // door
+      box(L, 0.75, 0.2, 0, g + 3.08, 0.1, fc);                                      // fascia board
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.2, 0.6), new THREE.MeshBasicMaterial({ map: sfSign(text, fc, tc, cross, L - 0.2) }));
+      sg.rotation.y = ang; sg.position.set(mx + nx * 0.205, g + 3.08, mz + nz * 0.205); sg.__mcSkip = 1; sg.name = 'mcSign'; grp.add(sg); nS++;
+      const op = s[11] || {};
+      if (op.gym && !W.__noGlxGym) {   // v1.2.303 Frankie: Planet Fitness gym ABOVE the Co-op (8a Dunn St): own street door to the stairs at the end of the shopfront, lit upper-floor glazing, gym sign
+        const gy = op.gym, al = L / 2 - 0.85;
+        box(1.3, 2.4, 0.16, al, g + 1.2, 0.1, [0.16, 0.17, 0.19]); box(1.0, 2.15, 0.06, al, g + 1.1, 0.19, [0.05, 0.05, 0.06]);
+        const ds = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.32), new THREE.MeshBasicMaterial({ map: sfSign('GYM', gy.fc, gy.tc, 0, 1.25) })); ds.rotation.y = ang; ds.position.set(mx + ux * al + nx * 0.215, g + 2.55, mz + uz * al + nz * 0.215); ds.__mcSkip = 1; grp.add(ds);
+        const wl = Math.min(L * 0.62, L - 3), wa = -L / 2 + 1.2 + wl / 2, y0 = g + 4.7, wh = 1.9;
+        const gl = new THREE.Mesh(new THREE.BoxGeometry(wl, wh, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.66, 0.62) })); gl.rotation.y = ang; gl.position.set(mx + ux * wa + nx * 0.03, y0 + wh / 2, mz + uz * wa + nz * 0.03); gl.__mcSkip = 1; grp.add(gl);
+        const nm2 = Math.max(2, Math.round(wl / 1.5)); for (let i = 0; i <= nm2; i++) box(0.1, wh + 0.1, 0.1, wa - wl / 2 + i * wl / nm2, y0 + wh / 2, 0.06, [0.2, 0.21, 0.23]);
+        box(wl + 0.1, 0.1, 0.1, wa, y0, 0.06, [0.2, 0.21, 0.23]); box(wl + 0.1, 0.1, 0.1, wa, y0 + wh, 0.06, [0.2, 0.21, 0.23]);
+        const sw = Math.min(5.5, L * 0.3), gs = new THREE.Mesh(new THREE.PlaneGeometry(sw, 0.75), new THREE.MeshBasicMaterial({ map: sfSign(gy.text, gy.fc, gy.tc, 0, sw) })); gs.rotation.y = ang;
+        const sa = wa + wl / 2 + 0.3 + sw / 2 < L / 2 - 0.2 ? wa + wl / 2 + 0.3 + sw / 2 : wa; gs.position.set(mx + ux * sa + nx * 0.08, sa === wa ? y0 + wh + 0.6 : y0 + wh / 2, mz + uz * sa + nz * 0.08); gs.__mcSkip = 1; grp.add(gs); MC.gym = 1;
+      }
+    }
+    scene.add(dcKeep(grp)); MC.sfBuilt = nS;
+  };
   // roof vertex colour that lands on the real colour: the slate / gravel textures already carry their own grey, so divide it out
-  MC.rsRoofC = function (b, flat) { const c = b.mcRoofRGB, k = flat ? [0.28, 0.29, 0.30] : [0.28, 0.30, 0.34], j = 0.96 + ((b.id * 2654435761) >>> 0) / 4294967296 * 0.08; return [c[0] / k[0] * j, c[1] / k[1] * j, c[2] / k[2] * j]; };
+  MC.rsRoofC = function (b, flat) { const c = b.mcRoofRGB, k = flat ? [0.28, 0.29, 0.30] : [0.28, 0.30, 0.34], j = 0.96 + ((b.id * 2654435761) >>> 0) / 4294967296 * 0.08;
+    if (flat && !W.__noGlxFlatRoofTrim) { const f = 0.86 + rdH(b.id, 23) * 0.28, wv = (rdH(b.id, 29) - 0.5) * 0.08; return [c[0] / k[0] * f * (1 + wv), c[1] / k[1] * f, c[2] / k[2] * f * (1 - wv)]; }   // v1.2.303 felt / membrane / chippings tone spread
+    return [c[0] / k[0] * j, c[1] / k[1] * j, c[2] / k[2] * j]; };
   // facade params: real wall colour, material and measured storeys
   MC.rsFp = function (b, r) { const s = b.mcRs; if (!s || W.__noGlxBldgRescan) return r; const o = Object.assign({}, r); if (s.wc) o.col = s.wc; if (s.mat) o.mat = s.mat; if (s.fl && o.style !== 5 && o.style !== 6) o.floors = s.fl;
     // window grid by building kind, real UK spacing (keeps each building's own small jitter): houses ~2.7 m bays, 1.2 m casements; tenements

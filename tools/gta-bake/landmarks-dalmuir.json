@@ -1,7 +1,7 @@
 {
 "l": [
 {
-"name": "Co-op Food / Keystore + Post Office, 8 Dunn Street (Clydebank Co-operative)",
+"name": "Co-op Food / Keystore + Post Office, 8 Dunn Street (Clydebank Co-operative); Planet Fitness gym upstairs (8a Dunn St)",
 "x": 1756.0,
 "z": 2639.0,
 "r": 0,
@@ -44,6 +44,33 @@
 ],
 "mat": "panel",
 "src": "geograph 7586010, 4136385"
+},
+"sign": {
+"text": "Clydebank & Real Co-op",
+"fc": [
+0.08,
+0.14,
+0.34
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 0,
+"gym": {
+"text": "PLANET FITNESS",
+"fc": [
+0.07,
+0.07,
+0.09
+],
+"tc": [
+1,
+1,
+1
+]
+}
 }
 },
 {
@@ -104,6 +131,20 @@
 0.89
 ],
 "src": "osm node 1471008569"
+},
+"sign": {
+"text": "Convenience Store",
+"fc": [
+0.75,
+0.15,
+0.13
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 6
 }
 },
 {
@@ -124,6 +165,20 @@
 0.89
 ],
 "src": "osm node 1471009847"
+},
+"sign": {
+"text": "Terminus Store",
+"fc": [
+0.75,
+0.15,
+0.13
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 6
 }
 },
 {
@@ -144,6 +199,20 @@
 0.89
 ],
 "src": "osm node 2378261364"
+},
+"sign": {
+"text": "Dalmuir Barber Shop",
+"fc": [
+0.12,
+0.14,
+0.2
+],
+"tc": [
+0.95,
+0.95,
+0.95
+],
+"w": 5
 }
 },
 {
@@ -164,6 +233,20 @@
 0.89
 ],
 "src": "osm node 2378261365"
+},
+"sign": {
+"text": "Day-Today Express",
+"fc": [
+0.85,
+0.12,
+0.12
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 7
 }
 },
 {
@@ -184,6 +267,20 @@
 0.89
 ],
 "src": "osm node 2378261366"
+},
+"sign": {
+"text": "The Mountblow",
+"fc": [
+0.3,
+0.08,
+0.08
+],
+"tc": [
+0.95,
+0.85,
+0.55
+],
+"w": 9
 }
 },
 {
@@ -204,12 +301,26 @@
 0.89
 ],
 "src": "osm node 2378261367"
+},
+"sign": {
+"text": "Villa Bakery",
+"fc": [
+0.86,
+0.8,
+0.64
+],
+"tc": [
+0.35,
+0.18,
+0.1
+],
+"w": 6
 }
 },
 {
-"name": "fast food (likely Picasso, 768 Dumbarton Rd; Dalmuir Pharmacy 770-772 next door)",
-"x": 1700.2,
-"z": 2635.1,
+"name": "Picasso takeaway, 768 Dumbarton Rd (postcode G81 4BY centroid + OSM fast_food node; numbers run west from here)",
+"x": 1697.2,
+"z": 2638.6,
 "r": 0,
 "fp": {
 "shop": 1,
@@ -224,6 +335,20 @@
 0.89
 ],
 "src": "osm node 10004312994"
+},
+"sign": {
+"text": "Picasso",
+"fc": [
+0.62,
+0.08,
+0.08
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 5.5
 }
 },
 {
@@ -244,6 +369,20 @@
 0.89
 ],
 "src": "osm node 10004312995"
+},
+"sign": {
+"text": "Takeaway",
+"fc": [
+0.15,
+0.15,
+0.17
+],
+"tc": [
+0.98,
+0.8,
+0.2
+],
+"w": 6
 }
 },
 {
@@ -264,6 +403,20 @@
 0.89
 ],
 "src": "osm node 10004312996"
+},
+"sign": {
+"text": "Hardware",
+"fc": [
+0.18,
+0.3,
+0.55
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 6
 }
 },
 {
@@ -284,6 +437,55 @@
 0.89
 ],
 "src": "osm node 10221290647"
+},
+"sign": {
+"text": "Newsagent",
+"fc": [
+0.15,
+0.35,
+0.6
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 6
+}
+},
+{
+"name": "Dalmuir Pharmacy, 770-772 Dumbarton Rd (double unit just west of Picasso 768; postcode G81 4BY)",
+"x": 1692.0,
+"z": 2631.0,
+"r": 0,
+"fp": {
+"shop": 1,
+"shopC": [
+0.08,
+0.45,
+0.28
+],
+"frame": [
+1,
+1,
+1
+],
+"src": "dalmuirpharmacy.co.uk address + postcodes.io G81 4BY"
+},
+"sign": {
+"text": "Dalmuir Pharmacy",
+"fc": [
+0.08,
+0.45,
+0.28
+],
+"tc": [
+1,
+1,
+1
+],
+"w": 9,
+"cross": 1
 }
 }
 ]

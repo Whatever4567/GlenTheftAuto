@@ -76,8 +76,8 @@ CLAD = [[0.58, 0.62, 0.65], [0.52, 0.56, 0.60], [0.63, 0.65, 0.66]]
 CONC = [[0.66, 0.65, 0.62], [0.60, 0.59, 0.57], [0.72, 0.71, 0.68]]
 R_SLATE = [[0.30, 0.31, 0.34], [0.34, 0.35, 0.38], [0.27, 0.28, 0.31]]
 R_TGREY = [[0.38, 0.38, 0.40], [0.33, 0.33, 0.35], [0.43, 0.43, 0.44]]
-R_TBROWN = [[0.42, 0.33, 0.28], [0.38, 0.30, 0.26]]
-R_TRED = [[0.60, 0.31, 0.23], [0.54, 0.29, 0.22], [0.64, 0.36, 0.27]]
+R_TBROWN = [[0.40, 0.33, 0.28], [0.36, 0.30, 0.26]]
+R_TRED = [[0.55, 0.37, 0.31], [0.50, 0.34, 0.29], [0.58, 0.40, 0.33]]   # v1.2.303: Esri World Imagery check (Faifley / Mountblow terraces, by eye, no pixels kept): weathered salmon-brown concrete tile, not pink
 R_FELT = [[0.28, 0.28, 0.29], [0.33, 0.33, 0.34], [0.46, 0.45, 0.43]]
 R_METAL = [[0.55, 0.57, 0.58], [0.48, 0.51, 0.53]]
 KIND = {'house': 1, 'tenement': 2, 'flats': 3, 'outbuilding': 4, 'shop': 5, 'church': 6, 'school': 6, 'civic': 6, 'bigshed': 7, 'industrial': 7, 'tower': 3}
@@ -294,7 +294,28 @@ def main(tdir, refp, out, root='.'):
     recs.sort(key=lambda s: struct.unpack('<I', s[:4])[0])
     blob = b'GRS1' + struct.pack('<I', len(recs)) + b''.join(recs)
     gzip.open(out, 'wb', 9).write(blob)
-    json.dump({'src': 'Visualz BLO-16: OSM shop/amenity nodes (ODbL, maps.mail.ru Overpass mirror 15 Dec 2026) + Geograph photos (CC BY-SA 2.0) 7586010, 4136385, 7077310, 670816, 7076431', 'b': LMOUT}, open(out.replace('bldg-rescan.bin.gz', 'bldg-landmarks.json'), 'w'), separators=(',', ':'))
+    # v1.2.303 shopfronts: each named shop gets its own front on the footprint edge nearest its point (glazing, door, fascia sign with its name)
+    cen = np.array([np.mean(b['ring'], 0) for b in B]); SF = []
+    for L_ in LMS:
+        sg = L_.get('sign')
+        if not sg: continue
+        P0 = np.array([L_['x'], L_['z']]); near = np.where(((cen - P0) ** 2).sum(1) < 80 ** 2)[0]; best = None
+        for bi in near:
+            pts = np.array(B[bi]['ring'])
+            if B[bi]['id'] in ovr: continue
+            for i in range(len(pts)):
+                a, b2 = pts[i], pts[(i + 1) % len(pts)]; e = b2 - a; Lg = math.hypot(*e)
+                if Lg < 3: continue
+                t = max(0, min(1, float(np.dot(P0 - a, e) / (Lg * Lg)))); q = a + e * t; dd = math.hypot(*(P0 - q))
+                if best is None or dd < best[0]: best = (dd, bi, a, b2, t, Lg)
+        if not best or best[0] > 12: continue
+        dd, bi, a, b2, t, Lg = best; e = (b2 - a) / Lg; c0 = np.mean(B[bi]['ring'], 0); nrm = np.array([e[1], -e[0]])
+        if np.dot((a + b2) / 2 - c0, nrm) < 0: nrm = -nrm
+        w = sg['w'] or Lg - 1.0; w = min(w, Lg - 0.6); tm = max(w / 2 + 0.3, min(Lg - w / 2 - 0.3, t * Lg))
+        p0 = a + e * (tm - w / 2); p1 = a + e * (tm + w / 2)
+        SF.append([round(float(p0[0]), 2), round(float(p0[1]), 2), round(float(p1[0]), 2), round(float(p1[1]), 2), round(float(nrm[0]), 3), round(float(nrm[1]), 3), sg['text'], sg['fc'], sg['tc'], int(sg.get('cross', 0)), B[bi]['id'], {k: sg[k] for k in ('gym',) if k in sg}])
+    st['shopfronts'] = len(SF)
+    json.dump({'sf': SF, 'src': 'Visualz BLO-16: OSM shop/amenity nodes (ODbL, maps.mail.ru Overpass mirror 15 Dec 2026) + Geograph photos (CC BY-SA 2.0) 7586010, 4136385, 7077310, 670816, 7076431', 'b': LMOUT}, open(out.replace('bldg-rescan.bin.gz', 'bldg-landmarks.json'), 'w'), separators=(',', ':'))
     st['landmarks'] = {L_['name']: L_['hit'] for L_ in LMS}
     dh = np.array(st.pop('dh'))
     st['recs'] = len(recs); st['bytes_raw'] = len(blob)
