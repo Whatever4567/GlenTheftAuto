@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.325';
+const GAME_VERSION = '1.2.326';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -124354,6 +124354,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     for (const sd of [-1, 1]) {
       const cu0 = du + sd * LW, cu1 = du + sd * SU, ou = sd > 0 ? W2 - 0.3 : -W2 + 0.3;
       K.floor(Math.min(cu0, cu1), 0.3, Math.max(cu0, cu1), D - 0.3, carpet); K.ceil(Math.min(cu0, cu1), 0.3, Math.max(cu0, cu1), D - 0.3, 3.6, [0.22, 0.2, 0.26]);
+      K.walkOnly(Math.min(cu0 - 0.8, cu0 + 0.8), 0.5, Math.max(cu0 - 0.8, cu0 + 0.8), LD - 0.2);   // v1.2.325: the lobby and the wing corridor are separate walk rects that only touch (0.3 m margins = a 0.6 m crack): bridge the seam
       for (let v = 2; v < D - 1; v += 4) K.light((cu0 + cu1) / 2, v, 3.6, 0.8, 0.8);
       K.wall(cu0, LD, cu0, D - 0.3, 0, 3.6, wallc); K.wall(cu0, D - 0.3, cu1, D - 0.3, 0, 3.6, wallc);
       K.wall(cu0, 0.2, cu0, LD, 3.6, 6, wallc);
@@ -124688,7 +124689,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     if (type === 'house') {
       const FH = 2.7, RH = 2.5, SW = 1.3, sR = U0 + SW, SL = Math.max(3.0, Math.min(5.0, D - 6.0)), vT = 2.3 + SL, Vb = 2.3 + (V1 - 2.3) * 0.5, Vk = 2.3 + (V1 - 2.3) * 0.58;
       K.floor(U0, 0.15, U1, V1, wood, false); K.ceil(U0, 0.15, U1, V1, FH + RH, [0.92, 0.92, 0.9]);
-      K.wall(-hw, 0.15, -hw, V1, 0, FH + RH, cream); K.wall(hw, 0.15, hw, V1, 0, FH + RH, cream); K.wall(-hw, V1, hw, V1, 0, FH + RH, cream); ikFrontWall(K, -hw, hw, FH + RH, du, s.dw, cream);
+      K.wall(-hw, 0.14, -hw, V1, 0, FH + RH, cream); K.wall(hw, 0.14, hw, V1, 0, FH + RH, cream); K.wall(-hw, V1, hw, V1, 0, FH + RH, cream); ikFrontWall(K, -hw, hw, FH + RH, du, s.dw, cream);
       K.walkOnly(U0, 0.0, U1, 3.4); K.walk.pop(); K.walk.push([U0, 0.0, U1, 3.4, 0, 0]);       // hall strip
       K.walk.push([sR, 2.0, U1, V1, 0, 0]);                                                      // living + kitchen
       ikStairs(K, (U0 + sR) / 2, SW + 0.0, 2.3, SL, FH, 0, [0.62, 0.5, 0.36]);
@@ -124722,10 +124723,10 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       const FH = 3.2, RH = 2.6, CWh = 1.3, vS = 2.4, SL = Math.min(6.4, D - 4.7), vL = vS + SL, vm = (vL + V1) / 2, FW = Math.min(hw - 0.15 - CWh, 8.5), flat = FW >= 5.0, uF = -CWh - FW;
       K.floor(-CWh, 0.15, CWh, V1, [0.72, 0.72, 0.7], false); K.walk.push([-CWh, 0.0, CWh, vS + 1.0, 0, 0]);
       ikFrontWall(K, -CWh, CWh, FH + RH, du, s.dw, cream);
-      K.wall(CWh, 0.15, CWh, V1, 0, 1.3, dado); K.wall(CWh, 0.15, CWh, V1, 1.3, FH + RH, cream); K.wall(-CWh, V1, CWh, V1, 0, FH + RH, cream);
-      K.wall(-CWh, 0.15, -CWh, V1, 0, 1.3, dado); K.wall(-CWh, 0.15, -CWh, V1, 1.3, FH, cream);
-      if (flat) { K.wall(-CWh, 0.15, -CWh, vm - 0.7, FH, FH + RH, cream); K.wall(-CWh, vm + 0.7, -CWh, V1, FH, FH + RH, cream); K.wall(-CWh, vm - 0.7, -CWh, vm + 0.7, FH + 2.1, FH + RH, cream); }
-      else K.wall(-CWh, 0.15, -CWh, V1, FH, FH + RH, cream);
+      K.wall(CWh, 0.14, CWh, V1, 0, 1.3, dado); K.wall(CWh, 0.14, CWh, V1, 1.3, FH + RH, cream); K.wall(-CWh, V1, CWh, V1, 0, FH + RH, cream);
+      K.wall(-CWh, 0.14, -CWh, V1, 0, 1.3, dado); K.wall(-CWh, 0.14, -CWh, V1, 1.3, FH, cream);
+      if (flat) { K.wall(-CWh, 0.14, -CWh, vm - 0.7, FH, FH + RH, cream); K.wall(-CWh, vm + 0.7, -CWh, V1, FH, FH + RH, cream); K.wall(-CWh, vm - 0.7, -CWh, vm + 0.7, FH + 2.1, FH + RH, cream); }
+      else K.wall(-CWh, 0.14, -CWh, V1, FH, FH + RH, cream);
       K.ceil(-CWh, 0.15, CWh, vS, 2.7, [0.9, 0.9, 0.88]); K.ceil(-CWh, 0.15, CWh, V1, FH + RH, [0.92, 0.92, 0.9]);
       ikStairs(K, 0, CWh * 2 - 0.4, vS, SL, FH, 0, [0.62, 0.62, 0.64]);
       ikSlab(K, -CWh, vL, CWh, V1, FH, [0.68, 0.68, 0.66], false); K.walk.push([-CWh, vL - 0.8, CWh, V1, FH, FH]);
@@ -124735,7 +124736,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
 
       {   // wally close: tiled dado with border + cap, chequer floor, stair rail, numbered doors, stair windows, bin + pram
         const cap = [0.95, 0.93, 0.85], bd = [0.18, 0.34, 0.28], gc = [0.12, 0.12, 0.14];
-        for (const sg of [-1, 1]) { const uu = sg * (CWh - 0.012); K.wall(uu, 0.15, uu, V1, 1.27, 1.35, cap, true); K.wall(uu, 0.15, uu, V1, 0.92, 1.0, bd, true); K.wall(uu, 0.15, uu, V1, 0.0, 0.1, [0.1, 0.1, 0.12], true); }
+        for (const sg of [-1, 1]) { const uu = sg * (CWh - 0.012); K.wall(uu, 0.14, uu, V1, 1.27, 1.35, cap, true); K.wall(uu, 0.14, uu, V1, 0.92, 1.0, bd, true); K.wall(uu, 0.14, uu, V1, 0.0, 0.1, [0.1, 0.1, 0.12], true); }
         for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) ikRug(K, -0.8 + i * 0.8, 0.8 + j * 0.8, 0.8, 0.8, 0, (i + j) % 2 ? [0.82, 0.8, 0.74] : [0.2, 0.2, 0.24]);
         { const n = Math.max(8, Math.round(FH / 0.2)), tr = SL / n; for (let i = 0; i < n; i += 2) K.box(CWh - 0.1, (i + 1.5) * FH / n + 0.88, vS + (i + 1) * tr, 0.05, 0.05, tr * 2, gc); }
         K.box(CWh - 0.05, 0, 1.7, 0.1, 2.1, 0.95, [0.15, 0.3, 0.22]);
@@ -124748,7 +124749,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       if (flat) {
         const A0 = -CWh - 1.6, V1a = 0.15 + (V1 - 0.15) * 0.38, V2a = 0.15 + (V1 - 0.15) * 0.7, cs = [0.82, 0.78, 0.7];
         ikSlab(K, uF, 0.15, -CWh, V1, FH, wood, false); K.ceil(uF, 0.15, -CWh, V1, FH + RH, [0.92, 0.92, 0.9]);
-        K.wall(uF, 0.15, uF, V1, FH, FH + RH, cs); K.wall(uF, 0.15, -CWh, 0.15, FH, FH + RH, cs); K.wall(uF, V1, -CWh, V1, FH, FH + RH, cs);
+        K.wall(uF, 0.14, uF, V1, FH, FH + RH, cs); K.wall(uF, 0.15, -CWh, 0.15, FH, FH + RH, cs); K.wall(uF, V1, -CWh, V1, FH, FH + RH, cs);
         K.walk.push([A0, 0.15, -CWh, V1, FH, FH]); K.walk.push([-2.2, vm - 1.0, -0.4, vm + 1.0, FH, FH]);   // flat hall + doorway connector
         K.walk.push([uF, 0.15, A0 + 0.9, V1a + 0.5, FH, FH]); K.walk.push([uF, V1a - 0.5, A0 + 0.9, V2a + 0.5, FH, FH]); K.walk.push([uF, V2a - 0.5, A0 + 0.9, V1, FH, FH]);
         ikPartV(K, A0, 0.15, V1, [[(0.15 + V1a) / 2 - 0.7, (0.15 + V1a) / 2 + 0.7], [(V1a + V2a) / 2 - 0.7, (V1a + V2a) / 2 + 0.7], [(V2a + V1) / 2 - 0.7, (V2a + V1) / 2 + 0.7]], FH, RH, cs);
@@ -124772,7 +124773,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     } else {   // office / other: reception + desks
       const RH = 2.8, cs = [0.55, 0.58, 0.64];
       K.floor(U0, 0.15, U1, V1, cs); K.ceil(U0, 0.15, U1, V1, RH, [0.9, 0.9, 0.88]);
-      K.wall(-hw, 0.15, -hw, V1, 0, RH, cream); K.wall(hw, 0.15, hw, V1, 0, RH, cream); K.wall(-hw, V1, hw, V1, 0, RH, cream); ikFrontWall(K, -hw, hw, RH, du, s.dw, cream);
+      K.wall(-hw, 0.14, -hw, V1, 0, RH, cream); K.wall(hw, 0.14, hw, V1, 0, RH, cream); K.wall(-hw, V1, hw, V1, 0, RH, cream); ikFrontWall(K, -hw, hw, RH, du, s.dw, cream);
       K.walk.push([U0, 0.0, U1, 1.0, 0, 0]);
       const side = du <= 0 ? 1 : -1, rc = side * (hw * 0.5 + 0.9), rl = Math.max(2.4, hw - 2.2);
       K.box(rc, 0, 3.4, rl, 1.05, 0.7, [0.55, 0.4, 0.28], true); K.box(rc, 1.05, 3.4, rl, 0.06, 0.8, [0.85, 0.85, 0.87]); K.box(rc - rl / 4, 1.1, 3.4, 0.5, 0.4, 0.06, [0.1, 0.1, 0.12]);
