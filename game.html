@@ -124466,7 +124466,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     // ground ramp apron so the door has no step
     const h0 = Math.max(-1.5, Math.min(1.5, outG - y + 0.02));
     { const P = [K.W(du - dw / 2 - 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, 0.01, 0), K.W(du - dw / 2 - 0.3, 0.01, 0)]; mallQuad(K.T, P, mallC([0.45, 0.45, 0.47]), P.map(p => [p[0], p[2]]), [0, 1, 0]); K.walk.push([du - dw / 2 - 0.3, -3.0, du + dw / 2 + 0.3, 0.0, h0, 0]); }
-    K.walkOnly(du - dw / 2 - 0.3, -0.5, du + dw / 2 + 0.3, 1.6);
+    K.walkOnly(du - dw / 2 - 0.3, IK.cutOn ? -1.0 : -0.5, du + dw / 2 + 0.3, 1.6);   // v1.2.311: overlap the apron by more than the 0.3 m margins (no 0.1 m gap at the threshold)
     // room shell
     K.floor(-hw, 0.0, hw, s.d, cat[0]); K.ceil(-hw, 0.0, hw, s.d, RH, [0.88, 0.88, 0.86]);
     for (let v = 1.8; v < s.d - 0.8; v += 3) for (let u = -hw + 1.5; u < hw - 1; u += 3) K.light(u, v, RH, 1.2, 0.6);
@@ -124475,7 +124475,9 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     K.walk.push([-hw + 0.1, 0.0, hw - 0.1, s.d, 0, 0]);
     if (s.k === 'gymup') ikGym(s, K, hw);
     else { const fm = mall2Fit(s); if (fm) { K.fitMesh = fm; for (const r of (s._solid || [])) K.solid.push([r[0], r[1], r[2], r[3]]); } }
+    if (s.k !== 'gymup') ikCutAdd(K, -hw + 0.3, hw - 0.3, 0.08, 2.95);   // v1.2.311 GLX-GENINT: see-through hole in the facade over the shopfront
     const grp = new THREE.Group(); grp.name = 'ikShop'; const rr = K.mesh(grp); if (K.fitMesh) grp.add(K.fitMesh);
+    ikCutBuild(K, grp);
     group.add(grp); s._g = grp; s._r = rr; s._K = K; IK.built.push(s); s._solid = null;
     if (s.sf) try { ikOpenFront(s); } catch (_) {}
   }
@@ -124488,7 +124490,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       const r = m.userData && m.userData.sfRole; if (!r) continue;
       const lat = Math.abs((m.position.x - s.cx) * s.ux + (m.position.z - s.cz) * s.uz), dep = Math.abs((m.position.x - s.cx) * s.fx + (m.position.z - s.cz) * s.fz);
       if (dep > 1.5) continue;
-      if (r === 'door' && Math.hypot(m.position.x - dx, m.position.z - dz) < 1.3) { const mt = m.material.clone(); mt.color.setRGB(0.93, 0.88, 0.72); if (mt.emissive) mt.emissive.setRGB(0.45, 0.4, 0.3); s._open.push([m, 'm', m.material]); m.material = mt; }   // lit open doorway instead of the dark door leaf
+      if (r === 'door' && IK.cutOn && Math.hypot(m.position.x - dx, m.position.z - dz) < 1.3) { s._open.push([m, 'v', m.visible]); m.visible = false; }   // v1.2.311: door leaf hidden, the hole shows the lobby
+      else if (r === 'door' && Math.hypot(m.position.x - dx, m.position.z - dz) < 1.3) { const mt = m.material.clone(); mt.color.setRGB(0.93, 0.88, 0.72); if (mt.emissive) mt.emissive.setRGB(0.45, 0.4, 0.3); s._open.push([m, 'm', m.material]); m.material = mt; }   // lit open doorway instead of the dark door leaf
       else if (r === 'glass' && lat < s.w / 2 + 6 && Math.hypot(m.position.x - s.cx, m.position.z - s.cz) < s.w / 2 + 8) {
         const mt = m.material.clone(); mt.transparent = true; mt.opacity = 0.28; mt.depthWrite = false; s._open.push([m, 'm', m.material]); m.material = mt; }
     }
@@ -124535,7 +124538,197 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       else if (s._g && d > 90) ikShopDispose(s);
     }
     for (const s of IK.built.slice()) if (Math.hypot(px - s.cx, pz - s.cz) > 90) ikShopDispose(s);
+    try { ikGenTick(px, pz); ikCutUpdate(px, pz); } catch (e) { if (!IK.warnedGT) { IK.warnedGT = 1; console.warn('GLX-GENINT tick', e); } }
   }
+
+  // ===== v1.2.311 GLX-GENINT: generic interiors by building type (tenement close + stairs + landings + sample flat, house, office/other), streamed like the shops
+  // (build within 55 m, drop beyond 90 m), plus a real see-through hole in the facade where a walk-in unit is built (stencil trick, no change to the wall mesh).
+  // Off: ?noglxgenint=1 / window.__noGlxGenInt (interiors), ?noglxfacadecut=1 / window.__noGlxFacadeCut (hole). Never deletes the old paths.
+  IK.genOn = !(window.__noGlxGenInt || qs.get('noglxgenint') === '1'); IK.cutOn = !(window.__noGlxFacadeCut || qs.get('noglxfacadecut') === '1'); IK.genT = 0; IK.genStat = { built: 0, skip: 0, tenement: 0, house: 0, office: 0 };
+  function ikCutMats() {   // two passes: (1) stencil=1 where the wall is just behind the quad; (2) where stencil=1 push the depth to the far plane so the interior drawn after shows through
+    if (IK._cm) return IK._cm;
+    const a = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide });
+    a.stencilWrite = true; a.stencilFunc = THREE.AlwaysStencilFunc; a.stencilRef = 1; a.stencilZPass = THREE.ReplaceStencilOp; a.stencilFail = THREE.KeepStencilOp; a.stencilZFail = THREE.KeepStencilOp;
+    const b = new THREE.ShaderMaterial({ vertexShader: 'void main(){ vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.0); p.z = p.w * 0.99999; gl_Position = p; }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }', colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide });
+    b.depthFunc = THREE.AlwaysDepth; b.stencilWrite = true; b.stencilFunc = THREE.EqualStencilFunc; b.stencilRef = 1; b.stencilZPass = THREE.ZeroStencilOp; b.stencilFail = THREE.KeepStencilOp; b.stencilZFail = THREE.KeepStencilOp;
+    return (IK._cm = [a, b]);
+  }
+  function ikCutAdd(K, u0, u1, h0, h1) { if (!IK.cutOn) return; (K.cuts = K.cuts || []).push([u0, u1, h0, h1]); }
+  function ikCutBuild(K, grp) {
+    if (!K.cuts || !K.cuts.length) return; const M = ikCutMats();
+    for (const c of K.cuts) {
+      const P = [K.W(c[0], c[2], -0.12), K.W(c[1], c[2], -0.12), K.W(c[1], c[3], -0.12), K.W(c[0], c[3], -0.12)];
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([].concat(P[0], P[1], P[2], P[3]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+      for (let i = 0; i < 2; i++) { const m = new THREE.Mesh(g, M[i]); m.renderOrder = 1 + i; m.frustumCulled = false; m.userData.ikCut = 1; m.__mcSkip = 1; grp.add(m); (K.cutM = K.cutM || []).push(m); }
+    }
+    grp.traverse(o => { if (o.isMesh && !o.userData.ikCut) o.renderOrder = 3; });
+  }
+  function ikSlab(K, u0, v0, u1, v1, h, col, walk) {   // floor slab at height h (top) with a pale underside; walk=false for visual only
+    const P = [K.W(u0, h + 0.02, v0), K.W(u1, h + 0.02, v0), K.W(u1, h + 0.02, v1), K.W(u0, h + 0.02, v1)]; mallQuad(K.T, P, mallC(col), P.map(p => [p[0], p[2]]), [0, 1, 0]);
+    const Q = [K.W(u0, h - 0.12, v0), K.W(u1, h - 0.12, v0), K.W(u1, h - 0.12, v1), K.W(u0, h - 0.12, v1)]; mallQuad(K.T, Q, mallC([0.86, 0.86, 0.84]), Q.map(p => [p[0] / 2, p[2] / 2]), [0, -1, 0]);
+    if (walk !== false) K.walk.push([Math.min(u0, u1), Math.min(v0, v1), Math.max(u0, u1), Math.max(v0, v1), h, h]);
+  }
+  function ikStairs(K, uc, wid, vS, SL, H, h0, col) {   // stepped flight rising along +v from h0 to h0+H; walk rect a little wider than the steps
+    const n = Math.max(8, Math.round(H / 0.2)), tr = SL / n;
+    for (let i = 0; i < n; i++) K.box(uc, h0, vS + i * tr + tr / 2, wid, (i + 1) * H / n, tr, i % 2 ? col : col.map(c => c * 0.88));
+    K.walk.push([uc - wid / 2 - 0.2, vS, uc + wid / 2 + 0.2, vS + SL, h0, h0 + H]);
+  }
+  function ikPartU(K, v, u0, u1, gaps, h, H, col) {   // wall along u at depth v with door gaps [[g0,g1],...]; solid
+    let a = u0; const gs = gaps.slice().sort((p, q) => p[0] - q[0]);
+    for (const g of gs) { if (g[0] - a > 0.05) K.box((a + g[0]) / 2, h, v, g[0] - a, H, 0.12, col, true); K.box((g[0] + g[1]) / 2, h + 2.1, v, g[1] - g[0], H - 2.1, 0.12, col); a = g[1]; }
+    if (u1 - a > 0.05) K.box((a + u1) / 2, h, v, u1 - a, H, 0.12, col, true);
+  }
+  function ikPartV(K, u, v0, v1, gaps, h, H, col) {
+    let a = v0; const gs = gaps.slice().sort((p, q) => p[0] - q[0]);
+    for (const g of gs) { if (g[0] - a > 0.05) K.box(u, h, (a + g[0]) / 2, 0.12, H, g[0] - a, col, true); K.box(u, h + 2.1, (g[0] + g[1]) / 2, 0.12, H - 2.1, g[1] - g[0], col); a = g[1]; }
+    if (v1 - a > 0.05) K.box(u, h, (a + v1) / 2, 0.12, H, v1 - a, col, true);
+  }
+  function ikGenDoor(K, s, y, outG, dw) {   // ramp apron from the street, door frame, and the see-through hole in the facade
+    const du = s.du, h0 = Math.max(-1.5, Math.min(1.5, outG - y + 0.02));
+    { const P = [K.W(du - dw / 2 - 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, h0, -3.0), K.W(du + dw / 2 + 0.3, 0.01, 0), K.W(du - dw / 2 - 0.3, 0.01, 0)]; mallQuad(K.T, P, mallC([0.45, 0.45, 0.47]), P.map(p => [p[0], p[2]]), [0, 1, 0]); K.walk.push([du - dw / 2 - 0.3, -3.0, du + dw / 2 + 0.3, 0.0, h0, 0]); }
+    K.walkOnly(du - dw / 2 - 0.3, -1.0, du + dw / 2 + 0.3, 1.6);   // overlaps the apron by more than the 0.3 m margins
+    const fc = [0.2, 0.21, 0.23]; K.box(du - dw / 2 - 0.09, 0, -0.07, 0.18, 2.4, 0.16, fc); K.box(du + dw / 2 + 0.09, 0, -0.07, 0.18, 2.4, 0.16, fc); K.box(du, 2.25, -0.07, dw + 0.36, 0.2, 0.16, fc);
+    K.box(du, 0, -0.5, dw + 0.6, 0.05, 1.0, [0.55, 0.55, 0.57]);   // step slab
+    ikCutAdd(K, du - dw / 2, du + dw / 2, 0.02, 2.25);
+  }
+  function ikGenPlan(s, type) {   // fills the kit for a generic building. frame: u across the street front (0 = middle), v depth inward, h up
+    const K = ikKit(s, s.y), hw = s.w / 2, D = s.d, U0 = -hw + 0.15, U1 = hw - 0.15, V1 = D - 0.15, du = s.du;
+    const cream = [0.9, 0.86, 0.76], dado = [0.32, 0.5, 0.42], wood = [0.58, 0.45, 0.32], dk = [0.2, 0.21, 0.23], door = [0.35, 0.2, 0.14];
+    K.walk.length = 0; K.solid.length = 0;
+    if (type === 'house') {
+      const FH = 2.7, RH = 2.5, SW = 1.3, sR = U0 + SW, SL = Math.max(3.0, Math.min(5.0, D - 6.0)), vT = 2.3 + SL, Vb = 2.3 + (V1 - 2.3) * 0.5, Vk = 2.3 + (V1 - 2.3) * 0.58;
+      K.floor(U0, 0.15, U1, V1, wood, false); K.ceil(U0, 0.15, U1, V1, FH + RH, [0.92, 0.92, 0.9]);
+      K.wall(-hw, 0.15, -hw, V1, 0, FH + RH, cream); K.wall(hw, 0.15, hw, V1, 0, FH + RH, cream); K.wall(-hw, V1, hw, V1, 0, FH + RH, cream); K.wall(-hw, 0.14, hw, 0.14, 0, FH + RH, cream, false);
+      K.walkOnly(U0, 0.0, U1, 3.4); K.walk.pop(); K.walk.push([U0, 0.0, U1, 3.4, 0, 0]);       // hall strip
+      K.walk.push([sR, 2.0, U1, V1, 0, 0]);                                                      // living + kitchen
+      ikStairs(K, (U0 + sR) / 2, SW + 0.0, 2.3, SL, FH, 0, [0.62, 0.5, 0.36]);
+      // ground partitions: hall|rooms (gap mid), stair side wall, living|kitchen (gap)
+      const lc = (sR + U1) / 2; ikPartU(K, 2.3, sR, U1, [[lc - 0.8, lc + 0.8]], 0, FH, cream); ikPartV(K, sR, 2.3, V1, [], 0, FH, cream); ikPartU(K, Vk, sR, U1, [[lc - 0.7, lc + 0.7]], 0, FH, cream);
+      // upstairs slab (hole over the flight)
+      ikSlab(K, U0, 0.15, U1, 2.3, FH, [0.58, 0.46, 0.34], false); ikSlab(K, sR, 2.3, U1, V1, FH, [0.58, 0.46, 0.34], false); ikSlab(K, U0, vT, sR, V1, FH, [0.58, 0.46, 0.34], false);
+      K.walk.push([sR, 0.15, U1, V1, FH, FH]); K.walk.push([U0, vT - 0.8, sR + 0.9, V1, FH, FH]);
+      ikPartV(K, sR, 2.3, V1, [[vT + 0.3, vT + 1.7]], FH, RH, cream);   // landing side wall, open doorway to the rooms
+      ikPartU(K, Vb, sR + 1.3, U1, [[lc - 0.5, lc + 0.7]], FH, RH, cream);
+      // furniture (nothing in the door lane u = du +- 0.9 for v < 3.4)
+      K.box(U1 - 0.5, 0, Vk - 1.2, 0.9, 0.8, 2.0, [0.3, 0.38, 0.55], true); K.box(U1 - 0.3, 0, Vk - 3.0, 0.5, 0.5, 1.2, [0.2, 0.2, 0.22], true);   // sofa + low unit
+      K.box(U1 - 0.4, 0, V1 - 1.5, 0.7, 0.95, 2.4, [0.85, 0.85, 0.87], true); K.box(sR + 0.75, 0, V1 - 1.0, 0.9, 0.75, 0.9, [0.6, 0.45, 0.3], true);   // kitchen counter + table (table tucked by the stair wall, clear of the doorway)
+      K.box(U1 - 0.5, FH, V1 - 1.2, 1.5, 0.5, 2.0, [0.35, 0.4, 0.7], true); K.box(U1 - 0.4, FH, 1.4, 1.5, 0.5, 2.0, [0.7, 0.4, 0.4], true); K.box(sR + 0.5, FH, V1 - 0.6, 0.9, 1.9, 0.5, [0.5, 0.38, 0.26], true);
+      for (let v = 2.0; v < V1 - 0.8; v += 3.0) { K.light(lc, v, FH - 0.12, 1.0, 0.5); K.light(lc, v, FH + RH - 0.02, 1.0, 0.5); }
+      K.light((U0 + U1) / 2, 1.2, FH - 0.12, 1.0, 0.5);
+    } else if (type === 'tenement') {
+      const FH = 3.2, RH = 2.6, CWh = 1.3, vS = 2.4, SL = Math.min(6.4, D - 4.7), vL = vS + SL, vm = (vL + V1) / 2, FW = Math.min(hw - 0.15 - CWh, 8.5), flat = FW >= 5.0, uF = -CWh - FW;
+      K.floor(-CWh, 0.15, CWh, V1, [0.72, 0.72, 0.7], false); K.walk.push([-CWh, 0.0, CWh, vS + 1.0, 0, 0]);
+      K.wall(-CWh, 0.14, CWh, 0.14, 0, FH + RH, cream, false);
+      K.wall(CWh, 0.15, CWh, V1, 0, 1.3, dado); K.wall(CWh, 0.15, CWh, V1, 1.3, FH + RH, cream); K.wall(-CWh, V1, CWh, V1, 0, FH + RH, cream);
+      K.wall(-CWh, 0.15, -CWh, V1, 0, 1.3, dado); K.wall(-CWh, 0.15, -CWh, V1, 1.3, FH, cream);
+      if (flat) { K.wall(-CWh, 0.15, -CWh, vm - 0.7, FH, FH + RH, cream); K.wall(-CWh, vm + 0.7, -CWh, V1, FH, FH + RH, cream); K.wall(-CWh, vm - 0.7, -CWh, vm + 0.7, FH + 2.1, FH + RH, cream); }
+      else K.wall(-CWh, 0.15, -CWh, V1, FH, FH + RH, cream);
+      K.ceil(-CWh, 0.15, CWh, vS, 2.7, [0.9, 0.9, 0.88]); K.ceil(-CWh, 0.15, CWh, V1, FH + RH, [0.92, 0.92, 0.9]);
+      ikStairs(K, 0, CWh * 2 - 0.4, vS, SL, FH, 0, [0.62, 0.62, 0.64]);
+      ikSlab(K, -CWh, vL, CWh, V1, FH, [0.68, 0.68, 0.66], false); K.walk.push([-CWh, vL - 0.8, CWh, V1, FH, FH]);
+      K.box(CWh - 0.05, FH, vm, 0.1, 2.1, 1.0, door); K.box(CWh - 0.1, FH + 1.6, vm, 0.05, 0.15, 0.25, [0.9, 0.8, 0.3]); K.box(0, FH, V1 - 0.07, 1.0, 2.1, 0.1, door);   // flat doors on the landing
+      K.box(-CWh + 0.05, 0, 1.2, 0.1, 1.2, 0.5, [0.45, 0.3, 0.2]);   // stair-foot cupboard (visual)
+      for (let v = 1.6; v < V1 - 0.6; v += 3.2) K.light(0, v, FH + RH - 0.02, 0.8, 0.5);
+      if (flat) {
+        const A0 = -CWh - 1.6, V1a = 0.15 + (V1 - 0.15) * 0.38, V2a = 0.15 + (V1 - 0.15) * 0.7, cs = [0.82, 0.78, 0.7];
+        ikSlab(K, uF, 0.15, -CWh, V1, FH, wood, false); K.ceil(uF, 0.15, -CWh, V1, FH + RH, [0.92, 0.92, 0.9]);
+        K.wall(uF, 0.15, uF, V1, FH, FH + RH, cs); K.wall(uF, 0.15, -CWh, 0.15, FH, FH + RH, cs); K.wall(uF, V1, -CWh, V1, FH, FH + RH, cs);
+        K.walk.push([A0, 0.15, -CWh, V1, FH, FH]); K.walk.push([-2.2, vm - 1.0, -0.4, vm + 1.0, FH, FH]);   // flat hall + doorway connector
+        K.walk.push([uF, 0.15, A0 + 0.9, V1a + 0.5, FH, FH]); K.walk.push([uF, V1a - 0.5, A0 + 0.9, V2a + 0.5, FH, FH]); K.walk.push([uF, V2a - 0.5, A0 + 0.9, V1, FH, FH]);
+        ikPartV(K, A0, 0.15, V1, [[(0.15 + V1a) / 2 - 0.7, (0.15 + V1a) / 2 + 0.7], [(V1a + V2a) / 2 - 0.7, (V1a + V2a) / 2 + 0.7], [(V2a + V1) / 2 - 0.7, (V2a + V1) / 2 + 0.7]], FH, RH, cs);
+        ikPartU(K, V1a, uF, A0, [], FH, RH, cs); ikPartU(K, V2a, uF, A0, [], FH, RH, cs);
+        const rc = (uF + A0) / 2;
+        K.box(rc, FH, 0.95, 2.2, 0.8, 0.9, [0.3, 0.38, 0.55], true); K.box(uF + 0.4, FH, V1a - 0.9, 0.5, 0.5, 1.5, [0.2, 0.2, 0.22], true);        // living: sofa + unit
+        K.box(uF + 1.0, FH, V2a - 1.1, 1.5, 0.5, 2.0, [0.7, 0.4, 0.4], true); K.box(uF + 0.4, FH, V1a + 0.4, 0.6, 1.9, 0.9, [0.5, 0.38, 0.26], true);    // bedroom: bed + wardrobe
+        K.box(uF + 0.4, FH, V1 - 1.6, 0.7, 0.95, 2.4, [0.85, 0.85, 0.87], true); K.box(uF + 1.5, FH, V1 - 0.9, 0.9, 0.75, 0.9, [0.6, 0.45, 0.3], true);   // kitchen: counter + table
+        for (const v of [(0.15 + V1a) / 2, (V1a + V2a) / 2, (V2a + V1) / 2]) K.light(rc, v, FH + RH - 0.02, 1.0, 0.6);
+      }
+    } else {   // office / other: reception + desks
+      const RH = 2.8, cs = [0.55, 0.58, 0.64];
+      K.floor(U0, 0.15, U1, V1, cs); K.ceil(U0, 0.15, U1, V1, RH, [0.9, 0.9, 0.88]);
+      K.wall(-hw, 0.15, -hw, V1, 0, RH, cream); K.wall(hw, 0.15, hw, V1, 0, RH, cream); K.wall(-hw, V1, hw, V1, 0, RH, cream); K.wall(-hw, 0.14, hw, 0.14, 0, RH, cream, false);
+      K.walk.push([U0, 0.0, U1, 1.0, 0, 0]);
+      const side = du <= 0 ? 1 : -1, rc = side * (hw * 0.5 + 0.9), rl = Math.max(2.4, hw - 2.2);
+      K.box(rc, 0, 3.4, rl, 1.05, 0.7, [0.55, 0.4, 0.28], true); K.box(rc, 1.05, 3.4, rl, 0.06, 0.8, [0.85, 0.85, 0.87]); K.box(rc - rl / 4, 1.1, 3.4, 0.5, 0.4, 0.06, [0.1, 0.1, 0.12]);
+      K.sign('RECEPTION', '#1f3a5c', '#ffffff', rc - 1.3, 3.0, rc + 1.3, 3.0, 1.9, 2.5, 0, -1);
+      K.box(-side * (hw - 0.8), 0, 1.6, 0.9, 0.6, 0.9, [0.25, 0.5, 0.3]);   // plant
+      for (let v = 6.0; v < V1 - 1.2; v += 2.4) for (const sg of [-1, 1]) for (let ua = 2.4; ua < hw - 1.2; ua += 3.0) {   // desk rows either side of a central aisle
+        const u = sg * ua; K.box(u, 0, v, 1.6, 0.75, 0.8, [0.62, 0.52, 0.4], true); K.box(u, 0.75, v + 0.2, 0.5, 0.4, 0.08, [0.1, 0.1, 0.12]); K.box(u, 0, v - 0.85, 0.5, 0.9, 0.5, [0.2, 0.22, 0.3]);
+      }
+      for (let v = 1.8; v < V1 - 0.8; v += 3.2) for (let u = -hw + 1.5; u < hw - 1; u += 3.2) K.light(u, v, RH, 1.2, 0.6);
+      K.walk.push([U0, 0.5, U1, V1, 0, 0]);
+    }
+    return K;
+  }
+  const IK_STREET = (x, z) => {   // how streety is the ground at (x, z): road/pavement good, another building bad
+    try { if (typeof surf === 'undefined' || typeof bH === 'undefined') return 0.5; const ix = Math.floor(x / CELL), iz = Math.floor(z / CELL); if (ix < 0 || iz < 0 || ix >= NX || iz >= NZ) return -2; const i = iz * NX + ix; if (bH[i]) return -5; const t = surf[i] & 127; if (isRoad(t)) return 3; if (t === 4 || t === 20) return 2.5; if (isWater(t)) return -3; return 0.5; } catch (_) { return 0.5; }
+  };
+  function ikGenPrep(b) {   // frame + type for one building record, or false. cached on the record
+    const o = b.rings && b.rings[0]; if (!o) return false; const n = o.length / 2; if (n < 4 || n > 48 || b.h < 3.5) return false;
+    let area = 0, cx = 0, cz = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; area += o[i * 2] * o[j * 2 + 1] - o[j * 2] * o[i * 2 + 1]; cx += o[i * 2]; cz += o[i * 2 + 1]; } area = Math.abs(area) / 2; cx /= n; cz /= n;
+    if (area < 30 || (cx > 3290 && cx < 3640 && cz > 3225 && cz < 3612)) return false;
+    let best = null;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, ex = o[j * 2] - o[i * 2], ez = o[j * 2 + 1] - o[i * 2 + 1], L = Math.hypot(ex, ez); if (L < 0.5) continue; const ux = ex / L, uz = ez / L;
+      let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+      for (let k = 0; k < n; k++) { const a = o[k * 2] * ux + o[k * 2 + 1] * uz, c = -o[k * 2] * uz + o[k * 2 + 1] * ux; if (a < a0) a0 = a; if (a > a1) a1 = a; if (c < b0) b0 = c; if (c > b1) b1 = c; }
+      const ar = (a1 - a0) * (b1 - b0); if (!best || ar < best.ar) best = { ar, ux, uz, a0, a1, b0, b1 };
+    }
+    if (!best || area < best.ar * 0.8) return false;
+    const R = best, px = -R.uz, pz = R.ux, PT = (a, c) => [a * R.ux + c * px, a * R.uz + c * pz];
+    const sides = [[R.a0, R.a1, R.b0, -1, 'c'], [R.a0, R.a1, R.b1, 1, 'c'], [R.b0, R.b1, R.a0, -1, 'a'], [R.b0, R.b1, R.a1, 1, 'a']];   // [t0,t1,fixed,sign,axis]
+    let pick = null;
+    for (const sd of sides) {
+      const m = (sd[0] + sd[1]) / 2, mid = sd[4] === 'c' ? PT(m, sd[2]) : PT(sd[2], m), nx = sd[4] === 'c' ? sd[3] * px : sd[3] * R.ux, nz = sd[4] === 'c' ? sd[3] * pz : sd[3] * R.uz, L = sd[1] - sd[0];
+      const sc = (IK_STREET(mid[0] + nx * 2.5, mid[1] + nz * 2.5) + IK_STREET(mid[0] + nx * 5, mid[1] + nz * 5)) / 2 + Math.min(L, 30) * 0.03;
+      if (!pick || sc > pick.sc) pick = { sc, mid, nx, nz, L, D: (sd[4] === 'c' ? R.a1 - R.a0 : R.b1 - R.b0) };
+    }
+    if (!pick || pick.sc < 0.4) return false;
+    const w = Math.min(pick.L, 26), D = Math.min(pick.D, 30), cls = b.cls;
+    let type = null;
+    if (w >= 4.6 && D >= 8 && ((area < 110 && b.h <= 10) || ((cls === 2 || cls === 3) && area < 260))) type = 'house';
+    else if (b.h >= 5.5 && (cls === 0 || cls === 1 || cls === 4) && area >= 100 && w >= 8 && D >= 9) type = 'tenement';
+    else if (w >= 7 && D >= 8 && area >= 120) type = 'office';
+    if (!type) return false;
+    const fx = pick.nx, fz = pick.nz, rad = Math.max(w, D) * 0.5 + 6;
+    if (IK.shops) for (const s2 of IK.shops) { if (Math.abs(s2.cx - cx) < rad && Math.abs(s2.cz - cz) < rad) return false; }
+    if (IK.sites) for (const s2 of IK.sites) { if (Math.hypot(s2.cx - cx, s2.cz - cz) < 70) return false; }
+    const du = type === 'house' ? (w >= 6 ? -w / 2 + 1.5 : 0) : 0;
+    return { _gen: 1, n: type, k: type, type: type, cx: pick.mid[0], cz: pick.mid[1], ux: -fz, uz: fx, fx: fx, fz: fz, w: w, d: D, du: du, dw: type === 'office' ? 1.4 : 1.2, bx: cx, bz: cz };
+  }
+  function ikGenBuild(s) {
+    const hy = (x, z) => Math.max(heightAt(x, z), (typeof coarseHeightAt === 'function' ? coarseHeightAt(x, z) : 0));
+    const dx0 = s.cx + s.ux * s.du, dz0 = s.cz + s.uz * s.du, outG = hy(dx0 + s.fx * 2.2, dz0 + s.fz * 2.2);
+    let y = outG + 0.14; for (let v = 1; v < s.d; v += 3) y = Math.max(y, hy(s.cx - s.fx * v, s.cz - s.fz * v) + 0.1);
+    if (y - outG > 2.2) { s._bad = 1; return; }
+    s.y = y; const K = ikGenPlan(s, s.type); ikGenDoor(K, s, y, outG, s.dw);
+    const grp = new THREE.Group(); grp.name = 'ikGen'; const rr = K.mesh(grp); ikCutBuild(K, grp);
+    group.add(grp); s._g = grp; s._r = rr; s._K = K; IK.built.push(s); IK.genStat.built++; IK.genStat[s.type]++;
+  }
+  function ikGenTick(px, pz) {
+    if (!IK.genOn || !G._bld || !IK.shops) return;
+    const now = performance.now(); if (now - IK.genT < 600) return; IK.genT = now;
+    let n = 0; for (const s of IK.built) if (s._gen) n++; if (n >= 14) return;
+    const B = G._bld, tw = B.tilesX, ts = B.tile || 256; let best = null, bd = 1e9;
+    for (let tz = Math.floor((pz - 55) / ts); tz <= Math.floor((pz + 55) / ts); tz++) for (let tx = Math.floor((px - 55) / ts); tx <= Math.floor((px + 55) / ts); tx++) {
+      if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
+      for (const b of bldTile(tz * tw + tx)) {
+        if (b._gs === false) continue;
+        if (b._gs === undefined) { const o = b.rings && b.rings[0]; if (!o) { b._gs = false; continue; } let x = 0, z = 0; const m = o.length / 2; for (let i = 0; i < m; i++) { x += o[i * 2]; z += o[i * 2 + 1]; } b._gc = [x / m, z / m]; b._gs = null; }
+        const d = Math.hypot(px - b._gc[0], pz - b._gc[1]); if (d > 55 || d >= bd) continue;
+        if (b._gs && (b._gs._g || b._gs._bad)) continue;
+        best = b; bd = d;
+      }
+    }
+    if (!best) return;
+    if (best._gs === null) { try { best._gs = ikGenPrep(best); } catch (e) { best._gs = false; if (!IK.warnedG) { IK.warnedG = 1; console.warn('GLX-GENINT prep', e); } } if (!best._gs) { IK.genStat.skip++; return; } }
+    try { ikGenBuild(best._gs); } catch (e) { best._gs._bad = 1; console.warn('GLX-GENINT', e); }
+  }
+
+  function ikCutUpdate(px, pz) {   // the hole is off while the player is inside that unit (so the player is never painted over by the interior)
+    for (const s of IK.built) { const K = s._K; if (!K || !K.cutM) continue; const lx = px - s.cx, lz = pz - s.cz, u = lx * s.ux + lz * s.uz, v = -(lx * s.fx + lz * s.fz); const inside = Math.abs(u) < s.w / 2 + 0.5 && v > -0.4 && v < s.d + 0.5; for (const m of K.cutM) m.visible = !inside; }
+  }
+
   // smoother indoor camera: walkable (ignoring fittings) or open ground counts as room for the camera; eases back out
   G.mallCamBack = function (back, fx, fz) {
     try {
