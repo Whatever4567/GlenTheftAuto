@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.311';
+const GAME_VERSION = '1.2.312';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -127254,17 +127254,21 @@ diffuseColor.rgb *= tx;`);
 })(typeof window !== 'undefined' ? window : this);
 </script>
 <script id="glx-mcstreet">
-/* ===================== GLX-MICROCUBE street fix (v1.2.299) =====================
+/* ===================== GLX-MICROCUBE street fix (v1.2.299) + car parks and slab alignment (v1.2.309) =====================
    1) Props out of the road: the road ribbons are wider than the grid the lamps / traffic lights / bins / bus stops and the cube-street lights,
       signals and fence cubes were placed against, and OSM signal nodes sit on the road centre. Every one of them is tested against the real road
       ways (G._roads: centre line + half width) and moved to the pavement edge (hw + 0.9..1.5 m), or dropped if no free spot is near
       (fence cubes inside a road are skipped). Off: window.__noGlxPropSnap = 1 (?noglxpropsnap=1).
    2) Road / pavement / kerb look: asphalt gets fine aggregate speckle and wide worn patches (no joints); pavements get lighter 0.6 m paving slabs with thin
-      joints and slab-to-slab shade; kerbs get 0.9 m stones with dark joints. Replaces the single 0.25 m tile grid that made all of them look alike
-      (done by wrapping the cube-ground tile shader on the road / roadK / path / kerb materials; the old shader stays). Off: window.__noGlxRoadLook = 1.
-   Helpers: window.__mcRoadAt(x, z, pad), window.__mcSnap(x, z, extra), window.__mcSnapLists(a, b, extra), window.__mcStreet = {snapped, dropped}. ===================== */
+      joints and slab-to-slab shade; kerbs get 0.9 m stones with dark joints. Wraps the cube-ground tile shader on the road / roadK / path / kerb materials.
+      Off: window.__noGlxRoadLook = 1.
+   3) v1.2.309 slab alignment: slabs and kerb stones turn to the nearest road. A coarse road-direction grid (8 m cells over the cube-ground area, one RGBA
+      byte texture, 1.3 MB, built once from G._roads) is sampled in the shader. Off: window.__noGlxSlabAlign = 1.
+   4) v1.2.309 car parks: every OSM amenity=parking polygon (world/microcube/parking.json) gets an asphalt surface (0.5 m cells following the ground),
+      white bay lines laid out exactly like the parked cars, and a light kerb round the edge. Off: window.__noGlxLotSurface = 1.
+   Helpers: window.__mcRoadAt(x, z, pad), window.__mcSnap(x, z, extra), window.__mcSnapLists(a, b, extra), window.__mcStreet = {snapped, dropped, look, dir, lots}. ===================== */
 (function mcStreet(W) {
-  const ST = W.__mcStreet = { snapped: 0, dropped: 0, look: 0 };
+  const ST = W.__mcStreet = { snapped: 0, dropped: 0, look: 0, dir: 0, lots: 0 };
   let IDX = null, WAYS = null;
   function build(ways) {
     const CS = 32, g = new Map(), seg = [];
@@ -127310,31 +127314,117 @@ diffuseColor.rgb *= tx;`);
     }
   }
   W.__mcRoadAt = at; W.__mcSnap = snap; W.__mcSnapLists = snapLists;
+  // ---- v1.2.309 road-direction grid: nearest road angle (mod 90 deg) per 8 m cell over the cube-ground area (x 512-5632, z 0-4096) ----
+  const DIR = { ox: 512, oz: 0, C: 8, NW: 640, NH: 512, t: { value: null }, p: { value: null }, built: 0 };
+  function dirInit() {
+    if (DIR.tex || typeof THREE === 'undefined') return; const z = new Uint8Array(4);
+    DIR.tex = new THREE.DataTexture(z, 1, 1, THREE.RGBAFormat); DIR.tex.needsUpdate = true; DIR.t.value = DIR.tex; DIR.p.value = new THREE.Vector4(DIR.ox, DIR.oz, 1 / (DIR.NW * DIR.C), 1 / (DIR.NH * DIR.C));
+  }
+  function dirBuild() {
+    const G = W.__gta1524; if (DIR.built || W.__noGlxSlabAlign || !G || !G._roads || !G._roads.ways || typeof THREE === 'undefined') return; dirInit();
+    const t0 = performance.now(), NW = DIR.NW, NH = DIR.NH, C = DIR.C, best = new Float32Array(NW * NH).fill(99), data = new Uint8Array(NW * NH * 4);
+    for (const w of G._roads.ways) {
+      if (!(w.rk < 8) || !(w.hw >= 1.2)) continue; const R = w.hw + 7;
+      for (let i = 0; i + 1 < w.n; i++) {
+        const ax = w.pts[i * 2], az = w.pts[i * 2 + 1], dx = w.pts[i * 2 + 2] - ax, dz = w.pts[i * 2 + 3] - az, L2 = dx * dx + dz * dz; if (L2 < 0.01) continue;
+        let a = Math.atan2(dz, dx) % (Math.PI / 2); if (a < 0) a += Math.PI / 2; const ab = Math.min(254, Math.round(a / (Math.PI / 2) * 254));
+        const c0 = Math.max(0, Math.floor((Math.min(ax, ax + dx) - R - DIR.ox) / C)), c1 = Math.min(NW - 1, Math.floor((Math.max(ax, ax + dx) + R - DIR.ox) / C)), r0 = Math.max(0, Math.floor((Math.min(az, az + dz) - R - DIR.oz) / C)), r1 = Math.min(NH - 1, Math.floor((Math.max(az, az + dz) + R - DIR.oz) / C));
+        if (c1 < 0 || r1 < 0 || c0 > NW - 1 || r0 > NH - 1) continue;
+        for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
+          const x = DIR.ox + (c + 0.5) * C, zz = DIR.oz + (r + 0.5) * C, t = Math.max(0, Math.min(1, ((x - ax) * dx + (zz - az) * dz) / L2)), ex = ax + t * dx - x, ez = az + t * dz - zz, d = Math.sqrt(ex * ex + ez * ez) - w.hw * 0.5;
+          if (d < R && d < best[r * NW + c]) { best[r * NW + c] = d; const o = (r * NW + c) * 4; data[o] = ab; data[o + 3] = 255; }
+        }
+      }
+    }
+    const tex = new THREE.DataTexture(data, NW, NH, THREE.RGBAFormat); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    DIR.t.value = tex; DIR.built = 1; ST.dir = Math.round(performance.now() - t0);
+  }
   // ---- road / pavement / kerb look ----
-  const GL = 'float mcLook(vec3 wr, vec3 n, float kind) {\n' +
+  const GL = 'varying vec3 vMcW; uniform sampler2D mcDir; uniform vec4 mcDirP;\n' +
+    'float mcLook(vec3 wr, vec3 n, float kind) {\n' +
     '  vec3 w = wr + cgCamF; vec3 an = abs(n); bool top = an.y > 0.5; vec2 c = top ? w.xz : vec2(an.x > 0.5 ? w.z : w.x, w.y);\n' +
     '  float d = length(wr), ef = 1.0 - smoothstep(35.0, 120.0, d), vf = 1.0 - smoothstep(90.0, 220.0, d);\n' +
     '  if (kind < 0.5) { float sp = cgTH(floor(c / 0.125)) - 0.5, pt = cgTH(floor(c / 3.0) + 7.0) - 0.5; return 1.0 + sp * 0.18 * ef + pt * 0.16 * vf; }\n' +
+    '  vec4 dd = texture2D(mcDir, (vMcW.xz - mcDirP.xy) * mcDirP.zw); float ag = dd.a > 0.5 ? dd.r * 1.577 : 0.0; vec2 dv = vec2(cos(ag), sin(ag));\n' +
+    '  c = top ? vec2(dot(vMcW.xz, dv), dot(vMcW.xz, vec2(-dv.y, dv.x))) : vec2(dot(vMcW.xz, dv), vMcW.y);\n' +
     '  vec2 sz = kind < 1.5 ? vec2(0.6, 0.6) : (top ? vec2(0.45, 0.45) : vec2(0.9, 0.3));\n' +
     '  vec2 q = c / sz, cell = floor(q), f = q - cell, em = min(f, 1.0 - f) * sz; float e = min(em.x, em.y);\n' +
     '  float j = 1.0 - smoothstep(0.010, 0.024, e); float h = cgTH(cell + (top ? 0.0 : 31.0)) - 0.5;\n' +
     '  float edge = 1.0 + 0.05 * (1.0 - smoothstep(0.02, 0.06, e));\n' +
     '  return mix(1.0 + h * 0.08 * vf, (1.0 + h * 0.2) * edge * mix(1.0, 0.66, j), ef); }\n';
   function looks() {
-    if (W.__noGlxRoadLook) return; const G = W.__gta1524; if (!G || !G._dm) return;
+    if (W.__noGlxRoadLook) return; const G = W.__gta1524; if (!G || !G._dm) return; dirInit();
     [['road', 0], ['roadK', 0], ['path', 1], ['kerb', 2]].forEach(function (kv) {
       const m = G._dm[kv[0]]; if (!m || !m.__cgTile || m.__mcLook) return; m.__mcLook = 1; ST.look++;
       const fn0 = m.onBeforeCompile, key0 = m.customProgramCacheKey;
       m.onBeforeCompile = function (sh, r) {
         fn0.call(this, sh, r);
         if (sh.fragmentShader.indexOf('cgTile(vCgTW') < 0 || sh.fragmentShader.indexOf('mcLook') >= 0) return;
+        if (!W.__noGlxSlabAlign && DIR.p.value) { sh.uniforms.mcDir = DIR.t; sh.uniforms.mcDirP = DIR.p; }
+        sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vMcW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMcW = (modelMatrix * vec4(position, 1.0)).xyz;');
         sh.fragmentShader = sh.fragmentShader.replace(/diffuseColor\.rgb \*= cgTile\(vCgTW, vCgTN, [0-9.]+\);/, 'diffuseColor.rgb *= mcLook(vCgTW, vCgTN, ' + kv[1].toFixed(1) + ');').replace('void main()', GL + 'void main()');
       };
-      m.customProgramCacheKey = function () { return (key0 ? key0.call(this) : '') + '|MCLOOK' + kv[1]; };
+      m.customProgramCacheKey = function () { return (key0 ? key0.call(this) : '') + '|MCLOOK2_' + kv[1]; };
       m.needsUpdate = true;
     });
   }
-  setInterval(function () { try { looks(); } catch (e) { ST.err = String(e && e.stack || e).slice(0, 200); } }, 1500);
+  // ---- v1.2.309 car parks ----
+  const LS = { polys: null, built: new Map(), mats: null, t0: 0 };
+  if (!W.__noGlxLotSurface && !W.__noMicroCubes) fetch('world/microcube/parking.json?v=1.2.309').then(r => r.ok ? r.json() : null).then(j => { if (j && j.p) LS.polys = j.p; }).catch(() => {});
+  const inPoly = (pts, x, z) => { let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const a = pts[i], b = pts[j]; if ((a[1] > z) !== (b[1] > z) && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; };
+  function lsMats() {
+    if (LS.mats) return LS.mats; const cv = document.createElement('canvas'); cv.width = cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = '#34363b'; g.fillRect(0, 0, 64, 64);
+    for (let i = 0; i < 900; i++) { const v = 40 + Math.floor(Math.random() * 28); g.fillStyle = 'rgb(' + v + ',' + (v + 1) + ',' + (v + 5) + ')'; g.fillRect(Math.floor(Math.random() * 64), Math.floor(Math.random() * 64), 1, 1); }
+    const tx = new THREE.CanvasTexture(cv); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.magFilter = THREE.NearestFilter;
+    const a = new THREE.MeshLambertMaterial({ map: tx, color: 0xa8abb2, side: THREE.DoubleSide }); a.polygonOffset = true; a.polygonOffsetFactor = -2; a.polygonOffsetUnits = -2; a.__mcRole = 'cubeGround';
+    const b = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }); b.polygonOffset = true; b.polygonOffsetFactor = -4; b.polygonOffsetUnits = -4; b.__mcRole = 'cubeGround';
+    return (LS.mats = { asphalt: a, trim: b });
+  }
+  function lsBuild(poly) {
+    const G = W.__gta1524, CG = W.__cubeGround && W.__cubeGround.ready && W.__cubeGround.heightAt ? W.__cubeGround : null, H0 = (x, z) => CG ? CG.heightAt(x, z) : G.heightAt(x, z), pts = poly.pts, Mt = lsMats();
+    let a0 = 1e9, b0 = 1e9, a1 = -1e9, b1 = -1e9; for (const p of pts) { if (p[0] < a0) a0 = p[0]; if (p[0] > a1) a1 = p[0]; if (p[1] < b0) b0 = p[1]; if (p[1] > b1) b1 = p[1]; }
+    const S = 0.5, LIFT = 0.13, sp = [], su = [], sn = [], si = [];   // surface
+    const NGX = Math.ceil(a1 / S) - Math.floor(a0 / S) + 2, NGZ = Math.ceil(b1 / S) - Math.floor(b0 / S) + 2, GX0 = Math.floor(a0 / S), GZ0 = Math.floor(b0 / S), HG = new Float32Array(NGX * NGZ);
+    for (let j = 0; j < NGZ; j++) for (let i = 0; i < NGX; i++) HG[j * NGX + i] = H0((GX0 + i) * S, (GZ0 + j) * S);
+    const H = (x, z) => { const fx = Math.max(0, Math.min(NGX - 1.001, x / S - GX0)), fz = Math.max(0, Math.min(NGZ - 1.001, z / S - GZ0)), i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j; const h00 = HG[j * NGX + i], h10 = HG[j * NGX + i + 1], h01 = HG[(j + 1) * NGX + i], h11 = HG[(j + 1) * NGX + i + 1]; return (h00 * (1 - tx) + h10 * tx) * (1 - tz) + (h01 * (1 - tx) + h11 * tx) * tz; };
+    const quad = (A, B, C2, D, u0, v0, nrm, arr) => { const k = arr.p.length / 3; arr.p.push(A[0], A[1], A[2], B[0], B[1], B[2], C2[0], C2[1], C2[2], D[0], D[1], D[2]); for (let q = 0; q < 4; q++) arr.n.push(nrm[0], nrm[1], nrm[2]); if (arr.u) arr.u.push(u0, v0, u0 + 1, v0, u0 + 1, v0 + 1, u0, v0 + 1); if (arr.c) { for (let q = 0; q < 4; q++) arr.c.push(arr.col[0], arr.col[1], arr.col[2]); } arr.i.push(k, k + 2, k + 1, k, k + 3, k + 2); };
+    const SF = { p: [], n: [], u: [], i: [] };
+    const gx0 = Math.floor(a0 / S), gx1 = Math.ceil(a1 / S), gz0 = Math.floor(b0 / S), gz1 = Math.ceil(b1 / S);
+    for (let gz = gz0; gz < gz1; gz++) { let run = -1;
+      for (let gx = gx0; gx <= gx1; gx++) { const inn = gx < gx1 && inPoly(pts, (gx + 0.5) * S, (gz + 0.5) * S);
+        if (inn && run < 0) run = gx; if (!inn && run >= 0) { const xa = run * S, xb = gx * S, za = gz * S, zb = za + S;
+          for (let xs = xa; xs < xb - 1e-6; xs += S) { const xe = xs + S; const A = [xs, H(xs, za) + LIFT, za], B = [xe, H(xe, za) + LIFT, za], C2 = [xe, H(xe, zb) + LIFT, zb], D = [xs, H(xs, zb) + LIFT, zb];
+            const k = SF.p.length / 3; SF.p.push(...A, ...D, ...C2, ...B); for (let q = 0; q < 4; q++) SF.n.push(0, 1, 0); SF.u.push(xs / 4, za / 4, xs / 4, zb / 4, xe / 4, zb / 4, xe / 4, za / 4); SF.i.push(k, k + 1, k + 2, k, k + 2, k + 3); }
+          run = -1; } } }
+    // trim: kerb round the edge, bay lines laid out like the cars
+    const TR = { p: [], n: [], c: [], i: [], col: [0.72, 0.72, 0.7] };
+    const prism = (x0, z0, x1, z1, hw, h0, col) => { const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz); if (L < 0.05) return; const nx = -dz / L * hw, nz = dx / L * hw, y0 = H(x0, z0) + LIFT, y1 = H(x1, z1) + LIFT, t0 = y0 + h0, t1 = y1 + h0;
+      TR.col = col; quad([x0 - nx, t0, z0 - nz], [x0 + nx, t0, z0 + nz], [x1 + nx, t1, z1 + nz], [x1 - nx, t1, z1 - nz], 0, 0, [0, 1, 0], TR);
+      if (h0 > 0.05) { quad([x0 + nx, y0 - 0.1, z0 + nz], [x1 + nx, y1 - 0.1, z1 + nz], [x1 + nx, t1, z1 + nz], [x0 + nx, t0, z0 + nz], 0, 0, [nx, 0, nz], TR); quad([x1 - nx, y1 - 0.1, z1 - nz], [x0 - nx, y0 - 0.1, z0 - nz], [x0 - nx, t0, z0 - nz], [x1 - nx, t1, z1 - nz], 0, 0, [-nx, 0, -nz], TR); } };
+    for (let i = 0; i < pts.length - 1; i++) { const A = pts[i], B = pts[i + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]), n = Math.max(1, Math.ceil(L / 1.5)); for (let k = 0; k < n; k++) prism(A[0] + (B[0] - A[0]) * k / n, A[1] + (B[1] - A[1]) * k / n, A[0] + (B[0] - A[0]) * (k + 1) / n, A[1] + (B[1] - A[1]) * (k + 1) / n, 0.17, 0.15, [0.8, 0.8, 0.77]); }
+    let bl = 0, th = 0; for (let i = 0; i < pts.length - 1; i++) { const dx = pts[i + 1][0] - pts[i][0], dz = pts[i + 1][1] - pts[i][1], l = Math.hypot(dx, dz); if (l > bl) { bl = l; th = Math.atan2(dz, dx); } }
+    const ux = Math.cos(th), uz = Math.sin(th), vx = -uz, vz = ux; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9;
+    for (const p of pts) { const u = p[0] * ux + p[1] * uz, v = p[0] * vx + p[1] * vz; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; }
+    const ROW = 4.9, AIS = 6.0, BW = 2.6, PER = 2 * ROW + AIS, WH = [1.0, 1.0, 0.96], ins = (u, v) => inPoly(pts, ux * u + vx * v, uz * u + vz * v);
+    const line = (ua, va, ub, vb) => { const L = Math.hypot(ub - ua, vb - va), n = Math.max(1, Math.ceil(L / 1.2)); for (let k = 0; k < n; k++) { const s0 = k / n, s1 = (k + 1) / n, p0u = ua + (ub - ua) * s0, p0v = va + (vb - va) * s0, p1u = ua + (ub - ua) * s1, p1v = va + (vb - va) * s1; if (!ins(p0u, p0v) || !ins(p1u, p1v)) continue; prism(ux * p0u + vx * p0v, uz * p0u + vz * p0v, ux * p1u + vx * p1v, uz * p1u + vz * p1v, 0.09, 0.05, WH); } };
+    for (let vb = v0 + 0.4; vb < v1; vb += PER) for (const [ra, rb] of [[vb, vb + ROW], [vb + ROW + AIS, vb + 2 * ROW + AIS]]) {
+      for (let u = u0 + 0.3; u <= u1; u += BW) line(u, ra, u, rb);   // bay dividers
+      line(u0 + 0.3, rb === vb + ROW ? rb : ra, u1, rb === vb + ROW ? rb : ra);   // line along the aisle-side... back edge of each row
+    }
+    const grp = new THREE.Group(); grp.name = 'mcLotSurface';
+    const mk = (A, mat, nm) => { if (!A.i.length) return; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(A.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(A.n, 3)); if (A.u) g.setAttribute('uv', new THREE.Float32BufferAttribute(A.u, 2)); if (A.c) g.setAttribute('color', new THREE.Float32BufferAttribute(A.c, 3)); g.setIndex(A.i); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mat); m.name = nm; m.userData.mcRole = 'cubeGround'; m.frustumCulled = true; grp.add(m); };
+    mk(SF, Mt.asphalt, 'mcLotAsphalt'); mk(TR, Mt.trim, 'mcLotTrim');
+    scene.add(grp); ST.lots++; return { grp: grp, x: (a0 + a1) / 2, z: (b0 + b1) / 2, cg: !!CG };
+  }
+  function lotTick() {
+    if (W.__noGlxLotSurface || W.__noMicroCubes || !LS.polys) return; const G = W.__gta1524; if (!G || !G.active || typeof P === 'undefined' || !P || typeof scene === 'undefined') return;
+    if (!LS.t0) LS.t0 = performance.now(); const cgOk = !W.__cubeGround || W.__cubeGround.ready || W.__cubeGround.disabled || performance.now() - LS.t0 > 25000; if (!cgOk) return;
+    let nb = 0;
+    for (const poly of LS.polys) { let e = LS.built.get(poly.id); const cx = poly.pts[0][0], cz = poly.pts[0][1], d = Math.hypot(cx - P.x, cz - P.z);
+      if (!e && d < 320 && nb < 2) { nb++; try { e = lsBuild(poly) || 0; } catch (er) { ST.err = String(er && er.stack || er).slice(0, 200); e = 0; } LS.built.set(poly.id, e); }
+      if (e && e.grp) e.grp.visible = d < 420; }
+  }
+  setInterval(function () { try { looks(); dirBuild(); lotTick(); } catch (e) { ST.err = String(e && e.stack || e).slice(0, 200); } }, 1500);
 })(window);
 </script>
 <script id="glx-gtaloadost">
@@ -128349,7 +128439,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
-  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopyclip')) W.__noGlxCanopyClip = 1; if (on1('noglxrailwoods')) W.__noGlxRailWoods = 1; if (on1('noglxcanopyjoin')) W.__noGlxCanopyJoin = 1; if (on1('noglxpropsnap')) W.__noGlxPropSnap = 1; if (on1('noglxroadlook')) W.__noGlxRoadLook = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
+  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxcanopymass')) W.__noGlxCanopyMass = 1; if (on1('noglxcanopydark')) W.__noGlxCanopyDark = 1; if (on1('noglxcanopyclip')) W.__noGlxCanopyClip = 1; if (on1('noglxrailwoods')) W.__noGlxRailWoods = 1; if (on1('noglxcanopyjoin')) W.__noGlxCanopyJoin = 1; if (on1('noglxpropsnap')) W.__noGlxPropSnap = 1; if (on1('noglxcanopyhigh')) W.__noGlxCanopyHigh = 1; if (on1('noglxroadlook')) W.__noGlxRoadLook = 1; if (on1('noglxslabalign')) W.__noGlxSlabAlign = 1; if (on1('noglxlotsurface')) W.__noGlxLotSurface = 1; if (on1('noglxcanopywoods')) W.__noGlxCanopyWoods = 1; if (on1('noglxlotcars')) W.__noGlxLotCars = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;
@@ -129735,7 +129825,7 @@ diffuseColor.rgb *= tx;`);
     const fill = new Uint8Array(WD * WD), top = new Float32Array(WD * WD), gnd = new Float32Array(WD * WD);
     for (let gz = 2; gz < WD - 2; gz++) for (let gx = 2; gx < WD - 2; gx++) {   // v1.2.293: a cell is canopy when it touches a tree and >=3 trees stand within 8 m (LiDAR here is ~1 tree per 4 m cell, so a single-cell test never fired)
       let n5 = 0, n3 = 0, hm = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const j = (gz + a) * WD + gx + b; n5 += cnt[j]; if (a >= -1 && a <= 1 && b >= -1 && b <= 1) { n3 += cnt[j]; if (mh[j] > hm) hm = mh[j]; } }
-      const j = gz * WD + gx; if (!bad[j] && (wood[j] || (n5 >= 3 && n3 >= 1) || (RS && rd[j] < 40 && n5 >= 1))) { fill[j] = 1; const wx = x0 + (gx - B + 0.5) * S, wz = z0 + (gz - B + 0.5) * S; let h = mh[j] || hm * 0.7; if (!h) h = 8 + 5 * vxH(Math.floor(wx / 12), Math.floor(wz / 12), 3); top[j] = Math.max(4, Math.round(h * (W.__noGlxCanopyJoin ? 0.8 : 0.9))); gnd[j] = gh(wx, wz); }
+      const j = gz * WD + gx; if (!bad[j] && (wood[j] || (n5 >= 3 && n3 >= 1) || (RS && rd[j] < 40 && n5 >= 1))) { fill[j] = 1; const wx = x0 + (gx - B + 0.5) * S, wz = z0 + (gz - B + 0.5) * S; let h = mh[j] || hm * 0.7; if (!h) h = 8 + 5 * vxH(Math.floor(wx / 12), Math.floor(wz / 12), 3); top[j] = Math.max(4, Math.round(W.__noGlxCanopyHigh ? h * (W.__noGlxCanopyJoin ? 0.8 : 0.9) : h * 1.0 + 1.2)); gnd[j] = gh(wx, wz); }
     }
     { const f2 = fill.slice(), JN = !W.__noGlxCanopyJoin;   // v1.2.294 one-cell gaps; v1.2.298: gaps up to 2 cells wide along either axis, so woods join into one mass. Off: __noGlxCanopyJoin
       for (let gz = 3; gz < WD - 3; gz++) for (let gx = 3; gx < WD - 3; gx++) { const j = gz * WD + gx; if (fill[j] || bad[j]) continue;
@@ -129749,7 +129839,7 @@ diffuseColor.rgb *= tx;`);
       if (JN) { const t2 = top.slice();   // smooth stepped top: 3x3 mean of the filled neighbours, 1 m steps
         for (let gz = 3; gz < WD - 3; gz++) for (let gx = 3; gx < WD - 3; gx++) { const j = gz * WD + gx; if (!fill[j]) continue; let sm = 0, c = 0;
           for (let a = -1; a <= 1; a++) for (let b2 = -1; b2 <= 1; b2++) { const jj = j + a * WD + b2; if (fill[jj]) { sm += top[jj]; c++; } }
-          t2[j] = Math.max(4, Math.round(sm / c)); }
+          t2[j] = Math.max(4, Math.round(sm / c + (W.__noGlxCanopyHigh ? 0 : (vxH(cx * N + gx, cz * N + gz, 33) - 0.5) * 2.4))); }   // v1.2.309: mass tops reach the tree tops (+1.2 m) with a lumpy +-1.2 m crown, so the big light cube trees sit inside one dark mass. Off: __noGlxCanopyHigh
         top.set(t2); } }
     const DK = !W.__noGlxCanopyDark, q = vxQ(), BASE = DK ? (W.__noGlxCanopyJoin ? [[0.07, 0.19, 0.05], [0.09, 0.23, 0.06], [0.06, 0.16, 0.045], [0.11, 0.26, 0.07]] : [[0.055, 0.15, 0.04], [0.07, 0.18, 0.05], [0.048, 0.13, 0.036], [0.085, 0.205, 0.055]]) : [[0.10, 0.25, 0.07], [0.13, 0.30, 0.08], [0.09, 0.22, 0.065], [0.16, 0.34, 0.10]];
     for (let gz = B - 1 + 0; gz < N + B; gz++) for (let gx = B; gx < N + B; gx++) {
