@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.285';
+const GAME_VERSION = '1.2.286';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -122698,9 +122698,9 @@ float fGlass = 0.0;
     float amp = 1.0 - smoothstep(35.0, 95.0, vDpD);
 ${DAA ? '    amp *= 1.0 - smoothstep(0.10, 0.34, max(fwidth(y), fwidth(sP)));   // GLX-DISTAA273: bricks and tile joints fade to their average once a pixel is bigger than a brick course\n' : ''}    bool baseRow = y < gf + 0.3;
     bool brickCol = sideW > 0.5 || sP < 2.5 || sP > Lw - 2.5;
-${GTT ? '    vec3 cream = vec3(0.80, 0.745, 0.65), orange = vec3(0.60, 0.235, 0.075), dark = vec3(0.285, 0.165, 0.105);' : '    vec3 cream = vec3(0.929, 0.902, 0.855), orange = vec3(0.784, 0.412, 0.180), dark = vec3(0.478, 0.290, 0.188);'}
+${GTT ? '    vec3 cream = vec3(0.80, 0.70, 0.55), orange = vec3(0.56, 0.22, 0.075), dark = vec3(0.25, 0.145, 0.095);' : '    vec3 cream = vec3(0.929, 0.902, 0.855), orange = vec3(0.784, 0.412, 0.180), dark = vec3(0.478, 0.290, 0.188);'}
     vec3 pc = cream;
-    if (${GTT ? 'baseRow' : 'baseRow || brickCol'}) {
+    if (${GTT ? 'false' : 'baseRow || brickCol'}) {
       float row = floor(y / 0.21), offs = mod(row, 2.0) * 0.23, bxi = floor((sP + offs) / 0.46);
       float hh = fract(sin(bxi * 12.9898 + row * 78.233) * 43758.5453);
       vec3 avg = baseRow ? dark : orange;
@@ -122709,9 +122709,9 @@ ${GTT ? '    vec3 cream = vec3(0.80, 0.745, 0.65), orange = vec3(0.60, 0.235, 0.
       bc = mix(bc, vec3(0.72, 0.68, 0.62), mortar * 0.5);
       pc = mix(avg, bc, amp);
     } else {
-${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float tl = max(step(tf2.x, 0.085), step(tf2.y, 0.085)) * amp;
+${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float tl = max(step(tf2.x, 0.07), step(tf2.y, 0.07)) * amp;
       float th2 = fract(sin(dot(floor(tc2), vec2(12.9898, 78.233))) * 43758.5453);
-      pc = (brickCol ? orange : cream) * (0.95 + 0.1 * th2 * amp + 0.025 * (1.0 - amp)) * (1.0 - 0.34 * tl);` : `      float tl = max(step(fract(sP / 0.6), 0.05), step(fract(y / 0.6), 0.05)) * amp;
+      pc = (baseRow ? dark : brickCol ? orange : cream) * (0.95 + 0.1 * th2 * amp + 0.025 * (1.0 - amp)) * (1.0 - 0.5 * tl);` : `      float tl = max(step(fract(sP / 0.6), 0.05), step(fract(y / 0.6), 0.05)) * amp;
       pc = cream * (1.0 - 0.09 * tl);`}
     }
     ${DAA ? (GTT ? 'cB = (baseRow ? dark : brickCol ? orange * 0.94 : cream * 0.95) * grain;' : 'cB = ((baseRow || brickCol) ? (baseRow ? dark : orange) : cream * 0.99) * grain;') : ''}
@@ -127126,7 +127126,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
-  if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
+  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
@@ -127143,7 +127143,7 @@ diffuseColor.rgb *= tx;`);
     water: [[2.0, 0.22, 0.10, 0.14], [0, 0, 0, 90]],   // v1.2.274 cube-tiled water, varied tile shades
     grass: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],
     ground: [[4.0, 0.34, 0.14, 0.18], [0, 0.60, 0, 70]],   // terrain: grass cubes + real land cover (landcover.png: OSM classes + Sentinel-2) per 0.4 m cube    // ~0.4 m raised cubes in varied shades (master target t98)
-    tree:  [[2.6667, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
+    tree:  [[W.__noGlxChunkTrees ? 2.6667 : 2.0, 0.36, 0.14, 0.26], [0, 0.0, 0, 70]],     // ~0.5 m chunky canopy/trunk cubes
     trunk: [[3.0, 0.34, 0.14, 0.22], [0, 0.0, 0, 60]],
     wall:  [[4.0, W.__noMicroJoint ? 0.5 : 0.74, 0.08, 0.12], [0, 0.0, 1, 90]],   // v1.2.282 stronger joints on walls (0.5 before)   // v1.2.274 blueprint rule: one world-aligned 0.25 m grid, thin dark joints, one colour per cube (snap) near     // ~0.5 m tile grid on render/brick, texture kept (windows/frames stay sharp)
     road:  [[4.0, 0.42, 0.07, 0.1], [0, 0.0, 1, 70]],     // t105: crisp grey cube paving on roads, pavements and car parks     // car parks / pavements faintly cube-tiled, roads near smooth
@@ -128015,8 +128015,8 @@ diffuseColor.rgb *= tx;`);
           for (let i = 0; i < c.count; i++) {
             const r = c.getX(i), g1 = c.getY(i), b = c.getZ(i); if (r < 0.8 || g1 < 0.8 || b < 0.8) continue;
             const f = (p.getY(i) - y0) / hh; if (f < 0.24 || f > 0.8) continue;
-            if (f >= 0.33 && f < 0.41) continue;               // white stripe
-            c.setXYZ(i, 0.075, 0.16, 0.5);
+            if (f >= 0.30 && f < 0.47) { c.setXYZ(i, 1, 1, 1); continue; }               // white stripe (0.65 m: reads at distance)
+            c.setXYZ(i, 0.06, 0.13, 0.46);
           }
           c.needsUpdate = true; g0.userData.mcBlue = 1;
         } catch (e) { MC.trainErr = String(e); }
@@ -128152,21 +128152,31 @@ diffuseColor.rgb *= tx;`);
     const key = [seed, big ? 1 : 0, pal || '', cs || 0].join('_');
     if (CTG[key]) return CTG[key];
     const BK = big ? 1.6 : 1, BW = big ? 1.7 : 1;
-    const R = mcRng(1000 + seed), B = [], s = cs || 0.375, ts = 0.1, th = (1.9 + R() * 0.5) * BK;   // trunk 0.3 m
+    const CH = !W.__noGlxChunkTrees && pal !== 'con', R = mcRng(1000 + seed), B = [], s = cs || (CH ? 0.5 : 0.375), ts = 0.1, th = (1.9 + R() * 0.5) * BK;   // trunk 0.3 m
     const bark = [0.2, 0.13, 0.08];   // thin dark trunk
     { const g = 0.9 + R() * 0.2; B.push({ x: 0, y: th / 2, z: 0, w: ts * 3, h: th, d: ts * 3, c: [bark[0] * g, bark[1] * g, bark[2] * g] }); }   // 0.375 m trunk (3 cubes wide by the shader grid)
     const lumps = [[0, th + 0.9 * BK, 0, 1.15 * BW]]; const nl = 2 + (R() * 3 | 0) + (big ? 2 : 0);
     for (let l = 0; l < nl; l++) { const a = R() * 6.283, r = (0.55 + R() * 0.35) * BW; lumps.push([Math.cos(a) * r, th + (0.55 + R() * 0.9) * BK, Math.sin(a) * r, (0.65 + R() * 0.35) * BW]); }
     const T0 = th - 0.2, HC = 4.4 * (big ? 1.5 : 1);
-    const inside = pal === 'con' ? ((x, y, z) => { const t = (y - T0) / HC; if (t < 0 || t > 1) return false; const rr = 1.5 * BW * (1 - t) + 0.15; return x * x + z * z < rr * rr; }) : (x, y, z) => { for (const L of lumps) { const dx = x - L[0], dy = (y - L[1]) * 1.1, dz = z - L[2]; if (dx * dx + dy * dy + dz * dz < L[3] * L[3]) return true; } return false; };
+    const inside0 = pal === 'con' ? ((x, y, z) => { const t = (y - T0) / HC; if (t < 0 || t > 1) return false; const rr = 1.5 * BW * (1 - t) + 0.15; return x * x + z * z < rr * rr; }) : (x, y, z) => { for (const L of lumps) { const dx = x - L[0], dy = (y - L[1]) * 1.1, dz = z - L[2]; if (dx * dx + dy * dy + dz * dz < L[3] * L[3]) return true; } return false; };
     const base = pal === 'win' ? [0.30, 0.37, 0.15] : pal === 'cop' ? [0.37, 0.19, 0.12] : pal === 'con' ? [0.08, 0.25, 0.12] : [[0.20, 0.42, 0.13], [0.25, 0.48, 0.15], [0.17, 0.36, 0.11], [0.29, 0.52, 0.18]][seed & 3];
+    // v1.2.286: chunky stacked tiers (0.5 m cubes: square slabs 2 cubes high, each a different width and offset, corners clipped, a few holes) instead of smooth lumps. Off: __noGlxChunkTrees
+    const T0c = th - 0.2, ey0 = pal === 'con' ? HC + 0.4 : 2.6 * BK, nT = Math.max(2, Math.round(ey0 / (2 * s))), TW = [], TX = [], TZ = [];
+    for (let i = 0; i < nT; i++) { const t = nT > 1 ? i / (nT - 1) : 0, f = t < 0.35 ? 0.7 + 0.3 * (t / 0.35) : 1 - 0.55 * Math.pow((t - 0.35) / 0.65, 1.3); TW.push(Math.max(s * 1.5, 1.45 * BW * f * (0.9 + R() * 0.2))); TX.push((R() - 0.5) * 0.5 * BW); TZ.push((R() - 0.5) * 0.5 * BW); }
+    const inside = !CH ? inside0 : (x, y, z) => {
+      const k = Math.round((y - T0c) / s), i = k >> 1; if (k < 0 || i >= nT) return false;
+      const dx = x - TX[i], dz = z - TZ[i], w = TW[i]; if (Math.max(Math.abs(dx), Math.abs(dz)) > w || Math.abs(dx) + Math.abs(dz) > 1.55 * w) return false;
+      if (i < nT - 1 && i > 0) { const h = Math.abs(Math.sin(Math.round(x / s) * 12.9898 + k * 78.233 + Math.round(z / s) * 37.719) * 43758.5453) % 1; if (h < 0.06) return false; }
+      return true;
+    };
+    const GSH = [0.78, 0.9, 1.03, 1.16], base2 = pal ? base : [[0.20, 0.42, 0.13], [0.25, 0.48, 0.15], [0.17, 0.36, 0.11], [0.29, 0.52, 0.18]][(seed + 1) & 3];
     const q = vxQ(), hs = s / 2;
     { const tb = B.length ? null : null; }
     for (const b of B) vxBox(q, b.x - b.w / 2, b.y - b.h / 2, b.z - b.d / 2, b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2, b.c[0], b.c[1], b.c[2]);   // trunk
     const ex = 2.25 * BW + 0.1, ey = pal === 'con' ? HC + 0.4 : 2.6 * BK;
     for (let x = -ex; x <= ex; x += s) for (let y = th - 0.2; y <= th + ey; y += s) for (let z = -ex; z <= ex; z += s) {
       if (!inside(x, y, z)) continue;
-      const g = 0.8 + R() * 0.4, top = y > th + 1.4 ? 1.08 : 1, r = base[0] * g * top, gg = base[1] * g * top, bl = base[2] * g, x0 = x - hs, x1 = x + hs, y0 = y - hs, y1 = y + hs, z0 = z - hs, z1 = z + hs, sd = 0.8;
+      const bs = (CH && R() < 0.22) ? base2 : base, g = CH ? GSH[R() * 4 | 0] : 0.8 + R() * 0.4, top = (CH ? y > T0c + (nT - 1) * 2 * s - 0.01 : y > th + 1.4) ? 1.08 : 1, r = bs[0] * g * top, gg = bs[1] * g * top, bl = bs[2] * g, x0 = x - hs, x1 = x + hs, y0 = y - hs, y1 = y + hs, z0 = z - hs, z1 = z + hs, sd = 0.8;
       if (!inside(x, y + s, z)) vxQuad(q, [x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1], 0, 1, 0, r, gg, bl);   // only faces that can be seen
       if (!inside(x, y - s, z)) vxQuad(q, [x0, y0, z0], [x0, y0, z1], [x1, y0, z1], [x1, y0, z0], 0, -1, 0, r * 0.6, gg * 0.6, bl * 0.6);
       if (!inside(x + s, y, z)) vxQuad(q, [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [x1, y0, z1], 1, 0, 0, r * sd, gg * sd, bl * sd);
@@ -128186,15 +128196,17 @@ diffuseColor.rgb *= tx;`);
     if (!inside || Math.hypot(px - LT.cx, pz - LT.cz) < 60) return;
     LT.cx = px; LT.cz = pz;
     const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
-    const NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = 260, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
+    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? 340 : 440) : 260, CAPG = PHN ? 900 : 2500, FAR2 = 150, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
     const useCT = !W.__noMicroCubeTrees, nearNames = useCT ? (W.__noMicroTreeHeight ? ['ct0', 'ct1', 'ct2', 'ct3'] : ['ct0', 'ct1', 'ct2', 'ct3', 'ctt0', 'ctt1'].concat(W.__noGlxCubeCanopy ? [] : ['cf0', 'cf1'])) : useGlb ? GLBT.list : [], farGeo = V.far;   // v1.2.274: cube trees near (GLB trees kept for __noMicroCubeTrees)
     if (!LT.meshes) {
       LT.meshes = []; LT.near = {}; LT.far = [];
       for (const nm of nearNames) { const big = /^ctt/.test(nm), fine = /^cf/.test(nm); const m = new THREE.InstancedMesh(useCT ? cubeTreeGeo(+nm.replace(/\D/g, ''), big, null, fine ? 0.25 : 0) : GLBT.geo[nm], V.mat, big ? 70 : fine ? 40 : CAPN); m.name = 'mcLidar_' + nm; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.near[nm] = m; LT.meshes.push(m); scene.add(dcKeep(m)); }
+      LT.far2 = [];
+      if (FARX) { const SD = [0, 1, 2, 3, 2, 1], PL = [null, null, null, 'con', 'win', 'cop']; for (let k = 0; k < 6; k++) { const m = new THREE.InstancedMesh(cubeTreeGeo(SD[k], true, PL[k], 1.25), V.mat, CAPG); m.name = 'mcLidarG' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far2.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); } }   // v1.2.286: cheap coarse (1.25 m cube) clumps from 150 m out to 440 m, one per 4 m cell, so aerials are dense green. Off: __noGlxFarTrees
       for (let k = 0; k < farGeo.length; k++) { const m = new THREE.InstancedMesh(farGeo[k], V.mat, CAPF); m.name = 'mcLidarF' + k; m.userData.mcRole = 'tree'; m.frustumCulled = false; m.setColorAt(0, new THREE.Color(1, 1, 1)); m.count = 0; LT.far.push(m); LT.meshes.push(m); scene.add(dcKeep(m)); }
     }
     const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), Pv = new THREE.Vector3(), C = new THREE.Color();
-    const cntN = {}, cntF = LT.far.map(() => 0), taken = new Set();
+    const cntN = {}, cntF = LT.far.map(() => 0), cntG = (LT.far2 || []).map(() => 0), taken = new Set(), taken2 = new Set();
     const c0x = Math.max(0, (px - FAR) >> 6), c1x = (px + FAR) >> 6, c0z = Math.max(0, (pz - FAR) >> 6), c1z = (pz + FAR) >> 6;
     for (let cx = c0x; cx <= c1x; cx++) for (let cz = c0z; cz <= c1z; cz++) { const a = LT.cells.get(cx * 4096 + cz); if (!a) continue;
       for (const i of a) { const x = LT.x[i], z = LT.z[i], d = Math.hypot(x - px, z - pz); if (d > FAR) continue;
@@ -128215,13 +128227,18 @@ diffuseColor.rgb *= tx;`);
           if (v === 5) C.setRGB(0.98 * g, 0.74 * g, 0.58 * g);   // copper beech: deep red-brown, not magenta
           if (v === 4) C.setRGB(0.72 * g, 0.66 * g, 0.6 * g);   // winter trees: dark bark
           m.setColorAt(k, C); cntN[nm] = k + 1;
+        } else if (FARX && d > FAR2 && LT.far2 && LT.far2.length) {
+          const tk = Math.floor(x / 4) * 100003 + Math.floor(z / 4); if (taken2.has(tk)) continue; taken2.add(tk);
+          const k = cntG[v]; if (k >= CAPG) continue;
+          const sc = Math.max(0.4, Math.min(3.4, hh / 7.5)); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far2[v].setMatrixAt(k, M4); LT.far2[v].setColorAt(k, C); cntG[v] = k + 1;
         } else {
           const k = cntF[v]; if (k >= CAPF) continue;
           const sc = (!W.__noGlxCubeCanopy && !W.__noMicroTreeDist) ? Math.max(0.4, Math.min(3.4, hh / 7.5)) : Math.max(0.4, Math.min(2.6, hh / (v === 3 ? 8.0 : 8.6))); S.set(sc, sc, sc); Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far[v].setMatrixAt(k, M4); LT.far[v].setColorAt(k, C); cntF[v] = k + 1;
         } } }
     for (const nm in LT.near) { const m = LT.near[nm]; m.count = cntN[nm] || 0; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    (LT.far2 || []).forEach((m, k) => { m.count = cntG[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
     LT.far.forEach((m, k) => { m.count = cntF[k]; m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; });
-    MC.lidarShown = { near: Object.values(cntN).reduce((a, b) => a + b, 0), far: cntF.reduce((a, b) => a + b, 0) };
+    MC.lidarShown = { near: Object.values(cntN).reduce((a, b) => a + b, 0), far: cntF.reduce((a, b) => a + b, 0), far2: cntG.reduce((a, b) => a + b, 0) };
   }
   MC.lidarRing = lidarRing;
 
