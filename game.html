@@ -128840,7 +128840,7 @@ diffuseColor.rgb *= tx;`);
     // Dalmuir landmarks + every Dalmuir shop + the red sandstone tenement streets: facade extras (shopfront, fascia colour, window grid, frames),
     // from OSM shop/amenity nodes and Geograph photos (tools/gta-bake/landmarks-dalmuir.json). ~4 KB.
     const lp = fetch('world/microcube/bldg-landmarks.json?v=1.2.303').then(r => r.ok ? r.json() : null).then(j => {
-      if (!j || !j.b) return; const m = new Map(); for (const e of j.b) m.set(e[0], e); RSC.lm = m; MC.rscLmN = m.size; if (j.sf) { RSC.sf = j.sf; MC.sfN = j.sf.length; }
+      if (!j || !j.b) return; const m = new Map(); for (const e of j.b) m.set(e[0], e); RSC.lm = m; MC.rscLmN = m.size; if (j.sf) { RSC.sf = j.sf; MC.sfN = j.sf.length; RSC.sfB = new Set(j.sf.map(q => q[10])); }
     }).catch(e => { MC.rscLmErr = String(e); });
     MC.brefP = Promise.all([MC.brefP, rp, lp]);
   }
@@ -128855,6 +128855,7 @@ diffuseColor.rgb *= tx;`);
       const top = dv.getUint16(o + 8, true) / 10, rise = dv.getUint8(o + 10) / 10, roof = dv.getUint8(o + 11), fl = dv.getUint8(o + 12), kit = dv.getUint8(o + 13), mat = dv.getUint8(o + 14), conf = dv.getUint8(o + 15), cov = dv.getUint8(o + 22);
       const s = { conf, top, rise, roof, fl, kind: dv.getUint8(o + 23) };
       const le = RSC.lm && RSC.lm.get(b.id); if (le && (cx - le[1]) ** 2 + (cz - le[2]) ** 2 < 9) { s.fx = le[3]; MC.rscLmHit = (MC.rscLmHit || 0) + 1; }
+      if (RSC.sfB && RSC.sfB.has(b.id) && !W.__noGlxShopfront && !W.__noGlxHideProcShop) { s.fx = Object.assign({}, s.fx || {}, { shop: 0 }); MC.procShopOff = (MC.procShopOff || 0) + 1; }   // v1.2.309 named shopfronts replace the procedural red fascias (stray red sign bits beside Picasso)
       if (top >= 2.5) { b.mcH0 = b.h; b.h = b.cls === 7 && top > 25 ? top - 2.3 : top; }   // tower blocks: roof plant is drawn on top of the wall, as v1.2.282
       if (roof !== 255) { b.roof = roof; if (roof) b.mcRise = rise; }
       if (kit !== 255 && (b.cls <= 3 || b.cls === 5 || b.cls === 8) && (kit <= 3 || kit === 5 || kit === 8)) b.cls = kit;
@@ -128950,12 +128951,26 @@ diffuseColor.rgb *= tx;`);
   // shop's OSM point (Co-op, Picasso 768 + Dalmuir Pharmacy 770-772 Dumbarton Rd, Barber, Day-Today, Mountblow pub, Villa Bakery, ...). Off: __noGlxShopfront
   const SFK = { done: 0, mats: new Map() };
   function sfMat(c) { const k = c.map(v => Math.round(v * 255)).join(','); let m = SFK.mats.get(k); if (!m) { m = new THREE.MeshLambertMaterial({ color: new THREE.Color(c[0], c[1], c[2]) }); SFK.mats.set(k, m); } return m; }
-  function sfSign(text, fc, tc, cross, Lm) {
-    const cv = document.createElement('canvas'), Hh = 64, Ww = Math.max(128, Math.min(1024, Math.round(Lm / 0.55 * Hh / 64) * 64)); cv.width = Ww; cv.height = Hh;
-    const x = cv.getContext('2d'), hx = a => 'rgb(' + a.map(v => Math.round(v * 255)).join(',') + ')';
-    x.fillStyle = hx(fc); x.fillRect(0, 0, Ww, Hh); x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 4; x.strokeRect(2, 2, Ww - 4, Hh - 4);
-    let pad = 10; if (cross) { x.fillStyle = '#3fe07a'; x.fillRect(18, 22, 30, 20); x.fillRect(23, 12, 20, 40); x.fillStyle = hx(fc); x.fillRect(26, 25, 14, 14); x.fillStyle = '#3fe07a'; x.fillRect(29, 18, 8, 28); x.fillRect(22, 28, 22, 8); pad = 60; }
-    let fs = 40; x.font = 'bold ' + fs + 'px sans-serif'; while (fs > 14 && x.measureText(text).width > Ww - pad - 12) { fs -= 2; x.font = 'bold ' + fs + 'px sans-serif'; }
+  function sfSign(text, fc, tc, cross, Lm, style, asp) {
+    // v1.2.309: canvas keeps the sign's real aspect (Lm wide x Lm/asp tall), so letters are never stretched; text fills ~62% of the height
+    const cv = document.createElement('canvas'), Hh = style === 'picasso' ? 128 : 96, a = asp || (Lm / 0.6), Ww = Math.max(64, Math.min(4096, Math.round(Hh * a))); cv.width = Ww; cv.height = Hh;
+    const x = cv.getContext('2d'), hx = q => 'rgb(' + q.map(v => Math.round(v * 255)).join(',') + ')';
+    x.fillStyle = hx(fc); x.fillRect(0, 0, Ww, Hh);
+    if (style === 'picasso' && !W.__noGlxPicassoSign) {   // Picasso 768 Dumbarton Rd, from the shop's own site photo: black fascia, grey script, gold phone numbers, red strip
+      const gold = '#c9a54a';
+      x.fillStyle = gold; x.textBaseline = 'middle'; x.font = 'bold ' + Math.round(Hh * 0.2) + 'px serif'; x.textAlign = 'left'; x.fillText('562', Ww * 0.04, Hh * 0.2); x.fillText('0200', Ww * 0.04, Hh * 0.44);
+      x.textAlign = 'right'; x.fillText('562', Ww * 0.96, Hh * 0.2); x.fillText('0200', Ww * 0.96, Hh * 0.44);
+      const PF = f => 'italic bold ' + f + 'px "Brush Script MT", "Segoe Script", "Comic Sans MS", cursive';
+      let fs = Math.round(Hh * 0.56); x.font = PF(fs); while (fs > 12 && x.measureText('Picasso').width > Ww * 0.62) { fs -= 2; x.font = PF(fs); }
+      x.fillStyle = '#a4a7ab'; x.textAlign = 'center'; x.fillText('Picasso', Ww / 2, Hh * 0.33);
+      x.fillStyle = '#8e1c1c'; x.fillRect(0, Hh * 0.66, Ww, Hh * 0.34);
+      const st = 'PIZZAS   KEBABS   BURGERS   CURRIES'; let f2 = Math.round(Hh * 0.2); x.font = 'bold ' + f2 + 'px sans-serif'; while (f2 > 8 && x.measureText(st).width > Ww * 0.9) { f2 -= 1; x.font = 'bold ' + f2 + 'px sans-serif'; }
+      x.fillStyle = '#b9bcc0'; x.fillText(st, Ww / 2, Hh * 0.83);
+      const t0 = new THREE.CanvasTexture(cv); t0.anisotropy = 2; return t0;
+    }
+    x.strokeStyle = 'rgba(0,0,0,0.35)'; x.lineWidth = 4; x.strokeRect(2, 2, Ww - 4, Hh - 4);
+    let pad = 10; if (cross) { const k = Hh / 64; x.save(); x.scale(k, k); x.fillStyle = '#3fe07a'; x.fillRect(18, 22, 30, 20); x.fillRect(23, 12, 20, 40); x.fillStyle = hx(fc); x.fillRect(26, 25, 14, 14); x.fillStyle = '#3fe07a'; x.fillRect(29, 18, 8, 28); x.fillRect(22, 28, 22, 8); x.restore(); pad = 60 * k; }
+    let fs = Math.round(Hh * 0.62); const fnt = f => 'bold ' + f + 'px sans-serif'; x.font = fnt(fs); while (fs > 10 && x.measureText(text).width > Ww - pad - Hh * 0.4) { fs -= 2; x.font = fnt(fs); }
     x.fillStyle = hx(tc); x.textBaseline = 'middle'; x.textAlign = 'center'; x.fillText(text, pad + (Ww - pad) / 2, Hh / 2 + 2);
     const t = new THREE.CanvasTexture(cv); t.anisotropy = 2; return t;
   }
@@ -128976,20 +128991,30 @@ diffuseColor.rgb *= tx;`);
       const nm = Math.max(1, Math.round((L - 0.1) / 1.6)); for (let i = 0; i <= nm; i++) box(0.09, 2.3, 0.09, -(L - 0.1) / 2 + i * (L - 0.1) / nm, g + 1.55, 0.06, frm);   // mullions
       box(L - 0.1, 0.09, 0.09, 0, g + 2.07, 0.06, frm);                           // transom
       box(1.0, 2.05, 0.07, -L / 2 + 0.9, g + 0.4 + 1.02, 0.07, [0.06, 0.07, 0.08]).userData.sfRole = 'door';   // door (tagged v1.2.309)
-      box(L, 0.75, 0.2, 0, g + 3.08, 0.1, fc);                                      // fascia board
-      const sg = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.2, 0.6), new THREE.MeshBasicMaterial({ map: sfSign(text, fc, tc, cross, L - 0.2) }));
+      box(L, 0.75, 0.2, 0, g + 3.08, 0.1, text === 'Picasso' && !W.__noGlxPicassoSign ? [0.06, 0.06, 0.07] : fc);   // fascia board (Picasso: black)
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(L - 0.2, 0.6), new THREE.MeshBasicMaterial({ map: sfSign(text, fc, tc, cross, L - 0.2, text === 'Picasso' ? 'picasso' : 0) }));
       sg.rotation.y = ang; sg.position.set(mx + nx * 0.205, g + 3.08, mz + nz * 0.205); sg.__mcSkip = 1; sg.name = 'mcSign'; grp.add(sg); nS++;
       const op = s[11] || {};
       if (op.gym && !W.__noGlxGym) {   // v1.2.303 Frankie: Planet Fitness gym ABOVE the Co-op (8a Dunn St): own street door to the stairs at the end of the shopfront, lit upper-floor glazing, gym sign
         const gy = op.gym, al = L / 2 - 0.85;
         box(1.3, 2.4, 0.16, al, g + 1.2, 0.1, [0.16, 0.17, 0.19]); box(1.0, 2.15, 0.06, al, g + 1.1, 0.19, [0.05, 0.05, 0.06]);
         const ds = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 0.32), new THREE.MeshBasicMaterial({ map: sfSign('GYM', gy.fc, gy.tc, 0, 1.25) })); ds.rotation.y = ang; ds.position.set(mx + ux * al + nx * 0.215, g + 2.55, mz + uz * al + nz * 0.215); ds.__mcSkip = 1; grp.add(ds);
+        if (!W.__noGlxGymTall) {   // v1.2.309 Geograph 4136385 + 7586010: the upper floor has tall narrow lit windows (~0.75 m wide, ~2.6 m tall) spaced ~2.3 m along the grey panel wall
+          const wl = Math.min(L * 0.64, L - 3), w0 = -L / 2 + 1.2, y0 = g + 4.35, wh = 2.6, ww = 0.75, nw = Math.max(3, Math.floor(wl / 2.3)), step = wl / nw;
+          for (let i = 0; i < nw; i++) { const wa = w0 + step * (i + 0.5);
+            box(ww + 0.22, wh + 0.22, 0.06, wa, y0 + wh / 2, 0.035, [0.2, 0.21, 0.23]);
+            const gl = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.78, 0.76, 0.62) })); gl.rotation.y = ang; gl.position.set(mx + ux * wa + nx * 0.075, y0 + wh / 2, mz + uz * wa + nz * 0.075); gl.__mcSkip = 1; grp.add(gl);
+            box(ww + 0.04, 0.07, 0.05, wa, y0 + wh * 0.5, 0.085, [0.24, 0.25, 0.27]); box(0.06, wh, 0.05, wa, y0 + wh / 2, 0.085, [0.24, 0.25, 0.27]); }
+          const sw = 8.0, sh = 1.15, sa = Math.min(L / 2 - sw / 2 - 1.0, w0 + wl + 0.6 + sw / 2), gs = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), new THREE.MeshBasicMaterial({ map: sfSign(gy.text, gy.fc, gy.tc, 0, sw, 0, sw / sh) })); gs.rotation.y = ang;
+          gs.position.set(mx + ux * sa + nx * 0.08, y0 + wh / 2, mz + uz * sa + nz * 0.08); gs.__mcSkip = 1; grp.add(gs); MC.gym = 1;
+        } else {
         const wl = Math.min(L * 0.62, L - 3), wa = -L / 2 + 1.2 + wl / 2, y0 = g + 4.7, wh = 1.9;
         const gl = new THREE.Mesh(new THREE.BoxGeometry(wl, wh, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.62, 0.66, 0.62) })); gl.rotation.y = ang; gl.position.set(mx + ux * wa + nx * 0.03, y0 + wh / 2, mz + uz * wa + nz * 0.03); gl.__mcSkip = 1; grp.add(gl);
         const nm2 = Math.max(2, Math.round(wl / 1.5)); for (let i = 0; i <= nm2; i++) box(0.1, wh + 0.1, 0.1, wa - wl / 2 + i * wl / nm2, y0 + wh / 2, 0.06, [0.2, 0.21, 0.23]);
         box(wl + 0.1, 0.1, 0.1, wa, y0, 0.06, [0.2, 0.21, 0.23]); box(wl + 0.1, 0.1, 0.1, wa, y0 + wh, 0.06, [0.2, 0.21, 0.23]);
-        const sw = Math.min(5.5, L * 0.3), gs = new THREE.Mesh(new THREE.PlaneGeometry(sw, 0.75), new THREE.MeshBasicMaterial({ map: sfSign(gy.text, gy.fc, gy.tc, 0, sw) })); gs.rotation.y = ang;
+        const sw = Math.min(5.5, L * 0.3), gs = new THREE.Mesh(new THREE.PlaneGeometry(sw, 0.75), new THREE.MeshBasicMaterial({ map: sfSign(gy.text, gy.fc, gy.tc, 0, sw, 0, sw / 0.75) })); gs.rotation.y = ang;
         const sa = wa + wl / 2 + 0.3 + sw / 2 < L / 2 - 0.2 ? wa + wl / 2 + 0.3 + sw / 2 : wa; gs.position.set(mx + ux * sa + nx * 0.08, sa === wa ? y0 + wh + 0.6 : y0 + wh / 2, mz + uz * sa + nz * 0.08); gs.__mcSkip = 1; grp.add(gs); MC.gym = 1;
+        }
       }
     }
     scene.add(dcKeep(grp)); MC.sfBuilt = nS;
