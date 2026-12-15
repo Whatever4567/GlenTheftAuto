@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.290';
+const GAME_VERSION = '1.2.291';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -122709,9 +122709,9 @@ ${GTT ? '    vec3 cream = vec3(0.80, 0.70, 0.55), orange = ' + (W.__noGlxTowerTi
       bc = mix(bc, vec3(0.72, 0.68, 0.62), mortar * 0.5);
       pc = mix(avg, bc, amp);
     } else {
-${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float tl = max(step(tf2.x, 0.07), step(tf2.y, 0.07)) * amp;
+${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = ${DAA ? 'max(fwidth(sP), fwidth(y)) / 0.3' : '0.0'}; float jw = clamp(max(0.07, 1.4 * pwx), 0.07, 0.5); float ampT = ${W.__noGlxTileFade ? 'amp' : '(1.0 - smoothstep(0.2, 0.5, pwx)) * (1.0 - smoothstep(60.0, 160.0, vDpD))'}; float tl = max(step(tf2.x, jw), step(tf2.y, jw)) * ampT;
       float th2 = fract(sin(dot(floor(tc2), vec2(12.9898, 78.233))) * 43758.5453);
-      pc = (baseRow ? dark : brickCol ? orange : cream) * (0.95 + 0.1 * th2 * amp + 0.025 * (1.0 - amp)) * (1.0 - 0.5 * tl);` : `      float tl = max(step(fract(sP / 0.6), 0.05), step(fract(y / 0.6), 0.05)) * amp;
+      pc = (baseRow ? dark : brickCol ? orange : cream) * (0.95 + 0.1 * th2 * ampT + 0.025 * (1.0 - ampT)) * (1.0 - 0.5 * tl);` : `      float tl = max(step(fract(sP / 0.6), 0.05), step(fract(y / 0.6), 0.05)) * amp;
       pc = cream * (1.0 - 0.09 * tl);`}
     }
     ${DAA ? (GTT ? 'cB = (baseRow ? dark : brickCol ? orange * 0.94 : cream * 0.95) * grain;' : 'cB = ((baseRow || brickCol) ? (baseRow ? dark : orange) : cream * 0.99) * grain;') : ''}
@@ -127126,7 +127126,7 @@ diffuseColor.rgb *= tx;`);
   // glx-cube-clouds). My shading/land cover/road tone/voxel terrain/clouds leave them alone unless opted in: ?mcground=1, ?mcclouds=1
   if (on1('mcground')) W.__microGround = 1;
   if (on1('mcclouds')) W.__microClouds = 1;
-  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
+  if (on1('noglxchunktrees')) W.__noGlxChunkTrees = 1; if (on1('noglxdarktrees')) W.__noGlxDarkTrees = 1; if (on1('noglxtowertile')) W.__noGlxTowerTile = 1; if (on1('noglxtreedeep')) W.__noGlxTreeDeep = 1; if (on1('noglxtilefade')) W.__noGlxTileFade = 1; if (on1('noglxdensecanopy')) W.__noGlxDenseCanopy = 1; if (on1('noglxcanopymerge')) W.__noGlxCanopyMerge = 1; if (on1('noglxfartrees')) W.__noGlxFarTrees = 1; if (on1('noglxtrainblue')) W.__noGlxTrainBlue = 1; if (on1('noglxstationblock')) W.__noGlxStationBlock = 1; if (on1('noglxtowertone')) W.__noGlxTowerTone = 1; if (on1('nomicrojoint')) W.__noMicroJoint = 1; if (on1('noglxcubecanopy')) W.__noGlxCubeCanopy = 1;   // v1.2.282 off switches
   if (on1('mcdynres')) W.__microDynRes = 1;   // my dynamic resolution is opt-in: the game's own pixel-ratio scaler + distant-aa 1.5 phone cap already run   // per-texture cube swap is opt-in: its grid follows each mesh's UVs; the default grid is the world-aligned shader one (blueprint rule)   // v1.2.274: voxel building geometry is opt-in (Frankie 7:23: buildings keep their shapes, tiles are a texture job)
   if (on1('mcsunny')) W.__microSunny = 1;   // sky option (t98 had overcast; ?mcsunny=1 = clear blue sky + warm sun)
   if (!on1('mcovercast') && W.__microSunny === undefined) W.__microSunny = 1;   // t104 targets: blue sky + cube clouds is now the default; ?mcovercast=1 = old soft overcast
@@ -128197,7 +128197,7 @@ diffuseColor.rgb *= tx;`);
     if (!inside || Math.hypot(px - LT.cx, pz - LT.cz) < 60) return;
     LT.cx = px; LT.cz = pz;
     const V = treeVariants(), useGlb = GLBT.ready && !W.__noMicroGlbTrees;
-    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, DENSE = !W.__noGlxDenseCanopy, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = 150, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
+    const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent), FARX = !W.__noGlxFarTrees && !W.__noGlxCubeCanopy && !W.__noMicroCubeTrees, DENSE = !W.__noGlxDenseCanopy, NEAR = W.__noMicroCubeTrees ? 90 : 70, FAR = FARX ? (PHN ? (DENSE ? 300 : 340) : 440) : 260, CAPG = PHN ? (DENSE ? 1100 : 900) : (DENSE ? 3500 : 2500), FAR2 = W.__noGlxTreeDeep ? 150 : 110, CAPN = W.__noMicroCubeTrees ? 260 : 170, CAPF = 900;
     const useCT = !W.__noMicroCubeTrees, nearNames = useCT ? (W.__noMicroTreeHeight ? ['ct0', 'ct1', 'ct2', 'ct3'] : ['ct0', 'ct1', 'ct2', 'ct3', 'ctt0', 'ctt1'].concat(W.__noGlxCubeCanopy ? [] : ['cf0', 'cf1'])) : useGlb ? GLBT.list : [], farGeo = V.far;   // v1.2.274: cube trees near (GLB trees kept for __noMicroCubeTrees)
     if (!LT.meshes) {
       LT.meshes = []; LT.near = {}; LT.far = [];
@@ -128231,7 +128231,7 @@ diffuseColor.rgb *= tx;`);
         } else if (FARX && d > FAR2 && LT.far2 && LT.far2.length) {
           const cs3 = DENSE ? 3 : 4, tk = Math.floor(x / cs3) * 100003 + Math.floor(z / cs3); if (taken2.has(tk)) continue; taken2.add(tk);
           const k = cntG[v]; if (k >= CAPG) continue;
-          const sc = Math.max(0.4, Math.min(3.4, hh / 7.5)), wm = W.__noGlxCanopyMerge ? 1 : 1.45; S.set(sc * wm, sc, sc * wm); Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far2[v].setMatrixAt(k, M4); if (DENSE) C.multiplyScalar(0.85); LT.far2[v].setColorAt(k, C); cntG[v] = k + 1;
+          const sc = Math.max(0.4, Math.min(3.4, hh / 7.5)), wm = W.__noGlxCanopyMerge ? 1 : (W.__noGlxTreeDeep ? 1.45 : 1.6); S.set(sc * wm, sc, sc * wm); Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far2[v].setMatrixAt(k, M4); if (DENSE) C.multiplyScalar(W.__noGlxTreeDeep ? 0.85 : 0.78); LT.far2[v].setColorAt(k, C); cntG[v] = k + 1;
         } else {
           const k = cntF[v]; if (k >= CAPF) continue;
           const sc = (!W.__noGlxCubeCanopy && !W.__noMicroTreeDist) ? Math.max(0.4, Math.min(3.4, hh / 7.5)) : Math.max(0.4, Math.min(2.6, hh / (v === 3 ? 8.0 : 8.6))); { const wm = (W.__noGlxCanopyMerge || v === 3) ? 1 : 1.2; S.set(sc * wm, sc, sc * wm); } Pv.set(x, y, z); M4.compose(Pv, Q, S); LT.far[v].setMatrixAt(k, M4); LT.far[v].setColorAt(k, C); cntF[v] = k + 1;
