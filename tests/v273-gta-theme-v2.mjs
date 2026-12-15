@@ -45,8 +45,9 @@ function sim({flags = {}, search = '', ls = {}, loadOstOff = false} = {}) {
 }
 // default: new theme, never faded or stopped, plays to the end once
 {
-  const S = sim(); const {U, audio, on, G} = S;
-  ok(U.v2 === 1 && U.src === 'music/gta/gta_theme_v2.ogg', 'default: V2 on, loading theme source is gta_theme_v2.ogg');
+  // v1.2.332: v3 is now the default theme; the v2 file and its full-song behaviour are reached with ?nogtathemev3
+  const S = sim({search: '?nogtathemev3'}); const {U, audio, on, G} = S;
+  ok(U.v2 === 1 && U.src === 'music/gta/gta_theme_v2.ogg', 'v3 switched off: V2 on, loading theme source is gta_theme_v2.ogg');
   on.add('scr-gta-load'); G._starting = true; S.run(3);
   ok(!audio.paused && audio.loop === true && audio.volume > 0.4, 'loading screen: theme playing and looping (loading may be longer than the song)');
   on.delete('scr-gta-load'); G._starting = false; G.active = true; S.run(1);

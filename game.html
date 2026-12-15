@@ -9,8 +9,14 @@
   var off = false;
   try { off = !!(window.__noGtaThemeV2 || /[?&]nogtathemev2\b/.test(location.search)); } catch (e) {}
   try { var ls = localStorage.getItem('glen_nogtathemev2'); if (ls && ls !== '0' && ls !== 'false') off = true; } catch (e) {}
-  var src = off ? 'music/gta/firth_in_grey_boot.ogg' : 'music/gta/gta_theme_v2.ogg';
-  window.__gtaThemeV2Boot = { on: off ? 0 : 1, src: src };
+  /* v1.2.332 GLX-GTATHEMEV3: new theme v3 music/gta/gta_theme_v3.ogg is the default.
+     Off (back to the v2 theme): window.__noGtaThemeV3 = 1, ?nogtathemev3, or localStorage glen_nogtathemev3 = 1.
+     The v2 off switch above still goes back to Firth in Grey. */
+  var v3off = false;
+  try { v3off = !!(window.__noGtaThemeV3 || /[?&]nogtathemev3\b/.test(location.search)); } catch (e) {}
+  try { var ls3 = localStorage.getItem('glen_nogtathemev3'); if (ls3 && ls3 !== '0' && ls3 !== 'false') v3off = true; } catch (e) {}
+  var src = off ? 'music/gta/firth_in_grey_boot.ogg' : (v3off ? 'music/gta/gta_theme_v2.ogg' : 'music/gta/gta_theme_v3.ogg');
+  window.__gtaThemeV2Boot = { on: off ? 0 : 1, src: src, v3: (!off && !v3off) ? 1 : 0 };
   var l = document.createElement('link'); l.rel = 'preload'; l.as = 'audio'; l.href = src; l.type = 'audio/ogg';
   (document.head || document.documentElement).appendChild(l);
 })();
@@ -14085,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.331';
+const GAME_VERSION = '1.2.332';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65802,6 +65808,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.332","d":"2026-12-15","notes":["GlenTheftAuto has a new version of its theme: the same hook and the lift in the final section, now played by warmer lead synths, a talkbox-style lead, strings, choir, harmonica, sax, electric piano and a funk bass, with softer, simpler drums.","The theme still starts when the game opens, loops on the title and loading screens, and after the city has loaded it plays the whole song once to the end. It is not faded out or restarted.","Off (back to the previous theme): window.__noGtaThemeV3 = 1, ?nogtathemev3, or localStorage glen_nogtathemev3 = 1. The older theme switches still work as before."]},
 {"v":"v1.2.331","d":"2026-12-15","notes":["GlenTheftAuto: the touch sticks are back to the Glencraft ones. The move stick appears where your thumb lands at the bottom left, and you look around by dragging anywhere on the screen. The newer look stick is hidden. Jump, enter and exit car, menu, camera and the car pedals stay where they are. To get the newer sticks back: ?newsticks=1.","Steering now follows the stick straight away, like a real steering wheel: push a bit, turn a bit, hold it and it holds, let go and it straightens. The front wheels turn with it. At high speed the steering is gentler and the car grips the road, so it no longer slides out from normal steering. Only the handbrake gives a real slide. Smooth traction control stops wheelspin when pulling away hard. Off switches: ?nohsgrip=1 and ?nowheelsteer=1."]},
 {"v":"v1.2.317","d":"2026-12-15","notes":["GlenTheftAuto: the on-screen touch sticks work properly again. The move stick is now a fixed stick right on its round base: the knob sits in the middle, follows your thumb exactly, stops at the edge of the circle, has a small dead zone in the middle, and springs back to centre when you let go. The look stick on the right now works too (push it to turn the view; it was only a picture before). Touching the stick no longer just turns the camera. Each stick follows its own finger, so using both at once is fine. Off: ?nostickfix=1."]},
 {"v":"v1.2.308","d":"2026-12-15","notes":["GlenTheftAuto: cars now grip the road. They no longer slide around like on ice, they turn much quicker at low and medium speed (a bit less at very top speed), and only the handbrake gives a small drift. On a touch screen the driving buttons are now three chunky pedals (ACC green, RVS yellow, BRK red) at the bottom right, with the exit-car button moved up out of the way. Let go of the triggers or pedals and the car slows down and stops by itself. The left trigger is reverse, and while you are still moving forward it slows the car down gently and smoothly without sliding or spinning, then reverses once you are nearly stopped. Off: ?nogrip."]},
@@ -128115,10 +128122,16 @@ diffuseColor.rgb *= tx;`);
   let v2Off = !!(WIN.__noGtaThemeV2 || (typeof location !== 'undefined' && /[?&]nogtathemev2\b/.test(location.search)));
   try { const ls = localStorage.getItem('glen_nogtathemev2'); if (ls && ls !== '0' && ls !== 'false') v2Off = true; } catch (_) {}
   const v2 = !v2Off;
+  /* v1.2.332 GLX-GTATHEMEV3: new theme v3 music/gta/gta_theme_v3.ogg, same full-song behaviour as v2 (loops on the title and loading
+     screens, then plays once to the end in the city, no fade, no restart).
+     Off (back to v2): window.__noGtaThemeV3 = 1, ?nogtathemev3, localStorage glen_nogtathemev3 = 1. */
+  let v3Off = !!(WIN.__noGtaThemeV3 || (typeof location !== 'undefined' && /[?&]nogtathemev3\b/.test(location.search)));
+  try { const ls3 = localStorage.getItem('glen_nogtathemev3'); if (ls3 && ls3 !== '0' && ls3 !== 'false') v3Off = true; } catch (_) {}
+  const v3 = v2 && !v3Off;
   const U = WIN.__gtaLoadOst = {
     on: off ? 0 : 1, off: off ? 1 : 0, duck: 0, state: 'idle',
-    err: null, ver: '1.2.211', src: v2 ? 'music/gta/gta_theme_v2.ogg' : 'music/gta/firth_in_grey.ogg', a: null,
-    v2: v2 ? 1 : 0, v2ver: '1.2.273', finished: 0
+    err: null, ver: '1.2.211', src: v2 ? (v3 ? 'music/gta/gta_theme_v3.ogg' : 'music/gta/gta_theme_v2.ogg') : 'music/gta/firth_in_grey.ogg', a: null,
+    v2: v2 ? 1 : 0, v2ver: '1.2.273', finished: 0, v3: v3 ? 1 : 0, v3ver: '1.2.332'
   };
   // Duck hook stays available even when the theme itself is off, so the main OST
   // does not play over GlenTheftAuto.
