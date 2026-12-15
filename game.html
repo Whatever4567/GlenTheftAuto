@@ -14085,7 +14085,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.318';
+const GAME_VERSION = '1.2.319';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -14626,6 +14626,36 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure
 const DPR = window.devicePixelRatio || 1;
 /* 1.2.44: __weakBoot1242 removed — 4K UHD matches 1.2.41 on all devices */
 renderer.setPixelRatio(PERF ? Math.max(0.55, Math.min(DPR, 1.5) * 0.7) : HIGH ? DPR : Math.min(DPR, 2));
+
+/* v1.2.299 GLX-ANTISHIMMER (Frankie t1767: roofs/ground crawl when moving). Every picture on walls, roofs, roads and ground gets mipmaps + trilinear + anisotropy (cap 8) as it is uploaded,
+   and the 0.25 m tile grid shaders filter their lines by pixel size (fwidth) and fade out where a tile is only a few pixels wide. Off: ?noAntiShimmer=1 or window.__noAntiShimmer = 1 (old code paths exactly). */
+window.__antiShimmer = (function () {
+  const A = { on: !(window.__noAntiShimmer || /[?&]noAntiShimmer=1\b/.test(location.search)), ver: '1.2.319', seen: 0, mip: 0, aniso: 0, skipped: 0, maxA: 1 };
+  const pm = new WeakMap();
+  A.plate = function (base) { if (!A.on || ((window.__asDbg | 0) & 8) || !base || !base.clone) return base; let m = pm.get(base); if (!m) { m = base.clone(); m.userData = Object.assign({}, base.userData, { cgPlate: 1 }); m.polygonOffset = true; m.polygonOffsetFactor = -4; m.polygonOffsetUnits = -4; pm.set(base, m); } return m; };   // old 4 m flat path plates: same look, but cut away wherever the cube ground has been built
+  if (!A.on) return A;
+  try {
+    const cap = renderer.capabilities, gl2 = !!cap.isWebGL2, maxA = Math.max(1, Math.min(8, cap.getMaxAnisotropy ? cap.getMaxAnisotropy() : 1));
+    A.maxA = maxA; A.gl2 = gl2;
+    const pend = [], POT = n => n > 0 && (n & (n - 1)) === 0, proto = THREE.Texture.prototype, d = Object.getOwnPropertyDescriptor(proto, 'needsUpdate');
+    const DB = window.__asDbg | 0;
+    if (!(DB & 1) && d && d.set) Object.defineProperty(proto, 'needsUpdate', { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { if (v === true && !this.__asQ) { this.__asQ = 1; pend.push(this); } d.set.call(this, v); } });
+    const fix = function (t) {
+      A.seen++;
+      if (!t || t.isRenderTargetTexture || t.isDepthTexture || t.isCompressedTexture || t.isVideoTexture || t.isCubeTexture || t.isDataTexture || (t.userData && t.userData.noAS)) { A.skipped++; return; }
+      const im = t.image; if (!im) return; const w = im.width || im.videoWidth, h = im.height || im.videoHeight; if (!w || !h || w < 16 || h < 16) { A.skipped++; return; }
+      if (t.type !== THREE.UnsignedByteType) return;
+      const can = gl2 || (POT(w) && POT(h)), mipMin = t.minFilter === THREE.LinearFilter || t.minFilter === THREE.LinearMipmapNearestFilter || t.minFilter === THREE.NearestMipmapLinearFilter;
+      if (can && t.minFilter === THREE.LinearFilter && w >= 64 && h >= 64) { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; A.mip++; }
+      else if (can && t.generateMipmaps && (t.minFilter === THREE.LinearMipmapNearestFilter || t.minFilter === THREE.NearestMipmapLinearFilter)) { t.minFilter = THREE.LinearMipmapLinearFilter; A.mip++; }
+      const mipped = t.generateMipmaps && (t.minFilter === THREE.LinearMipmapLinearFilter || t.minFilter === THREE.NearestMipmapLinearFilter);
+      if (mipped && t.anisotropy < maxA && (t.wrapS !== THREE.ClampToEdgeWrapping || t.wrapT !== THREE.ClampToEdgeWrapping) && w >= 64 && h >= 64) { t.anisotropy = maxA; A.aniso++; }
+    };
+    const r0 = renderer.render;
+    if (!(DB & 2)) renderer.render = function () { if (pend.length) { const l = pend.splice(0); for (let i = 0; i < l.length; i++) { try { fix(l[i]); } catch (_) {} } } return r0.apply(this, arguments); };
+  } catch (e) { A.err = String(e && e.message || e); }
+  return A;
+})();
 const MAXANISO = renderer.capabilities.getMaxAnisotropy();
 const TEXANISO = PERF ? Math.min(2, MAXANISO) : Math.min(HIGH ? (touchMode ? 4 : 16) : 8, MAXANISO);   // GLX-C30 / 1.2.42 touch 4K
 const scene = new THREE.Scene();
@@ -121470,6 +121500,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   function cgPaved(ix, iz) { for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) { const x = ix + a, z = iz + b; if (x < 0 || z < 0 || x >= NX || z >= NZ) continue; if (G._cgFlat && G._cgFlat(x, z) && !cellWater(x, z)) return true; } return false; }
   function cgGround(x, z) { const C = W.__cubeGround; return (cgCell && C && C.ready) ? C.heightAt(x, z) : heightAt(x, z); }
   G._cgFlat = function (x, z) { return cellRoad(x, z) || cellWater(x, z) || cellBld(x, z) || (x >= 0 && z >= 0 && x < NX && z < NZ && (isPath(surf[z * NX + x]) || isRail(surf[z * NX + x]))); };   // cells the cube ground leaves to the road/path/rail/water/building meshes
+  G._cgPath = function (x, z) { return x >= 0 && z >= 0 && x < NX && z < NZ && isPath(surf[z * NX + x]) && !cellRoad(x, z) && !cellBld(x, z) && !cellWater(x, z); };   // v1.2.299: path cells that are only path (the cube ground now covers them too; old 4 m plates are cut away where it does)
   G._cgRail = function (x, z) { return x >= 0 && z >= 0 && x < NX && z < NZ && isRail(surf[z * NX + x]); };   // railway cells: the cube ground turns to dirt and gravel next to them
   // v1.2.233: the height data is stored in 4 m steps, which draws terraces. Over the focus area (Dalmuir, Duntocher, Hardgate, Kilbowie Rd,
   // Clyde Shopping Centre) the heights are re-built as a wide smooth blur kept within the data's own rounding error, so hills are smooth
@@ -122663,7 +122694,7 @@ float fGlass = 0.0;
     float sl = gfRow ? max(sill, 0.85) : min(sill, stH * 0.3);
     float tp = gfRow ? min(sl + wh, gf - 0.45) : min(sl + wh, stH - 0.3);
     bool isDoor = gfRow && doorBay >= 0.0 && abs(xm) < 0.6 && y < 2.3 && (abs(bi - doorBay) < 0.5 || (drep > 0.5 && abs(mod(bi - doorBay + 0.25, drep)) < 0.5));
-    if (gfRow && shop > 1.5) {   // v1.2.312 GLX-PIERS: the ground floor beside a named shopfront = plain wall piers with closed roller shutters (no dark glass)
+    if (gfRow && shop > 1.5) {   // v1.2.318 GLX-PIERS: the ground floor beside a named shopfront = plain wall piers with closed roller shutters (no dark glass)
       if (y > 0.35 && y < gf - 0.95 && abs(xm) < bw * 0.5 - 0.3) { float slt = fract(y * 5.0); c = vec3(0.36, 0.39, 0.38) * (0.8 + 0.25 * step(0.14, slt)); fGlass = 0.0; }
       else if (y < 0.35) c *= 0.8;
     } else if (gfRow && shop > 0.5) {
@@ -123283,7 +123314,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     }
     const pathBoxes = surfaceBoxes(isPath, 0.05, 0.07);
     const railBoxes = surfaceBoxes(isRail, 0.05, 0.07);
-    if (pathBoxes.length) addMesh(buildGeomBoxes(pathBoxes, { u: 4, v: 4 }), fancy ? dm.path : new T3.MeshLambertMaterial({ color: 0xc0beb8 }), dest);
+    if (pathBoxes.length) addMesh(buildGeomBoxes(pathBoxes, { u: 4, v: 4 }), (window.__antiShimmer && window.__antiShimmer.plate ? window.__antiShimmer.plate : function (m) { return m; })(fancy ? dm.path : new T3.MeshLambertMaterial({ color: 0xc0beb8 })), dest);   // v1.2.299: plates cut away where the cube ground covers the path (off: ?noAntiShimmer=1)
     if (railBoxes.length) addMesh(buildGeomBoxes(railBoxes), fancy ? dm.rail : new T3.MeshLambertMaterial({ color: 0x3a332c }), dest);
     const byKey = new Map();
     const allBuild = [];
@@ -127084,6 +127115,8 @@ diffuseColor.rgb *= tx;`);
 (function cubeGround(W) {
   function isOff() { try { return !!(W.__noCubeTerrain || /[?&]noCubeTerrain=1\b/.test(location.search)); } catch (_) { return false; } }
   const Q = 0.25, CS = 16, TEXN = 32;
+  const AS = !!(W.__antiShimmer && W.__antiShimmer.on) && !((W.__asDbg | 0) & 4);   // v1.2.299 GLX-ANTISHIMMER (off: ?noAntiShimmer=1)
+  const VQ = AS ? '?v=' + (typeof GAME_VERSION !== 'undefined' ? GAME_VERSION : '') : '';   // data and picture requests carry the version, so phones never reuse an old cached copy
   const CG = W.__cubeGround = {
     ver: '1.2.291', Q: Q, ready: false, err: null, disabled: isOff(),
     credits: ['Contains Scottish Government data \u00a9 Crown copyright, OGL v3', 'Contains modified Copernicus Sentinel data 2026'],
@@ -127107,8 +127140,8 @@ diffuseColor.rgb *= tx;`);
     if (CG.loadP) return CG.loadP;
     CG.loadP = (async function () {
       const G = W.__gta1524; D.base = ((G && G.bldSource) || 'world/x').replace(/[^/]*$/, 'cube-ground/');
-      const ix = await (await fetch(D.base + 'index.json')).json(); D.area = ix.area; D.tiles1 = new Set(ix.tiles1.map(t => t[0] + ',' + t[1]));
-      const h = await getBin(D.base + 'dtm4.bin.gz'); D.g4 = h.a; D.x0 = h.x0; D.z0 = h.z0; D.W4 = h.W; D.H4 = h.H; D.u = h.unit;
+      const ix = await (await fetch(D.base + 'index.json' + VQ)).json(); D.area = ix.area; D.tiles1 = new Set(ix.tiles1.map(t => t[0] + ',' + t[1]));
+      const h = await getBin(D.base + 'dtm4.bin.gz' + VQ); D.g4 = h.a; D.x0 = h.x0; D.z0 = h.z0; D.W4 = h.W; D.H4 = h.H; D.u = h.unit;
       try { buildSmooth4(); } catch (e) { SM4 = null; CG.err = 'smooth ' + e; }
       CG.ready = true;
       try { const rw = await (await fetch(D.base.replace(/cube-ground\/$/, '') + 'gta-road-widths.json')).json(); D.dumb = []; for (const b of rw) if (b.name === 'Dumbarton Road' && Math.abs(b.hw - 3.1) < 0.06) { const P = b.pts; for (let i = 0; i + 3 < P.length; i += 2) D.dumb.push([P[i], P[i + 1], P[i + 2], P[i + 3]]); } } catch (_) { D.dumb = null; }   // v1.2.281: the hand-measured Dumbarton Road lines, to tell the main road from side streets the override also named
@@ -127173,29 +127206,102 @@ diffuseColor.rgb *= tx;`);
       }).catch(e => { CG.err = String(e).slice(0, 200); });
     }
   }
+
+  // ---- v1.2.299 GLX-ANTISHIMMER shader helpers. asFW = tiles per pixel (fwidth on WebGL2; distance estimate elsewhere); lines and per-stone colours are filtered by it
+  const AS_GLSL = [
+    'float asH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }',
+    'float asFW(vec2 q, float d){',
+    '#if __VERSION__ >= 300',
+    '  vec2 fw = fwidth(q); return max(max(fw.x, fw.y), 1e-5);',
+    '#else',
+    '  return max(d * 0.014, 1e-5);',
+    '#endif',
+    '}',
+    'vec3 asCob(vec2 cell, float pf){',   // per-stone colour: muted greys, warm beiges, tans, a few charcoal stones (stable per tile; fades to the average with pixel size)
+    '  float h = asH(cell + 3.7), g = asH(cell * 1.37 + 11.1);',
+    '  vec3 c = h < 0.10 ? vec3(0.76, 0.77, 0.79) : h < 0.40 ? vec3(0.97, 0.98, 1.00) : h < 0.64 ? vec3(1.02, 1.00, 0.96) : h < 0.84 ? vec3(1.05, 1.00, 0.90) : vec3(1.07, 0.98, 0.84);',
+    '  c *= 1.0 + (g - 0.5) * 0.08;',
+    '  return mix(vec3(0.97, 0.96, 0.93), c, 0.85 * pf);',
+    '}',
+    'float asJoint(float e, float w, float jh){ return (1.0 - smoothstep(jh - 0.5 * w, jh + 0.5 * w, e)) * (1.0 - smoothstep(0.14, 0.42, w)); }'
+  ].join('\n') + '\n';
+  const AS_TILE_GLSL = [
+    'uniform sampler2D cgMask; uniform vec3 cgMaskP;',
+    'vec3 cgTileA(vec3 wr, vec3 n, float amp, float mode){',
+    '  vec3 w = wr + cgCamF; vec3 an = abs(n);',
+    '  vec2 cgO = an.y > 0.5 ? cgCamC.xz : (an.x > 0.5 ? vec2(cgCamC.z, -cgCamC.y) : vec2(cgCamC.x, -cgCamC.y));',
+    '  vec2 c = an.y > 0.5 ? w.xz : (an.x > 0.5 ? vec2(w.z, -w.y) : vec2(w.x, -w.y));',
+    '  vec2 q = c / 0.25 + 0.001, cell = floor(q), f = q - cell; cell += cgO;',
+    '  float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));',
+    '  float wq = asFW(q, length(wr)), pf = 1.0 - smoothstep(0.22, 0.75, wq);',
+    '  vec3 col = vec3(1.0); float jd = 0.88, jh = 0.03, jk = 1.0;',
+    '  if (mode > 1.5 && mode < 2.5) { col = asCob(cell, pf); jd = 0.74; jh = 0.03; }',                         // paving: per-stone colours + thin dark joints
+    '  else if (mode > 0.5 && mode < 1.5) { col = vec3(1.0 + (asH(cell) - 0.5) * 0.20 * pf); jd = 0.80; jh = 0.028; }',   // asphalt: visible tile shades + joints
+    '  else if (mode > 2.5 && mode < 3.5) { col = vec3(1.0 + (asH(cell) - 0.5) * 0.18 * pf) * (an.y > 0.5 ? 1.08 : 0.72); jd = 0.52; jh = 0.05; }',   // kerb stones: lighter top, darker face, strong joints = a clear edge line
+    '  else if (mode > 3.5) { col = vec3(1.0 + (asH(cell) - 0.5) * amp * 2.0 * pf); jk = 0.0; }',                 // ballast: speckle only
+    '  else { col = vec3(1.0 + (asH(cell) - 0.5) * amp * pf); }',
+    '  float gap = asJoint(e, wq, jh) * jk;',
+    '  float bev = (1.0 - smoothstep(0.02, 0.07 + 0.5 * wq, e)) * (f.x + f.y < 1.0 ? 0.03 : -0.03) * (1.0 - smoothstep(0.20, 0.50, wq));',
+    '  return col * (1.0 + bev) * mix(1.0, jd, gap) * (1.0 + (asH(floor(q / 4.0) + mode * 5.0 + 7.0) - 0.5) * 0.18 * (1.0 - pf) * (1.0 - smoothstep(0.5, 2.5, wq)));',
+    '}'
+  ].join('\n') + '\n';
+  const AS_PCUT = '{ vec2 mk = (vCgTW.xz + cgMaskP.xy) / 512.0; if (mk.x > 0.0 && mk.y > 0.0 && mk.x < 1.0 && mk.y < 1.0 && texture2D(cgMask, mk).r > 0.5) discard; }\n';   // the old 4 m flat path plate is dropped wherever the cube ground chunk exists
+  const ASFRAG = [
+    '{',
+    '  vec3 an = abs(vCgN);',
+    '  vec3 cgP = vCgW + cgCamF;',
+    '  vec2 cgO = an.y > 0.5 ? cgCamC.xz : (an.x > 0.5 ? vec2(cgCamC.z, -cgCamC.y) : vec2(cgCamC.x, -cgCamC.y));',
+    '  vec2 c = an.y > 0.5 ? cgP.xz : (an.x > 0.5 ? vec2(cgP.z, -cgP.y) : vec2(cgP.x, -cgP.y));',
+    '  vec2 q = c / ' + Q.toFixed(2) + ' + 0.001, cell = floor(q), f = q - cell; cell += cgO;',
+    '  vec2 t = mod(cell, ' + TEXN.toFixed(1) + ');',
+    '  float L = floor(vCgL + 0.5);',
+    '  vec3 tc = L > 3.5 ? vec3(asPv, asPv, asPv * 1.02) : texture2D(cgTex, vec2((L * ' + TEXN.toFixed(1) + ' + t.x + 0.5) / ' + (TEXN * 4).toFixed(1) + ', 1.0 - (t.y + 0.5) / ' + TEXN.toFixed(1) + ')).rgb;',
+    '  float e = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));',
+    '  float wq = asFW(q, length(vCgW)), pf = 1.0 - smoothstep(0.22, 0.75, wq);',
+    '  float gap = asJoint(e, wq, L > 3.5 ? 0.035 : 0.022);',
+    '  float bev = (1.0 - smoothstep(0.02, 0.07 + 0.5 * wq, e)) * (f.x + f.y < 1.0 ? 0.03 : -0.03) * (1.0 - smoothstep(0.20, 0.50, wq));',
+    '  float jd = L > 3.5 ? 0.74 : (L < 0.5 ? 0.82 : 0.90);',
+    '  float vr = (asH(cell + L * 17.0 + an.xy * 3.0) - 0.5) * (L < 0.5 ? 0.22 : 0.14) * pf;',
+    '  float sh = (1.0 + bev) * mix(1.0, jd, gap) * (1.0 + vr) * (1.0 + (asH(floor(q / 4.0) + L * 5.0 + 7.0) - 0.5) * 0.18 * (1.0 - pf) * (1.0 - smoothstep(0.5, 2.5, wq)));',
+    '  float lum = dot(tc, vec3(0.333));',
+    '  if (L > 3.5) tc *= asCob(cell, pf);',
+    '  else { tc = mix(vec3(lum), tc, asSat) * 0.8; if (L < 0.5) tc *= asGrass; }',
+    '  diffuseColor.rgb *= tc * sh;',
+    '}'].join('\n');
   // ---- material: Lambert (keeps the game's sun, sky light and fog) + the cube-texel look
   // camera position split into whole 0.25 m tiles plus the small remainder inside the tile, so the fragment shader only handles small numbers (phone precision)
-  const CGU = { F: { value: null }, C: { value: null }, P: { value: null } };   // P = the camera's own position: MeshBasicMaterial (phone roads/pavements) is never given three's cameraPosition, so the tile patch reads this instead
+  const MK = { x0: 0, z0: 0, sig: '', data: null, tex: null };   // v1.2.299: which 16 m chunks are built (so old flat path plates can be cut away there)
+  const CGU = { F: { value: new THREE.Vector3() }, C: { value: new THREE.Vector3() }, P: { value: new THREE.Vector3() }, M: { value: new THREE.Vector3(1e6, 1e6, 0) }, mask: { value: null }, asG: { value: new THREE.Vector3(0.36, 0.34, 0.50) }, asS: { value: 0.9 }, asP: { value: 0.62 } };   // P = the camera's own position: MeshBasicMaterial (phone roads/pavements) is never given three's cameraPosition, so the tile patch reads this instead
   function cgCamU(renderer, scene_, camera) {
     if (!camera || !camera.isPerspectiveCamera) return;   // shadow/top-down cameras must not move the tile origin
     if (!CGU.F.value) { CGU.F.value = new THREE.Vector3(); CGU.C.value = new THREE.Vector3(); }
     const p = camera.position;
     const cx = Math.floor(p.x / Q), cy = Math.floor(p.y / Q), cz = Math.floor(p.z / Q);
     CGU.C.value.set(cx, cy, cz); CGU.F.value.set(p.x - cx * Q, p.y - cy * Q, p.z - cz * Q); if (!CGU.P.value) CGU.P.value = new THREE.Vector3(); CGU.P.value.copy(p);
+    if (AS && CGU.M.value) CGU.M.value.set(p.x - MK.x0, p.z - MK.z0, 0);
   }
-  function cgCamUniforms(sh) { if (!CGU.F.value) { CGU.F.value = new THREE.Vector3(); CGU.C.value = new THREE.Vector3(); } if (!CGU.P.value) CGU.P.value = new THREE.Vector3(); sh.uniforms.cgCamF = CGU.F; sh.uniforms.cgCamC = CGU.C; sh.uniforms.cgCamP = CGU.P; }
+  function cgCamUniforms(sh) { if (!CGU.F.value) { CGU.F.value = new THREE.Vector3(); CGU.C.value = new THREE.Vector3(); } if (!CGU.P.value) CGU.P.value = new THREE.Vector3(); sh.uniforms.cgCamF = CGU.F; sh.uniforms.cgCamC = CGU.C; sh.uniforms.cgCamP = CGU.P;
+    if (AS) { if (!MK.tex) { MK.data = new Uint8Array(32 * 32 * 4); MK.tex = new THREE.DataTexture(MK.data, 32, 32, THREE.RGBAFormat); MK.tex.minFilter = MK.tex.magFilter = THREE.NearestFilter; MK.tex.generateMipmaps = false; MK.tex.userData.noAS = 1; MK.tex.needsUpdate = true; CGU.mask.value = MK.tex; CGU.M.value = new THREE.Vector3(1e6, 1e6, 0); W.__antiShimmer.u = { grass: CGU.asG.value, sat: CGU.asS, pave: CGU.asP }; }
+      sh.uniforms.cgMask = CGU.mask; sh.uniforms.cgMaskP = CGU.M; sh.uniforms.asGrass = CGU.asG; sh.uniforms.asSat = CGU.asS; sh.uniforms.asPv = CGU.asP; } }
+  function maskTick(pcx, pcz) {
+    if (!MK.tex) return; const mx = pcx - 16, mz = pcz - 16, sig = mx + ',' + mz + ',' + NC.size + ',' + CG.stats.built;
+    if (sig === MK.sig) return; MK.sig = sig; MK.x0 = mx * CS; MK.z0 = mz * CS; MK.data.fill(0);
+    for (const [k, c] of NC) { if (!c.m || !c.full) continue; const pp = k.split(','), i = +pp[0] - mx, j = +pp[1] - mz; if (i >= 0 && j >= 0 && i < 32 && j < 32) MK.data[(j * 32 + i) * 4] = 255; }
+    MK.tex.needsUpdate = true;
+  }
+
   let MAT = null;
   function mat() {
     if (MAT) return MAT;
-    const tex = new THREE.TextureLoader().load(D.base + 'tex32.png');
+    const tex = new THREE.TextureLoader().load(D.base + 'tex32.png' + VQ);
     tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false;
     MAT = new THREE.MeshLambertMaterial({ color: 0xffffff });
     MAT.onBeforeCompile = function (sh) {
       sh.uniforms.cgTex = { value: tex }; cgCamUniforms(sh);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float cgL;\nvarying vec3 vCgW;\nvarying vec3 vCgN;\nvarying float vCgL;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCgW = position - cameraPosition; vCgN = normal;   /* camera-relative: phones keep ~3 digits in the fragment shader, world coords (~2000) lose the 0.25 m grid */ vCgL = cgL;');
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cgTex;\nuniform vec3 cgCamF;\nuniform vec3 cgCamC;\nvarying vec3 vCgW;\nvarying vec3 vCgN;\nvarying float vCgL;\nfloat cgH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }')
-        .replace('#include <map_fragment>', [
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D cgTex;\nuniform vec3 cgCamF;\nuniform vec3 cgCamC;\nvarying vec3 vCgW;\nvarying vec3 vCgN;\nvarying float vCgL;\nfloat cgH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }' + (AS ? '\nuniform vec3 asGrass;\nuniform float asSat;\nuniform float asPv;\n' + AS_GLSL : ''))
+        .replace('#include <map_fragment>', AS ? ASFRAG : [
           '{',
           '  vec3 an = abs(vCgN);',
           '  vec3 cgP = vCgW + cgCamF;',
@@ -127216,7 +127322,7 @@ diffuseColor.rgb *= tx;`);
           '  diffuseColor.rgb *= tc * sh;',
           '}'].join('\n'));
     };
-    MAT.customProgramCacheKey = function () { return 'GLX-CUBEGROUND1'; };
+    MAT.customProgramCacheKey = function () { return AS ? 'GLX-CUBEGROUND1-AS1' : 'GLX-CUBEGROUND1'; };
     MAT.onBeforeRender = cgCamU;
     return MAT;
   }
@@ -127226,24 +127332,32 @@ diffuseColor.rgb *= tx;`);
   function dropChunk(k) { const c = NC.get(k); if (!c) return; if (c.m) { GRP.remove(c.m); c.m.geometry.dispose(); } NC.delete(k); }
   function hash(a, b, s) { let h = (a * 374761393 + b * 668265263 + s * 2246822519) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
   function buildChunk(cx, cz, V) {
-    const G = W.__gta1524, x0 = cx * CS, z0 = cz * CS, N = Math.round(CS / V), NN = N + 2, M = N + 3, fl = G._cgFlat || G._mcFlat;
+    const G = W.__gta1524, x0 = cx * CS, z0 = cz * CS, N = Math.round(CS / V), NN = N + 2, M = N + 3, fl = G._cgFlat || G._mcFlat, pth = (AS && G._cgPath) ? G._cgPath : null;
+    // v1.2.299: path cells become cube ground too (a smoothed field over the 4 m path cells rounds the stepped edges); the old flat plates float on slopes
+    const pFld0 = (wx, wz) => { const gx = wx / 4 - 0.5, gz = wz / 4 - 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz; const a = pth(ix, iz) ? 1 : 0, b = pth(ix + 1, iz) ? 1 : 0, c = pth(ix, iz + 1) ? 1 : 0, d = pth(ix + 1, iz + 1) ? 1 : 0; return (a * (1 - fx) + b * fx) * (1 - fz) + (c * (1 - fx) + d * fx) * fz; };
+    // v1.2.318: the 4 m path cells are softened over their 3x3 neighbours first (tent blur), so diagonal paths get a straight-ish edge instead of a 4 m staircase
+    const pBC = new Map(), pB = (ix, iz) => { const kk = ix * 65536 + iz; let r = pBC.get(kk); if (r === undefined) { r = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) if (pth(ix + a, iz + b)) r += (a ? 1 : 2) * (b ? 1 : 2); r /= 16; pBC.set(kk, r); } return r; };
+    const pFld = (wx, wz) => { const gx = wx / 4 - 0.5, gz = wz / 4 - 0.5, ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz; return (pB(ix, iz) * (1 - fx) + pB(ix + 1, iz) * fx) * (1 - fz) + (pB(ix, iz + 1) * (1 - fx) + pB(ix + 1, iz + 1) * fx) * fz; };
     const hc = new Float32Array(M * M);
     for (let j = 0; j < M; j++) for (let i = 0; i < M; i++) hc[j * M + i] = G.heightAt(x0 + (i - 1) * V, z0 + (j - 1) * V);
-    const top = new Float32Array(NN * NN), flat = new Uint8Array(NN * NN), low = new Float32Array(NN * NN), lay = new Uint8Array(NN * NN), rl = G._cgRail;
-    let any = false;
+    const top = new Float32Array(NN * NN), flat = new Uint8Array(NN * NN), low = new Float32Array(NN * NN), lay = new Uint8Array(NN * NN), rl = G._cgRail, pkA = new Uint8Array(NN * NN);
+    let any = false, nanAny = 0;
     for (let j = 0; j < NN; j++) for (let i = 0; i < NN; i++) {
       const k = j * NN + i, a = hc[j * M + i], b = hc[j * M + i + 1], c = hc[(j + 1) * M + i], d = hc[(j + 1) * M + i + 1];
       const wx = x0 + (i - 0.5) * V, wz = z0 + (j - 0.5) * V;
       low[k] = Math.min(a, b, c, d);
       const real = h1(wx, wz);
-      flat[k] = (real !== real) || (fl && fl(Math.floor(wx / 4), Math.floor(wz / 4))) ? 1 : 0;
-      top[k] = Math.ceil((Math.max(a, b, c, d, real === real ? real : -1e9) + 0.06) / Q) * Q;
+      let pk = 0;
+      if (pth) { const ci = Math.floor(wx / 4), cj = Math.floor(wz / 4), nf = fl && fl(ci, cj) && !pth(ci, cj); flat[k] = (real !== real) || nf ? 1 : 0; pk = (!flat[k] && pFld(wx, wz) > 0.5) ? 1 : 0; }
+      else flat[k] = (real !== real) || (fl && fl(Math.floor(wx / 4), Math.floor(wz / 4))) ? 1 : 0;
+      if (real !== real) nanAny = 1; pkA[k] = pk;
+      top[k] = Math.ceil((Math.max(a, b, c, d, (real === real && !pk) ? real : -1e9) + 0.06) / Q) * Q;
       if (!flat[k]) any = true;
-      if (rl) { const ci = Math.floor(wx / 4), cj = Math.floor(wz / 4); let nr = false; for (let b = -1; b <= 1 && !nr; b++) for (let a = -1; a <= 1; a++) if (rl(ci + a, cj + b)) { nr = true; break; } if (nr) lay[k] = hash(Math.floor(wx / Q), Math.floor(wz / Q), 3) < 0.55 ? 3 : 1; }   // brown dirt and gravel strip along the tracks (Frankie's t1745 target)
+      if (pk) lay[k] = 4; else if (rl) { const ci = Math.floor(wx / 4), cj = Math.floor(wz / 4); let nr = false; for (let b = -1; b <= 1 && !nr; b++) for (let a = -1; a <= 1; a++) if (rl(ci + a, cj + b)) { nr = true; break; } if (nr) lay[k] = hash(Math.floor(wx / Q), Math.floor(wz / Q), 3) < 0.55 ? 3 : 1; }   // brown dirt and gravel strip along the tracks (Frankie's t1745 target)
     }
     const tops = new Float32Array(N * N), flats = new Uint8Array(N * N);
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { tops[j * N + i] = top[(j + 1) * NN + i + 1]; flats[j * N + i] = flat[(j + 1) * NN + i + 1]; }
-    const rec = { x0, z0, V, N, tops, flats, m: null };
+    const rec = { x0, z0, V, N, tops, flats, m: null, full: !nanAny };
     if (!any) return rec;
     const P = [], Nn = [], L = [], I = []; let v = 0;
     function quad(ax, ay, az, bx, by, bz, cx_, cy, cz_, dx, dy, dz, nx, ny, nz, l) {
@@ -127255,8 +127369,8 @@ diffuseColor.rgb *= tx;`);
       v += 4;
     }
     // side wall between y0 (bottom) and y1 (top), banded: grass for one cube, dirt down to 1.5 m, stone below (column top = tp)
-    function side(x0_, z0_, x1_, z1_, y0, y1, tp, nx, nz) {
-      const cuts = [y0, Math.max(y0, Math.min(y1, tp - 1.5)), Math.max(y0, Math.min(y1, tp - Q)), y1], lay = [2, 1, 0];
+    function side(x0_, z0_, x1_, z1_, y0, y1, tp, nx, nz, lt) {
+      const cuts = [y0, Math.max(y0, Math.min(y1, tp - 1.5)), Math.max(y0, Math.min(y1, tp - Q)), y1], lay = [2, 1, lt || 0];
       for (let s = 0; s < 3; s++) { const a = cuts[s], b = cuts[s + 1]; if (b - a < 1e-4) continue; quad(x0_, a, z0_, x0_, b, z0_, x1_, b, z1_, x1_, a, z1_, nx, 0, nz, lay[s]); }
     }
     for (let j = 1; j <= N; j++) {
@@ -127278,8 +127392,9 @@ diffuseColor.rgb *= tx;`);
       for (const [dx, dz] of nb) {
         const kn = (j + dz) * NN + i + dx; if (flat[kn]) edge = true;
         const yn = flat[kn] ? low[kn] - 0.1 : top[kn]; if (yn >= y - 1e-4) continue;
-        if (dx === 1) side(xb, za, xb, zb, yn, y, y, 1, 0); else if (dx === -1) side(xa, zb, xa, za, yn, y, y, -1, 0);
-        else if (dz === 1) side(xb, zb, xa, zb, yn, y, y, 0, 1); else side(xa, za, xb, za, yn, y, y, 0, -1);
+        const lt4 = pkA[k] ? 4 : 0;
+        if (dx === 1) side(xb, za, xb, zb, yn, y, y, 1, 0, lt4); else if (dx === -1) side(xa, zb, xa, za, yn, y, y, -1, 0, lt4);
+        else if (dz === 1) side(xb, zb, xa, zb, yn, y, y, 0, 1, lt4); else side(xa, za, xb, za, yn, y, y, 0, -1, lt4);
       }
       // the odd raised grass cube, in small patches (Frankie t1747: most grass is flat tiles); decoration only, not walked on
       if (tuft && !edge && !lay[k] && hash(Math.floor(xa / 2), Math.floor(za / 2), 5) < 0.12 && hash(Math.floor(xa / Q), Math.floor(za / Q), 7) < 0.18) {
@@ -127310,7 +127425,7 @@ diffuseColor.rgb *= tx;`);
     if (!GRP) { GRP = new THREE.Group(); GRP.name = 'gtaCubeGroundGroup'; }
     if (GRP.parent !== scene) scene.add(GRP);
     tilesTick(P.x, P.z);
-    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); }
+    if (performance.now() - tileT > 1500) { tileT = performance.now(); tilePass(G); try { snapPass(P.x, P.z); } catch (e) { CG.snapErr = String(e && e.message || e).slice(0, 200); } }
     try { if (!W.__noCubeStreet) stTick(G); } catch (e) { CG.stErr = String(e && e.stack || e).slice(0, 200); }   // lights, fences, walls (off: ?noCubeTerrain=1 or window.__noCubeStreet = 1)   // new tiles / meshes stream in: patch their materials too
     const tv = !(typeof touchMode !== 'undefined' && touchMode);
     const R1 = W.__cubeGroundR1 || (tv ? 40 : 26), R2 = W.__cubeGroundR2 || (tv ? 80 : 44);
@@ -127325,6 +127440,7 @@ diffuseColor.rgb *= tx;`);
       const c = buildChunk(a, b, w); NC.set(a + ',' + b, c); if (c.m) GRP.add(c.m); CG.stats.built++;
       if (performance.now() - t0 > (W.__cubeGroundBudget || 6)) break;
     }
+    if (AS) maskTick(pcx, pcz);
     let tris = 0; for (const c of NC.values()) tris += c.tris || 0;
     CG.stats.chunks = NC.size; CG.stats.ms = +(performance.now() - t0).toFixed(1); CG.stats.tris = tris; CG.stats.pending = need.length;
   }
@@ -127337,14 +127453,14 @@ diffuseColor.rgb *= tx;`);
     '  float d = length(wr), ef = 1.0 - smoothstep(40.0, 130.0, d), vf = 1.0 - smoothstep(90.0, 220.0, d);\n' +
     '  float gap = 1.0 - smoothstep(0.012, 0.026, e); float bev = (1.0 - smoothstep(0.02, 0.07, e)) * (f.x + f.y < 1.0 ? 0.03 : -0.03);\n' +
     '  return mix(1.0, (1.0 + bev) * mix(1.0, 0.88, gap), ef) * (1.0 + (cgTH(cell) - 0.5) * amp * vf); }\n';
-  function tileMat(m, amp) {
+  function tileMat(m, amp, mode) {
     if (!m || m.__cgTile || m.isShaderMaterial || m.isRawShaderMaterial) return;
     // ground and road surfaces are ours: GLX-MICROCUBE's swap leaves a material alone when its role has no entry, and if it got here first
     // its cube pass on this material is turned down to nothing (its uniforms; its code stays), so the two grids never stack
     m.__mcRole = 'cubeGround';
     // v1.2.283: the old pavement picture has 1 m slabs with thick dark grout (and a bumpy normal map), which hid the 0.25 m tiles and read as wavy.
     // With the cube ground on, pavements and kerbs use a plain flat grey picture instead; the old picture stays in the file, unused while on.
-    try { const dm = (W.__gta1524 && W.__gta1524._dm) || {}; if (m.map && dm.path && (m.map === dm.path.map || (dm.kerb && m.map === dm.kerb.map))) { if (!CG._flatTex) { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#c8c9cc'; x.fillRect(0, 0, 4, 4); CG._flatTex = new THREE.CanvasTexture(c); CG._flatTex.wrapS = CG._flatTex.wrapT = THREE.RepeatWrapping; } m.__cgMap0 = m.map; m.map = CG._flatTex; if (m.normalMap) { m.__cgNrm0 = m.normalMap; m.normalMap = null; } } } catch (_) {}
+    try { const dm = (W.__gta1524 && W.__gta1524._dm) || {}; if (m.map && dm.path && (m.map === dm.path.map || (dm.kerb && m.map === dm.kerb.map) || (AS && m.userData && m.userData.cgPlate))) { if (!CG._flatTex) { const c = document.createElement('canvas'); c.width = c.height = 4; const x = c.getContext('2d'); x.fillStyle = '#c8c9cc'; x.fillRect(0, 0, 4, 4); CG._flatTex = new THREE.CanvasTexture(c); CG._flatTex.wrapS = CG._flatTex.wrapT = THREE.RepeatWrapping; } m.__cgMap0 = m.map; m.map = CG._flatTex; if (m.normalMap) { m.__cgNrm0 = m.normalMap; m.normalMap = null; } } } catch (_) {}
     if (m.__mcU) { try { m.__mcU.A.value.set(m.__mcU.A.value.x, 0, 0, 0); m.__mcU.B.value.set(0, 0, 0, 0); } catch (_) {} }
     const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
     const fn = function (sh, r) {
@@ -127353,28 +127469,56 @@ diffuseColor.rgb *= tx;`);
       if (isOff() || sh.vertexShader.indexOf('vCgTW') >= 0) return;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 cgCamP;\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvCgTW = (modelMatrix * vec4(position, 1.0)).xyz - cgCamP; vCgTN = normalize(mat3(modelMatrix) * normal);');   // v1.2.287: inside main() at begin_vertex (Basic/Lambert/Standard all have it), not appended after main()
-      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;\n' + TILE_GLSL)
-        .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= cgTile(vCgTW, vCgTN, ' + amp.toFixed(2) + ');');   // v1.2.287: map_fragment is in Basic, Lambert and Standard; multiply the surface colour before lighting/fog
+      sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vCgTW;\nvarying vec3 vCgTN;\n' + TILE_GLSL + (AS ? AS_GLSL + AS_TILE_GLSL : ''))
+        .replace('#include <map_fragment>', AS ? '#include <map_fragment>\n' + (m.userData && m.userData.cgPlate ? AS_PCUT : '') + 'diffuseColor.rgb *= cgTileA(vCgTW, vCgTN, ' + amp.toFixed(2) + ', ' + (mode || 0).toFixed(1) + ');' : '#include <map_fragment>\ndiffuseColor.rgb *= cgTile(vCgTW, vCgTN, ' + amp.toFixed(2) + ');');   // v1.2.287: map_fragment is in Basic, Lambert and Standard; multiply the surface colour before lighting/fog
     };
     m.onBeforeCompile = fn; m.__cgTile = fn;
-    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|GLX-CUBEGROUND-TILE'; };
+    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|GLX-CUBEGROUND-TILE' + (AS ? '-AS' + (mode || 0) + amp.toFixed(2) + (m.userData && m.userData.cgPlate ? 'p' : '') : ''); };
     m.onBeforeRender = cgCamU;
     m.needsUpdate = true; CG.stats.tiled = (CG.stats.tiled || 0) + 1;
   }
   function tilePass(G) {
     const dm = G._dm || {};
-    for (const k of ['road', 'roadK', 'path', 'kerb', 'rail', 'mark', 'markStop', 'markY']) tileMat(dm[k], k === 'rail' ? 0.4 : k.indexOf('mark') === 0 ? 0.14 : 0.32);
+    for (const k of ['road', 'roadK', 'path', 'kerb', 'rail', 'mark', 'markStop', 'markY']) tileMat(dm[k], k === 'rail' ? 0.4 : k.indexOf('mark') === 0 ? 0.14 : 0.32, AS ? ({ road: 1, roadK: 1, path: 2, kerb: 3, rail: 4 })[k] || 0 : 0);
     scene.traverse(function (o) {
       if (!o.isMesh || !o.material) return; const n = o.name || '';
       const ground = /^gtaTerrain/.test(n), road = /^gtaFarRoads/.test(n) || /^gtaFarRoads/.test((o.parent && o.parent.name) || '');
       const ms = Array.isArray(o.material) ? o.material : [o.material];
       const pave = !ground && !road && !/plat/i.test(n) && ms.some(m => m && !m.transparent && ((m.map && ((dm.path && m.map === dm.path.map) || (dm.road && m.map === dm.road.map))) || (m.polygonOffset && !o.isInstancedMesh)));
-      if (pave) { ms.forEach(m => tileMat(m, 0.32)); return; }
+      if (pave) { ms.forEach(m => tileMat(m, 0.32, AS ? 2 : 0)); return; }
       if (!ground && !road) return;
-      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => tileMat(m, ground ? 0.28 : 0.22));
+      (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => tileMat(m, ground ? 0.28 : 0.22, AS && !ground ? 1 : 0));
     });
     // v1.2.291: this three has no Material.onBeforeRender (the old m.onBeforeRender = cgCamU line never ran, so cgCamF/C/P stayed 0 and on MeshBasicMaterial, which three never gives cameraPosition, the tile fade killed the grid). Objects do have it: hook every mesh that wears a tiled material.
     scene.traverse(function (o) { if (!o.isMesh || !o.material || o.__cgOBR) return; const ms2 = Array.isArray(o.material) ? o.material : [o.material]; if (!ms2.some(m => m && m.__cgTile)) return; o.__cgOBR = 1; const prevOBR = o.onBeforeRender; o.onBeforeRender = function (a, b, c, d, e, f) { cgCamU(a, b, c); return prevOBR.call(this, a, b, c, d, e, f); }; });
+  }
+  // v1.2.319 GLX-ANTISHIMMER floating squares (Frankie t1774): the old flat road/pavement/kerb tile meshes were laid on the old 4 m heights, so where they
+  // reach over built cube ground they hovered up to ~0.35 m above it. Each vertex that sits over a built cube cell and floats 0.06-0.6 m above its top
+  // is pulled down onto the cubes (+2 cm); the original heights are kept (geometry.userData.asY0) and put back when that chunk unloads. Off: ?noAntiShimmer=1
+  const SNAP = { sig: new WeakMap(), n: 0, verts: 0 };
+  function snapPass(px, pz) {
+    if (!AS || ((W.__asDbg | 0) & 16) || typeof scene === 'undefined') return;
+    const t0 = performance.now(), sigAll = CG.stats.built + ':' + NC.size, v = new THREE.Vector3();
+    scene.traverse(function (o) {
+      if (performance.now() - t0 > 4) return;
+      if (!o.isMesh || o.isInstancedMesh || !o.geometry || !o.material) return; const m0 = Array.isArray(o.material) ? o.material[0] : o.material; if (!m0 || !m0.__cgTile || o.name === 'gtaCubeGround') return;
+      const g = o.geometry, pos = g.attributes && g.attributes.position; if (!pos || pos.count > 200000) return;
+      if (!g.boundingSphere) g.computeBoundingSphere(); const bs = g.boundingSphere; if (!bs) return; v.copy(bs.center).applyMatrix4(o.matrixWorld); if (Math.hypot(v.x - px, v.z - pz) > 120 + bs.radius) return;
+      if (SNAP.sig.get(g) === sigAll) return; SNAP.sig.set(g, sigAll);
+      if (!g.userData.asY0) g.userData.asY0 = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
+      const y0 = g.userData.asY0, e = o.matrixWorld.elements; if (Math.abs(e[1]) > 1e-6 || Math.abs(e[9]) > 1e-6 || Math.abs(e[5] - 1) > 1e-6) return;   // only plain (unrotated, unscaled-in-y) meshes
+      let ch = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const lx = pos.getX(i), lz = pos.getZ(i), wx = e[0] * lx + e[8] * lz + e[12], wz = e[2] * lx + e[10] * lz + e[14], wy = y0[i] + e[13];
+        let ny = y0[i];
+        const c = NC.get(Math.floor(wx / CS) + ',' + Math.floor(wz / CS));
+        if (c && c.tops && c.flats) { const ii = Math.min(c.N - 1, Math.max(0, Math.floor((wx - c.x0) / c.V))), jj = Math.min(c.N - 1, Math.max(0, Math.floor((wz - c.z0) / c.V))), k = jj * c.N + ii;
+          if (!c.flats[k]) { const d = wy - c.tops[k]; if (d > 0.06 && d < 0.6) ny = c.tops[k] + 0.02 - e[13]; } }
+        if (ny !== pos.getY(i)) { pos.setY(i, ny); ch++; }
+      }
+      if (ch) { pos.needsUpdate = true; g.computeBoundingSphere(); SNAP.verts += ch; } SNAP.n++;
+    });
+    CG.stats.snapMeshes = SNAP.n; CG.stats.snapVerts = SNAP.verts;
   }
   let tileT = 0;
   // ---- street lights, traffic lights, fences and walls (owned here; Frankie t1757/t1758). Blocky cube models on the 0.25 m grid, instanced,
@@ -127477,6 +127621,7 @@ diffuseColor.rgb *= tx;`);
     for (const w of ways) { if (w.name === 'Dumbarton Road' && Math.abs(w.hw - 3.1) < 0.06 && onLine(w)) { w.hwOld = w.hw; w.hw = 5.25; n++; } }
     CG.stats.dumbartonWidened = n;
   };
+  CG._nc = NC; CG._cs = CS; CG._snap = SNAP;   // v1.2.318 read-only handles for the floating-square probe
   CG.tick = tick; CG.rebuild = function () { for (const k of [...NC.keys()]) dropChunk(k); };
   setInterval(function () { try { tick(); } catch (e) { CG.err = String(e && e.stack || e).slice(0, 300); } }, 60);
 })(typeof window !== 'undefined' ? window : this);
@@ -129164,7 +129309,7 @@ diffuseColor.rgb *= tx;`);
     MC.brefP = Promise.all([MC.brefP, rp, lp]);
   }
   const RS_FPM = ['ashlar', 'render', 'brick', 'panel', 'corrugated', 'block'];
-  // v1.2.312 semis / terraces: two houses whose footprint edges run parallel <0.45 m apart and overlap >= 2 m share a party wall. Chains of houses are paired
+  // v1.2.318 semis / terraces: two houses whose footprint edges run parallel <0.45 m apart and overlap >= 2 m share a party wall. Chains of houses are paired
   // (1+2, 3+4, ...) and each house's front door goes to the bay next to the shared wall, so doors sit in pairs like the real estates. Off: __noGlxParty
   MC.rsParty = function (arr) {
     const H = []; for (const b of arr) { if (b.ovr || !b.mcRs || b.mcRs.kind !== 1 || b.rings.length !== 1 || b.mcPD) continue; const p = b.rings[0], m = p.length / 2; if (m < 4 || m > 12) continue; let cx = 0, cz = 0; for (let i = 0; i < m; i++) { cx += p[i * 2]; cz += p[i * 2 + 1]; } b.mcPD = 1; H.push({ b, p, m, cx: cx / m, cz: cz / m, nb: [] }); }
@@ -129391,7 +129536,7 @@ diffuseColor.rgb *= tx;`);
     else if (k === 2) { o.bay = cl(o.bay, 2.8, 3.4); o.ww = cl(o.ww, 0.42, 0.55); o.wh = cl(o.wh, 1.55, 1.9); o.sill = 0.85; o.gf = Math.max(o.gf, 3.4); }
     else if (k === 3) { o.bay = cl(o.bay, 2.6, 3.0); o.ww = cl(o.ww, 0.4, 0.6); o.wh = cl(o.wh, 1.15, 1.4); o.shop = 0; }
     else if (k === 4) { o.ww = Math.min(o.ww, 0.3); o.shop = 0; o.floors = 1; }
-    // v1.2.312 house details: chimneys on tenements and most houses (stacks sit on the gable ends = the party walls), a front door on every house, door pairs on semis / terraces
+    // v1.2.318 house details: chimneys on tenements and most houses (stacks sit on the gable ends = the party walls), a front door on every house, door pairs on semis / terraces
     if (!W.__noGlxChimneys && (k === 1 || k === 2)) o.chim = k === 2 ? 1 : (rdH(b.id, 83) < 0.8 ? 1 : 0);
     if (!W.__noGlxHouseDoors && k === 1) { o.door = 1; o.doorF = 0.2 + rdH(b.id, 89) * 0.6; if (b.mcDfe) o.dfe = b.mcDfe; }
     if (!W.__noGlxEstateTone && !s.fx && (k === 1 || k === 3) && b.rings && b.rings[0]) { try { const E = MC.rsEstate(b, k); if (E) { o.col = E.col; if (E.mat) o.mat = E.mat; } } catch (_) { } }   // GLX-ESTATE v1.2.314
