@@ -127667,6 +127667,30 @@ diffuseColor.rgb *= tx;`);
     }
     PD.tiles.push(e);
   }
+  // >>> GLX-LOTDRIVE338 (v1.2.338): the car-park cars (mcCarLot, OSM parking lots, v1.2.294) can be got into like the street parked cars,
+  // and they stay enterable while the Modelz parked cars are on (GLX-MZPROPS340). Off: ?noLotDrive=1 or window.__noLotDrive = 1 (old behaviour, nothing removed)
+  function pdLotOn() { return pdOn() && !(W.__noLotDrive || /[?&]nolotdrive/i.test((W.location && W.location.search) || '')); }
+  function pdRegisterLot(mesh, cars) {
+    if (!pdLotOn() || !mesh || !mesh.isInstancedMesh || !cars || !cars.length) return;
+    const n = Math.min(cars.length, mesh.count, 400), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), list = [];
+    const e = { dest: mesh, body: mesh, cab: null, cars: list, n: n, gone: new Uint8Array(n), seen: false, lot: 1, t0: performance.now(), minx: 1e9, maxx: -1e9, minz: 1e9, maxz: -1e9 };
+    for (let i = 0; i < n; i++) {
+      const c0 = cars[i]; mesh.getMatrixAt(i, M4); v.setFromMatrixPosition(M4);
+      const c = { x: c0.x, y: v.y, z: c0.z, ry: c0.ry || 0, col: c0.col }; list.push(c);
+      if (c.x < e.minx) e.minx = c.x; if (c.x > e.maxx) e.maxx = c.x; if (c.z < e.minz) e.minz = c.z; if (c.z > e.maxz) e.maxz = c.z;
+      if (PD.taken.has(pdKey(c.x, c.z))) { e.gone[i] = 1; pdHide(e, i); }
+    }
+    PD.tiles.push(e); PD.lotTiles = (PD.lotTiles || 0) + 1; PD.lotCars = (PD.lotCars || 0) + n;
+  }
+  W.__pdRegisterLot = pdRegisterLot;
+  // an instance shrunk to nothing (e.g. an older grid car under a car park, culled by lotRing) is not a car you can see, so it is not offered
+  function pdShown(e, i) {
+    if (!pdLotOn()) return true;
+    const b = e.body; if (!b || b.layers.mask === 0 || b.visible === false) return false;
+    const M = pdShown._m || (pdShown._m = new THREE.Matrix4()); b.getMatrixAt(i, M); const el = M.elements;
+    return Math.abs(el[0]) + Math.abs(el[2]) + Math.abs(el[8]) + Math.abs(el[10]) > 1e-4;
+  }
+  // <<< GLX-LOTDRIVE338
   function pdHide(e, i) {
     const z = pdHide._m || (pdHide._m = new THREE.Matrix4().makeScale(0, 0, 0));
     e.body.setMatrixAt(i, z); e.body.instanceMatrix.needsUpdate = true;
@@ -127710,7 +127734,7 @@ diffuseColor.rgb *= tx;`);
       for (let i = 0; i < e.n; i++) {
         if (e.gone[i]) continue;
         const c = e.cars[i], d = Math.hypot(px - c.x, pz - c.z);
-        if (d < bd) { bd = d; best = { kind: 'inst', e: e, i: i, d: d, x: c.x, y: c.y - 0.5, z: c.z, yaw: c.pdYaw != null ? c.pdYaw : ((c.ry || 0) + Math.PI / 2), col: c.col }; }
+        if (d < bd && pdShown(e, i)) { bd = d; best = { kind: 'inst', e: e, i: i, d: d, x: c.x, y: c.y - 0.5, z: c.z, yaw: c.pdYaw != null ? c.pdYaw : ((c.ry || 0) + Math.PI / 2), col: c.col }; }   // GLX-LOTDRIVE338: pdShown
       }
     }
     for (let k = 0; k < PD.left.length; k++) {
@@ -127721,6 +127745,10 @@ diffuseColor.rgb *= tx;`);
     if (MZ && MZ.on && MZ.cars) {
       best = null; bd = PD_PREWARM;
       for (const c of MZ.cars) { if (MZ.taken.has(MZ.key(c.x, c.z))) continue; const d = Math.hypot(px - c.x, pz - c.z); if (d < bd) { bd = d; best = { kind: 'mz', c: c, d: d, x: c.x, y: G.heightAt(c.x, c.z), z: c.z, yaw: c.yaw, col: null }; } }
+      if (pdLotOn()) {   // GLX-LOTDRIVE338: car-park cars (and any older parked car still on screen) stay enterable next to the Modelz ones; the hidden older street cars are skipped by pdShown
+        for (let t = 0; t < PD.tiles.length; t++) { const e = PD.tiles[t]; if (px < e.minx - bd || px > e.maxx + bd || pz < e.minz - bd || pz > e.maxz + bd) continue; if (!e.body || e.body.layers.mask === 0 || e.body.visible === false) continue;
+          for (let i = 0; i < e.n; i++) { if (e.gone[i]) continue; const c = e.cars[i], d = Math.hypot(px - c.x, pz - c.z); if (d < bd && pdShown(e, i)) { bd = d; best = { kind: 'inst', e: e, i: i, d: d, x: c.x, y: c.y - 0.5, z: c.z, yaw: c.pdYaw != null ? c.pdYaw : ((c.ry || 0) + Math.PI / 2), col: c.col }; } } }
+      }
       for (let k = 0; k < PD.left.length; k++) { const l = PD.left[k], st = l.state, d = Math.hypot(px - st.x, pz - st.z); if (d < bd) { bd = d; best = { kind: 'left', l: l, d: d, x: st.x, y: st.y, z: st.z, yaw: st.yaw }; } }
     }
     PD.nearest = best;
@@ -132215,7 +132243,7 @@ diffuseColor.rgb *= tx;`);
       const m = new THREE.InstancedMesh(V.geo, V.mat, cars.length); m.name = 'mcCarLot'; m.userData.mcRole = 'car'; m.frustumCulled = false;
       const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S1 = new THREE.Vector3(1, 1, 1), Pv = new THREE.Vector3(), C = new THREE.Color();
       cars.forEach((c, i) => { E.set(0, c.ry, 0); Q.setFromEuler(E); Pv.set(c.x, Math.max(gy + (G.heightAt(c.x, c.z) - gyc), G.heightAt(c.x, c.z) + 0.2) + 0.52, c.z); M4.compose(Pv, Q, S1); m.setMatrixAt(i, M4); C.setHex(c.col); m.setColorAt(i, C); });
-      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(dcKeep(m)); LOT.built.set(poly.id, cars.length); LOT.cars += cars.length; LOT.meshes.push({ m, x: cx, z: cz }); LOT.cv = V.geo.attributes.position.count;
+      m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; scene.add(dcKeep(m)); try { if (W.__pdRegisterLot) W.__pdRegisterLot(m, cars); } catch (_) {}   /* GLX-LOTDRIVE338: car-park cars can be got into */ LOT.built.set(poly.id, cars.length); LOT.cars += cars.length; LOT.meshes.push({ m, x: cx, z: cz }); LOT.cv = V.geo.attributes.position.count;
     }
     // shrink away the older grid-placed parked cars that stand inside a lot
     const M4 = new THREE.Matrix4(), v = new THREE.Vector3(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), zero = new THREE.Matrix4().makeScale(0, 0, 0);
