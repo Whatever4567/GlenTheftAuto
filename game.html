@@ -132181,6 +132181,109 @@ diffuseColor.rgb *= tx;`);
       }
       U.hidden = list.length;
     };
+    const tidyReview340 = (m, kit) => {
+      try {
+        if (kit && !kit.userData._glx340) {
+          kit.userData._glx340 = 1;
+          for (const c of kit.children) c.visible = false;
+          const shirtM = new THREE.MeshLambertMaterial({ color: 0xf2f2f0 });
+          const knotM = new THREE.MeshLambertMaterial({ color: 0x0a0a0c });
+          const tieM = new THREE.MeshLambertMaterial({ color: 0x15151a });
+          const mk = (geo, mat, name) => { const o = new THREE.Mesh(geo, mat); o.name = name; o.userData._gtaSuitPart = 1; o.userData._gtaSuitMat = 1; kit.add(o); return o; };
+          // kit local = model space - neck (-0.021, 1.475, 0.003) - kit shift (0, 0, 0.075)
+          const P = (x, y, z) => [x + 0.021, y - 1.475, z - 0.003 - COLLAR_DZ];
+          // 340b: open-front collar ring sitting at the base of the neck, tilted so the front dips toward the chest
+          const band = mk(new THREE.TorusGeometry(0.064, 0.008, 6, 24, Math.PI * 1.55), shirtM, 'gtaSuitCollarBand340');
+          band.visible = true;   // 340k. 340j: ring off again (340i made a bib). 340i try 2: thin ring round the base of the neck so the collar sits round the neck
+          band.geometry.dispose(); band.geometry = new THREE.TorusGeometry(0.056, 0.004, 5, 24, Math.PI * 1.8);   // 340k fallback: thin dark collar line
+          band.material = new THREE.MeshLambertMaterial({ color: 0x2a2a30 });
+          band.rotation.set(Math.PI / 2 + 0.2, 0, Math.PI * (1 - 1.7 / 2) + Math.PI);
+          band.scale.set(1.0, 1.0, 0.85);
+          band.position.set(...P(-0.021, 1.462, 0.070));
+          for (const sd of [-1, 1]) {
+            const lg = new THREE.BufferGeometry();
+            // collar point: top near the neck, outer edge down the chest, tip pointing down beside the knot
+            // 340c: thin collar leaf from the side of the neck down to a point beside the knot
+            // 340e: thin collar strips (about 1.3 cm wide) running from the side of the neck down to the knot, not filled triangles
+            // 340h try 1: slimmer strips (0.9 cm), tops lifted to the base of the neck so the collar sits round the neck
+            // 340j try 3: strips run more steeply up to the sides of the neck
+            const vts = sd < 0 ? [[-0.046, 0.070, -0.03], [-0.037, 0.070, -0.03], [-0.006, -0.022, 0], [-0.015, -0.025, 0]]
+                               : [[0.037, 0.070, -0.03], [0.046, 0.070, -0.03], [0.015, -0.025, 0], [0.006, -0.022, 0]];
+            lg.setAttribute('position', new THREE.Float32BufferAttribute([].concat(...vts), 3));
+            lg.setIndex([0, 3, 1, 1, 3, 2]); lg.computeVertexNormals();
+            shirtM.side = THREE.DoubleSide;
+            const leaf = mk(lg, shirtM, 'gtaSuitCollarLeaf340');
+            leaf.position.set(...P(-0.021, 1.406, 0.126));   // 340h
+            leaf.rotation.set(-0.42, 0, 0);
+          }
+          const knot = mk(new THREE.BoxGeometry(0.024, 0.026, 0.009), knotM, 'gtaSuitTieKnot340');
+          knot.position.set(...P(-0.021, 1.392, 0.140)); knot.rotation.set(-0.3, 0, 0);
+          const tieGeo = new THREE.BoxGeometry(0.020, 0.19, 0.006);   // 340h: narrower tie
+          const tp = tieGeo.attributes.position;
+          for (let i = 0; i < tp.count; i++) { const yy = tp.getY(i); const w = yy < 0 ? 1.25 : 0.8; tp.setX(i, tp.getX(i) * w); }
+          const tie = mk(tieGeo, tieM, 'gtaSuitTie340');
+          tie.position.set(...P(-0.021, 1.292, 0.172)); tie.rotation.set(-0.06, 0, 0);
+          U.collarNew = 1;
+        } else if (kit && kit.userData._glx340) {
+          for (const c of kit.children) { const isNew = /340$/.test(c.name || '') && c.name !== 'gtaSuitCollarLeaf340'; if (c.visible !== isNew) c.visible = isNew; }   // 340d: the ring was being shown again here
+        }
+        const belt = m.userData._glx339Belt;
+        if (belt && !belt.userData._glx340) {
+          belt.userData._glx340 = 1;
+          // 340d: taper the bottom in to the hips/top of the trousers so it no longer sticks out like a skirt hem
+          // 340e: narrower still (top 0.138, bottom 0.108) so the band stays inside the jacket hem and the hips
+          belt.geometry = new THREE.CylinderGeometry(0.140, 0.112, 0.15, 24, 1, false);   // 340f: longer, down into the trousers so its bottom edge is hidden
+          belt.scale.z = 0.66;
+          U.beltNew = 1;
+        }
+        // 340g: the jacket hem itself (lower torso, half-width ~0.175 vs hips ~0.125) flares out like a skirt.
+        // Pull the lower torso in toward the body, more the lower it is; sleeves (|x| > 0.21) untouched. Original geometry kept.
+        if (!m.userData._glx340hem) {
+          m.userData._glx340hem = 1;
+          m.updateMatrixWorld(true);
+          const mwInv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+          let cnt = 0;
+          m.traverse(o => {
+            if (!o.isMesh || !/^visual_torso_outfit001(_\d+)?$/.test(o.name || '') || !o.geometry || !o.geometry.attributes.position) return;
+            if (o.userData._glx340hemGeo) return;
+            const g = o.geometry.clone();
+            const toModel = new THREE.Matrix4().multiplyMatrices(mwInv, o.matrixWorld);
+            const toLocal = new THREE.Matrix4().copy(toModel).invert();
+            const pos = g.attributes.position, V = new THREE.Vector3();
+            for (let i = 0; i < pos.count; i++) {
+              V.fromBufferAttribute(pos, i).applyMatrix4(toModel);
+              if (V.y >= 1.10 || Math.abs(V.x) > 0.21) continue;
+              const t = Math.min(1, Math.max(0, (1.10 - V.y) / 0.08));
+              const k = 1 - 0.27 * t;
+              V.x *= k; V.z = (V.z - 0.01) * k + 0.01;
+              V.applyMatrix4(toLocal);
+              pos.setXYZ(i, V.x, V.y, V.z);
+            }
+            pos.needsUpdate = true; g.computeVertexNormals();
+            o.userData._glx340hemGeo = g; o.userData._glx340hemOrig = o.geometry;
+            o.geometry = g; cnt++;
+          });
+          U.hem = cnt;
+        }
+        if (!m.userData._glx340arms || performance.now() - (m.userData._glx340armsT || 0) > 500) {
+          m.userData._glx340armsT = performance.now();
+          let n = 0;
+          m.traverse(o => {
+            if (!o.isMesh) return; const pn = (o.parent && o.parent.name) || '';
+            if (!/^visual_arm_slot[01]_hand$/.test(pn)) return;
+            const mt = [].concat(o.material)[0]; if (!mt || mt.name !== 'FP_ArmSkin_v4') return;
+            if (!o.userData._glx340mat) {
+              // p4 test: the dark forearm bands come from the arm AO map (baked bracer shading), not the colour texture.
+              const c = mt.clone(); c.aoMap = null; c.needsUpdate = true;
+              o.userData._glx340mat = c; o.userData._glx340orig = o.material;
+            }
+            if (o.material !== o.userData._glx340mat) o.material = o.userData._glx340mat;
+            n++;
+          });
+          m.userData._glx340arms = n; U.arms = n;
+        }
+      } catch (e) { if (!U.err340) U.err340 = String(e).slice(0, 160); }
+    };
     const fix = () => {
       try {
         const G = W.__gta1524; if (!G || !G.active) return;
@@ -132216,6 +132319,9 @@ diffuseColor.rgb *= tx;`);
           }
         } else if (m.userData._glx339Belt) m.userData._glx339Belt.visible = true;
         if (kit && kit.userData._glx339z == null) { kit.userData._glx339z = kit.position.z; kit.position.z += COLLAR_DZ; U.collar = +kit.position.z.toFixed(3); }
+        // GLX-GLXPLAYER339 review fixes (2026-12-16): thin collar round the neck + narrow tie on the buff chest,
+        // fitted waistband, dark forearm bands turned into skin. Old kit pieces are only hidden, never removed.
+        tidyReview340(m, kit);
       } catch (e) { if (!U.err) U.err = String(e).slice(0, 160); }
     };
     const hook = () => {
