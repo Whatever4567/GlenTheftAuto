@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.337';
+const GAME_VERSION = '1.2.338';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65819,6 +65819,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.338", "d": "2026-12-16", "notes": ["GlenTheftAuto: the front wheels turn left and right again when you steer. Since v1.2.331 they stayed pointing straight even though the car was turning. To get the old behaviour back: ?nowheelvis=1."]},
 {"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
 {"v":"v1.2.336","d":"2026-12-15","notes":["GlenTheftAuto: fixed the black screen on phones. The new edge-smoothing and sharpening pass from v1.2.333 was covering the whole picture with black on some phones. Phones and weaker devices now skip that pass, so the world is drawn the way it was before. On other devices the game checks the first frames and switches the pass off by itself if the picture comes out black. If a graphics effect ever fails to load, the game also switches off the newer extras (smooth ground, cube people and the HD train) the next time it starts. To turn this safety off: ?nophonesafe=1."]},
 {"v": "v1.2.335", "d": "2026-12-15", "notes": "GlenTheftAuto: people now walk the pavements round you, six outfits made of little cubes (hoodie, tracksuit, hi-vis, smart suit, mustard coat, older man in a cardigan). Off with ?noMzModels=1."},
@@ -126519,8 +126520,17 @@ diffuseColor.rgb *= tx;`);
     u.wheels.forEach((w, i) => {
       const front = w.userData.front, side = w.userData.side; // +1 left
       if (front) w.rotation.y = ackermann(steerSign * dlt, side);
+      /* >>> GLX-WHEELVIS338 (v1.2.338): the front wheels now turn with the steering again. In v1.2.331 the line below got an "else" that set every wheel
+         straight, front ones too, so the front wheels never turned on screen. Now only the rear wheels are kept straight, and the old GLX-HSGRIP330 switch
+         ?nowheelsteer=1 still keeps the front wheels straight. Off (old behaviour back): ?nowheelvis=1 or window.__noWheelVis338 = 1. The old lines are kept below. */
+      if (!(W.__noWheelVis338 || /[?&]nowheelvis(=1|=true|=on)?(&|#|$)/i.test((W.location && W.location.search) || ''))) {
+        if (!front) w.rotation.y = 0;
+        else if (!wheelSteerOn330()) w.rotation.y = 0;
+      } else {
       if (front && !wheelSteerOn330()) w.rotation.y = 0; // GLX-HSGRIP330 wheel steer off: ?nowheelsteer=1
       else w.rotation.y = 0;
+      }
+      /* <<< GLX-WHEELVIS338 */
       const spin = w.userData.spin;
       const vWheel = (c.u || 0);
       let omega = vWheel / CAR.rTyre;
