@@ -127665,7 +127665,7 @@ diffuseColor.rgb *= tx;`);
   }
   // >>> GLX-LOTDRIVE338 (v1.2.338): the car-park cars (mcCarLot, OSM parking lots, v1.2.294) can be got into like the street parked cars,
   // and they stay enterable while the Modelz parked cars are on (GLX-MZPROPS340). Off: ?noLotDrive=1 or window.__noLotDrive = 1 (old behaviour, nothing removed)
-  function pdLotOn() { return pdOn() && !(W.__noLotDrive || /[?&]nolotdrive/i.test((W.location && W.location.search) || '')); }
+  function pdLotOn() { return pdOn() && !(W.__noLotDrive || /[?&]nolotdrive\b/i.test((W.location && W.location.search) || '')); }
   function pdRegisterLot(mesh, cars) {
     if (!pdLotOn() || !mesh || !mesh.isInstancedMesh || !cars || !cars.length) return;
     const n = Math.min(cars.length, mesh.count, 400), M4 = new THREE.Matrix4(), v = new THREE.Vector3(), list = [];
