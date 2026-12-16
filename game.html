@@ -65820,6 +65820,7 @@ try {
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
 {"v": "v1.2.338", "d": "2026-12-16", "notes": ["GlenTheftAuto: the front wheels turn left and right again when you steer. Since v1.2.331 they stayed pointing straight even though the car was turning. To get the old behaviour back: ?nowheelvis=1."]},
+{"v":"v1.2.339","d":"2026-12-16","notes":["GlenTheftAuto: the player now uses the current Glencraft player model and rig, the buff Highlander, still dressed in the GTA black suit with the white collar and tie. The old player is kept: add ?noGlxPlayer=1 to the link to use it."]},
 {"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
 {"v":"v1.2.336","d":"2026-12-15","notes":["GlenTheftAuto: fixed the black screen on phones. The new edge-smoothing and sharpening pass from v1.2.333 was covering the whole picture with black on some phones. Phones and weaker devices now skip that pass, so the world is drawn the way it was before. On other devices the game checks the first frames and switches the pass off by itself if the picture comes out black. If a graphics effect ever fails to load, the game also switches off the newer extras (smooth ground, cube people and the HD train) the next time it starts. To turn this safety off: ?nophonesafe=1."]},
 {"v": "v1.2.335", "d": "2026-12-15", "notes": "GlenTheftAuto: people now walk the pavements round you, six outfits made of little cubes (hoodie, tracksuit, hi-vis, smart suit, mustard coat, older man in a cardigan). Off with ?noMzModels=1."},
@@ -68674,6 +68675,576 @@ html body .panel :is(.sub,.keys,label,span,p):not(#z9){color:#d8e9ff}
 html body :is(.focus,button:focus-visible):not(#z9){outline:2px solid #bfe4ff!important;outline-offset:2px!important;box-shadow:0 0 0 4px rgba(124,200,255,.35),0 0 16px rgba(124,200,255,.8)!important}
 html body #pause .panel > div:not(#z9){color:#9fd2ff!important}html body .keys b:not(#z9){color:#bfe4ff!important}
 </style>
+<script>/* GLX-GLXPLAYER339 off switch alias */ try { if (/[?&]noglxplayer=1/i.test(location.search)) window.__noBuffPlayer = true; } catch (_) {} </script>
+
+<!-- GLX-GLXPLAYER339 (v1.2.339): current Glencraft player model + rig (buff Highlander, 58 joints), copied from Whatever4567/glencraft main. Dressed in the GTA suit by the existing dressGtaSuit. Off: ?noGlxPlayer=1 / ?noBuffPlayer=1 (old player stays). -->
+<script id="glx-mdlphonenear">
+/* GLX-MDLPHONENEAR (v1.2.276, Modelz + Skulpter): phone-budget near mesh for the player.
+   On Phone quality the player's near model loads scottish-base-near-jetpack.glb instead of
+   scottish-base-with-jetpack.glb: Skulpter's player-sculpt3-near.glb (70,501 tris instead of 113,815, with real chest,
+   stomach and back depth; same 40 bones, bind matrices, rest pose, node names, material slots and morph targets; jetpack,
+   gloves, sleeves, legs, shirt and sash keep their exact vertex count and order; only head skin, hair, eyes, kilt tartan
+   and sporran are rebuilt; tools/near-source/rig-diff-sculpt3-near.txt). The file stores attributes interleaved, so they
+   are flattened once after load (see flatten below).
+   Only the URL of that one file is swapped, through THREE.GLTFLoader before the player loads (so this block sits just
+   before the pilot runtime block, the one place it can run in time); the far model, the
+   crystal armour file and TV/desktop are untouched. Off (before load): window.__noMdlPhoneNear = true or ?nophonenear. */
+(function mdlPhoneNear(W) {
+  const U = W.__mdlPhoneNear = {err: null, on: 0, hits: 0, phone: 0, url: null};
+  try {
+    if (W.__noMdlPhoneNear === true || /[?&]nophonenear/i.test(location.search)) { U.skipped = 1; return; }
+    const T = W.THREE; if (!T) { U.err = 'no THREE'; return; }
+    const SRC = 'scottish-base-v2/scottish-base-with-jetpack.glb', DST = 'assets/models/scottish-base-v2/scottish-base-near-jetpack.glb?v=1.2.276';
+    const isPhone = () => { try { return typeof QUALITY !== 'undefined' && QUALITY === 'phone'; } catch (_) { return false; } };
+    // Skulpter's file stores each primitive's attributes interleaved (one buffer, stride 52/68). Older game code reads and
+    // writes geometry attributes through .array as if they were flat (e.g. the torso widening), which tears an interleaved
+    // buffer apart (positions overwrite the joint indices: spikes). So de-interleave everything once, right after load.
+    const flatAttr = A => { if (!A || !A.isInterleavedBufferAttribute) return A; const n = A.count, k = A.itemSize, C = A.data.array.constructor, out = new C(n * k), G = ['getX', 'getY', 'getZ', 'getW'];
+      for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) out[i * k + j] = A[G[j]](i);
+      const B = new T.BufferAttribute(out, k, A.normalized); B.name = A.name; return B; };
+    const flatten = gltf => { U.flat = 0; gltf.scene.traverse(o => { const g = o.geometry; if (!g || !g.attributes) return;
+      for (const nm in g.attributes) { const A = g.attributes[nm]; if (A && A.isInterleavedBufferAttribute) { g.setAttribute(nm, flatAttr(A)); U.flat++; } }
+      if (g.morphAttributes) for (const nm in g.morphAttributes) { const arr = g.morphAttributes[nm]; for (let i = 0; i < arr.length; i++) if (arr[i] && arr[i].isInterleavedBufferAttribute) { arr[i] = flatAttr(arr[i]); U.flat++; } } }); };
+    const patch = L => {
+      if (!L || !L.prototype || L.prototype.load.mdlPhoneNear) return;
+      const prior = L.prototype.load;
+      L.prototype.load = function (url, onLoad, onProgress, onError) {
+        try {
+          if (typeof url === 'string' && url.indexOf(SRC) >= 0 && W.__noMdlPhoneNear !== true && isPhone()) {
+            U.hits++; U.on = 1; U.phone = 1; U.url = DST;
+            const self = this, fail = onError;
+            // if the phone file cannot be loaded, fall back to the original file
+            return prior.call(this, DST, function (gltf) { try { flatten(gltf); } catch (e) { U.err = 'flatten ' + String(e).slice(0, 160); } return onLoad && onLoad(gltf); }, onProgress, function (e) { U.err = 'load ' + String(e && e.message || e).slice(0, 120); U.on = 0; return prior.call(self, url, onLoad, onProgress, fail); });
+          }
+        } catch (e) { U.err = String(e).slice(0, 200); }
+        return prior.apply(this, arguments);
+      };
+      L.prototype.load.mdlPhoneNear = 1; U.patched = 1;
+    };
+    // This block sits just before the pilot runtime block, which starts loading the player as soon as GLTFLoader
+    // exists. GLTFLoader comes from assets/models/lib.js (async), so patch it now or the moment lib.js sets it.
+    if (T.GLTFLoader) patch(T.GLTFLoader);
+    else Object.defineProperty(T, 'GLTFLoader', {configurable: true, enumerable: true, get: function () { return undefined; },
+      set: function (v) { Object.defineProperty(T, 'GLTFLoader', {configurable: true, enumerable: true, writable: true, value: v}); try { patch(v); } catch (e) { U.err = String(e).slice(0, 200); } }});
+  } catch (e) { U.err = String(e && e.stack || e).slice(0, 240); }
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="glx-buffplayer">
+/* GLX-BUFFPLAYER (v1.2.286, Modelz + Grook): the buff kilted Highlander player (assets/models/scottish-buff-v1, v3.1).
+   Swaps only the near player file, through THREE.GLTFLoader before the player loads (so this block sits just before the
+   pilot runtime block, like GLX-MDLPHONENEAR):
+   - TV/desktop: scottish-base-with-jetpack.glb -> scottish-buff-with-jetpack.glb (110,867 tris, was 113,815);
+   - Phone (GLX-MDLPHONENEAR path, same phone test and __noMdlPhoneNear switch): -> scottish-buff-near-jetpack.glb
+     (67,382 tris, was 70,501). The far LOD (16 m+) and the crystal armour file stay as they are.
+   Rig: 58 joints, 0-39 identical to the live rig, 40-57 = finger .03, kilt_FL/FR/BL/BR/L/R, sporran_01/02 (+ sockets
+   hand_R_grip, hand_L_grip, camera_eye). Kilt/sporran bones are driven by Animations (not here); at rest they hold the pose.
+   For this model only:
+   - the pilot's 40-joint "Pilot skeleton mismatch" check accepts 58 joints (scene.userData.buffPlayer1286);
+   - the load-time kilt reweight in __mergeScottish1236 is undone (the GLB's authored kilt weights are put back);
+   - GLX-MDLCLOTH's shader sway is switched off (window.__noMdlCloth), or the kilt would swing twice;
+   - torsoSides1262's added side panels are skipped on the linen shirt (the model has its own side panels); first-person
+     hide of the torso, sash-back hide (aBack1284) and the glove patches (1282/1285) still run (topology was appended).
+   Interleaved attributes (the phone file) are flattened once after load (old code writes through .array).
+   Textures (v3.1): colour maps LinearEncoding (?buffSrgb=1 keeps sRGB), occlusion on uv2 (TEXCOORD_1).
+   If a buff file fails to load, the original file loads instead (and on phone GLX-MDLPHONENEAR's sculpt3 mesh).
+   Off (before load): ?noBuffPlayer=1 or window.__noBuffPlayer = true restores the current model. No per-frame work. */
+(function buffPlayer(W) {
+  const U = W.__buffPlayer = {err: null, on: 0, hits: 0, phone: 0, url: null, flat: 0, kiltRestored: 0, noSides: 0, cloth: null, skipped: 0};
+  try {
+    if (W.__noBuffPlayer === true || /[?&]noBuffPlayer=1/i.test(location.search)) { U.skipped = 1; return; }
+    const T = W.THREE; if (!T) { U.err = 'no THREE'; return; }
+    const SRC = 'scottish-base-v2/scottish-base-with-jetpack.glb', V = '?v=1.2.310' /* GLX-BUFFV4 1.2.310: v5 files (was ?v=1.2.309); 1.2.309: v4.2 files (was ?v=1.2.306); 1.2.306: v4 files under the same names, cache key bumped (was ?v=1.2.304, ?v=1.2.286) */,
+      TV = 'assets/models/scottish-buff-v1/scottish-buff-with-jetpack.glb' + V, PH = 'assets/models/scottish-buff-v1/scottish-buff-near-jetpack.glb' + V;
+    const isPhone = () => { try { return typeof QUALITY !== 'undefined' && QUALITY === 'phone'; } catch (_) { return false; } };
+    /* GLX-BUFFPLAYER2 (v1.2.304, Grook): v3.2 kilted Highlander + compressed siblings. The KTX2 player loader (GLX-KTX2PLAYER,
+       outer wrapper) maps the base player url to the buff .ktx2.glb (ETC1S colour/ORM + UASTC normals + meshopt, about 4x less GPU
+       texture memory); this wrapper then sees that url and runs the same buff prep on it. If the compressed file fails, the KTX2
+       loader falls back to the base url, which this wrapper swaps to the PNG/JPG buff file exactly as before.
+       Off: ?noKtx2Player=1 (PNG/JPG buff files only), ?noBuffPlayer=1 (old player). */
+    const KSUB = 'scottish-buff-v1/scottish-buff-', KTV = 'assets/models/scottish-buff-v1/scottish-buff-with-jetpack.ktx2.glb?v=1.2.310',
+      KPH = 'assets/models/scottish-buff-v1/scottish-buff-near-jetpack.ktx2.glb?v=1.2.310';
+    try {
+      if (!(W.__noKtx2Player === true || /[?&]noKtx2Player(?:=(?!0(?:&|$)|false)|&|$)/i.test(location.search))) {
+        const M = W.__ktx2PlayerMap = (W.__ktx2PlayerMap && typeof W.__ktx2PlayerMap === 'object') ? W.__ktx2PlayerMap : {};
+        if (!Object.getOwnPropertyDescriptor(M, SRC)) Object.defineProperty(M, SRC, {enumerable: true, configurable: true,
+          get: () => (W.__noBuffPlayer === true || !U.patched) ? null : ((isPhone() && W.__noMdlPhoneNear !== true) ? KPH : KTV)});
+        U.ktx2Map = 1;
+      }
+    } catch (e) { U.err = 'ktx2map ' + String(e).slice(0, 120); }
+    const flatAttr = A => { if (!A || !A.isInterleavedBufferAttribute) return A; const n = A.count, k = A.itemSize, C = A.data.array.constructor, out = new C(n * k), G = ['getX', 'getY', 'getZ', 'getW'];
+      for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) out[i * k + j] = A[G[j]](i);
+      const B = new T.BufferAttribute(out, k, A.normalized); B.name = A.name; return B; };
+    const flatten = gltf => { gltf.scene.traverse(o => { const g = o.geometry; if (!g || !g.attributes) return;
+      for (const nm in g.attributes) { const A = g.attributes[nm]; if (A && A.isInterleavedBufferAttribute) { g.setAttribute(nm, flatAttr(A)); U.flat++; } }
+      if (g.morphAttributes) for (const nm in g.morphAttributes) { const arr = g.morphAttributes[nm]; for (let i = 0; i < arr.length; i++) if (arr[i] && arr[i].isInterleavedBufferAttribute) { arr[i] = flatAttr(arr[i]); U.flat++; } } }); };
+    // v3.1 textures (Grook): colour maps are authored for LinearEncoding here (the pilot's display transfer does the output
+    // curve), ?buffSrgb=1 / window.__buffSrgb = true keeps GLTFLoader's sRGBEncoding for comparison. Occlusion (ORM R) uses
+    // TEXCOORD_1 = uv2 in r128; if a primitive has an aoMap but no uv2, uv2 shares uv (TEXCOORD_1 = TEXCOORD_0 in the file).
+    const texPrep = gltf => { const enc = (W.__buffSrgb === true || /[?&]buffSrgb=1/i.test(location.search)) ? T.sRGBEncoding : T.LinearEncoding, seen = new Set();
+      U.enc = enc === T.LinearEncoding ? 'linear' : 'srgb'; U.maps = 0; U.uv2 = 0; U.aoMaps = 0;
+      gltf.scene.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material], g = o.geometry;
+        for (const m of ms) { if (!m) continue;
+          for (const k of ['map', 'emissiveMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); if (t.encoding !== enc) { t.encoding = enc; t.needsUpdate = true; } U.maps++; } }
+          if (m.aoMap) { U.aoMaps++; if (g && !g.attributes.uv2 && g.attributes.uv) { g.setAttribute('uv2', g.attributes.uv); U.uv2++; } }
+          m.needsUpdate = true; } }); };
+    /* GLX-BUFFV4 (preview 1.2.306, Grook): v4 Highlander (anatomical CC0 base-mesh arms + fitted linen shirt, v3.1 face).
+       a) Two dark spikes above the head in 1.2.304: torsoSides1262 (1.2.82 side panels for the old 40-bone shirt) skipped only the
+          linen primitive; the v3.2 torso's sash / buttons / strap / buckle primitives carry COLOR_0, so the "vertex-coloured shirt"
+          test built four extra side panels bound with the old 40-bone layout, which landed about 0.4 m above the head.
+          Fix: every mesh of the buff torso is flagged. Off: ?noBuffSidesAll=1 (back to linen-only flagging).
+       b) Player-only look (GLX-BUFFV4LOOK): a tiny procedural sky/ground PMREM env map on the player's materials so steel,
+          buckles, leather edges and eyes catch light instead of going flat/black; warm wrap lighting on skin (shadows stay warm);
+          a soft cloth rim sheen on linen/hose. One 256 px PMREM made once, shared, no per-frame cost.
+          Off: ?noBuffV4Look=1 / window.__noBuffV4Look = true. */
+    const noSidesAllOff = () => W.__noBuffSidesAll === true || /[?&]noBuffSidesAll=1/i.test(location.search);
+    const v4LookOff = () => W.__noBuffV4Look === true || /[?&]noBuffV4Look=1/i.test(location.search);
+    let ENV4 = null;
+    /* GLX-BUFFV4ENV (1.2.306 preview fix): the PMREM env map (half-float render targets) came out invalid on the Android lab GPU and
+       turned the whole player solid black. Default is now a tiny 8-bit 32 px sky/ground cube map built on the CPU (same sky as before,
+       mipmapped, sRGB, no render targets, no float textures, ~25 KB of GPU memory). Old PMREM path: ?buffEnvPmrem=1. */
+    const envCubeOn = () => !(W.__buffEnvPmrem === true || /[?&]buffEnvPmrem=1/i.test(location.search));
+    const env4cube = () => {
+      const N = 32, faces = [], sun = [0.45, 0.62, 0.35], rim = [-0.6, 0.35, -0.5];
+      const nz = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+      const S = nz(sun), Rr = nz(rim), mix = (a, b, t) => a + (b - a) * t, cl = (x, a, b) => Math.min(b, Math.max(a, x));
+      const enc = x => Math.round(255 * cl(x <= 0.0031308 ? 12.92 * x : 1.055 * Math.pow(x, 1 / 2.4) - 0.055, 0, 1));
+      const dirs = [(u, v) => [1, -v, -u], (u, v) => [-1, -v, u], (u, v) => [u, 1, v], (u, v) => [u, -1, -v], (u, v) => [u, -v, 1], (u, v) => [-u, -v, -1]];
+      for (let f = 0; f < 6; f++) { const data = new Uint8Array(N * N * 4);
+        for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+          const d = nz(dirs[f]((2 * x + 1) / N - 1, (2 * y + 1) / N - 1)), h = d[1]; let c;
+          if (h > 0) { const t = cl(h * 1.4, 0, 1); c = [mix(0.80, 0.32, t), mix(0.85, 0.46, t), mix(0.92, 0.70, t)]; }
+          else { const t = cl(-h * 2.5, 0, 1); c = [mix(0.40, 0.17, t), mix(0.36, 0.16, t), mix(0.31, 0.14, t)]; }
+          const ks = Math.pow(Math.max(d[0] * S[0] + d[1] * S[1] + d[2] * S[2], 0), 48) * 4.0, kr = 0.6 * Math.pow(Math.max(d[0] * Rr[0] + d[1] * Rr[1] + d[2] * Rr[2], 0), 12);
+          const o = (y * N + x) * 4; data[o] = enc(c[0] + ks + kr * 0.9); data[o + 1] = enc(c[1] + ks * 0.93 + kr * 0.95); data[o + 2] = enc(c[2] + ks * 0.82 + kr); data[o + 3] = 255; }
+        const dt = new T.DataTexture(data, N, N, T.RGBAFormat); dt.needsUpdate = true; faces.push(dt); }
+      const ct = new T.CubeTexture(faces); ct.format = T.RGBAFormat; ct.encoding = T.sRGBEncoding; ct.generateMipmaps = true;
+      ct.minFilter = T.LinearMipmapLinearFilter; ct.magFilter = T.LinearFilter; ct.needsUpdate = true; U.env = 'cube'; return ct;
+    };
+    const env4 = () => {
+      if (ENV4) return ENV4;
+      if (envCubeOn()) { try { ENV4 = env4cube(); return ENV4; } catch (e) { U.err = U.err || ('env4cube ' + String(e).slice(0, 100)); return null; } }
+      let R = null; try { R = (typeof renderer !== 'undefined') ? renderer : null; } catch (_) {}
+      if (!R || !T.PMREMGenerator) return null;
+      const sc = new T.Scene(), geo = new T.SphereGeometry(10, 32, 16);
+      const mat = new T.ShaderMaterial({side: T.BackSide, depthWrite: false,
+        vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+        fragmentShader: 'varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = d.y;' +
+          ' vec3 sky = mix(vec3(0.80,0.85,0.92), vec3(0.32,0.46,0.70), clamp(h * 1.4, 0.0, 1.0));' +
+          ' vec3 gnd = mix(vec3(0.40,0.36,0.31), vec3(0.17,0.16,0.14), clamp(-h * 2.5, 0.0, 1.0));' +
+          ' vec3 c = h > 0.0 ? sky : gnd; c += vec3(1.0,0.93,0.82) * pow(max(dot(d, normalize(vec3(0.45,0.62,0.35))), 0.0), 48.0) * 4.0;' +
+          ' c += vec3(0.9,0.95,1.0) * 0.6 * pow(max(dot(d, normalize(vec3(-0.6,0.35,-0.5))), 0.0), 12.0); gl_FragColor = vec4(c, 1.0); }'});
+      sc.add(new T.Mesh(geo, mat));
+      try { const pm = new T.PMREMGenerator(R); ENV4 = pm.fromScene(sc, 0).texture; pm.dispose(); } catch (e) { U.err = U.err || ('env4 ' + String(e).slice(0, 100)); }
+      geo.dispose(); mat.dispose(); return ENV4;
+    };
+    const SKIN_DIFF = 'reflectedLight.directDiffuse += ( 1.0 - clearcoatDHR ) * irradiance * BRDF_Diffuse_Lambert( material.diffuseColor );';
+    const SKIN_WRAP = 'float wNL4 = saturate( ( dot( geometry.normal, directLight.direction ) + 0.45 ) / 1.45 ); vec3 wIrr4 = wNL4 * directLight.color;\n' +
+      '#ifndef PHYSICALLY_CORRECT_LIGHTS\n wIrr4 *= PI;\n#endif\n' +
+      'vec3 wTint4 = mix( vec3( 1.0, 0.60, 0.46 ), vec3( 1.0 ), smoothstep( 0.0, 0.55, dotNL ) );\n' +
+      'reflectedLight.directDiffuse += ( 1.0 - clearcoatDHR ) * wIrr4 * wTint4 * BRDF_Diffuse_Lambert( material.diffuseColor );';
+    const hook4 = (m, kind) => {
+      if (!m || m.__v4hook) return; m.__v4hook = kind;
+      const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+      m.onBeforeCompile = function (sh, r) {
+        if (typeof prev === 'function') prev.call(this, sh, r);
+        if (kind === 'skin') {
+          const ch = T.ShaderChunk.lights_physical_pars_fragment;
+          if (ch && ch.indexOf(SKIN_DIFF) >= 0 && sh.fragmentShader.indexOf('#include <lights_physical_pars_fragment>') >= 0)
+            sh.fragmentShader = sh.fragmentShader.replace('#include <lights_physical_pars_fragment>', ch.replace(SKIN_DIFF, SKIN_WRAP));
+        }
+        if (kind === 'cloth' && sh.fragmentShader.indexOf('#include <output_fragment>') >= 0)
+          sh.fragmentShader = sh.fragmentShader.replace('#include <output_fragment>',
+            'outgoingLight += diffuseColor.rgb * 0.10 * pow( 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) ), 3.0 );\n#include <output_fragment>');
+      };
+      m.customProgramCacheKey = function () { return (typeof prevKey === 'function' ? prevKey.call(this) : '') + '|v4' + kind; };
+      m.needsUpdate = true;
+    };
+    const v4look = gltf => {
+      if (v4LookOff()) { U.v4look = 0; return; }
+      const env = env4(); let n = 0;
+      gltf.scene.traverse(o => { if (!o.isMesh) return; const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of ms) { if (!m || !m.isMeshStandardMaterial) continue; const nm = m.name || '';
+          let k = 0.3, kind = '';
+          if (/Silver|Cantle|Brass|Gunmetal|Steel|Iron/i.test(nm)) k = 1.0;
+          else if (/Leather|Brogue|Bracer|Tassel|Harness/i.test(nm)) k = 0.55;
+          else if (/Eyes/i.test(nm)) { k = 1.2; m.roughness = Math.min(m.roughness, 0.12); }
+          else if (/Skin/i.test(nm)) { k = 0.32; kind = 'skin'; }
+          else if (/Linen|Hose/i.test(nm)) { k = 0.2; kind = 'cloth'; }
+          else if (/Tartan|Kilt|Fur|Garter/i.test(nm)) k = 0.18;
+          if (env) { m.envMap = env; m.envMapIntensity = k; }
+          if (kind) hook4(m, kind);
+          m.needsUpdate = true; n++; } });
+      U.v4look = n;
+    };
+
+    /* GLX-BUFFREALLOOK (v5.2 preview): real-person look on the buff player only. Procedural micro-detail normals
+       (skin pores, cloth weave, leather grain, hair strands) faded with distance so they don't shimmer far away;
+       warm subsurface glow at the shadow edge and warm rim scatter on skin; dual-lobe oil specular on skin;
+       cloth grazing sheen and fold cavity contrast; leather grain sheen; silver gleam; wet eye catchlights;
+       directional strand sheen on hair. Adds to the v4 look, removes nothing. Off: ?noRealLook=1 / window.__noRealLook = true. */
+    const realLookOff = () => W.__noRealLook === true || /[?&]noRealLook=1/i.test(location.search);
+    const RL_PARS = [
+      'varying vec2 vRlUv;',
+      'float rlHash( vec2 p ) { p = fract( p * vec2( 123.34, 456.21 ) ); p += dot( p, p + 45.32 ); return fract( p.x * p.y ); }',
+      'float rlNoise( vec2 p ) { vec2 i = floor( p ), f = fract( p ); f = f * f * ( 3.0 - 2.0 * f );',
+      '  float a = rlHash( i ), b = rlHash( i + vec2( 1.0, 0.0 ) ), c = rlHash( i + vec2( 0.0, 1.0 ) ), d = rlHash( i + vec2( 1.0, 1.0 ) );',
+      '  return mix( mix( a, b, f.x ), mix( c, d, f.x ), f.y ); }',
+      'float rlH( vec2 uv, float k ) {',
+      '  if ( k < 1.5 ) { float pores = rlNoise( uv * 1100.0 ); float fine = rlNoise( uv * 2300.0 + 7.3 ); return pores * 0.65 + fine * 0.35; }',
+      '  if ( k < 2.5 ) { vec2 q = uv * 520.0; float wx = sin( q.x * 6.2832 ) * 0.5 + 0.5, wy = sin( q.y * 6.2832 ) * 0.5 + 0.5;',
+      '    float over = step( 0.5, fract( floor( q.x ) * 0.5 + floor( q.y ) * 0.5 ) ); float weave = mix( wx, wy, over );',
+      '    return weave * 0.75 + rlNoise( uv * 1400.0 ) * 0.25; }',
+      '  if ( k < 3.5 ) { float g = rlNoise( uv * 650.0 ); float g2 = rlNoise( uv * 1500.0 + 3.1 ); return smoothstep( 0.25, 0.8, g ) * 0.7 + g2 * 0.3; }',
+      '  if ( k < 4.5 ) { float s = rlNoise( vec2( uv.x * 2600.0, uv.y * 70.0 ) ); return s; }',
+      '  return 0.5; }'
+    ].join( '\n' );
+    const RL_VERT_PARS = 'varying vec2 vRlUv;';
+    const rlNormal = (kind) => {
+      const k = { skin: 1, cloth: 2, leather: 3, hair: 4 }[kind] || 0;
+      const amp = { skin: 0.55, cloth: 0.9, leather: 0.8, hair: 0.35 }[kind] || 0;
+      if (!k) return '';
+      return [
+        '{',
+        '  float rlD = length( vViewPosition );',
+        '  float rlFade = 1.0 - smoothstep( 1.2, 5.0, rlD );',
+        '  vec2 rlUv = vRlUv;',
+        '  float rlE = 0.0009;',
+        '  float rlH0 = rlH( rlUv, ' + k.toFixed( 1 ) + ' );',
+        '  vec2 rlDH = vec2( rlH( rlUv + vec2( rlE, 0.0 ), ' + k.toFixed( 1 ) + ' ) - rlH0, rlH( rlUv + vec2( 0.0, rlE ), ' + k.toFixed( 1 ) + ' ) - rlH0 );',
+        '  vec3 rlSp = - vViewPosition;',
+        '  vec3 rlSx = dFdx( rlSp ), rlSy = dFdy( rlSp );',
+        '  vec3 rlR1 = cross( rlSy, normal ), rlR2 = cross( normal, rlSx );',
+        '  float rlDet = dot( rlSx, rlR1 );',
+        '  vec3 rlGrad = sign( rlDet ) * ( dFdx( rlUv ).x * rlDH.x * rlR1 + dFdy( rlUv ).y * rlDH.y * rlR2 );',
+        '  vec3 rlN = normalize( abs( rlDet ) * normal - rlGrad * ' + (amp * 40).toFixed( 2 ) + ' * rlFade );',
+        '  if ( dot( rlN, rlN ) > 0.5 ) normal = normalize( mix( normal, rlN, 0.85 ) );',
+        '  float rlCav = smoothstep( 0.15, 0.6, rlH0 );',
+        '  diffuseColor.rgb *= mix( 1.0, mix( ' + (kind === 'skin' ? '0.95' : '0.86') + ', 1.04, rlCav ), rlFade );',
+        '}'
+      ].join( '\n' );
+    };
+    const rlOut = (kind) => {
+      const L = [];
+      L.push( '{',
+        '  vec3 rlV = normalize( vViewPosition );',
+        '  float rlNV = saturate( dot( normal, rlV ) );',
+        '  float rlFr = pow( 1.0 - rlNV, 4.0 );',
+        '  vec3 rlLd = vec3( 0.3, 0.8, 0.5 ); vec3 rlLc = vec3( 1.0 );',
+        '  #if NUM_DIR_LIGHTS > 0',
+        '    rlLd = directionalLights[ 0 ].direction; rlLc = directionalLights[ 0 ].color;',
+        '  #endif',
+        '  float rlNL = dot( normal, rlLd );',
+        '  vec3 rlH = normalize( rlLd + rlV );',
+        '  float rlNH = saturate( dot( normal, rlH ) );',
+        '  float rlLit = saturate( rlNL * 1.5 + 0.2 );' );
+      if (kind === 'skin') L.push(
+        '  float rlTerm = smoothstep( -0.35, 0.05, rlNL ) * ( 1.0 - smoothstep( 0.05, 0.5, rlNL ) ) * saturate( rlNL + 0.6 );',
+        '  outgoingLight += diffuseColor.rgb * vec3( 0.55, 0.12, 0.06 ) * rlTerm * 0.55 * rlLc;',
+        '  outgoingLight += diffuseColor.rgb * vec3( 1.0, 0.32, 0.2 ) * rlFr * 0.22 * saturate( 0.35 - rlNL + 0.5 );',
+        '  float rlOilN = pow( rlNH, 140.0 ) * 0.22;',
+        '  float rlOilB = pow( rlNH, 14.0 ) * 0.045;',
+        '  outgoingLight += vec3( 1.0, 0.93, 0.86 ) * ( rlOilN + rlOilB ) * rlLit * rlLc;',
+        '  outgoingLight += vec3( 1.0, 0.96, 0.92 ) * rlFr * 0.05;' );
+      if (kind === 'cloth') L.push(
+        '  float rlSheen = pow( 1.0 - rlNV, 2.5 );',
+        '  outgoingLight += mix( diffuseColor.rgb, vec3( 1.0 ), 0.35 ) * rlSheen * 0.16 * ( 0.4 + 0.6 * rlLit );',
+        '  outgoingLight += vec3( 1.0 ) * pow( rlNH, 10.0 ) * 0.035 * rlLit * rlLc;' );
+      if (kind === 'leather') L.push(
+        '  outgoingLight += vec3( 1.0, 0.92, 0.82 ) * pow( rlNH, 36.0 ) * 0.16 * rlLit * rlLc;',
+        '  outgoingLight += vec3( 0.9, 0.8, 0.7 ) * pow( rlNH, 6.0 ) * 0.03 * rlLit;',
+        '  outgoingLight += diffuseColor.rgb * rlFr * 0.25;' );
+      if (kind === 'metal') L.push(
+        '  outgoingLight += vec3( 1.0, 0.99, 0.96 ) * pow( rlNH, 220.0 ) * 0.9 * rlLit * rlLc;',
+        '  outgoingLight += reflectedLight.indirectSpecular * 0.35;',
+        '  outgoingLight += vec3( 0.95, 0.97, 1.0 ) * rlFr * 0.18;' );
+      if (kind === 'eye') L.push(
+        '  outgoingLight += vec3( 1.0 ) * pow( rlNH, 900.0 ) * 2.2 * rlLit;',
+        '  outgoingLight += vec3( 0.9, 0.95, 1.0 ) * pow( rlNH, 60.0 ) * 0.08 * rlLit;',
+        '  outgoingLight += reflectedLight.indirectSpecular * 0.5;',
+        '  outgoingLight += vec3( 1.0 ) * pow( 1.0 - rlNV, 5.0 ) * 0.12;' );
+      if (kind === 'hair') L.push(
+        '  float rlBand = pow( sqrt( max( 1.0 - rlNH * rlNH, 0.0 ) ), 18.0 );',
+        '  float rlShift = rlNoise( vec2( vRlUv.x * 900.0, vRlUv.y * 12.0 ) );',
+        '  outgoingLight += vec3( 0.75, 0.66, 0.58 ) * rlBand * ( 0.10 + 0.16 * rlShift ) * rlLit * rlLc;',
+        '  outgoingLight += diffuseColor.rgb * rlFr * 0.35;' );
+      L.push( '}' );
+      return L.join( '\n' );
+    };
+    const hookReal = (m, kind) => {
+      if (!m || m.__rlHook) return; m.__rlHook = kind;
+      const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+      m.onBeforeCompile = function (sh, r) {
+        if (typeof prev === 'function') prev.call(this, sh, r);
+        let fs = sh.fragmentShader, vs = sh.vertexShader;
+        const hasUv = fs.indexOf( 'varying vec2 vUv;' ) >= 0;
+        if (vs.indexOf( 'void main()' ) >= 0 && vs.indexOf( 'vRlUv' ) < 0) {
+          vs = RL_VERT_PARS + '\n' + vs;
+          const uvExpr = vs.indexOf( 'attribute vec2 uv;' ) >= 0 || vs.indexOf( 'attribute vec2 uv;' ) >= 0 ? 'uv' : 'vec2( 0.0 )';
+          vs = vs.replace( '#include <uv_vertex>', '#include <uv_vertex>\n vRlUv = ' + uvExpr + ';' );
+          if (vs.indexOf( 'vRlUv = ' ) < 0) vs = vs.replace( 'void main() {', 'void main() {\n vRlUv = ' + uvExpr + ';' );
+        }
+        if (fs.indexOf( 'vRlUv' ) < 0) fs = RL_PARS + '\n' + fs;
+        const nb = rlNormal( kind );
+        if (nb && fs.indexOf( '#include <normal_fragment_maps>' ) >= 0)
+          fs = fs.replace( '#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n' + nb );
+        const ob = rlOut( kind );
+        const anchor = 'gl_FragColor = vec4( outgoingLight, diffuseColor.a );';
+        if (fs.indexOf( anchor ) >= 0) fs = fs.replace( anchor, ob + '\n' + anchor );
+        sh.fragmentShader = fs; sh.vertexShader = vs;
+      };
+      m.customProgramCacheKey = function () { return ( typeof prevKey === 'function' ? prevKey.call( this ) : '' ) + '|rl' + kind; };
+      m.needsUpdate = true;
+    };
+    const realLook = gltf => {
+      if (realLookOff()) { U.reallook = 0; return; }
+      let n = 0;
+      gltf.scene.traverse( o => { if ( !o.isMesh ) return; const ms = Array.isArray( o.material ) ? o.material : [ o.material ];
+        for ( const m of ms ) { if ( !m || !m.isMeshStandardMaterial ) continue; const nm = m.name || '';
+          let kind = '';
+          if ( /^Pack_/i.test( nm ) ) continue;
+          if ( /Eyes/i.test( nm ) ) { kind = 'eye'; m.roughness = Math.min( m.roughness, 0.06 ); m.envMapIntensity = Math.max( m.envMapIntensity || 1, 1.6 ); }
+          else if ( /Hair/i.test( nm ) ) kind = 'hair';
+          else if ( /Lash|Brow/i.test( nm ) ) continue;
+          else if ( /Silver|Cantle|SporranPlate/i.test( nm ) ) { kind = 'metal'; m.envMapIntensity = Math.max( m.envMapIntensity || 1, 1.35 ); }
+          else if ( /Leather|Brogue|Bracer|Tassel/i.test( nm ) ) kind = 'leather';
+          else if ( /Skin/i.test( nm ) ) { kind = 'skin'; if ( !m.__rlTint ) { m.__rlTint = 1; m.color.r *= 1.3; m.color.g *= 0.9; m.color.b *= 0.66; } }
+          else if ( /Linen|Hose|Tartan|Kilt|Undershirt|Garter|Fur/i.test( nm ) ) { kind = 'cloth'; if ( /Undershirt/i.test( nm ) && !m.__rlTint ) { m.__rlTint = 1; m.color.set( 0xe9e3d2 ); } }
+          if ( !kind ) continue;
+          hookReal( m, kind ); n++; } } );
+      U.reallook = n;
+    };
+    const find = (r, n) => r.getObjectByName(n) || r.getObjectByName(T.PropertyBinding.sanitizeNodeName(n));
+    // __mergeScottish1236 (pilot block) rewrites the kilt's skin weights onto pelvis + thighs at load. The buff file has
+    // authored kilt-bone weights, so keep them: save before, put back after. Only for the buff scene.
+    const wrapMerge = () => {
+      const prior = W.__mergeScottish1236; if (typeof prior !== 'function' || prior.buff1286) return;
+      const wrapped = function (T2, base, old, far) {
+        const sc = base && base.scene, mine = !!(sc && sc.userData.buffPlayer1286), saved = [];
+        if (mine) { const k = find(sc, 'visual_kilt_clothing'); if (k) k.traverse(o => { if (o.isSkinnedMesh) saved.push([o, o.geometry.attributes.skinIndex, o.geometry.attributes.skinWeight]); }); }
+        const r = prior.apply(this, arguments);
+        if (mine) {
+          for (const [o, si, sw] of saved) { o.geometry.setAttribute('skinIndex', si); o.geometry.setAttribute('skinWeight', sw); U.kiltRestored++; }
+          // torsoSides1262 skips meshes already flagged (it still adds them to the first-person hide): flag the linen shirt only
+          const t = find(sc, 'visual_torso_outfit'); if (t) t.traverse(o => { if (!o.isMesh) return; const m = Array.isArray(o.material) ? o.material[0] : o.material;
+            if ((m && /Linen|eee6d6/i.test(m.name || '')) || !noSidesAllOff()) { o.userData.torsoSides1262 = 1; o.userData.buffNoSides1286 = 1; U.noSides++; } });
+          if (U.cloth === null) { U.cloth = W.__noMdlCloth === true ? 1 : 0; W.__noMdlCloth = true; }
+          sc.userData.scottish1236.buff1286 = 1;
+        }
+        return r;
+      };
+      wrapped.buff1286 = 1; W.__mergeScottish1236 = wrapped;
+    };
+    const patch = L => {
+      if (!L || !L.prototype || L.prototype.load.buff1286) return;
+      const prior = L.prototype.load;
+      L.prototype.load = function (url, onLoad, onProgress, onError) {
+        try {
+          if (typeof url === 'string' && url.indexOf(KSUB) >= 0 && url.indexOf('.ktx2.glb') >= 0 && W.__noBuffPlayer !== true) {
+            // GLX-BUFFPLAYER2: compressed buff file handed in by GLX-KTX2PLAYER: same prep, no swap; errors go back to its fallback
+            U.hits++; U.url = url; U.ktx2 = 1; U.phone = url.indexOf('near-jetpack') >= 0 ? 1 : 0;
+            return prior.call(this, url, function (gltf) {
+              try { flatten(gltf); texPrep(gltf); try { v4look(gltf); } catch (e) { U.err = U.err || ('v4look ' + String(e).slice(0, 120)); } try { realLook(gltf); } catch (e) { U.err = U.err || ('reallook ' + String(e).slice(0, 120)); } gltf.scene.userData.buffPlayer1286 = 1; wrapMerge(); U.on = 1; } catch (e) { U.err = 'prep ' + String(e).slice(0, 160); }
+              return onLoad && onLoad(gltf);
+            }, onProgress, function (e) { U.ktx2 = 0; U.err = 'ktx2 ' + String(e && e.message || e).slice(0, 120); return onError && onError(e); });
+          }
+          /* GLX-BUFFFAR (1.2.306 preview, Grook): the far LOD (16 m+) now uses the v4 far file (scottish-buff-far.glb: 1 material,
+             vertex-coloured from the v4 model, 7,806 tris with the pack, same 58-joint rig) instead of the old v2 far body, so he
+             keeps the v4 look at a distance. If it fails, the old far file loads as before. Off: ?noBuffFar=1 / window.__noBuffFar = true. */
+          if (typeof url === 'string' && url.indexOf('scottish-base-v2/scottish-far.glb') >= 0 && W.__noBuffPlayer !== true &&
+              !(W.__noBuffFar === true || /[?&]noBuffFar=1/i.test(location.search))) {
+            const self = this, FARU = 'assets/models/scottish-buff-v1/scottish-buff-far.glb' + V; U.farUrl = FARU;
+            return prior.call(this, FARU, function (gltf) {
+              try { flatten(gltf); texPrep(gltf); gltf.scene.userData.buffPlayer1286 = 1; gltf.scene.userData.buffFar = 1; wrapMerge(); U.far = 1; } catch (e) { U.err = 'farprep ' + String(e).slice(0, 160); }
+              return onLoad && onLoad(gltf);
+            }, onProgress, function (e) { U.far = 0; U.err = 'far ' + String(e && e.message || e).slice(0, 120); return prior.call(self, url, onLoad, onProgress, onError); });
+          }
+          if (typeof url === 'string' && url.indexOf(SRC) >= 0 && W.__noBuffPlayer !== true) {
+            const ph = isPhone() && W.__noMdlPhoneNear !== true, dst = ph ? PH : TV, self = this;
+            U.hits++; U.url = dst; U.phone = ph ? 1 : 0;
+            return prior.call(this, dst, function (gltf) {
+              try { flatten(gltf); texPrep(gltf); try { v4look(gltf); } catch (e) { U.err = U.err || ('v4look ' + String(e).slice(0, 120)); } try { realLook(gltf); } catch (e) { U.err = U.err || ('reallook ' + String(e).slice(0, 120)); } gltf.scene.userData.buffPlayer1286 = 1; wrapMerge(); U.on = 1; } catch (e) { U.err = 'prep ' + String(e).slice(0, 160); }
+              return onLoad && onLoad(gltf);
+            }, onProgress, function (e) { U.err = 'load ' + String(e && e.message || e).slice(0, 120); U.on = 0; return prior.call(self, url, onLoad, onProgress, onError); });
+          }
+        } catch (e) { U.err = String(e).slice(0, 200); }
+        return prior.apply(this, arguments);
+      };
+      L.prototype.load.buff1286 = 1; U.patched = 1;
+    };
+    // GLX-MDLPHONENEAR (just above) has already patched GLTFLoader or put a one-shot setter on THREE.GLTFLoader for lib.js.
+    // Wrap on top of either: this wrapper runs first, so on a buff load failure the original call still goes through it.
+    if (T.GLTFLoader) patch(T.GLTFLoader);
+    else { const d = Object.getOwnPropertyDescriptor(T, 'GLTFLoader'), prevSet = d && d.set;
+      Object.defineProperty(T, 'GLTFLoader', {configurable: true, enumerable: true, get: function () { return undefined; },
+        set: function (v) { if (prevSet) { try { prevSet.call(T, v); } catch (e) { U.err = String(e).slice(0, 200); } }
+          Object.defineProperty(T, 'GLTFLoader', {configurable: true, enumerable: true, writable: true, value: v}); try { patch(v); } catch (e) { U.err = String(e).slice(0, 200); } }}); }
+    // if the player still failed (pilot error), give the cloth sway back to the old avatar
+    U.check = () => { try { const P = W.__pilot1235; if (P && P.error && U.cloth !== null) { W.__noMdlCloth = U.cloth === 1; U.on = 0; U.err = U.err || ('pilot ' + P.error); } } catch (_) {} };
+    setTimeout(U.check, 30000);
+  } catch (e) { U.err = String(e && e.stack || e).slice(0, 240); }
+})(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="glx-ktx2player">
+/* GLX-KTX2PLAYER (v1.2.287, Bugz): loader support for a KTX2 + meshopt player model. Loader side only: no model is switched on by default.
+   Why: the player GLB ships PNG/JPG textures, which sit in GPU memory fully decoded (4 bytes a pixel, about 150 MB for the v3.1 buff
+   model); KTX2 (Basis ETC1S/UASTC) stays compressed on the GPU (1 byte a pixel, about 4x less) and meshopt shrinks the geometry download.
+   What it adds, all lazy and only for player GLB files (scottish-base / scottish-buff / scottish-far / crystal-armour):
+     - a map from an original player file to a compressed sibling: window.__ktx2PlayerMap = {'<part of the original url>': '<compressed glb url>'}
+       (empty on purpose until the rebuilt model exists), or for testing ?ktx2test=<compressed glb url> which stands in for
+       scottish-base-v2/scottish-base-with-jetpack.glb. With no entry a player load is passed through completely untouched.
+     - for a mapped load only: the vendored MeshoptDecoder (the one in lib.js, else assets/models/ktx2/meshopt_decoder.js) and a lazy,
+       shared THREE.KTX2Loader (assets/models/ktx2/, Basis transcoder vendored, no CDN): detectSupport(renderer), 1 worker on phones/TVs
+       (2 on desktop), created on the first KTX2 texture and disposed 3 s after the last one.
+     - after load, quantized / interleaved attributes are copied to flat Float32 (the game's old player patches read geometry .array as
+       flat floats, same reason as GLX-MDLPHONENEAR's flatten); textures and everything else untouched.
+   Fallback: if the compressed file fails to load, parse, transcode or flatten (or nothing happens for 30 s), the original PNG/JPG file is
+   loaded exactly as before and the compressed path stays off for the rest of the session (__ktx2Player.broken = 1, .err says why).
+   Off (before load): window.__noKtx2Player = true or ?noKtx2Player=1 (a pure pass-through, nothing is loaded or patched). */
+(function ktx2Player(W) {
+  const U = W.__ktx2Player = {err: null, on: 0, hits: 0, mapped: 0, fallback: 0, ktx2: 0, flat: 0, broken: 0, patched: 0, url: null, disposed: 0};
+  try {
+    const QS = String((W.location && W.location.search) || '');
+    if (W.__noKtx2Player === true || /[?&]noKtx2Player(?:=(?!0(?:&|$)|false)|&|$)/i.test(QS)) { U.skipped = 1; U.off = 1; return; }
+    const T = W.THREE; if (!T) { U.err = 'no THREE'; return; }
+    const P = 'assets/models/ktx2/', VQ = '?v=1.2.287';
+    const ua = String((W.navigator && W.navigator.userAgent) || '');
+    const lowDev = /Android|iPhone|iPad|Mobile|SMART-TV|SmartTV|TV Safari|CrKey|AFT|BRAVIA|WebOS|webOS|Tizen|AppleTV|Cutt|Roku|HbbTV|PlayStation|Xbox/i.test(ua);
+    const testM = QS.match(/[?&]ktx2test=([^&]+)/i), TEST = testM ? decodeURIComponent(testM[1]) : null;
+    const isPlayer = u => /scottish-(?:base|buff|far)|crystal-armour/.test(u);
+    const mapFor = u => {
+      const m = W.__ktx2PlayerMap;
+      if (m && typeof m === 'object') for (const k in m) if (m[k] && u.indexOf(k) >= 0) return m[k];
+      if (TEST && u.indexOf('scottish-base-v2/scottish-base-with-jetpack.glb') >= 0) return TEST;
+      return null;
+    };
+    const scripts = {};
+    const loadScript = src => scripts[src] || (scripts[src] = new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = src; s.async = true;
+      s.onload = () => res(); s.onerror = () => { delete scripts[src]; rej(new Error('cannot load ' + src)); };
+      document.head.appendChild(s); }));
+    // detectSupport needs the renderer's extension list: use the game's own renderer, else a throwaway context.
+    const rdr = () => {
+      try { if (typeof renderer !== 'undefined' && renderer && renderer.extensions) return renderer; } catch (_) {}
+      try { if (W.renderer && W.renderer.extensions) return W.renderer; } catch (_) {}
+      const c = document.createElement('canvas'), gl = c.getContext('webgl') || c.getContext('experimental-webgl');
+      const r = {extensions: {has: n => !!(gl && gl.getExtension(n))}};
+      r.done = () => { try { const x = gl && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (_) {} };
+      return r;
+    };
+    // ---- lazy, shared KTX2Loader (one instance, 1-2 workers), disposed after the last texture ----
+    let real = null, realP = null, pend = 0, idleT = 0, stall = null;
+    const getReal = () => realP || (realP = loadScript(P + 'ktx2loader-r128.js' + VQ).then(() => {
+      if (!T.KTX2Loader || !T.BasisTextureLoader) throw new Error('KTX2Loader missing');
+      const L = new T.KTX2Loader(); L.setTranscoderPath(P); L.setWorkerLimit(lowDev ? 1 : 2);
+      const r = rdr(); L.detectSupport(r); if (r.done) r.done();
+      U.support = L.basisLoader && L.basisLoader.workerConfig; U.ktx2 = 1; real = L; return L; }));
+    const settle = () => { if (--pend > 0) return; clearTimeout(idleT);
+      idleT = setTimeout(() => { if (pend > 0 || !real) return; try { real.dispose(); } catch (_) {} real = null; realP = null; U.disposed++; }, 3000); };
+    const proxy = {
+      isKtx2Proxy: true,
+      load(url, onLoad, onProgress, onError) {
+        pend++; clearTimeout(idleT); if (stall) stall();
+        getReal().then(L => L.load(url, t => { settle(); onLoad && onLoad(t); }, onProgress, e => { settle(); onError && onError(e); }))
+          .catch(e => { settle(); U.err = 'ktx2 ' + String(e && e.message || e).slice(0, 140); onError && onError(e); });
+      }
+    };
+    // ---- GLX-KTX2PLAYER-FREE (same block, same ?noKtx2Player off switch; sub-switch ?noKtx2Free=1 / window.__noKtx2Free keeps the mip data) ----
+    // r128 uploads a CompressedTexture from texture.mipmaps[i].data and then keeps that JS copy forever (about 38 MB for the KTX2
+    // v3.1 phone model). Once three has uploaded it (texture.onUpdate fires right after the upload), drop the copies. If the graphics
+    // context is ever lost, three rebuilds its texture list and would upload them again from nothing, so in that case the page reloads
+    // (the game's own way of recovering) instead of showing a blank player.
+    const FREE = !(W.__noKtx2Free === true || /[?&]noKtx2Free(?:=(?!0(?:&|$)|false)|&|$)/i.test(QS));
+    const FREE2 = !(W.__noKtx2Free2 === true || /[?&]noKtx2Free2=1/i.test(QS)); U.free2 = FREE2 ? 1 : 0; U.clonesArmed = 0; /* GLX-KTX2FREE2 off: ?noKtx2Free2=1 */
+    U.free = FREE ? 1 : 0; U.freed = 0; U.freedBytes = 0; U.armed = 0; U.ctxReload = 0;
+    const freedTex = [];
+    const freeTex = t => {
+      if (!t || t.__k2freed || !t.mipmaps || !t.mipmaps.length) return;
+      let b = 0, n = 0;
+      if (FREE2) {
+        /* GLX-KTX2FREE2 (1.2.306): r128's Texture.clone() copies the mipmaps ARRAY but shares the mip OBJECTS, so nulling m.data on
+           the first upload also emptied every clone made before it (player material clones uploaded later -> "compressedTexImage2D
+           parameter 7 is not of type ArrayBufferView" and a solid black material). Now this texture just drops its own references
+           (fresh mip records with no data); clones keep theirs until they upload, then drop them too (clones are armed below). */
+        t.mipmaps = t.mipmaps.map(m => { if (m && m.data && m.data.byteLength > 0) { b += m.data.byteLength; n++; } return m ? {width: m.width, height: m.height, data: null} : m; });
+      } else for (const m of t.mipmaps) if (m && m.data && m.data.byteLength > 0) { b += m.data.byteLength; m.data = null; n++; }
+      t.__k2freed = 1; t.needsUpdate = false; U.freed++; U.freedBytes += b; freedTex.push(t);
+      /* GLX-KTX2FREE2: once the data is gone, a later "needsUpdate = true" (e.g. the anisotropy pass) would make three re-upload
+         empty mips -> compressedTexImage2D error and a black material. Keep the uploaded texture instead (count it). */
+      if (FREE2) try { Object.defineProperty(t, 'needsUpdate', {configurable: true, get: function () { return false; }, set: function (v) { if (v === true) U.reuploadBlocked = (U.reuploadBlocked || 0) + 1; }}); } catch (_) {}
+    };
+    // GLX-KTX2FREE2: a clone made before the first upload keeps the mip data and frees its own references after its own upload
+    const armClone = t => { if (t.__k2cloneArmed) return; t.__k2cloneArmed = 1; const pc = t.clone;
+      t.clone = function () { const c = pc.apply(this, arguments);
+        try { if (c && c.isCompressedTexture && c.mipmaps && c.mipmaps.length && c.mipmaps[0] && c.mipmaps[0].data) { U.clonesArmed++;
+          const cp = c.onUpdate; c.onUpdate = function (tx) { try { if (cp) cp.call(this, tx); } catch (_) {} try { freeTex(c); } catch (_) {} c.onUpdate = cp || null; }; armClone(c); } } catch (_) {}
+        return c; }; };
+    const armFree = gltf => { if (!FREE) return; const seen = new Set();
+      gltf.scene.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+        for (const m of ms) for (const k in m) { const t = m[k];
+          if (t && t.isTexture && t.isCompressedTexture && !seen.has(t)) { seen.add(t); U.armed++;
+            const prev = t.onUpdate;
+            t.onUpdate = function (tx) { try { if (prev) prev.call(this, tx); } catch (_) {} try { freeTex(t); } catch (e) { U.freeErr = String(e).slice(0, 120); } t.onUpdate = prev || null; };
+            if (FREE2) armClone(t); } } }); };
+    const onCtx = () => { if (!FREE || !freedTex.length || U.ctxReload) return; U.ctxReload = 1;
+      try { console.warn('GLX-KTX2PLAYER: graphics context lost after compressed player textures were freed; reloading the page'); } catch (_) {}
+      try { W.location.reload(); } catch (_) {} };
+    try { const cv = (typeof renderer !== 'undefined' && renderer && renderer.domElement) || (W.renderer && W.renderer.domElement);
+      if (cv && cv.addEventListener) { cv.addEventListener('webglcontextlost', onCtx, false); } else W.addEventListener && W.addEventListener('webglcontextlost', onCtx, false); } catch (_) {}
+    const needMeshopt = () => (W.MeshoptDecoder && W.MeshoptDecoder.supported !== false) ? Promise.resolve(W.MeshoptDecoder)
+      : loadScript(P + 'meshopt_decoder.js' + VQ).then(() => { if (!W.MeshoptDecoder) throw new Error('MeshoptDecoder missing'); return W.MeshoptDecoder; });
+    // ---- flat Float32 copies of quantized / interleaved attributes (joint indices stay integers) ----
+    const G = ['getX', 'getY', 'getZ', 'getW'];
+    const flatAttr = (A, keepInt) => {
+      if (!A) return A;
+      const inter = !!A.isInterleavedBufferAttribute, arr = inter ? A.data.array : A.array;
+      if (!inter && (arr instanceof Float32Array || (keepInt && !A.normalized))) return A;
+      const asF = !keepInt || !!A.normalized, n = A.count, k = A.itemSize, C = asF ? Float32Array : arr.constructor, out = new C(n * k);
+      // GLX-BUFFPLAYER2 1.2.304 fix: r128's getX() returns the raw integer of a normalized (KHR_mesh_quantization) attribute,
+      // so scale it back to -1..1 / 0..1 here (positions, normals, uvs, skin weights); before this the quantized body came out ~30000x too big.
+      const den = (asF && A.normalized) ? (arr instanceof Int8Array ? 127 : arr instanceof Uint8Array ? 255 : arr instanceof Int16Array ? 32767 : arr instanceof Uint16Array ? 65535 : 1) : 1;
+      for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const v = A[G[j]](i); out[i * k + j] = den === 1 ? v : Math.max(v / den, -1); }
+      const B = new T.BufferAttribute(out, k, asF ? false : A.normalized); B.name = A.name; U.flat++; return B;
+    };
+    const flatten = gltf => { gltf.scene.traverse(o => { const g = o.geometry; if (!g || !g.attributes) return;
+      for (const nm in g.attributes) { const a = g.attributes[nm], b = flatAttr(a, /^JOINTS_/.test(nm)); if (b !== a) g.setAttribute(nm, b); }
+      if (g.morphAttributes) for (const nm in g.morphAttributes) { const arr = g.morphAttributes[nm]; for (let i = 0; i < arr.length; i++) arr[i] = flatAttr(arr[i], false); } }); };
+    const patch = L => {
+      if (!L || !L.prototype || typeof L.prototype.load !== 'function' || L.prototype.load.ktx2Player) return;
+      const prior = L.prototype.load;
+      L.prototype.load = function (url, onLoad, onProgress, onError) {
+        let to = null;
+        try { if (typeof url === 'string' && !U.broken && W.__noKtx2Player !== true && isPlayer(url)) to = mapFor(url); } catch (e) { U.err = 'map ' + String(e).slice(0, 120); }
+        if (!to) return prior.apply(this, arguments);                 // not mapped: exactly the old path
+        U.hits++; U.mapped++; U.on = 1; U.url = to;
+        const self = this; let settled = false, timer = 0;
+        const arm = () => { clearTimeout(timer); timer = setTimeout(() => back('stalled 30 s'), 30000); };
+        stall = arm;
+        const back = why => { if (settled) return; settled = true; clearTimeout(timer); stall = null; U.fallback++; U.broken = 1; U.on = 0;
+          U.err = String(why && why.message || why).slice(0, 160);
+          try { console.warn('GLX-KTX2PLAYER: using the PNG/JPG player file (' + U.err + ')'); } catch (_) {}
+          return prior.call(self, url, onLoad, onProgress, onError); };
+        needMeshopt().then(md => {
+          self.setMeshoptDecoder(md); self.setKTX2Loader(proxy); arm();
+          prior.call(self, to, g => { if (settled) return;
+              try { flatten(g); } catch (e) { return back('flatten ' + e); }
+              try { armFree(g); } catch (e) { U.freeErr = 'arm ' + String(e).slice(0, 100); }
+              settled = true; clearTimeout(timer); stall = null; if (onLoad) return onLoad(g); },
+            e => { if (e && e.lengthComputable !== undefined) { arm(); } if (onProgress) onProgress(e); },
+            e => back(e || 'load failed'));
+        }).catch(back);
+      };
+      L.prototype.load.ktx2Player = 1; U.patched = 1;
+    };
+    // GLTFLoader appears later (assets/models/lib.js). Chain behind the GLX-MDLPHONENEAR setter if it installed one.
+    const d = Object.getOwnPropertyDescriptor(T, 'GLTFLoader'), prevSet = d && d.set; let cur = d && ('value' in d) ? d.value : undefined;
+    const install = () => Object.defineProperty(T, 'GLTFLoader', {configurable: true, enumerable: true, get: () => cur,
+      set: v => { cur = v; if (prevSet) { try { prevSet.call(T, v); } catch (_) {} } try { patch(v); } catch (e) { U.err = String(e).slice(0, 200); } install(); }});
+    if (cur) patch(cur);
+    install();
+  } catch (e) { U.err = String(e && e.stack || e).slice(0, 240); }
+})(typeof window !== 'undefined' ? window : this);
+</script>
+
 <script>
 /* GLX-APPROVED-PILOT-1235 */
 /* Approved frozen pilot v1: native skin adapter for embedded Three r128.
@@ -68692,7 +69263,7 @@ html body #pause .panel > div:not(#z9){color:#9fd2ff!important}html body .keys b
       const r = g.scene || g; r.updateMatrixWorld(true);
       for (const n of names) if (!find(r,n)) throw Error('Pilot region missing: '+n);
       for (const n of ['upper_arm.L','forearm.L','hand.L','hand.R','head','thigh.L','shin.R','weapon_grip_slot1','nozzle_mouth_slot0']) if (!find(r,n)) throw Error('Pilot rig missing: '+n);
-      let skins=0; r.traverse(o=>{if(o.isSkinnedMesh){skins++; if(o.skeleton.bones.length!==40) throw Error('Pilot skeleton mismatch'); if(!o.material.skinning) throw Error('Skin shader disabled');}});
+      let skins=0; r.traverse(o=>{if(o.isSkinnedMesh){skins++; if(o.skeleton.bones.length!==40&&!(o.skeleton.bones.length===58&&r.userData&&r.userData.buffPlayer1286&&W.__noBuffPlayer!==true)/* GLX-BUFFPLAYER 1.2.286: 58-joint buff player only */) throw Error('Pilot skeleton mismatch'); if(!o.material.skinning) throw Error('Skin shader disabled');}});
       if(!skins) throw Error('Pilot is not skinned'); return r;
     }
     state.ready = function () {
@@ -131587,6 +132158,194 @@ diffuseColor.rgb *= tx;`);
   }
   setTimeout(start, 1500);
 })(window);
+</script>
+<script id="glx-glxplayer339">
+/* GLX-GLXPLAYER339 (v1.2.339): GTA outfit on the current Glencraft player (buff Highlander, 58 joints).
+   The GTA suit code paints the clothes black, but the new Glencraft body brings Highlander extras the old body
+   never had: the claymore on the back, the hip satchel, and the leather bracers with their silver buckles on the
+   forearms. And in GTA the pilot shows the "armoured legs", which are copied from the OLD body file
+   (scottish-base.glb), so the new legs stayed hidden behind old-body trousers.
+   While the new player is loaded and dressed in the GTA suit, this:
+   - hides the claymore, the satchel and the forearm bracers + buckles (cached list, refreshed every ~0.5 s);
+   - shows the new body's own legs (visual_leg_slot0/1, already painted as the black trousers and shoes) and hides
+     the old-body armoured legs.
+   Runs just before each draw (after the pilot's own visibility sync), only touches visibility flags. Nothing removed.
+   Off: ?noGlxPlayer=1 or ?noBuffPlayer=1 (old player), or ?noGlxPlayerOutfit=1 (new player without this outfit tidy). */
+(function glxPlayerOutfit339(W) {
+  const U = W.__glxPlayer339 = {on: 0, hidden: 0, legs: 0, err: null};
+  try {
+    const QS = String(location.search || '');
+    if (W.__noBuffPlayer === true || /[?&]noBuffPlayer=1/i.test(QS) || /[?&]noglxplayer=1/i.test(QS) || /[?&]noglxplayeroutfit=1/i.test(QS)) { U.skipped = 1; return; }
+    let list = [], legsNew = [], legsOld = [], wm = null, last = 0, hooked = 0;
+    const COLLAR_DZ = 0.075;   // probe cp3: neck local +Z is forward (matches model forward)
+    const isBuff = m => { try { return !!m.getObjectByName('prop_claymore') || !!m.getObjectByName('prop_satchel'); } catch (_) { return false; } };
+    const rescan = m => {
+      list = []; legsNew = []; legsOld = [];
+      m.traverse(o => {
+        const n = o.name || '', pn = (o.parent && o.parent.name) || '';
+        if (/^prop_claymore$|^prop_satchel$/.test(n)) list.push(o);
+        else if (o.isMesh && /^visual_arm_slot[01]_hand$/.test(pn)) { const mt = [].concat(o.material)[0]; if (mt && /FP_BracerLeather|Scottish_Silver/i.test(mt.name || '')) list.push(o); }
+      });
+      for (const s of [0, 1]) {
+        m.traverse(o => { if (o.name === 'visual_leg_slot' + s) legsNew.push(o); else if (o.name === 'armoured_leg_slot' + s) legsOld.push(o); });
+      }
+      U.hidden = list.length;
+    };
+    const tidyReview340 = (m, kit) => {
+      try {
+        if (kit && !kit.userData._glx340) {
+          kit.userData._glx340 = 1;
+          for (const c of kit.children) c.visible = false;
+          const shirtM = new THREE.MeshLambertMaterial({ color: 0xf2f2f0 });
+          const knotM = new THREE.MeshLambertMaterial({ color: 0x0a0a0c });
+          const tieM = new THREE.MeshLambertMaterial({ color: 0x15151a });
+          const mk = (geo, mat, name) => { const o = new THREE.Mesh(geo, mat); o.name = name; o.userData._gtaSuitPart = 1; o.userData._gtaSuitMat = 1; kit.add(o); return o; };
+          // kit local = model space - neck (-0.021, 1.475, 0.003) - kit shift (0, 0, 0.075)
+          const P = (x, y, z) => [x + 0.021, y - 1.475, z - 0.003 - COLLAR_DZ];
+          // 340b: open-front collar ring sitting at the base of the neck, tilted so the front dips toward the chest
+          const band = mk(new THREE.TorusGeometry(0.064, 0.008, 6, 24, Math.PI * 1.55), shirtM, 'gtaSuitCollarBand340');
+          band.visible = true;   // 340k. 340j: ring off again (340i made a bib). 340i try 2: thin ring round the base of the neck so the collar sits round the neck
+          band.geometry.dispose(); band.geometry = new THREE.TorusGeometry(0.056, 0.004, 5, 24, Math.PI * 1.8);   // 340k fallback: thin dark collar line
+          band.material = new THREE.MeshLambertMaterial({ color: 0x2a2a30 });
+          band.rotation.set(Math.PI / 2 + 0.2, 0, Math.PI * (1 - 1.7 / 2) + Math.PI);
+          band.scale.set(1.0, 1.0, 0.85);
+          band.position.set(...P(-0.021, 1.462, 0.070));
+          for (const sd of [-1, 1]) {
+            const lg = new THREE.BufferGeometry();
+            // collar point: top near the neck, outer edge down the chest, tip pointing down beside the knot
+            // 340c: thin collar leaf from the side of the neck down to a point beside the knot
+            // 340e: thin collar strips (about 1.3 cm wide) running from the side of the neck down to the knot, not filled triangles
+            // 340h try 1: slimmer strips (0.9 cm), tops lifted to the base of the neck so the collar sits round the neck
+            // 340j try 3: strips run more steeply up to the sides of the neck
+            const vts = sd < 0 ? [[-0.046, 0.070, -0.03], [-0.037, 0.070, -0.03], [-0.006, -0.022, 0], [-0.015, -0.025, 0]]
+                               : [[0.037, 0.070, -0.03], [0.046, 0.070, -0.03], [0.015, -0.025, 0], [0.006, -0.022, 0]];
+            lg.setAttribute('position', new THREE.Float32BufferAttribute([].concat(...vts), 3));
+            lg.setIndex([0, 3, 1, 1, 3, 2]); lg.computeVertexNormals();
+            shirtM.side = THREE.DoubleSide;
+            const leaf = mk(lg, shirtM, 'gtaSuitCollarLeaf340');
+            leaf.position.set(...P(-0.021, 1.406, 0.126));   // 340h
+            leaf.rotation.set(-0.42, 0, 0);
+          }
+          const knot = mk(new THREE.BoxGeometry(0.024, 0.026, 0.009), knotM, 'gtaSuitTieKnot340');
+          knot.position.set(...P(-0.021, 1.392, 0.140)); knot.rotation.set(-0.3, 0, 0);
+          const tieGeo = new THREE.BoxGeometry(0.020, 0.19, 0.006);   // 340h: narrower tie
+          const tp = tieGeo.attributes.position;
+          for (let i = 0; i < tp.count; i++) { const yy = tp.getY(i); const w = yy < 0 ? 1.25 : 0.8; tp.setX(i, tp.getX(i) * w); }
+          const tie = mk(tieGeo, tieM, 'gtaSuitTie340');
+          tie.position.set(...P(-0.021, 1.292, 0.172)); tie.rotation.set(-0.06, 0, 0);
+          U.collarNew = 1;
+        } else if (kit && kit.userData._glx340) {
+          for (const c of kit.children) { const isNew = /340$/.test(c.name || '') && c.name !== 'gtaSuitCollarLeaf340'; if (c.visible !== isNew) c.visible = isNew; }   // 340d: the ring was being shown again here
+        }
+        const belt = m.userData._glx339Belt;
+        if (belt && !belt.userData._glx340) {
+          belt.userData._glx340 = 1;
+          // 340d: taper the bottom in to the hips/top of the trousers so it no longer sticks out like a skirt hem
+          // 340e: narrower still (top 0.138, bottom 0.108) so the band stays inside the jacket hem and the hips
+          belt.geometry = new THREE.CylinderGeometry(0.140, 0.112, 0.15, 24, 1, false);   // 340f: longer, down into the trousers so its bottom edge is hidden
+          belt.scale.z = 0.66;
+          U.beltNew = 1;
+        }
+        // 340g: the jacket hem itself (lower torso, half-width ~0.175 vs hips ~0.125) flares out like a skirt.
+        // Pull the lower torso in toward the body, more the lower it is; sleeves (|x| > 0.21) untouched. Original geometry kept.
+        if (!m.userData._glx340hem) {
+          m.userData._glx340hem = 1;
+          m.updateMatrixWorld(true);
+          const mwInv = new THREE.Matrix4().copy(m.matrixWorld).invert();
+          let cnt = 0;
+          m.traverse(o => {
+            if (!o.isMesh || !/^visual_torso_outfit001(_\d+)?$/.test(o.name || '') || !o.geometry || !o.geometry.attributes.position) return;
+            if (o.userData._glx340hemGeo) return;
+            const g = o.geometry.clone();
+            const toModel = new THREE.Matrix4().multiplyMatrices(mwInv, o.matrixWorld);
+            const toLocal = new THREE.Matrix4().copy(toModel).invert();
+            const pos = g.attributes.position, V = new THREE.Vector3();
+            for (let i = 0; i < pos.count; i++) {
+              V.fromBufferAttribute(pos, i).applyMatrix4(toModel);
+              if (V.y >= 1.10 || Math.abs(V.x) > 0.21) continue;
+              const t = Math.min(1, Math.max(0, (1.10 - V.y) / 0.08));
+              const k = 1 - 0.27 * t;
+              V.x *= k; V.z = (V.z - 0.01) * k + 0.01;
+              V.applyMatrix4(toLocal);
+              pos.setXYZ(i, V.x, V.y, V.z);
+            }
+            pos.needsUpdate = true; g.computeVertexNormals();
+            o.userData._glx340hemGeo = g; o.userData._glx340hemOrig = o.geometry;
+            o.geometry = g; cnt++;
+          });
+          U.hem = cnt;
+        }
+        if (!m.userData._glx340arms || performance.now() - (m.userData._glx340armsT || 0) > 500) {
+          m.userData._glx340armsT = performance.now();
+          let n = 0;
+          m.traverse(o => {
+            if (!o.isMesh) return; const pn = (o.parent && o.parent.name) || '';
+            if (!/^visual_arm_slot[01]_hand$/.test(pn)) return;
+            const mt = [].concat(o.material)[0]; if (!mt || mt.name !== 'FP_ArmSkin_v4') return;
+            if (!o.userData._glx340mat) {
+              // p4 test: the dark forearm bands come from the arm AO map (baked bracer shading), not the colour texture.
+              const c = mt.clone(); c.aoMap = null; c.needsUpdate = true;
+              o.userData._glx340mat = c; o.userData._glx340orig = o.material;
+            }
+            if (o.material !== o.userData._glx340mat) o.material = o.userData._glx340mat;
+            n++;
+          });
+          m.userData._glx340arms = n; U.arms = n;
+        }
+      } catch (e) { if (!U.err340) U.err340 = String(e).slice(0, 160); }
+    };
+    const fix = () => {
+      try {
+        const G = W.__gta1524; if (!G || !G.active) return;
+        const m = (typeof worldModel !== 'undefined') && worldModel; if (!m || !m.userData || !m.userData._gtaSuit) return;
+        const now = performance.now();
+        if (m !== wm || now - last > 500) { wm = m; last = now; if (!isBuff(m)) { list = []; legsNew = []; legsOld = []; U.on = 0; return; } rescan(m); U.on = 1; }
+        for (let i = 0; i < list.length; i++) if (list[i].visible) list[i].visible = false;
+        if (legsNew.length) {
+          for (let i = 0; i < legsNew.length; i++) legsNew[i].visible = true;
+          for (let i = 0; i < legsOld.length; i++) legsOld[i].visible = false;
+          U.legs = legsNew.length;
+        }
+        // the white collar, shirt V and tie sit on the neck bone at the old body's chest depth; the buff chest is
+        // deeper (front ~0.17 m vs ~0.08 m), so they were buried inside the jacket. Push the kit forward once.
+        // (+0.075 put it out the back, seen 08:15; neck local +Z is backwards, so -0.075.)
+        const kit = m.userData._gtaSuitKit;
+        // waist: the hidden kilt used to cover the strip between the shirt hem (~1.01 m) and the top of the legs
+        // (~0.94 m). With it hidden a pale band showed round the waist, so a black waistband fills that strip.
+        if (!m.userData._glx339Belt) {
+          let pel = null; m.traverse(o => { if (!pel && o.isBone && o.name === 'pelvis') pel = o; });
+          if (pel) {
+            const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.178, 0.19, 0.15, 20, 1, false), new THREE.MeshLambertMaterial({ color: 0x0c0c10 }));
+            belt.name = 'gtaSuitWaistband339'; belt.userData._gtaSuitPart = 1; belt.userData._gtaSuitMat = 1; belt.scale.z = 0.78;
+            pel.add(belt); m.updateMatrixWorld(true);
+            const pw = new THREE.Vector3(); pel.getWorldPosition(pw); const mw = new THREE.Vector3(); m.getWorldPosition(mw);
+            belt.position.set(0, (mw.y + 0.975) - pw.y, 0);
+            // pelvis bone axes may be rotated: place in world, convert to bone local
+            const target = new THREE.Vector3(mw.x, mw.y + 0.975, mw.z);
+            pel.worldToLocal(target); belt.position.copy(target);
+            const pq = new THREE.Quaternion(); pel.getWorldQuaternion(pq); const mq = new THREE.Quaternion(); m.getWorldQuaternion(mq);
+            belt.quaternion.copy(pq.invert().multiply(mq));
+            m.userData._glx339Belt = belt; U.belt = 1;
+          }
+        } else if (m.userData._glx339Belt) m.userData._glx339Belt.visible = true;
+        if (kit && kit.userData._glx339z == null) { kit.userData._glx339z = kit.position.z; kit.position.z += COLLAR_DZ; U.collar = +kit.position.z.toFixed(3); }
+        // GLX-GLXPLAYER339 review fixes (2026-12-16): thin collar round the neck + narrow tie on the buff chest,
+        // fitted waistband, dark forearm bands turned into skin. Old kit pieces are only hidden, never removed.
+        tidyReview340(m, kit);
+      } catch (e) { if (!U.err) U.err = String(e).slice(0, 160); }
+    };
+    const hook = () => {
+      try {
+        if (hooked || typeof renderer === 'undefined' || !renderer || !renderer.render) return;
+        const prev = renderer.render;
+        const w = function () { fix(); return prev.apply(this, arguments); };
+        try { Object.keys(prev).forEach(k => { w[k] = prev[k]; }); } catch (_) {}
+        renderer.render = w; hooked = 1; U.hooked = 1;
+      } catch (e) { if (!U.err) U.err = String(e).slice(0, 160); }
+    };
+    setInterval(hook, 500); hook();
+  } catch (e) { U.err = String(e).slice(0, 200); }
+})(typeof window !== 'undefined' ? window : this);
 </script>
 </body>
 
