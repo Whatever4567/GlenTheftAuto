@@ -65819,6 +65819,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.340", "d": "2026-12-16", "notes": "GlenTheftAuto: Modelz parked cars and Scottish street props now stand along the streets near you: parked cars along the kerbs, lamp posts, wheelie bins, bollards, benches, railings, traffic lights, bus shelters, phone boxes, post boxes, cones and shop signs on the pavements. Each kind is drawn in one go and only near the player, so driving stays light. The older parked street cars and older street furniture step aside while these are on (GLX-MZPROPS340, off ?noMzProps=1)."},
 {"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
 {"v":"v1.2.336","d":"2026-12-15","notes":["GlenTheftAuto: fixed the black screen on phones. The new edge-smoothing and sharpening pass from v1.2.333 was covering the whole picture with black on some phones. Phones and weaker devices now skip that pass, so the world is drawn the way it was before. On other devices the game checks the first frames and switches the pass off by itself if the picture comes out black. If a graphics effect ever fails to load, the game also switches off the newer extras (smooth ground, cube people and the HD train) the next time it starts. To turn this safety off: ?nophonesafe=1."]},
 {"v": "v1.2.335", "d": "2026-12-15", "notes": "GlenTheftAuto: people now walk the pavements round you, six outfits made of little cubes (hoodie, tracksuit, hi-vis, smart suit, mustard coat, older man in a cardigan). Off with ?noMzModels=1."},
@@ -131442,6 +131443,264 @@ diffuseColor.rgb *= tx;`);
   function voxCarsOff() { if (typeof scene === 'undefined') return; scene.traverse(o => { if (o.__mcHid) { o.visible = true; o.__mcHid = 0; } if (o.__mcVox) o.__mcVox.visible = false; }); }
   MC.sweep = sweep;
   setInterval(function () { try { sweep(); } catch (e) { MC.err = String(e); } }, 1500);
+})(window);
+</script>
+<script id="glx-mzprops340">
+/* v1.2.340 GLX-MZPROPS340: Modelz parked cars + Scottish street props (world/microcube/props/*.glb, 24 files, 1 mesh / 1 material each,
+   vertex colours, ~212 KB). One InstancedMesh per file (one draw per type), one shared Lambert material, no textures, no shadows,
+   static matrices (nothing updated per frame). Only things within ~115 m of the player are drawn (phone) / ~150 m (desktop); the nearby
+   list is refreshed only when the player has moved 14 m or every 2.5 s, never while a map tile is still loading in.
+   Placement is deterministic (hash of road index + slot), from the OSM road centrelines and half-widths in G._roads:
+     parked cars: parallel to the kerb, outer flank ~0.2 m inside the kerb, kept off junctions (junction radius + 6 m), only roads
+       >= 5.5 m kerb to kerb; narrower streets get them on one side only so the driving line stays clear. No collision (same as the
+       older parked cars), so driving is never blocked.
+     lamp posts, wheelie bins, bollards, benches, railings, shop signs: on the pavement, ~0.8-1.3 m past the kerb.
+     bus shelters, phone boxes, post boxes: occasional.
+   Overlap rule: while this is on, the older parked street cars and older street furniture (grid lamps / bins / bus stops / signals /
+   railings, Mapillary street furniture) are not drawn, and they come back when this is off. Code for them is untouched.
+   Off: ?noMzProps=1 (or window.__noMzProps = 1). */
+(function (W) {
+  'use strict';
+  try { if (/[?&](noMzProps|nomzprops)=1/.test(W.location.search || '')) W.__noMzProps = 1; } catch (_) {}
+  const MP = W.__mzProps = { ver: '1.2.340', on: 0, ready: false, err: null, counts: {}, drawn: 0, hiddenOld: 0, builds: 0, ms: 0 };
+  if (W.__noMzProps) return;
+  const PHN = /Android|iPhone|iPad|Mobi/i.test(navigator.userAgent || '');
+  const R_DRAW = PHN ? 115 : 150, MOVE = 14, BASE = 'world/microcube/props/';
+  const FILES = ['car_hatchback', 'car_hatchback_blue', 'car_hatchback_white', 'car_saloon', 'car_saloon_black', 'car_estate', 'car_estate_grey',
+    'car_van', 'car_van_blue', 'car_black_cab', 'car_police', 'prop_lamp_post', 'prop_wheelie_bin_grey', 'prop_wheelie_bin_blue', 'prop_wheelie_bin_brown',
+    'prop_bollard', 'prop_traffic_light', 'prop_bench', 'prop_bus_shelter', 'prop_phone_box', 'prop_post_box', 'prop_road_cone', 'prop_fence_railing', 'prop_shop_sign'];
+  const CARW = { car_van: 1.1, car_van_blue: 1.1 };   // half widths (others ~0.9-1.0)
+  const l2s = v => v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055;
+  async function glbGeo(url) {
+    const ab = await (await fetch(url)).arrayBuffer(), dv = new DataView(ab), jl = dv.getUint32(12, true);
+    const j = JSON.parse(new TextDecoder().decode(new Uint8Array(ab, 20, jl))), bin = 20 + jl + 8;
+    const acc = i => { const a = j.accessors[i], bv = j.bufferViews[a.bufferView], off = bin + (bv.byteOffset || 0) + (a.byteOffset || 0), nc = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type], n = a.count * nc;
+      return a.componentType === 5126 ? new Float32Array(ab.slice(off, off + n * 4)) : a.componentType === 5123 ? new Uint16Array(ab.slice(off, off + n * 2)) : a.componentType === 5125 ? new Uint32Array(ab.slice(off, off + n * 4)) : new Uint8Array(ab.slice(off, off + n)); };
+    const pr = j.meshes[0].primitives[0], P = acc(pr.attributes.POSITION), N = acc(pr.attributes.NORMAL), I = acc(pr.indices);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3));
+    if (pr.attributes.COLOR_0 !== undefined) {
+      const C = acc(pr.attributes.COLOR_0), ca = j.accessors[pr.attributes.COLOR_0], cs = ca.type === 'VEC4' ? 4 : 3, nv = P.length / 3, col = new Float32Array(nv * 3);
+      for (let i = 0; i < nv; i++) for (let k = 0; k < 3; k++) { const v = C instanceof Float32Array ? C[i * cs + k] : C[i * cs + k] / 255; col[i * 3 + k] = l2s(v); }
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    }
+    g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeBoundingBox(); g.computeBoundingSphere();
+    return g;
+  }
+  const hsh = (a, b, c) => { let h = Math.imul(a | 0, 374761393) + Math.imul(b | 0, 668265263) + Math.imul(c | 0, 2246822519); h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  let grp = null, IM = {}, CAP = 900;
+  function build(geos) {
+    const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
+    grp = new THREE.Group(); grp.name = 'mzProps340'; grp.visible = false;
+    FILES.forEach((nm, i) => {
+      const im = new THREE.InstancedMesh(geos[i], mat, CAP); im.name = 'mzP_' + nm; im.frustumCulled = false; im.count = 0;
+      im.castShadow = false; im.receiveShadow = false; im.__mcSkip = 1; im.userData.mcRole = 'none'; im.matrixAutoUpdate = false;
+      grp.add(im); IM[nm] = im;
+    });
+    grp.userData.__dcK = grp.children.length; grp.userData.__dcR = 1e9;   // draw-time cull reads the group origin: mark it big so it is never skipped
+    scene.add(grp); MP.ready = true;
+  }
+
+  // ---- road segment grid (built once) ----
+  let SEG = null, WAYS = null, JG = null;
+  const CS = 32;
+  function buildSegs(G) {
+    const ways = G._roads.ways, seg = [], grid = new Map();
+    for (let wi = 0; wi < ways.length; wi++) {
+      const w = ways[wi], P = w.pts, n = w.n || P.length / 2;
+      if (!(w.hw >= 1.6)) continue;
+      for (let i = 0; i < n - 1; i++) {
+        const k = seg.length / 6; seg.push(P[i * 2], P[i * 2 + 1], P[i * 2 + 2], P[i * 2 + 3], wi, i);
+        const x0 = Math.min(P[i * 2], P[i * 2 + 2]) - 12, x1 = Math.max(P[i * 2], P[i * 2 + 2]) + 12, z0 = Math.min(P[i * 2 + 1], P[i * 2 + 3]) - 12, z1 = Math.max(P[i * 2 + 1], P[i * 2 + 3]) + 12;
+        for (let gx = Math.floor(x0 / CS); gx <= Math.floor(x1 / CS); gx++) for (let gz = Math.floor(z0 / CS); gz <= Math.floor(z1 / CS); gz++) {
+          const key = gx * 65536 + gz; let l = grid.get(key); if (!l) grid.set(key, l = []); l.push(k);
+        }
+      }
+    }
+    SEG = { seg: Float64Array.from(seg), grid }; WAYS = ways; JG = G._roads.jg || null;
+  }
+  // nearest road to (x, z) and distance; also is (x,z) inside any road (with pad)
+  function nearRoad(x, z) {
+    const S = SEG.seg, l = SEG.grid.get(Math.floor(x / CS) * 65536 + Math.floor(z / CS)); if (!l) return null;
+    let best = null, bd = 1e9, inside = false;
+    for (const k of l) {
+      const o = k * 6, ax = S[o], az = S[o + 1], dx = S[o + 2] - ax, dz = S[o + 3] - az, L2 = dx * dx + dz * dz || 1;
+      let t = ((x - ax) * dx + (z - az) * dz) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const d = Math.hypot(x - ax - t * dx, z - az - t * dz), w = WAYS[S[o + 4]];
+      if (d < w.hw + 0.3) inside = true;
+      if (d < bd) { bd = d; best = w; }
+    }
+    return best ? { d: bd, w: best, inside } : null;
+  }
+  function inJunction(x, z, extra) {
+    if (!JG) return false;
+    const gx = Math.floor(x / 16), gz = Math.floor(z / 16);
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = JG.get((gx + a) + ',' + (gz + b)); if (l) for (const q of l) if (Math.hypot(q[0] - x, q[1] - z) < q[2] + extra) return true; }
+    return false;
+  }
+
+  // ---- placement: returns list of [type, x, z, yaw] for everything within RR of (px, pz) ----
+  const CARPICK = ['car_hatchback', 'car_hatchback_blue', 'car_hatchback_white', 'car_saloon', 'car_saloon_black', 'car_estate', 'car_estate_grey', 'car_van', 'car_van_blue', 'car_hatchback', 'car_saloon', 'car_black_cab'];
+  function place(G, px, pz, RR) {
+    const out = [], ways = WAYS;
+    for (let wi = 0; wi < ways.length; wi++) {
+      const w = ways[wi], bb = w.bb; if (!bb || bb[0] > px + RR || bb[2] < px - RR || bb[1] > pz + RR || bb[3] < pz - RR) continue;
+      const rk = Math.round(w.rk), hw = w.hw; if (rk < 1 || hw < 2.4 || hw > 12) continue;   // motorways / slip roads: nothing
+      const major = hw >= 4.5;
+      const P = w.pts, n = w.n || P.length / 2;
+      let s0 = 0;   // arc length at segment start (for stable slot spacing along the way)
+      for (let i = 0; i < n - 1; i++) {
+        const ax = P[i * 2], az = P[i * 2 + 1], bx = P[i * 2 + 2], bz = P[i * 2 + 3], L = Math.hypot(bx - ax, bz - az);
+        if (L < 0.5) { s0 += L; continue; }
+        const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux;   // left normal
+        const mx = (ax + bx) / 2 - px, mz = (az + bz) / 2 - pz; if (mx * mx + mz * mz > (RR + L / 2) * (RR + L / 2)) { s0 += L; continue; }
+        const walk = (step, fn) => { for (let s = Math.ceil(s0 / step) * step; s < s0 + L; s += step) { const t = s - s0; fn(Math.round(s / step), ax + ux * t, az + uz * t); } };
+        // parked cars
+        if (hw >= 2.75) walk(6.2, (slot, cx, cz) => {
+          for (const side of [1, -1]) {
+            if (side < 0 && hw < 3.6) continue;                  // narrow streets: one side only
+            const h = hsh(wi, slot, side + 3); if (h > (major ? 0.42 : 0.5)) continue;
+            let nm = CARPICK[(hsh(wi, slot, side + 9) * CARPICK.length) | 0];
+            if (major && hsh(wi, slot, 21) < 0.06) nm = 'car_police';
+            const cwid = CARW[nm] || 0.95, off = hw - cwid - 0.2;
+            if (off - cwid < 0.6) continue;                     // inner flank must stay clear of the driving line                     // inner flank must stay clear of the driving line
+            const x = cx + nx * off * side, z = cz + nz * off * side;
+            if (Math.hypot(x - px, z - pz) > RR || inJunction(x, z, 6)) continue;
+            const nr = nearRoad(x, z); if (nr && nr.w !== w && nr.d < nr.w.hw + 0.2) continue;   // sits on a crossing road
+            const dir = side;                                    // left side drives along +u, right side along -u
+            out.push([nm, x, z, Math.atan2(ux * dir, uz * dir), 'car']);
+          }
+        });
+        // pavement props
+        for (const side of [1, -1]) {
+          const put = (nm, x, z, yaw, kind) => { if (Math.hypot(x - px, z - pz) > RR) return; const nr = nearRoad(x, z); if (nr && nr.inside) return; out.push([nm, x, z, yaw, kind || 'prop']); };
+          const faceRoad = side > 0 ? Math.atan2(-nx, -nz) : Math.atan2(nx, nz);   // +Z toward the road
+          const alongX = Math.atan2(-uz, ux);                                       // +X along the road
+          walk(26, (slot, cx, cz) => {   // lamp posts
+            if (hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 31) > 0.78) return;
+            const o = hw + 0.75, x = cx + nx * o * side, z = cz + nz * o * side;
+            const toRoad = side > 0 ? Math.atan2(nz, -nx) : Math.atan2(-nz, nx);   // arm (+X) toward the road
+            put('prop_lamp_post', x, z, toRoad);
+          });
+          walk(13, (slot, cx, cz) => {   // wheelie bins
+            const h = hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 32); if (h > 0.2) return;
+            const o = hw + 1.75, x = cx + nx * o * side, z = cz + nz * o * side;
+            put(['prop_wheelie_bin_grey', 'prop_wheelie_bin_blue', 'prop_wheelie_bin_brown'][(h * 15 | 0) % 3], x, z, faceRoad);
+          });
+          walk(17, (slot, cx, cz) => {   // bollards near the kerb
+            if (hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 33) > 0.1) return;
+            const o = hw + 0.45, x = cx + nx * o * side, z = cz + nz * o * side; put('prop_bollard', x, z, 0);
+          });
+          walk(60, (slot, cx, cz) => {
+            const h = hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 34); if (h > 0.16) return;
+            const o = hw + 1.5, x = cx + nx * o * side, z = cz + nz * o * side; put('prop_bench', x, z, faceRoad + Math.PI);
+          });
+          walk(40, (slot, cx, cz) => {   // railings: a run of 2-3 sections along the back of the pavement
+            if (hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 35) > 0.12) return;
+            const o = hw + 2.05, nrun = 2 + ((hsh(wi, slot, 36) * 2) | 0);
+            for (let k = 0; k < nrun; k++) { const x = cx + nx * o * side + ux * k * 2.05, z = cz + nz * o * side + uz * k * 2.05; if (!inJunction(x, z, 3)) put('prop_fence_railing', x, z, alongX); }
+          });
+          walk(150, (slot, cx, cz) => {
+            if (hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 37) > 0.22) return;
+            const o = hw + 1.4, x = cx + nx * o * side, z = cz + nz * o * side; if (!inJunction(x, z, 4)) put('prop_bus_shelter', x, z, faceRoad);
+          });
+          walk(220, (slot, cx, cz) => {
+            const h = hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 38); if (h > 0.3) return;
+            const o = hw + 1.3, x = cx + nx * o * side, z = cz + nz * o * side; put(h < 0.15 ? 'prop_phone_box' : 'prop_post_box', x, z, faceRoad);
+          });
+          walk(260, (slot, cx, cz) => {   // shop sign on the pavement
+            if (hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 39) > 0.35) return;
+            const o = hw + 1.6, x = cx + nx * o * side, z = cz + nz * o * side; put('prop_shop_sign', x, z, faceRoad);
+          });
+          walk(90, (slot, cx, cz) => {
+            if (hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 40) > 0.12) return;
+            const o = hw + 0.5, x = cx + nx * o * side, z = cz + nz * o * side; put('prop_road_cone', x, z, 0);
+          });
+        }
+        s0 += L;
+      }
+    }
+    // traffic lights at junctions, on the pavement corner
+    if (JG) {
+      const seen = new Set();
+      for (let gx = Math.floor((px - RR) / 16); gx <= Math.floor((px + RR) / 16); gx++) for (let gz = Math.floor((pz - RR) / 16); gz <= Math.floor((pz + RR) / 16); gz++) {
+        const l = JG.get(gx + ',' + gz); if (!l) continue;
+        for (const q of l) {
+          const key = Math.round(q[0]) + ',' + Math.round(q[1]); if (seen.has(key)) continue; seen.add(key);
+          if (Math.hypot(q[0] - px, q[1] - pz) > RR || hsh(Math.round(q[0]), Math.round(q[1]), 41) > 0.6) continue;
+          const nr = nearRoad(q[0] + 0.01, q[1]); const hwj = Math.max(q[2] || 3, nr ? nr.w.hw : 3);
+          for (const [sx, sz] of [[1, 1], [-1, -1]]) {
+            const x = q[0] + sx * (hwj + 0.9), z = q[1] + sz * (hwj + 0.9), r2 = nearRoad(x, z);
+            if (r2 && r2.inside) continue;
+            out.push(['prop_traffic_light', x, z, Math.atan2(q[0] - x, q[1] - z), 'prop']);
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  // ---- older parked cars / street furniture: not drawn while this is on (overlap rule) ----
+  const OLDGEO = [[0.12, 0.15, 4.6], [0.9, 0.24, 0.5], [0.42, 0.7, 0.42], [2.6, 2.4, 0.12], [0.06, 0.06, 3.2], [0.35, 1.1, 0.35], [0.08, 0.1, 3.6], [1.6, 0.9, 0.08]];
+  let propMat = null, oldIds = null;
+  function isOld(o) {
+    if (!o.isInstancedMesh) return false;
+    if (o.name === 'mcCarVox') return true;
+    if (o.parent && o.parent.name === 'gtaCubeStreet' && o !== o.parent.userData.bar && !(o.geometry && o.geometry.type === 'BufferGeometry' && !o.isInstancedMesh)) return true;   // cube-ground street lights + signals
+    const g = o.geometry; if (!g) return false;
+    if (propMat && o.material === propMat) return true;
+    const p = g.parameters; if (!p) return false;
+    if (g.type === 'CylinderGeometry') { for (const q of OLDGEO) if (Math.abs(p.radiusTop - q[0]) < 1e-6 && Math.abs(p.radiusBottom - q[1]) < 1e-6 && Math.abs(p.height - q[2]) < 1e-6) return true; }
+    else if (g.type === 'BoxGeometry') { for (const q of OLDGEO) if (Math.abs(p.width - q[0]) < 1e-6 && Math.abs(p.height - q[1]) < 1e-6 && Math.abs(p.depth - q[2]) < 1e-6) return true; }
+    return false;
+  }
+  function hideOld() {
+    let hid = 0;
+    scene.traverse(o => {
+      if (o.name && /^gtaTile_/.test(o.name) === false && o.parent !== scene && !(o.parent && o.parent.parent === scene)) return;
+    });
+    const visit = o => { if (o === grp) return; if (isOld(o)) { if (o.visible) o.visible = false; if (o.layers.mask !== 0) { o.layers.mask = 0; o.__mzHid = 1; } hid++; }   // layers.mask 0: the tile cull (cull1575) keeps setting visible back to true, so hide by layer
+    for (const c of o.children) visit(c); };
+    visit(scene);
+    MP.hiddenOld = hid;
+  }
+
+  const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S1 = new THREE.Vector3(1, 1, 1), Pv = new THREE.Vector3();
+  let lastX = 1e9, lastZ = 1e9, lastB = 0, lastHide = 0, placed = null;
+  function refresh(G, px, pz) {
+    const t0 = performance.now();
+    if (!SEG || WAYS !== G._roads.ways) buildSegs(G);
+    const list = place(G, px, pz, R_DRAW + 25);
+    const by = {}; for (const nm of FILES) by[nm] = 0;
+    const lift = 0.2;
+    for (const it of list) {
+      const im = IM[it[0]]; if (!im) continue; const k = by[it[0]]; if (k >= CAP) continue;
+      let y = G.heightAt(it[1], it[2]); if (it[4] === 'prop') y += 0.12;
+      E.set(0, it[3], 0); Q.setFromEuler(E); Pv.set(it[1], y + (it[4] === 'car' ? 0.3 : 0.06), it[2]); M4.compose(Pv, Q, S1);
+      im.setMatrixAt(k, M4); by[it[0]] = k + 1;
+    }
+    for (const nm of FILES) { const im = IM[nm]; im.count = by[nm]; im.instanceMatrix.needsUpdate = true; }
+    MP.counts = by; MP.drawn = list.length; MP.builds++; MP.ms = +(performance.now() - t0).toFixed(1);
+    lastX = px; lastZ = pz; lastB = performance.now();
+  }
+  function tick() {
+    try {
+      const G = W.__gta1524, now = performance.now();
+      if (!MP.ready || !G || !G.active || typeof P === 'undefined' || !P || !G.heightAt || !G._roads || !G._roads.ways) { if (grp) grp.visible = false; MP.on = 0; return; }
+      if (!propMat) { scene.traverse(o => { if (!propMat && o.isInstancedMesh && o.material && o.material.vertexColors && o.geometry && o.geometry.type === 'BufferGeometry' && !o.name && o.material.type === 'MeshLambertMaterial' && o.frustumCulled === false && o.geometry.attributes.color && o.geometry.attributes.uv === undefined) propMat = o.material; }); }
+      grp.visible = true; MP.on = 1;
+      const px = G.inCar && G.car ? G.car.x : P.x, pz = G.inCar && G.car ? G.car.z : P.z;
+      if (Math.hypot(px - lastX, pz - lastZ) > MOVE || now - lastB > 2500) refresh(G, px, pz);
+      if (now - lastHide > 1200) { lastHide = now; hideOld(); }
+    } catch (e) { MP.err = String(e && e.stack || e).slice(0, 300); }
+  }
+  function start() {
+    if (typeof THREE === 'undefined' || typeof scene === 'undefined' || !scene) { setTimeout(start, 1000); return; }
+    Promise.all(FILES.map(nm => glbGeo(BASE + nm + '.glb?v=1.2.340'))).then(geos => { build(geos); setInterval(tick, 250); })
+      .catch(e => { MP.err = 'load ' + String(e); });
+  }
+  setTimeout(start, 1500);
+  MP.place = place;
 })(window);
 </script>
 <script id="glx-mznpc334">
