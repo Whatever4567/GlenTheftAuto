@@ -65822,6 +65822,7 @@ window.PATCH_NOTES = [
 {"v": "v1.2.338", "d": "2026-12-16", "notes": ["GlenTheftAuto: the front wheels turn left and right again when you steer. Since v1.2.331 they stayed pointing straight even though the car was turning. To get the old behaviour back: ?nowheelvis=1."]},
 {"v":"v1.2.339","d":"2026-12-16","notes":["GlenTheftAuto: the player now uses the current Glencraft player model and rig, the buff Highlander, still dressed in the GTA black suit with the white collar and tie. The old player is kept: add ?noGlxPlayer=1 to the link to use it."]},
 {"v": "v1.2.340", "d": "2026-12-16", "notes": "GlenTheftAuto: Modelz parked cars and Scottish street props now stand along the streets near you: parked cars along the kerbs, lamp posts, wheelie bins, bollards, benches, railings, traffic lights, bus shelters, phone boxes, post boxes, cones and shop signs on the pavements. Each kind is drawn in one go and only near the player, so driving stays light. The older parked street cars and older street furniture step aside while these are on (GLX-MZPROPS340, off ?noMzProps=1)."},
+{"v": "v1.2.338", "d": "2026-12-15", "notes": "GlenTheftAuto: the pause menu settings have a new Weather / Teleport tab. Weather picks Auto, Clear, Rain, Storm or Snow, the same as Glencraft, and remembers your pick. Teleport jumps you to the Clydebank Shopping Centre (outside), Hardgate or Dalmuir, lands you on the ground (with the car if you are driving), closes the menu and says where you went. Rain shows clear streaks and Snow shows falling flakes. Glencraft's day and night cycle and painted sky are back, with the old flat GTA sky and cube clouds hidden while it is on (off: window.__noGtaGlxSky = 1 or ?nogtaglxsky=1). Off: window.__noGtaTpWx = 1 or ?nogtatpwx=1."},
 {"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
 {"v":"v1.2.336","d":"2026-12-15","notes":["GlenTheftAuto: fixed the black screen on phones. The new edge-smoothing and sharpening pass from v1.2.333 was covering the whole picture with black on some phones. Phones and weaker devices now skip that pass, so the world is drawn the way it was before. On other devices the game checks the first frames and switches the pass off by itself if the picture comes out black. If a graphics effect ever fails to load, the game also switches off the newer extras (smooth ground, cube people and the HD train) the next time it starts. To turn this safety off: ?nophonesafe=1."]},
 {"v": "v1.2.335", "d": "2026-12-15", "notes": "GlenTheftAuto: people now walk the pavements round you, six outfits made of little cubes (hoodie, tracksuit, hi-vis, smart suit, mustard coat, older man in a cardigan). Off with ?noMzModels=1."},
@@ -133846,4 +133847,405 @@ html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opaci
 })();
 /* <<< GLX-OLDSTICKS330 */
 </script>
+
+<script id="glx-gtatpwx">
+/* ===== GLX-GTATPWX (v1.2.338): GlenTheftAuto pause menu gets the Glencraft Weather picker (Auto / Clear / Rain / Storm / Snow)
+   and a Teleport list of Clydebank spots. Both were left off the GTA menu before. Off: window.__noGtaTpWx = 1 or ?nogtatpwx=1 ===== */
+(function gtaTpWx() {
+  const W = window;
+  try { if (W.__noGtaTpWx || /[?&]nogtatpwx(=1|=true|=on)?(&|#|$)/i.test(location.search)) return; } catch (_) {}
+  const $ = id => document.getElementById(id);
+  const G = () => W.__gta1524;
+  const say = m => { try { if (typeof toast === 'function') toast(m); } catch (_) {} };
+  const WKEY = 'gta_wx_338';
+  const WX = [['auto', 'Auto'], ['clear', 'Clear'], ['rain', 'Rain'], ['storm', 'Storm'], ['snow', 'Snow']];
+  // v1.2.338: three spots only (Frankie via Grook): Clydebank Shopping Centre OUTSIDE (south entrance, interior parked), Hardgate, Dalmuir.
+  const SPOTS = [
+    ['Clydebank Shopping Centre', 3340.0, 3610.0, 1],
+    ['Hardgate', 3440.0, 1223.0, 1],
+    ['Dalmuir', 1913.1, 2611.9, 1]
+  ];
+  let wx = 'auto';
+  try { const s = localStorage.getItem(WKEY); if (WX.some(o => o[0] === s)) wx = s; } catch (_) {}
+  const WMAP = { clear: 'clear', rain: 'heavy', storm: 'thunder', snow: 'heavy' };
+
+  // GlenTheftAuto pins the sky to clear and dry (applyGtaFog sets weather.type = 'clear', weather.dark = 0 on every frame,
+  // and applyGtaLook does the same on entry). While a weather is picked here, those writes are ignored so rain / storm / snow stay on.
+  function held() { const g = G(); return !!(g && g.active && wx !== 'auto'); }
+  function guardWeather() {
+    if (typeof weather === 'undefined' || !weather || weather.__tpwx338) return;
+    let t = weather.type, d = weather.dark;
+    Object.defineProperty(weather, 'type', { configurable: true, enumerable: true,
+      get() { return t; },
+      set(v) { if (v === 'clear' && held() && WMAP[wx] !== 'clear') return; t = v; } });
+    Object.defineProperty(weather, 'dark', { configurable: true, enumerable: true,
+      get() { return d; },
+      set(v) { if (v === 0 && held() && WMAP[wx] !== 'clear') return; d = v; } });
+    weather.__tpwx338 = 1;
+  }
+  // keep the picked weather applied (only writes when something changed it)
+  let wxTick = 0;
+  function keepWeather() {
+    if (!held()) return;
+    try {
+      const want = WMAP[wx];
+      if (weather.type !== want) weather.type = want;
+      window.__forceSnow = wx === 'snow';
+      // GlenTheftAuto does not run the weather tick, so weather.dark never rises and the rain stays invisible: ease it here
+      const tgt = (WEATHER[want] && WEATHER[want].dark) || 0, now = performance.now(), dt = wxTick ? Math.min(0.5, (now - wxTick) / 1000) : 0.1;
+      wxTick = now;
+      if (Math.abs(tgt - weather.dark) > 0.01) weather.dark += (tgt - weather.dark) * Math.min(1, dt * 0.7);
+    } catch (_) {}
+  }
+  // and run the game's own weather/rain update while a weather is picked, only if the game loop is not already doing it
+  let uwCalls = 0, uwChecked = 0, uwDrive = false;
+  try {
+    if (typeof updateWeather === 'function') {
+      const uw0 = updateWeather;
+      const uwW = function () { uwCalls++; return uw0.apply(this, arguments); };
+      try { updateWeather = uwW; } catch (_) {}
+      try { window.updateWeather = uwW; } catch (_) {}
+      setTimeout(() => { uwChecked = uwCalls; setTimeout(() => { uwDrive = uwCalls === uwChecked; }, 3000); }, 8000);
+      setInterval(() => {
+        if (!uwDrive || !held()) return;
+        const g = G(); if (g.paused) return;
+        try { updateWeather(0.1); } catch (_) {}
+      }, 100);
+    }
+  } catch (_) {}
+
+  function pickWx(k, quiet) {
+    wx = k;
+    try { localStorage.setItem(WKEY, k); } catch (_) {}
+    // same as Glencraft's Weather row: press its own button so the lock, snow flag and weather type all match
+    guardWeather();
+    const b = document.querySelector('#wxSeg button[data-v="' + k + '"]');
+    if (k === 'auto') { try { window.__forceSnow = false; } catch (_) {} }
+    if (b) b.click();
+    if (k === 'auto') { try { const g = G(); if (g && g.active) { weather.type = 'clear'; weather.dark = 0; } } catch (_) {} }
+    keepWeather();
+    syncWx();
+    if (!quiet && !b) say('Weather: ' + (WX.find(o => o[0] === k) || [0, k])[1]);
+  }
+  function syncWx() { document.querySelectorAll('#gtaWxSeg .gtaBtn').forEach(b => b.classList.toggle('on', b.dataset.v === wx)); }
+
+  function groundGuess(x, z, road) {
+    const g = G();
+    let tx = x, tz = z, y = null, yaw = null;
+    if (road && g && typeof g.snapToLane === 'function') {
+      try { const s = g.snapToLane(x, z, { maxD: 30 });   /* v1.2.338: stay within 30 m of the spot */ if (s && s.ok) { tx = s.x; tz = s.z; y = s.y; yaw = s.yaw; } } catch (_) {}
+    }
+    return { x: tx, z: tz, y: y, yaw: yaw };
+  }
+
+  function settle(tries) {
+    // let the ground finish loading round the new spot, then stand on it
+    const g = G();
+    try { g.forceTile(P.x, P.z); } catch (_) {}
+    setTimeout(() => {
+      try {
+        if (g.inCar) { const c = g.car; P.x = c.x; P.z = c.z; P.y = c.y + 0.9;
+          try { const s = g.snapToLane(c.x, c.z, { maxD: 40 }); if (s && s.ok && Math.abs(s.y - c.y) > 0.05 && Math.abs(s.y - c.y) < 30) c.y = s.y; } catch (_) {} }
+        else if (P.onGround === false && tries > 0) { P.y = Math.min(P.y, -400); }
+        if (tries > 0) settle(tries - 1);
+      } catch (_) {}
+    }, 350);
+  }
+
+  function go(i) {
+    const g = G();
+    if (!g || !g.active || typeof P === 'undefined' || !P) return;
+    const sp = SPOTS[i];
+    let x, z, y = null, yaw = null, road = sp[3];
+    if (sp[1] == null) {
+      if (!g.spawn) return;
+      x = g.spawn.x; z = g.spawn.z; y = g.spawn.y; yaw = g.spawn.yaw;
+    } else {
+      const t = groundGuess(sp[1], sp[2], road);
+      x = t.x; z = t.z; y = t.y; yaw = t.yaw;
+    }
+    try { g.forceTile(x, z); } catch (_) {}
+    try {
+      if (g.inCar && g.car) {
+        const c = g.car;
+        c.x = x; c.z = z; if (y != null) c.y = y; if (yaw != null) c.yaw = yaw;
+        c.speed = 0; c.steer = 0; c.yawRate = 0;
+        P.x = x; P.z = z; P.y = (y != null ? y : c.y) + 0.9;
+      } else {
+        P.x = x; P.z = z;
+        P.y = (y != null ? y : P.y) + 0.6;
+        // drop onto the real ground (the physics lifts anything below it up to the surface)
+        setTimeout(() => { try { if (!g.inCar) { P.y = -400; P.vy = 0; } } catch (_) {} }, 60);
+      }
+      if (yaw != null) P.yaw = yaw;
+      P.vy = 0;
+    } catch (_) {}
+    settle(6);
+    try { const r = $('gtaResume'); if (r) r.click(); } catch (_) {}
+    say('Teleported to ' + sp[0]);
+  }
+
+  function build() {
+    const set = $('gtaSet'), tabs = $('gtaSetTabs');
+    if (!set || !tabs || $('gtaTpWxTab')) return false;
+    const tb = document.createElement('button');
+    tb.type = 'button'; tb.className = 'gtaBtn'; tb.dataset.tab = 'tpwx'; tb.id = 'gtaTpWxTab';
+    tb.setAttribute('data-testid', 'gta-settings-tab-tpwx'); tb.textContent = 'Weather / Teleport';
+    tabs.appendChild(tb);
+    const pane = document.createElement('div');
+    pane.className = 'gtaSetPane'; pane.dataset.tab = 'tpwx'; pane.id = 'gtaTpWxPane';
+    pane.innerHTML =
+      '<div class="gtaSetRow"><span>Weather</span><div class="gtaSeg" id="gtaWxSeg" style="flex-wrap:wrap">' +
+      WX.map(([v, t]) => '<button type="button" class="gtaBtn" data-v="' + v + '" data-testid="gta-settings-weather-' + v + '">' + t + '</button>').join('') +
+      '</div></div>' +
+      '<div class="gtaSetRow" style="flex-direction:column;align-items:stretch"><span>Teleport</span><div class="gtaSeg" id="gtaTpList" style="flex-wrap:wrap;justify-content:flex-start">' +
+      SPOTS.map((s, i) => '<button type="button" class="gtaBtn" data-tp="' + i + '" data-testid="gta-teleport-' + i + '" style="min-height:44px">' + s[0] + '</button>').join('') +
+      '</div></div>';
+    const hint = $('gtaPauseHint');
+    if (hint && hint.parentNode === set) set.insertBefore(pane, hint); else set.appendChild(pane);
+    tb.addEventListener('click', ev => { ev.preventDefault(); showTab(); });
+    pane.querySelectorAll('#gtaWxSeg .gtaBtn').forEach(b => b.addEventListener('click', () => pickWx(b.dataset.v)));
+    pane.querySelectorAll('#gtaTpList .gtaBtn').forEach(b => b.addEventListener('click', () => go(Number(b.dataset.tp))));
+    syncWx();
+    return true;
+  }
+  // tab switching: reuse the menu's own tab buttons by mirroring their state (the menu only knows its own tabs)
+  function showTab() {
+    const set = $('gtaSet'); if (!set) return;
+    set.querySelectorAll('#gtaSetTabs .gtaBtn').forEach(b => b.classList.toggle('on', b.dataset.tab === 'tpwx'));
+    set.querySelectorAll('.gtaSetPane').forEach(p => p.classList.toggle('on', p.dataset.tab === 'tpwx'));
+    syncWx();
+  }
+  document.addEventListener('click', ev => {
+    const b = ev.target && ev.target.closest && ev.target.closest('#gtaSetTabs .gtaBtn');
+    if (b && b.dataset.tab !== 'tpwx') { const p = $('gtaTpWxPane'); if (p) p.classList.remove('on'); }
+  }, true);
+
+
+  // ---- v1.2.338 visible rain streaks + snow flakes (phone-light: one draw each, small pools, follow the camera) ----
+  // The game's own rain draws thin, faint drops and GTA does not tick the weather, so while Rain / Storm / Snow is picked here
+  // these draw on top. Built lazily the first time they are needed; nothing is built while the off switch is on.
+  let rainFx = null, snowFx = null, fxLast = 0;
+  function mkRain() {
+    const N = 420, R = 16, H = 18;
+    const pos = new Float32Array(N * 18), base = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) { base[i * 4] = (Math.random() * 2 - 1) * R; base[i * 4 + 1] = Math.random() * H; base[i * 4 + 2] = (Math.random() * 2 - 1) * R; base[i * 4 + 3] = 1.6 + Math.random() * 1.2; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.MeshBasicMaterial({ color: 0xe6f0ff, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    const o = new THREE.Mesh(g, m); o.name = 'gtaTpWxRain'; o.frustumCulled = false; o.visible = false; o.renderOrder = 6; o.__mcSkip = 1;
+    scene.add(o); return { o, g, pos, base, N, R, H };
+  }
+  function mkSnow() {
+    const N = 520, R = 18, H = 16;
+    const pos = new Float32Array(N * 3), base = new Float32Array(N * 4);
+    for (let i = 0; i < N; i++) { base[i * 4] = (Math.random() * 2 - 1) * R; base[i * 4 + 1] = Math.random() * H; base[i * 4 + 2] = (Math.random() * 2 - 1) * R; base[i * 4 + 3] = Math.random() * 6.28; }
+    const c = document.createElement('canvas'); c.width = c.height = 32; const cx = c.getContext('2d');
+    const gr = cx.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.55, 'rgba(255,255,255,.95)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+    cx.fillStyle = gr; cx.fillRect(0, 0, 32, 32);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.PointsMaterial({ color: 0xffffff, size: 10, map: new THREE.CanvasTexture(c), sizeAttenuation: false, transparent: true, opacity: 1, depthWrite: false, fog: false });
+    const o = new THREE.Points(g, m); o.name = 'gtaTpWxSnow'; o.frustumCulled = false; o.visible = false; o.renderOrder = 6; o.__mcSkip = 1;
+    scene.add(o); return { o, g, pos, base, N, R, H, t: 0 };
+  }
+  function wrap(v, lo, hi) { const w = hi - lo; return ((v - lo) % w + w) % w + lo; }
+  function tickFx() {
+    try {
+      const g = G(); const on = !!(g && g.active) && !W.__noGtaTpWx;
+      const now = performance.now(), dt = fxLast ? Math.min(0.1, (now - fxLast) / 1000) : 0.016; fxLast = now;
+      const wantRain = on && (wx === 'rain' || wx === 'storm') && !g.paused;
+      const wantSnow = on && wx === 'snow' && !g.paused;
+      const cam = camera.position;
+      if (wantRain && !rainFx) rainFx = mkRain();
+      if (rainFx) {
+        rainFx.o.visible = wantRain;
+        if (wantRain) {
+          const { pos, base, N, R, H } = rainFx, storm = wx === 'storm', sp = storm ? 30 : 22, wdt = storm ? 0.11 : 0.085;
+          for (let i = 0; i < N; i++) {
+            base[i * 4 + 1] -= sp * dt; if (base[i * 4 + 1] < -4) base[i * 4 + 1] += H;
+            const x = cam.x + base[i * 4], y = cam.y + base[i * 4 + 1] - 3, z = cam.z + base[i * 4 + 2], L = base[i * 4 + 3] * (storm ? 1.3 : 1), k = i * 18;
+            const sx = storm ? 0.25 : 0.08;
+            // two crossed quads so the streak is seen from any side
+            pos.set([x - wdt, y, z, x + wdt, y, z, x + wdt + sx * L, y + L, z, x - wdt, y, z, x + wdt + sx * L, y + L, z, x - wdt + sx * L, y + L, z,
+                     x, y, z - wdt, x, y, z + wdt, x + sx * L, y + L, z + wdt, x, y, z - wdt, x + sx * L, y + L, z + wdt, x + sx * L, y + L, z - wdt], k);
+          }
+          rainFx.g.attributes.position.needsUpdate = true;
+        }
+      }
+      if (wantSnow && !snowFx) snowFx = mkSnow();
+      if (snowFx) {
+        snowFx.o.visible = wantSnow;
+        if (wantSnow) {
+          const { pos, base, N, H } = snowFx; snowFx.t += dt;
+          for (let i = 0; i < N; i++) {
+            base[i * 4 + 1] -= (1.1 + (i % 5) * 0.15) * dt; if (base[i * 4 + 1] < -4) base[i * 4 + 1] += H;
+            const ph = base[i * 4 + 3];
+            pos[i * 3] = cam.x + base[i * 4] + Math.sin(snowFx.t * 0.9 + ph) * 0.6;
+            pos[i * 3 + 1] = cam.y + base[i * 4 + 1] - 2;
+            pos[i * 3 + 2] = cam.z + base[i * 4 + 2] + Math.cos(snowFx.t * 0.7 + ph) * 0.6;
+          }
+          snowFx.g.attributes.position.needsUpdate = true;
+        }
+      }
+    } catch (_) {}
+    requestAnimationFrame(tickFx);
+  }
+  requestAnimationFrame(tickFx);
+
+  let applied = false;
+  const iv = setInterval(() => {
+    try {
+      build();
+      guardWeather();
+      keepWeather();
+      const g = G();
+      if (!applied && g && g.active && wx !== 'auto' && document.querySelector('#wxSeg button[data-v="' + wx + '"]')) { applied = true; pickWx(wx, true); }
+      if (g && g.active) applied = applied || wx === 'auto';
+    } catch (_) {}
+  }, 700);
+  W.__gtaTpWx = { fx: () => ({ rain: rainFx ? rainFx.o.visible : null, snow: snowFx ? snowFx.o.visible : null, rainBuilt: !!rainFx, snowBuilt: !!snowFx }), drive: () => ({ uwDrive, uwCalls }), get wx() { return wx; }, pick: pickWx, go: go, spots: SPOTS.map(s => s[0]) };
+})();
+</script>
+<script id="glx-gtaglxsky">
+/* ===== GLX-GTAGLXSKY (v1.2.338): GlenTheftAuto gets Glencraft's own day/night cycle and painted skybox back.
+   Glencraft main (Whatever4567/glencraft) has the same sky code as this file: the skyDome gradient + sun halo (sky dome block),
+   GLX-C104d painted sky textures sky/day|dusk|night.webp crossfading day -> sunset -> night -> dawn, stars, sun and moon discs.
+   GlenTheftAuto hides all of that every frame (applyGtaFog pins dayClock to CYCLE * 0.22, paints the flat gtaOvercast dome and
+   locks texK to 0). This block runs in scene.onBeforeRender, which three.js calls after applyGtaFog and before anything is drawn,
+   and puts Glencraft's sky and clock back, hides the GTA overcast dome and the cube clouds, and lets the Glencraft clock run.
+   Off: window.__noGtaGlxSky = 1 or ?nogtaglxsky=1 (the old GTA sky is then exactly as before). ===== */
+(function gtaGlxSky() {
+  const W = window;
+  let off = false;
+  try { off = !!W.__noGtaGlxSky || /[?&]nogtaglxsky(=1|=true|=on)?(&|#|$)/i.test(location.search); } catch (_) {}
+  const U = W.__gtaGlxSky = { on: !off, err: null, frames: 0, hidden: [], clock: null };
+  if (off) return;   // off switch: nothing hooked, nothing built
+  const G = () => W.__gta1524;
+  const active = () => { try { const g = G(); return !!(g && g.active && typeof scene !== 'undefined' && scene); } catch (_) { return false; } };
+
+  // our own copy of the Glencraft clock: applyGtaFog rewrites dayClock every frame, so keep the real time here
+  let clk = null, last = 0, wasOn = false;
+  let texDesc = null, fogNearDesc = null, fogFarDesc = null;
+  let skyList = null, skyListT = 0;
+  const OLD_SKY = /^(gtaOvercast|mcClouds271)$/;
+
+  function unlockTexK() {
+    try { if (typeof skyUniforms === 'undefined' || !skyUniforms.texK) return; const u = skyUniforms.texK;
+      if (!texDesc) { const d = Object.getOwnPropertyDescriptor(u, 'value'); if (d && d.get) texDesc = d; }
+      if (texDesc && Object.getOwnPropertyDescriptor(u, 'value').get === texDesc.get) {
+        let v = 0; Object.defineProperty(u, 'value', { configurable: true, enumerable: true, get() { return v; }, set(x) { v = +x; } });
+      } } catch (e) { U.err = String(e); }
+  }
+  function relockTexK() { try { if (texDesc && skyUniforms.texK) Object.defineProperty(skyUniforms.texK, 'value', texDesc); } catch (_) {} }
+  function unlockFog() {
+    try { const f = scene.fog; if (!f) return;
+      for (const k of ['near', 'far']) { const d = Object.getOwnPropertyDescriptor(f, k); if (!d || !d.get) continue;
+        if (k === 'near') { if (!fogNearDesc) fogNearDesc = d; } else if (!fogFarDesc) fogFarDesc = d;
+        let v = k === 'near' ? 720 : 2800; Object.defineProperty(f, k, { configurable: true, enumerable: true, get() { return v; }, set(x) { v = +x; } }); }
+    } catch (e) { U.err = String(e); }
+  }
+  function relockFog() { try { const f = scene.fog; if (!f) return; if (fogNearDesc) Object.defineProperty(f, 'near', fogNearDesc); if (fogFarDesc) Object.defineProperty(f, 'far', fogFarDesc); } catch (_) {} }
+
+  function findOldSky() {
+    const now = performance.now();
+    if (skyList && now - skyListT < 2000) return skyList;
+    skyListT = now; const L = [];
+    scene.traverse(o => { const n = o.name || ''; if (OLD_SKY.test(n) || /cubecloud/i.test(n)) L.push(o); });
+    const g = G(); if (g && g._overcast && L.indexOf(g._overcast) < 0) L.push(g._overcast);
+    skyList = L; return L;
+  }
+
+  function glenSkyObjs() {
+    const a = [];
+    try { a.push(skyDome, stars, sunDisc, moonDisc, moonHalo); } catch (_) {}
+    try { scene.traverse(o => { const n = o.name || ''; if (n === 'sky1312-sunset-plate' || n === 'cl1316-cumulus' || n === 'clouds' || n === 'nsky') a.push(o); }); } catch (_) {}
+    try { if (typeof clouds !== 'undefined' && Array.isArray(clouds)) for (const c of clouds) a.push(c); } catch (_) {}
+    return a.filter(Boolean);
+  }
+
+  function restoreOld() {
+    // sky switched off while playing: put back exactly what GTA had
+    try { relockTexK(); relockFog(); } catch (_) {}
+    try { for (const o of findOldSky()) { if (o.__glxSkyHid) { o.visible = true; o.__glxSkyHid = 0; } } } catch (_) {}
+    wasOn = false;
+  }
+
+  function frame() {
+    if (!active()) return;
+    if (W.__noGtaGlxSky) { if (wasOn) restoreOld(); U.on = false; return; }
+    U.on = true;
+    try {
+      const now = performance.now();
+      if (clk == null) clk = (typeof dayClock === 'number') ? dayClock : CYCLE * 0.22;
+      const dt = last ? Math.min(0.25, (now - last) / 1000) : 0; last = now;
+      const paused = !!(G() && G().paused);
+      if (!paused && dt > 0) {
+        let sp = 1; try { if (typeof DAYX === 'number' && DAYX > 0) sp = 1; } catch (_) {}
+        clk = (clk + dt * sp) % CYCLE;
+      }
+      dayClock = clk; U.clock = clk;
+      unlockTexK();
+      // Glencraft's own sky update, run again with the real clock (dt 0 so the clock is not moved twice).
+      // The GTA hook on updateSky calls applyGtaFog, which would repaint the flat grey sky, so GTA is marked inactive for this one call only.
+      const g = G(); g.active = 0;
+      try { updateSky(0); } catch (e) { U.err = 'sky ' + e; } finally { g.active = 1; }
+      dayClock = clk;
+      // Glencraft sky on: undo GTA's hide (it saved the earlier visibility in __gtaSkyPrev)
+      for (const o of glenSkyObjs()) {
+        if (o.__glxSkyWas === undefined) o.__glxSkyWas = (o.__gtaSkyPrev !== undefined) ? o.__gtaSkyPrev : true;
+        if (o === skyDome || o === stars) o.visible = true;
+        else if (o.__gtaSkyPrev !== undefined) o.visible = o.__gtaSkyPrev;
+        if (o.material && o.material.uniforms && o.material.uniforms.uAlpha && o.__gtaSkyPrevAlpha !== undefined) o.material.uniforms.uAlpha.value = o.__gtaSkyPrevAlpha;
+      }
+      try { if (scene.background && scene.background.isColor && scene.fog) scene.background.copy(scene.fog.color); } catch (_) {}
+      // old GTA sky + cube clouds: not drawn while Glencraft's sky is on
+      const hid = [];
+      for (const o of findOldSky()) { o.visible = false; o.__glxSkyHid = 1; hid.push(o.name || 'gtaOvercast'); }
+      U.hidden = hid; wasOn = true; U.frames++;
+    } catch (e) { U.err = String(e); }
+  }
+
+  // scene.onBeforeRender runs inside renderer.render, after the GTA fog/sky hooks that wrap renderer.render
+  // hard gate at draw time: while Glencraft's sky is on, the old GTA overcast dome and cube clouds are never drawn,
+  // whatever their visible flag says. Attached once to renderer.renderBufferDirect; the old sky code itself is not edited.
+  const isOld = o => { const n = (o && o.name) || ''; return n === 'gtaOvercast' || n === 'mcClouds271' || /cubecloud/i.test(n) || (G() && o === G()._overcast); };
+  U.draws = { old: 0, dome: 0, fx: 0, frames: 0 };
+  function hookDraw() {
+    try {
+      if (typeof renderer === 'undefined' || !renderer || typeof renderer.renderBufferDirect !== 'function') return false;
+      if (renderer.renderBufferDirect.__glxSky) return true;
+      const rb = renderer.renderBufferDirect;
+      const w = function (cam, sc, geo, mat, obj, grp) {
+        let skip = false;
+        try {
+          if (active() && !W.__noGtaGlxSky && isOld(obj)) skip = true;
+          const D = U.draws, n = (obj && obj.name) || '';
+          if (skip) D.oldSkipped = (D.oldSkipped || 0) + 1;
+          else if (isOld(obj)) D.old++;
+          if (typeof skyDome !== 'undefined' && obj === skyDome) D.dome++;
+          if (/^gtaTpWx/.test(n)) D.fx++;
+        } catch (_) {}
+        if (skip) return;
+        return rb.apply(this, arguments);
+      };
+      w.__glxSky = 1; renderer.renderBufferDirect = w; return true;
+    } catch (e) { U.err = String(e); return false; }
+  }
+  function hook() {
+    try {
+      hookDraw();
+      if (typeof scene === 'undefined' || !scene) return false;
+      if (scene.onBeforeRender && scene.onBeforeRender.__glxSky) return true;
+      const ob = scene.onBeforeRender;
+      scene.onBeforeRender = function () { try { if (ob) ob.apply(this, arguments); } catch (_) {} frame(); };
+      scene.onBeforeRender.__glxSky = 1; scene.__glxSkyHook = 1; U.hooks = (U.hooks || 0) + 1; return true;
+    } catch (e) { U.err = String(e); return false; }
+  }
+  // the overcast dome hides itself? no: it is drawn only if visible, and frame() runs before the draw list is walked
+  // later blocks wrap scene.onBeforeRender and may drop earlier wrappers, so keep ours as the outermost one (checked twice a second)
+  setInterval(() => { try { hook(); } catch (_) {} }, 500);
+  U.setClock = f => { clk = CYCLE * f; };
+  U.getClock = () => clk;
+})();
+</script>
+
 </html>
