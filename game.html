@@ -126872,6 +126872,12 @@ diffuseColor.rgb *= tx;`);
       const l = PD.left[k], s = l.state, d = Math.hypot(px - s.x, pz - s.z);
       if (d < bd) { bd = d; best = { kind: 'left', l: l, d: d, x: s.x, y: s.y, z: s.z, yaw: s.yaw }; }
     }
+    const MZ = W.__mzProps;   // GLX-MZPROPS340: while the Modelz parked cars are shown, they are the ones you can get into (the older street cars are hidden)
+    if (MZ && MZ.on && MZ.cars) {
+      best = null; bd = PD_PREWARM;
+      for (const c of MZ.cars) { if (MZ.taken.has(MZ.key(c.x, c.z))) continue; const d = Math.hypot(px - c.x, pz - c.z); if (d < bd) { bd = d; best = { kind: 'mz', c: c, d: d, x: c.x, y: G.heightAt(c.x, c.z), z: c.z, yaw: c.yaw, col: null }; } }
+      for (let k = 0; k < PD.left.length; k++) { const l = PD.left[k], st = l.state, d = Math.hypot(px - st.x, pz - st.z); if (d < bd) { bd = d; best = { kind: 'left', l: l, d: d, x: st.x, y: st.y, z: st.z, yaw: st.yaw }; } }
+    }
     PD.nearest = best;
     if (best && !PD.spare && best.kind === 'inst') { try { PD.spare = pdMake(); } catch (e) { PD.err = String(e).slice(0, 200); } }   // built once, ahead of the button press, so entering never hitches
     return best;
@@ -126890,6 +126896,12 @@ diffuseColor.rgb *= tx;`);
   function pdActivate(n) {
     let st, mesh;
     if (n.kind === 'left') { st = n.l.state; mesh = n.l.mesh; const ix = PD.left.indexOf(n.l); if (ix >= 0) PD.left.splice(ix, 1); }
+    else if (n.kind === 'mz') {   // GLX-MZPROPS340: swap the Modelz parked car for the drivable car in the same spot
+      const MZ = W.__mzProps; if (!MZ || MZ.taken.has(MZ.key(n.x, n.z))) return false;
+      mesh = PD.spare || pdMake(); PD.spare = null;
+      st = pdNewState(n.x, n.y, n.z, n.yaw);
+      MZ.take(n.c); PD.mzSwaps = (PD.mzSwaps || 0) + 1;
+    }
     else {
       if (n.e.gone[n.i]) return false;
       mesh = PD.spare || pdMake(); PD.spare = null;
@@ -131665,21 +131677,29 @@ diffuseColor.rgb *= tx;`);
     MP.hiddenOld = hid;
   }
 
+  const TAKEN = new Set(), mzKey = (x, z) => Math.round(x * 2) + ',' + Math.round(z * 2);
+  MP.taken = TAKEN; MP.key = mzKey;
+  // get-in support: hide one Modelz parked car instance (called by the parked-car swap GLX-PARKDRIVE272)
+  MP.take = (c) => { TAKEN.add(mzKey(c.x, c.z)); const im = IM[c.nm]; if (im && c.k != null && c.k < im.count) { im.setMatrixAt(c.k, new THREE.Matrix4().makeScale(0, 0, 0)); im.instanceMatrix.needsUpdate = true; } MP.takenN = TAKEN.size; };
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), S1 = new THREE.Vector3(1, 1, 1), Pv = new THREE.Vector3();
   let lastX = 1e9, lastZ = 1e9, lastB = 0, lastHide = 0, placed = null;
   function refresh(G, px, pz) {
     const t0 = performance.now();
     if (!SEG || WAYS !== G._roads.ways) buildSegs(G);
     const list = place(G, px, pz, R_DRAW + 25);
+    const by2 = new Map();
     const by = {}; for (const nm of FILES) by[nm] = 0;
     const lift = 0.2;
     for (const it of list) {
+      if (it[4] === 'car' && TAKEN.has(mzKey(it[1], it[2]))) continue;   // a parked car the player took stays gone
       const im = IM[it[0]]; if (!im) continue; const k = by[it[0]]; if (k >= CAP) continue;
+      by2.set(it, k);
       let y = G.heightAt(it[1], it[2]); if (it[4] === 'prop') y += 0.12;
       E.set(0, it[3], 0); Q.setFromEuler(E); Pv.set(it[1], y + (it[4] === 'car' ? 0.3 : 0.06), it[2]); M4.compose(Pv, Q, S1);
       im.setMatrixAt(k, M4); by[it[0]] = k + 1;
     }
     for (const nm of FILES) { const im = IM[nm]; im.count = by[nm]; im.instanceMatrix.needsUpdate = true; }
+    MP.cars = list.filter(it => it[4] === 'car' && !TAKEN.has(mzKey(it[1], it[2]))).map(it => ({ nm: it[0], x: it[1], z: it[2], yaw: it[3], k: by2.get(it) }));
     MP.counts = by; MP.drawn = list.length; MP.builds++; MP.ms = +(performance.now() - t0).toFixed(1);
     lastX = px; lastZ = pz; lastB = performance.now();
   }
