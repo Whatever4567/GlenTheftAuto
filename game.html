@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.338';
+const GAME_VERSION = '1.2.341';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65820,6 +65820,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.341", "d": "2026-12-17", "notes": ["GlenTheftAuto: when you get into a parked street car, you now drive that same car. Before, every street car turned into the same blocky car once you were driving it. The car you get out of keeps its look too. To get the old behaviour back: ?olddrivecar=1."]},
 {"v": "v1.2.338", "d": "2026-12-16", "notes": ["GlenTheftAuto: the front wheels turn left and right again when you steer. Since v1.2.331 they stayed pointing straight even though the car was turning. To get the old behaviour back: ?nowheelvis=1.", "GlenTheftAuto: the player now uses the current Glencraft player model and rig, the buff Highlander, still dressed in the GTA black suit with the white collar and tie. The old player is kept: add ?noGlxPlayer=1 to the link to use it.", "GlenTheftAuto: Modelz parked cars and Scottish street props now stand along the streets near you: parked cars along the kerbs, lamp posts, wheelie bins, bollards, benches, railings, traffic lights, bus shelters, phone boxes, post boxes, cones and shop signs on the pavements. Each kind is drawn in one go and only near the player, so driving stays light. The older parked street cars and older street furniture step aside while these are on (GLX-MZPROPS340, off ?noMzProps=1).", "GlenTheftAuto: the pause menu settings have a new Weather / Teleport tab. Weather picks Auto, Clear, Rain, Storm or Snow, the same as Glencraft, and remembers your pick. Teleport jumps you to the Clydebank Shopping Centre (outside), Hardgate or Dalmuir, lands you on the ground (with the car if you are driving), closes the menu and says where you went. Rain shows clear streaks and Snow shows falling flakes. Glencraft's day and night cycle and painted sky are back, with the old flat GTA sky and cube clouds hidden while it is on (off: window.__noGtaGlxSky = 1 or ?nogtaglxsky=1). Off: window.__noGtaTpWx = 1 or ?nogtatpwx=1.", "GlenTheftAuto: the city now has Glencraft's ambience sounds: wind, rain, thunder, drips after rain and insects, wind in the leaves near trees, water by the river, and the birds and day and night wind.", "Rain and wind follow the weather. In a car the rain sounds a little muffled, as if heard through the roof.", "To turn the ambience sounds off, add ?nogtaambience to the game link.", "GlenTheftAuto: the Dalmuir tower blocks, flats and the station footbridge now match Google Earth: window grids and coloured strips on each side, red-brown roof band, and a wide white covered footbridge with lift towers and stairs where they really are. To get the old look back add ?noead1=1 to the link.", "GlenTheftAuto: smoother pond (still off unless you add ?smoothWater=1): flat water at a steady level, a proper pond bed you can stand on everywhere, and banks that meet the water.", "GlenTheftAuto: the cars in the car parks can be got into and driven off, also while the new parked street cars are on. To get the old behaviour back add ?noLotDrive=1 to the link."]},
 {"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
 {"v":"v1.2.336","d":"2026-12-15","notes":["GlenTheftAuto: fixed the black screen on phones. The new edge-smoothing and sharpening pass from v1.2.333 was covering the whole picture with black on some phones. Phones and weaker devices now skip that pass, so the world is drawn the way it was before. On other devices the game checks the first frames and switches the pass off by itself if the picture comes out black. If a graphics effect ever fails to load, the game also switches off the newer extras (smooth ground, cube people and the HD train) the next time it starts. To turn this safety off: ?nophonesafe=1."]},
@@ -127770,6 +127771,7 @@ diffuseColor.rgb *= tx;`);
       mesh = PD.spare || pdMake(); PD.spare = null;
       st = pdNewState(n.x, n.y, n.z, n.yaw);
       MZ.take(n.c); PD.mzSwaps = (PD.mzSwaps || 0) + 1;
+      try { mesh.userData.ckMz = n.c; } catch (_) {}   // GLX-CARKEEP341: remember which Modelz street car this is, so driving mode can show that same car
     }
     else {
       if (n.e.gone[n.i]) return false;
@@ -127777,6 +127779,7 @@ diffuseColor.rgb *= tx;`);
       st = pdNewState(n.x, n.y, n.z, n.yaw);
       pdTint(mesh, n.col != null ? n.col : 0x3a4a5a);
       n.e.gone[n.i] = 1; PD.taken.add(pdKey(n.x, n.z)); pdHide(n.e, n.i);
+      try { mesh.userData.ckMz = null; } catch (_) {}   // GLX-CARKEEP341: a spare reused for an older parked / car-park car goes back to its normal look
     }
     if (!PD.orig) PD.orig = G.car;
     if (carMesh && G.car && mesh !== carMesh) {
@@ -135175,4 +135178,69 @@ html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opaci
 })();
 </script>
 
+<script id="glx-carkeep341">
+/* >>> GLX-CARKEEP341 (v1.2.341): getting into a Modelz street car keeps that same car.
+   Before: GLX-PARKDRIVE272 / GLX-MZPROPS340 hid the street car you got into (a Modelz hatchback, saloon, estate, van or black cab)
+   and put the game's own drivable car in its spot, which the voxel shell (voxCars) then dressed as the same blocky hatchback every time,
+   so every street car turned into the same placeholder-looking car once you were driving.
+   Now: the drivable car that takes its place wears a copy of that exact street car model (same geometry and material as the parked one,
+   same spot and height: the parked Modelz cars sit 0.3 m up, nose towards +Z like the drivable car). The drivable car's own outside
+   (and the voxel shell) is hidden while it wears it; its inside (dash, seats, wheel) stays for the first-person view. Driving, steering,
+   front wheels and getting out are unchanged. A car you get out of keeps its look where you left it, and getting back in keeps it too.
+   Older parked cars and car-park cars keep the old look. Nothing removed.
+   Off (old behaviour back): ?olddrivecar=1 or window.__oldDriveCar = 1. */
+(function (W) {
+  function off() { try { return !!(W.__oldDriveCar || /[?&]olddrivecar=1/.test((W.location && W.location.search) || '')); } catch (_) { return false; } }
+  const CK = W.__carKeep341 = { on: !off(), dressed: 0, err: null };
+  function keepInside(o, cm) {
+    const m = o.material;
+    return m === cm.dash || m === cm.seat || m === cm.seatHi || m === cm.skin || m === cm.sleeve || m === cm.cuff || !!(m && m.isMeshBasicMaterial && m.map);
+  }
+  function dress(g, src) {
+    const u = g.userData;
+    let sh = u.ckShell;
+    if (!sh) {
+      sh = new THREE.Mesh(src.geometry, src.material); sh.name = 'ckStreetCar'; sh.position.y = 0.3;
+      sh.castShadow = false; sh.receiveShadow = false; sh.userData.mcRole = 'none'; sh.__mcSkip = 1;
+      // the voxel sweep (voxCars, every 1.5 s) hides every outside mesh on a car, this copy included: while this car wears its street look, keep the copy shown
+      let ckVis = true; Object.defineProperty(sh, 'visible', { configurable: true, get: function () { return ckVis; }, set: function (v) { ckVis = g.userData.__ckOn && !off() ? true : !!v; } });
+      g.add(sh); u.ckShell = sh;
+    } else if (sh.geometry !== src.geometry) sh.geometry = src.geometry;
+    if (!u.__ckOn) { u.__ckOn = 1; CK.dressed++; }
+    sh.visible = true;
+    if (g.__mcVox && g.__mcVox.visible) { g.__mcVox.visible = false; g.__mcVox.__ckHid = 1; }
+    const cm = (W.__gta1524 && W.__gta1524._carMats) || {};
+    g.traverse(function (o) {
+      if (!o.isMesh || o === sh || o === g.__mcVox) return;
+      if (keepInside(o, cm)) return;
+      if (o.visible) { o.visible = false; o.__ckHid = 1; }
+    });
+  }
+  function undress(g) {
+    const u = g.userData; if (!u.__ckOn) return;
+    if (u.ckShell) u.ckShell.visible = false;
+    g.traverse(function (o) { if (o.__ckHid) { o.__ckHid = 0; if (!o.__mcHid) o.visible = true; } });
+    if (g.__mcVox && g.__mcVox.__ckHid) { g.__mcVox.__ckHid = 0; if (!W.__noMicroCubes) g.__mcVox.visible = true; }
+    u.__ckOn = 0;
+  }
+  function tick() {
+    try {
+      if (typeof scene === 'undefined' || !scene || typeof THREE === 'undefined') return;
+      const MZ = W.__mzProps; if (!MZ || !MZ.ready) return;
+      const isOff = off(); CK.on = !isOff;
+      const grp = scene.getObjectByName('mzProps340'); if (!grp) return;
+      scene.traverse(function (g) {
+        if (!g.userData || !g.userData.isCar) return;
+        const c = g.userData.ckMz;
+        if (isOff || !c) { undress(g); return; }
+        const src = grp.getObjectByName('mzP_' + c.nm); if (!src) return;
+        dress(g, src);
+      });
+    } catch (e) { CK.err = String(e && e.stack || e).slice(0, 300); }
+  }
+  setInterval(tick, 250);
+  CK.tick = tick;
+})(window);
+/* <<< GLX-CARKEEP341 */
+</script>
 </html>
