@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.342';
+const GAME_VERSION = '1.2.343';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65820,7 +65820,8 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v": "v1.2.342", "d": "2026-12-19", "notes": ["GlenTheftAuto: Clydebank buildings now use real photos of local walls, and the map is cut down to Frank's Clydebank area (the full map comes back with ?fullmap=1, the old walls with ?noearthtex=1). Street lights that stood on the road now stand on the pavement (old spots with ?oldlights=1)."]},
+{"v": "v1.2.343", "d": "2026-12-19", "notes": ["GlenTheftAuto: the new Clydebank building wall photos and the cut-down Clydebank map are held back for now, so buildings and the map look the way they did before. Street lights stay on the pavement. To get the old light spots back: ?oldlights=1."]},
+{"v": "v1.2.342", "d": "2026-12-19", "notes": ["GlenTheftAuto: street lights that stood on the road now stand on the pavement. To get the old spots back: ?oldlights=1."]}
 {"v": "v1.2.341", "d": "2026-12-17", "notes": ["GlenTheftAuto: when you get into a parked street car, you now drive that same car. Before, every street car turned into the same blocky car once you were driving it. The car you get out of keeps its look too. To get the old behaviour back: ?olddrivecar=1."]},
 {"v": "v1.2.338", "d": "2026-12-16", "notes": ["GlenTheftAuto: the front wheels turn left and right again when you steer. Since v1.2.331 they stayed pointing straight even though the car was turning. To get the old behaviour back: ?nowheelvis=1.", "GlenTheftAuto: the player now uses the current Glencraft player model and rig, the buff Highlander, still dressed in the GTA black suit with the white collar and tie. The old player is kept: add ?noGlxPlayer=1 to the link to use it.", "GlenTheftAuto: Modelz parked cars and Scottish street props now stand along the streets near you: parked cars along the kerbs, lamp posts, wheelie bins, bollards, benches, railings, traffic lights, bus shelters, phone boxes, post boxes, cones and shop signs on the pavements. Each kind is drawn in one go and only near the player, so driving stays light. The older parked street cars and older street furniture step aside while these are on (GLX-MZPROPS340, off ?noMzProps=1).", "GlenTheftAuto: the pause menu settings have a new Weather / Teleport tab. Weather picks Auto, Clear, Rain, Storm or Snow, the same as Glencraft, and remembers your pick. Teleport jumps you to the Clydebank Shopping Centre (outside), Hardgate or Dalmuir, lands you on the ground (with the car if you are driving), closes the menu and says where you went. Rain shows clear streaks and Snow shows falling flakes. Glencraft's day and night cycle and painted sky are back, with the old flat GTA sky and cube clouds hidden while it is on (off: window.__noGtaGlxSky = 1 or ?nogtaglxsky=1). Off: window.__noGtaTpWx = 1 or ?nogtatpwx=1.", "GlenTheftAuto: the city now has Glencraft's ambience sounds: wind, rain, thunder, drips after rain and insects, wind in the leaves near trees, water by the river, and the birds and day and night wind.", "Rain and wind follow the weather. In a car the rain sounds a little muffled, as if heard through the roof.", "To turn the ambience sounds off, add ?nogtaambience to the game link.", "GlenTheftAuto: the Dalmuir tower blocks, flats and the station footbridge now match Google Earth: window grids and coloured strips on each side, red-brown roof band, and a wide white covered footbridge with lift towers and stairs where they really are. To get the old look back add ?noead1=1 to the link.", "GlenTheftAuto: smoother pond (still off unless you add ?smoothWater=1): flat water at a steady level, a proper pond bed you can stand on everywhere, and banks that meet the water.", "GlenTheftAuto: the cars in the car parks can be got into and driven off, also while the new parked street cars are on. To get the old behaviour back add ?noLotDrive=1 to the link."]},
 {"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
@@ -121347,52 +121348,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   };
   const KIT_CLS = { 0: 'sand', 1: 'red', 2: 'harl', 3: 'brick', 4: 'shop', 5: 'shed', 6: 'civic', 7: 'tower', 8: 'garage', 9: 'college' };
 
-  /* GLX-EARTHTEX v2 (19 Dec 2026, EAD-3): Real CC-BY-SA Clydebank perspective-rectified photo facades
-     (world/earthtex/*.jpg, 512px albedo, true 1m world scale, NO fake interiors, 100% offline,
-     0 API key, attributed in world/EARTHTEX-CREDITS.md) + Frankie's cropped Clydebank map bounds
-     (X: 0..4865, Z: 0..4319 = 8,888 buildings vs 73,390). Skips b.ovr / b.ead1 / b.ead1k (zero overlap).
-     Off switches (all old code kept): ?noearthtex=1 / window.__noEarthTex (old textures), ?fullmap=1 / window.__fullMap (full 73k map). */
-  const EK_ON = (() => { try { const q = new URLSearchParams(location.search); return !(W.__noEarthTex || q.get('noearthtex') === '1' || q.get('earthtex') === '0'); } catch (_) { return !W.__noEarthTex; } })();
-  const EK_FULLMAP = (() => { try { const q = new URLSearchParams(location.search); return !!(W.__fullMap || q.get('fullmap') === '1'); } catch (_) { return !!W.__fullMap; } })();
-  W.__ekOn = EK_ON; W.__ekFullMap = EK_FULLMAP;
-  const EK_CROP = [0, 4865, 0, 4319];   // Frankie's exact cropped Clydebank map rectangle (game X0,X1,Z0,Z1)
-  const EK_PHOTO = {
-    ek_tenement_red_sandstone: [11.5, 10.0],
-    ek_tenement_blonde_sandstone: [10.5, 10.0],
-    ek_tenement_red_shopfront: [12.0, 12.0],
-    ek_flats_harled_walkup: [11.5, 8.8],
-    ek_flats_white_modern: [9.5, 8.5],
-    ek_flats_brick_walkup: [10.5, 8.5],
-    ek_semi_roughcast_cream: [9.5, 5.4],
-    ek_semi_roughcast_white: [9.5, 5.4],
-    ek_terrace_sandstone_dalmuir: [10.0, 5.8],
-    ek_terrace_brick_modern: [9.5, 5.8],
-    ek_cottage_rubble_hardgate: [10.5, 5.8],
-    ek_tower_overclad_cream: [13.0, 17.5],
-    ek_shop_parade_coop: [14.0, 6.0],
-    ek_church_red_sandstone: [12.0, 10.5],
-    ek_church_modern_render: [12.0, 7.5],
-    ek_civic_ashlar_clydebank: [14.0, 9.0],
-    ek_industrial_clad_cbank: [14.0, 6.2],
-    ek_school_modern_cbank: [14.0, 6.8]
-  };
-  Object.keys(EK_PHOTO).forEach(k => { KIT_SPECS[k] = { key: k, base: [255, 255, 255], ekPhoto: EK_PHOTO[k], storeys: 4, bays: 4 }; });
-  const EK_MC = {};
-  function ekPhotoMat(name) {
-    if (EK_MC[name]) return EK_MC[name];
-    const slug = name.replace(/^ek_/, '');
-    const tl = new THREE.TextureLoader();
-    const baseDir = (G.bldSource || 'world/gta-buildings.bin.gz').replace(/[^/]*$/, 'earthtex/');
-    const aniso = (typeof window.__distAAon === 'function' && window.__distAAon()) ? window.__distAAaniso() : 4;
-    const map = tl.load(baseDir + slug + '.jpg');
-    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = aniso;
-    map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
-    if (THREE.LinearEncoding != null) map.encoding = THREE.LinearEncoding;
-    // MeshLambertMaterial (not Phong): Phong is hit by the existing grid/voxel shader hook; Lambert = clean photo + faster on mobile. No bump map needed.
-    const mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, color: 0xffffff });
-    return (EK_MC[name] = mat);
-  }
-
   function mkFacadeFor(rgb, seed) {
     const k = rgb.join(',');
     if (k === '214,198,170' || k === '212,196,168') return mkFacade(rgb, { wall: 'ashlar', seed: 3, frame: 'light' });
@@ -123643,7 +123598,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       hdr.cache = new Map();
       G._bld = hdr; G.nBldReal = hdr.n;
       try { await ovrLoad(); } catch (_) {}   // v1.2.269 GLX-GTAOVR269: per-building overrides must be in before the first tile decodes
-      try { await ekLoad(); } catch (_) {}   // GLX-EARTHTEX v2: real Clydebank photo facade map
       try { if (W.__mc271 && W.__mc271.brefP) await W.__mc271.brefP; } catch (_) {}   // v1.2.273 GLX-MICROCUBE: real roof/wall reference (buildings-ref.json), flag only
       return hdr;
     }).catch(e => { console.warn('GTA buildings failed', e); G._bld = null; return null; });
@@ -123782,32 +123736,6 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     let n = 0;
     PROP_KINDS.forEach((k, ki) => { if (by[ki].length) { n += addInstanced(kit[k], G._propMat, by[ki], dest, 800); const m = dest.children[dest.children.length - 1]; if (m && m.isInstancedMesh) m.frustumCulled = false; } });
     G.nProps = n;
-  }
-  // GLX-EARTHTEX v2: load world/gta-earthtex.bin.gz ('EKT2') before first tile decodes
-  function ekLoad() {
-    if (G._ekP) return G._ekP;
-    if (!W.__ekOn) return (G._ekP = Promise.resolve(null));
-    G._ekP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-earthtex.bin.gz')).then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
-      if (!ab) return null;
-      let buf = new Uint8Array(ab);
-      if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
-      if (dv.getUint32(0, true) !== 0x32544b45) return null;   // 'EKT2'
-      const hl = dv.getUint32(4, true), hdr = JSON.parse(new TextDecoder().decode(buf.subarray(8, 8 + hl)));
-      const ts = new Uint32Array(hdr.nt + 1); let o = 8 + hl;
-      for (let i = 0; i <= hdr.nt; i++, o += 4) ts[i] = dv.getUint32(o, true);
-      const cat = buf.slice(o, o + hdr.n);
-      G._ek = { ts, cat, names: hdr.cats.map(c => EK_PHOTO['ek_' + c] ? 'ek_' + c : null) };
-      let k = 0; for (let i = 0; i < cat.length; i++) if (cat[i]) k++; G.nEarthTex = k;
-      return G._ek;
-    }).catch(e => { G.ekErr = String(e); return null; });
-    return G._ekP;
-  }
-  function ekCat(b) {
-    const E = G._ek; if (!E || !W.__ekOn || b.ovr || b.ead1 || b.ead1k) return null;
-    const ti = (b.id / 4096) | 0; if (ti < 0 || ti + 1 >= E.ts.length) return null;
-    const i = E.ts[ti] + (b.id & 4095); if (i >= E.ts[ti + 1]) return null;
-    const c = E.cat[i]; return c ? E.names[c] : null;
   }
   function fpOn() { return !W.__noGtaFacades && !!G._fp; }
   function fpLoad() {
@@ -124191,7 +124119,6 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
         if (b.ead1k && ead1Old(b, 'facade')) continue;   // EAD1: rebuilt by ead1Build, the old one is not built at all
-        if (!W.__ekFullMap && b.rings && b.rings[0]) { const _rx = b.rings[0][0], _rz = b.rings[0][1]; if (_rx < EK_CROP[0] || _rx > EK_CROP[1] || _rz < EK_CROP[2] || _rz > EK_CROP[3]) { G.nEkCropped = (G.nEkCropped || 0) + 1; continue; } }   // GLX-EARTHTEX v2 map crop (off: ?fullmap=1)
         const near = nearT || !!(b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && !W.__noGtaOverrides);   // v1.2.270 GLX-DALPHOTO270: the Dalmuir towers always get the full facade, even far away
         const hv = hash01(b.id & 4095, b.id >> 12, 41), hv2 = hash01(b.id & 4095, b.id >> 12, 53);
         const lm = lmAt(b);
@@ -124199,12 +124126,9 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         if (lm && lm.fam) fam = lm.fam;
         else if (b.flags & 2) fam = 'harlA';
         else { const cn = KIT_CLS[b.cls] || 'sand'; fam = (cn === 'sand' || cn === 'red' || cn === 'harl' || cn === 'brick') ? cn + (hv < 0.5 ? 'A' : 'B') : cn; }
-        const ekc = (lm && lm.fam) ? null : ekCat(b); if (ekc) fam = ekc;   // GLX-EARTHTEX v2 real Clydebank photo facade
         const spec = KIT_SPECS[fam], base = spec.base, j = 0.88 + hash01(b.id & 4095, b.id >> 12, 43) * 0.16, wj = 1 + (hv2 - 0.5) * 0.07;
-        const fp = (fpUse && !lm && !ekc) ? fpGet(b) : null, wc = fp ? fp.col.map(v => v * 255) : b.col;
-        const ej = 0.94 + hash01(b.id & 4095, b.id >> 12, 43) * 0.10;
-        const col = ekc ? [ej, ej, ej] : [Math.min(1, wc[0] / base[0] * j * wj), Math.min(1, wc[1] / base[1] * j), Math.min(1, wc[2] / base[2] * j / wj)];
-        if (ekc) { G.nEkNew = (G.nEkNew || 0) + 1; if (fp || fam !== ekc) G.nEkOld = (G.nEkOld || 0) + 1; }   // GLX-EARTHTEX v2 0-overlap proof
+        const fp = (fpUse && !lm) ? fpGet(b) : null, wc = fp ? fp.col.map(v => v * 255) : b.col;
+        const col = [Math.min(1, wc[0] / base[0] * j * wj), Math.min(1, wc[1] / base[1] * j), Math.min(1, wc[2] / base[2] * j / wj)];
         const fpNear = fp && near, fpb = fpNear ? FP_SPECS[fp.mat].base : null;
         const fcol = (fpNear && fp.mat === 'dp') ? [1, 1, 1] : fpNear ? [fp.col[0] * 255 / fpb[0] * j * wj, fp.col[1] * 255 / fpb[1] * j, fp.col[2] * 255 / fpb[2] * j / wj] : null;
         let fpDoorDone = false, doorEdge = -1;
@@ -124259,11 +124183,10 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             const nx = (bz - az) / L, nz = -(bx - ax) / L;
             const Hw = Math.max(1, wallTop - g0), stH = 12 / rows;
             let nSt = Math.max(1, Math.round(Hw / (spec.storeyH || stH))); if (nSt > rows && Hw <= 14.5) nSt = rows;
-            const _ep = spec.ekPhoto;
-            const v1 = _ep ? (Hw / _ep[1]) : (nSt / rows), v0 = ((y0 - g0) / Hw) * v1;
+            const v1 = nSt / rows, v0 = ((y0 - g0) / Hw) * v1;
             const nBay = Math.max(1, Math.round(L / (12 / bays)));
-            u = _ep ? (hash01(b.id & 4095, i + r * 17, 61) * 0.5) : (Math.floor(hash01(b.id & 4095, i + r * 17, 61) * bays) / bays);
-            const u1 = _ep ? (u + L / _ep[0]) : (u + nBay / bays);
+            u = Math.floor(hash01(b.id & 4095, i + r * 17, 61) * bays) / bays;
+            const u1 = u + nBay / bays;
             if (fpNear) {
               const eave = wallTop - g0, nBay = L < 1.8 ? 1 : Math.max(1, Math.round(L / fp.bay)), bw = L / nBay;
               let road = false;
@@ -124459,7 +124382,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       g.computeVertexNormals();
       addMesh(g, mat, dest);
     }
-    Object.keys(packs).forEach(f => emit(packs[f], EK_PHOTO[f] ? ekPhotoMat(f) : kit.wallMat(f), true));
+    Object.keys(packs).forEach(f => emit(packs[f], kit.wallMat(f), true));
     emit(roofP, kit.roofPitch, true);
     emit(roofT, kit.roofTile, true);
     hedgeP.uv = null; emit(hedgeP, kit.hedge, false);
