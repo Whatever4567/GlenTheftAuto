@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.341';
+const GAME_VERSION = '1.2.342';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65820,6 +65820,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.342", "d": "2026-12-19", "notes": ["GlenTheftAuto: Clydebank buildings now use real photos of local walls, and the map is cut down to Frank's Clydebank area (the full map comes back with ?fullmap=1, the old walls with ?noearthtex=1). Street lights that stood on the road now stand on the pavement (old spots with ?oldlights=1)."]},
 {"v": "v1.2.341", "d": "2026-12-17", "notes": ["GlenTheftAuto: when you get into a parked street car, you now drive that same car. Before, every street car turned into the same blocky car once you were driving it. The car you get out of keeps its look too. To get the old behaviour back: ?olddrivecar=1."]},
 {"v": "v1.2.338", "d": "2026-12-16", "notes": ["GlenTheftAuto: the front wheels turn left and right again when you steer. Since v1.2.331 they stayed pointing straight even though the car was turning. To get the old behaviour back: ?nowheelvis=1.", "GlenTheftAuto: the player now uses the current Glencraft player model and rig, the buff Highlander, still dressed in the GTA black suit with the white collar and tie. The old player is kept: add ?noGlxPlayer=1 to the link to use it.", "GlenTheftAuto: Modelz parked cars and Scottish street props now stand along the streets near you: parked cars along the kerbs, lamp posts, wheelie bins, bollards, benches, railings, traffic lights, bus shelters, phone boxes, post boxes, cones and shop signs on the pavements. Each kind is drawn in one go and only near the player, so driving stays light. The older parked street cars and older street furniture step aside while these are on (GLX-MZPROPS340, off ?noMzProps=1).", "GlenTheftAuto: the pause menu settings have a new Weather / Teleport tab. Weather picks Auto, Clear, Rain, Storm or Snow, the same as Glencraft, and remembers your pick. Teleport jumps you to the Clydebank Shopping Centre (outside), Hardgate or Dalmuir, lands you on the ground (with the car if you are driving), closes the menu and says where you went. Rain shows clear streaks and Snow shows falling flakes. Glencraft's day and night cycle and painted sky are back, with the old flat GTA sky and cube clouds hidden while it is on (off: window.__noGtaGlxSky = 1 or ?nogtaglxsky=1). Off: window.__noGtaTpWx = 1 or ?nogtatpwx=1.", "GlenTheftAuto: the city now has Glencraft's ambience sounds: wind, rain, thunder, drips after rain and insects, wind in the leaves near trees, water by the river, and the birds and day and night wind.", "Rain and wind follow the weather. In a car the rain sounds a little muffled, as if heard through the roof.", "To turn the ambience sounds off, add ?nogtaambience to the game link.", "GlenTheftAuto: the Dalmuir tower blocks, flats and the station footbridge now match Google Earth: window grids and coloured strips on each side, red-brown roof band, and a wide white covered footbridge with lift towers and stairs where they really are. To get the old look back add ?noead1=1 to the link.", "GlenTheftAuto: smoother pond (still off unless you add ?smoothWater=1): flat water at a steady level, a proper pond bed you can stand on everywhere, and banks that meet the water.", "GlenTheftAuto: the cars in the car parks can be got into and driven off, also while the new parked street cars are on. To get the old behaviour back add ?noLotDrive=1 to the link."]},
 {"v": "v1.2.337", "d": "2026-12-15", "notes": "GlenTheftAuto: driving fast no longer hitches while the map loads. The city tiles, near ground, fine ground and far roads used to be built all in the same frame; now one job per frame, the ones ahead of the car first, and the far roads in four slices (GLX-DRIVESTREAM, off ?noDriveStream=1). The walking people are now off by default so driving stays light; turn them back on with ?mzNpc=1."},
@@ -121346,6 +121347,52 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   };
   const KIT_CLS = { 0: 'sand', 1: 'red', 2: 'harl', 3: 'brick', 4: 'shop', 5: 'shed', 6: 'civic', 7: 'tower', 8: 'garage', 9: 'college' };
 
+  /* GLX-EARTHTEX v2 (19 Dec 2026, EAD-3): Real CC-BY-SA Clydebank perspective-rectified photo facades
+     (world/earthtex/*.jpg, 512px albedo, true 1m world scale, NO fake interiors, 100% offline,
+     0 API key, attributed in world/EARTHTEX-CREDITS.md) + Frankie's cropped Clydebank map bounds
+     (X: 0..4865, Z: 0..4319 = 8,888 buildings vs 73,390). Skips b.ovr / b.ead1 / b.ead1k (zero overlap).
+     Off switches (all old code kept): ?noearthtex=1 / window.__noEarthTex (old textures), ?fullmap=1 / window.__fullMap (full 73k map). */
+  const EK_ON = (() => { try { const q = new URLSearchParams(location.search); return !(W.__noEarthTex || q.get('noearthtex') === '1' || q.get('earthtex') === '0'); } catch (_) { return !W.__noEarthTex; } })();
+  const EK_FULLMAP = (() => { try { const q = new URLSearchParams(location.search); return !!(W.__fullMap || q.get('fullmap') === '1'); } catch (_) { return !!W.__fullMap; } })();
+  W.__ekOn = EK_ON; W.__ekFullMap = EK_FULLMAP;
+  const EK_CROP = [0, 4865, 0, 4319];   // Frankie's exact cropped Clydebank map rectangle (game X0,X1,Z0,Z1)
+  const EK_PHOTO = {
+    ek_tenement_red_sandstone: [11.5, 10.0],
+    ek_tenement_blonde_sandstone: [10.5, 10.0],
+    ek_tenement_red_shopfront: [12.0, 12.0],
+    ek_flats_harled_walkup: [11.5, 8.8],
+    ek_flats_white_modern: [9.5, 8.5],
+    ek_flats_brick_walkup: [10.5, 8.5],
+    ek_semi_roughcast_cream: [9.5, 5.4],
+    ek_semi_roughcast_white: [9.5, 5.4],
+    ek_terrace_sandstone_dalmuir: [10.0, 5.8],
+    ek_terrace_brick_modern: [9.5, 5.8],
+    ek_cottage_rubble_hardgate: [10.5, 5.8],
+    ek_tower_overclad_cream: [13.0, 17.5],
+    ek_shop_parade_coop: [14.0, 6.0],
+    ek_church_red_sandstone: [12.0, 10.5],
+    ek_church_modern_render: [12.0, 7.5],
+    ek_civic_ashlar_clydebank: [14.0, 9.0],
+    ek_industrial_clad_cbank: [14.0, 6.2],
+    ek_school_modern_cbank: [14.0, 6.8]
+  };
+  Object.keys(EK_PHOTO).forEach(k => { KIT_SPECS[k] = { key: k, base: [255, 255, 255], ekPhoto: EK_PHOTO[k], storeys: 4, bays: 4 }; });
+  const EK_MC = {};
+  function ekPhotoMat(name) {
+    if (EK_MC[name]) return EK_MC[name];
+    const slug = name.replace(/^ek_/, '');
+    const tl = new THREE.TextureLoader();
+    const baseDir = (G.bldSource || 'world/gta-buildings.bin.gz').replace(/[^/]*$/, 'earthtex/');
+    const aniso = (typeof window.__distAAon === 'function' && window.__distAAon()) ? window.__distAAaniso() : 4;
+    const map = tl.load(baseDir + slug + '.jpg');
+    map.wrapS = map.wrapT = THREE.RepeatWrapping; map.anisotropy = aniso;
+    map.generateMipmaps = true; map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
+    if (THREE.LinearEncoding != null) map.encoding = THREE.LinearEncoding;
+    // MeshLambertMaterial (not Phong): Phong is hit by the existing grid/voxel shader hook; Lambert = clean photo + faster on mobile. No bump map needed.
+    const mat = new THREE.MeshLambertMaterial({ map: map, vertexColors: true, color: 0xffffff });
+    return (EK_MC[name] = mat);
+  }
+
   function mkFacadeFor(rgb, seed) {
     const k = rgb.join(',');
     if (k === '214,198,170' || k === '212,196,168') return mkFacade(rgb, { wall: 'ashlar', seed: 3, frame: 'light' });
@@ -123596,6 +123643,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       hdr.cache = new Map();
       G._bld = hdr; G.nBldReal = hdr.n;
       try { await ovrLoad(); } catch (_) {}   // v1.2.269 GLX-GTAOVR269: per-building overrides must be in before the first tile decodes
+      try { await ekLoad(); } catch (_) {}   // GLX-EARTHTEX v2: real Clydebank photo facade map
       try { if (W.__mc271 && W.__mc271.brefP) await W.__mc271.brefP; } catch (_) {}   // v1.2.273 GLX-MICROCUBE: real roof/wall reference (buildings-ref.json), flag only
       return hdr;
     }).catch(e => { console.warn('GTA buildings failed', e); G._bld = null; return null; });
@@ -123734,6 +123782,32 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     let n = 0;
     PROP_KINDS.forEach((k, ki) => { if (by[ki].length) { n += addInstanced(kit[k], G._propMat, by[ki], dest, 800); const m = dest.children[dest.children.length - 1]; if (m && m.isInstancedMesh) m.frustumCulled = false; } });
     G.nProps = n;
+  }
+  // GLX-EARTHTEX v2: load world/gta-earthtex.bin.gz ('EKT2') before first tile decodes
+  function ekLoad() {
+    if (G._ekP) return G._ekP;
+    if (!W.__ekOn) return (G._ekP = Promise.resolve(null));
+    G._ekP = fetch(G.bldSource.replace(/[^/]*$/, 'gta-earthtex.bin.gz')).then(r => r.ok ? r.arrayBuffer() : null).then(async ab => {
+      if (!ab) return null;
+      let buf = new Uint8Array(ab);
+      if (buf[0] === 0x1f && buf[1] === 0x8b) buf = new Uint8Array(await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+      if (dv.getUint32(0, true) !== 0x32544b45) return null;   // 'EKT2'
+      const hl = dv.getUint32(4, true), hdr = JSON.parse(new TextDecoder().decode(buf.subarray(8, 8 + hl)));
+      const ts = new Uint32Array(hdr.nt + 1); let o = 8 + hl;
+      for (let i = 0; i <= hdr.nt; i++, o += 4) ts[i] = dv.getUint32(o, true);
+      const cat = buf.slice(o, o + hdr.n);
+      G._ek = { ts, cat, names: hdr.cats.map(c => EK_PHOTO['ek_' + c] ? 'ek_' + c : null) };
+      let k = 0; for (let i = 0; i < cat.length; i++) if (cat[i]) k++; G.nEarthTex = k;
+      return G._ek;
+    }).catch(e => { G.ekErr = String(e); return null; });
+    return G._ekP;
+  }
+  function ekCat(b) {
+    const E = G._ek; if (!E || !W.__ekOn || b.ovr || b.ead1 || b.ead1k) return null;
+    const ti = (b.id / 4096) | 0; if (ti < 0 || ti + 1 >= E.ts.length) return null;
+    const i = E.ts[ti] + (b.id & 4095); if (i >= E.ts[ti + 1]) return null;
+    const c = E.cat[i]; return c ? E.names[c] : null;
   }
   function fpOn() { return !W.__noGtaFacades && !!G._fp; }
   function fpLoad() {
@@ -124117,6 +124191,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
         if (b.ead1k && ead1Old(b, 'facade')) continue;   // EAD1: rebuilt by ead1Build, the old one is not built at all
+        if (!W.__ekFullMap && b.rings && b.rings[0]) { const _rx = b.rings[0][0], _rz = b.rings[0][1]; if (_rx < EK_CROP[0] || _rx > EK_CROP[1] || _rz < EK_CROP[2] || _rz > EK_CROP[3]) { G.nEkCropped = (G.nEkCropped || 0) + 1; continue; } }   // GLX-EARTHTEX v2 map crop (off: ?fullmap=1)
         const near = nearT || !!(b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && !W.__noGtaOverrides);   // v1.2.270 GLX-DALPHOTO270: the Dalmuir towers always get the full facade, even far away
         const hv = hash01(b.id & 4095, b.id >> 12, 41), hv2 = hash01(b.id & 4095, b.id >> 12, 53);
         const lm = lmAt(b);
@@ -124124,9 +124199,12 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         if (lm && lm.fam) fam = lm.fam;
         else if (b.flags & 2) fam = 'harlA';
         else { const cn = KIT_CLS[b.cls] || 'sand'; fam = (cn === 'sand' || cn === 'red' || cn === 'harl' || cn === 'brick') ? cn + (hv < 0.5 ? 'A' : 'B') : cn; }
+        const ekc = (lm && lm.fam) ? null : ekCat(b); if (ekc) fam = ekc;   // GLX-EARTHTEX v2 real Clydebank photo facade
         const spec = KIT_SPECS[fam], base = spec.base, j = 0.88 + hash01(b.id & 4095, b.id >> 12, 43) * 0.16, wj = 1 + (hv2 - 0.5) * 0.07;
-        const fp = (fpUse && !lm) ? fpGet(b) : null, wc = fp ? fp.col.map(v => v * 255) : b.col;
-        const col = [Math.min(1, wc[0] / base[0] * j * wj), Math.min(1, wc[1] / base[1] * j), Math.min(1, wc[2] / base[2] * j / wj)];
+        const fp = (fpUse && !lm && !ekc) ? fpGet(b) : null, wc = fp ? fp.col.map(v => v * 255) : b.col;
+        const ej = 0.94 + hash01(b.id & 4095, b.id >> 12, 43) * 0.10;
+        const col = ekc ? [ej, ej, ej] : [Math.min(1, wc[0] / base[0] * j * wj), Math.min(1, wc[1] / base[1] * j), Math.min(1, wc[2] / base[2] * j / wj)];
+        if (ekc) { G.nEkNew = (G.nEkNew || 0) + 1; if (fp || fam !== ekc) G.nEkOld = (G.nEkOld || 0) + 1; }   // GLX-EARTHTEX v2 0-overlap proof
         const fpNear = fp && near, fpb = fpNear ? FP_SPECS[fp.mat].base : null;
         const fcol = (fpNear && fp.mat === 'dp') ? [1, 1, 1] : fpNear ? [fp.col[0] * 255 / fpb[0] * j * wj, fp.col[1] * 255 / fpb[1] * j, fp.col[2] * 255 / fpb[2] * j / wj] : null;
         let fpDoorDone = false, doorEdge = -1;
@@ -124181,10 +124259,11 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             const nx = (bz - az) / L, nz = -(bx - ax) / L;
             const Hw = Math.max(1, wallTop - g0), stH = 12 / rows;
             let nSt = Math.max(1, Math.round(Hw / (spec.storeyH || stH))); if (nSt > rows && Hw <= 14.5) nSt = rows;
-            const v1 = nSt / rows, v0 = ((y0 - g0) / Hw) * v1;
+            const _ep = spec.ekPhoto;
+            const v1 = _ep ? (Hw / _ep[1]) : (nSt / rows), v0 = ((y0 - g0) / Hw) * v1;
             const nBay = Math.max(1, Math.round(L / (12 / bays)));
-            u = Math.floor(hash01(b.id & 4095, i + r * 17, 61) * bays) / bays;
-            const u1 = u + nBay / bays;
+            u = _ep ? (hash01(b.id & 4095, i + r * 17, 61) * 0.5) : (Math.floor(hash01(b.id & 4095, i + r * 17, 61) * bays) / bays);
+            const u1 = _ep ? (u + L / _ep[0]) : (u + nBay / bays);
             if (fpNear) {
               const eave = wallTop - g0, nBay = L < 1.8 ? 1 : Math.max(1, Math.round(L / fp.bay)), bw = L / nBay;
               let road = false;
@@ -124380,7 +124459,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       g.computeVertexNormals();
       addMesh(g, mat, dest);
     }
-    Object.keys(packs).forEach(f => emit(packs[f], kit.wallMat(f), true));
+    Object.keys(packs).forEach(f => emit(packs[f], EK_PHOTO[f] ? ekPhotoMat(f) : kit.wallMat(f), true));
     emit(roofP, kit.roofPitch, true);
     emit(roofT, kit.roofTile, true);
     hedgeP.uv = null; emit(hedgeP, kit.hedge, false);
@@ -132420,6 +132499,82 @@ diffuseColor.rgb *= tx;`);
     scene.add(grp); MP.ready = true;
   }
 
+  // ---- EAD-6: street lights on the pavement, never on the road carriageway ----
+  // The Modelz lamp posts were placed hw + 0.75 m from the straight OSM centre-line segments, but the road ribbons are drawn
+  // along a smoothed Catmull-Rom curve (and junction discs fill the crossings), so on bends and near junctions the post (local
+  // x -0.55..-0.15, the arm reaches +X over the road) ended up on the asphalt. Each post base is now tested against the drawn
+  // carriageway (same curve, hw + 0.1, plus junction discs q[2] + 0.1) and, if any part of its base is within 0.15 m of it,
+  // moved straight out along the side it stands on until the whole base is on the pavement / verge. Original placement: ?oldlights=1.
+  const E6_OLD = (() => { try { return /[?&]oldlights=1/.test(W.location.search || '') || !!W.__oldLights; } catch (_) { return !!W.__oldLights; } })();
+  const E6 = W.__ead6Lights = { old: E6_OLD ? 1 : 0, total: 0, onRoad: 0, onRoadBefore: 0, moved: 0, skipped: 0 };
+  let E6S = null, E6W = null;
+  const E6CS = 16, E6BASE = [[-0.55, -0.2], [-0.55, 0.2], [-0.15, 0.2], [-0.15, -0.2], [-0.35, 0]], E6M = 0.15;
+  function e6resample(w) {
+    const P = w.pts, n = w.n || P.length / 2, S = 2, out = [{ x: P[0], z: P[1] }];
+    const q = k => k < 0 ? [2 * P[0] - P[2], 2 * P[1] - P[3]] : k >= n ? [2 * P[n * 2 - 2] - P[n * 2 - 4], 2 * P[n * 2 - 1] - P[n * 2 - 3]] : [P[k * 2], P[k * 2 + 1]];
+    for (let k = 1; k < n; k++) {
+      const p1 = q(k - 1), p2 = q(k), L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+      if (L < 0.05) continue;
+      const p0 = n > 2 ? q(k - 2) : p1, p3 = n > 2 ? q(k + 1) : p2, m = Math.max(1, Math.ceil(L / S));
+      const d01 = Math.max(0.05, Math.sqrt(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]))), d12 = Math.sqrt(L), d23 = Math.max(0.05, Math.sqrt(Math.hypot(p3[0] - p2[0], p3[1] - p2[1])));
+      const T1 = [0, 0], T2 = [0, 0];
+      for (let c = 0; c < 2; c++) {
+        T1[c] = (d12 * ((p1[c] - p0[c]) / d01 - (p2[c] - p0[c]) / (d01 + d12) + (p2[c] - p1[c]) / d12));
+        T2[c] = (d12 * ((p2[c] - p1[c]) / d12 - (p3[c] - p1[c]) / (d12 + d23) + (p3[c] - p2[c]) / d23));
+      }
+      for (let t = 1; t <= m; t++) {
+        const u = t / m, u2 = u * u, u3 = u2 * u, h00 = 2 * u3 - 3 * u2 + 1, h10 = u3 - 2 * u2 + u, h01 = -2 * u3 + 3 * u2, h11 = u3 - u2;
+        out.push({ x: h00 * p1[0] + h10 * T1[0] + h01 * p2[0] + h11 * T2[0], z: h00 * p1[1] + h10 * T1[1] + h01 * p2[1] + h11 * T2[1] });
+      }
+    }
+    return out;
+  }
+  function e6build(G) {
+    const ways = G._roads.ways, seg = [], grid = new Map(), jg = [];
+    const add = (ax, az, bx, bz, hw, r) => {
+      const k = seg.length / 6; seg.push(ax, az, bx, bz, hw, r);
+      const pad = hw + r + 3;
+      for (let gx = Math.floor((Math.min(ax, bx) - pad) / E6CS); gx <= Math.floor((Math.max(ax, bx) + pad) / E6CS); gx++) for (let gz = Math.floor((Math.min(az, bz) - pad) / E6CS); gz <= Math.floor((Math.max(az, bz) + pad) / E6CS); gz++) {
+        const key = gx * 65536 + gz; let l = grid.get(key); if (!l) grid.set(key, l = []); l.push(k);
+      }
+    };
+    for (const w of ways) {
+      if (!(w.hw >= 1.2)) continue;
+      const rs = e6resample(w);
+      for (let i = 0; i + 1 < rs.length; i++) add(rs[i].x, rs[i].z, rs[i + 1].x, rs[i + 1].z, w.hw + 0.1, 0);
+    }
+    if (G._roads.jg) { const seen = new Set(); for (const l of G._roads.jg.values()) for (const q of l) { const key = q[0] + ',' + q[1]; if (seen.has(key)) continue; seen.add(key); jg.push(q); add(q[0], q[1], q[0], q[1], q[2] + 0.1, 0); } }
+    E6S = { seg: Float64Array.from(seg), grid }; E6W = ways;
+  }
+  // deepest penetration of (x, z) into any drawn carriageway / junction disc (+ = inside), with outward direction
+  function e6pen(x, z) {
+    if (!E6S) return { pen: -99 };
+    const S = E6S.seg, l = E6S.grid.get(Math.floor(x / E6CS) * 65536 + Math.floor(z / E6CS)); if (!l) return { pen: -99 };
+    let best = { pen: -99 };
+    for (const k of l) {
+      const o = k * 6, ax = S[o], az = S[o + 1], dx = S[o + 2] - ax, dz = S[o + 3] - az, L2 = dx * dx + dz * dz;
+      let t = L2 > 1e-9 ? ((x - ax) * dx + (z - az) * dz) / L2 : 0; t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = ax + t * dx, pz = az + t * dz, ex = x - px, ez = z - pz, d = Math.hypot(ex, ez), pen = S[o + 4] - d;
+      if (pen > best.pen) best = { pen, d, px, pz, ex, ez };
+    }
+    return best;
+  }
+  // worst (largest) penetration over the post base corners; > -E6M means the base touches / is too close to the carriageway
+  function e6base(x, z, yaw) {
+    const c = Math.cos(yaw), s = Math.sin(yaw); let worst = -99;
+    for (const [lx, lz] of E6BASE) { const p = e6pen(x + c * lx + s * lz, z - s * lx + c * lz); if (p.pen > worst) worst = p.pen; }
+    return worst;
+  }
+  function e6fix(x, z, yaw, ox, oz) {
+    const b0 = e6base(x, z, yaw);
+    if (b0 <= -E6M) return [x, z, 0];
+    for (let step = 0.1; step <= 6.001; step += 0.1) {
+      const nx = x + ox * step, nz = z + oz * step;
+      if (e6base(nx, nz, yaw) <= -E6M) return [nx, nz, 1];
+    }
+    return null;
+  }
+
   // ---- road segment grid (built once) ----
   let SEG = null, WAYS = null, JG = null;
   const CS = 32;
@@ -132460,7 +132615,10 @@ diffuseColor.rgb *= tx;`);
 
   // ---- placement: returns list of [type, x, z, yaw] for everything within RR of (px, pz) ----
   const CARPICK = ['car_hatchback', 'car_hatchback_blue', 'car_hatchback_white', 'car_saloon', 'car_saloon_black', 'car_estate', 'car_estate_grey', 'car_van', 'car_van_blue', 'car_hatchback', 'car_saloon', 'car_black_cab'];
+  let E6MOVED = 0, E6SKIP = 0; const E6MV = new Map();
   function place(G, px, pz, RR) {
+    if (!E6S || E6W !== G._roads.ways) e6build(G);
+    E6MOVED = 0; E6SKIP = 0; E6MV.clear();
     const out = [], ways = WAYS;
     for (let wi = 0; wi < ways.length; wi++) {
       const w = ways[wi], bb = w.bb; if (!bb || bb[0] > px + RR || bb[2] < px - RR || bb[1] > pz + RR || bb[3] < pz - RR) continue;
@@ -132499,7 +132657,11 @@ diffuseColor.rgb *= tx;`);
             if (hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 31) > 0.78) return;
             const o = hw + 0.75, x = cx + nx * o * side, z = cz + nz * o * side;
             const toRoad = side > 0 ? Math.atan2(nz, -nx) : Math.atan2(-nz, nx);   // arm (+X) toward the road
-            put('prop_lamp_post', x, z, toRoad);
+            if (E6_OLD || !E6S) { put('prop_lamp_post', x, z, toRoad); return; }   // EAD-6 off-switch: original placement
+            const fx = e6fix(x, z, toRoad, nx * side, nz * side);
+            if (!fx) { E6SKIP++; return; }
+            if (fx[2]) { E6MOVED++; E6MV.set(Math.round(fx[0] * 100) + ',' + Math.round(fx[1] * 100), 1); }
+            put('prop_lamp_post', fx[0], fx[1], toRoad);
           });
           walk(13, (slot, cx, cz) => {   // wheelie bins
             const h = hsh(wi * 2 + (side > 0 ? 0 : 1), slot, 32); if (h > 0.2) return;
@@ -132555,6 +132717,17 @@ diffuseColor.rgb *= tx;`);
           }
         }
       }
+    }
+    // EAD-6 proof counter over the lamp posts this call returns (drawn ones)
+    {
+      let tot = 0, on = 0, onB = 0, mv = 0;
+      for (const it of out) {
+        if (it[0] !== 'prop_lamp_post') continue;
+        tot++;
+        if (e6base(it[1], it[2], it[3]) > 0) on++;
+        if (E6MV.has(Math.round(it[1] * 100) + ',' + Math.round(it[2] * 100))) mv++;
+      }
+      E6.total = tot; E6.onRoad = on; E6.moved = E6_OLD ? 0 : mv; E6.skipped = E6SKIP; E6.calls = (E6.calls || 0) + 1;
     }
     return out;
   }
