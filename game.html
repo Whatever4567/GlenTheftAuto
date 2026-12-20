@@ -190,15 +190,32 @@
 <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
 <script>if(window.__noLogo1376)document.documentElement.classList.add('noLogo1376');</script>
 <script>if(!window.__lobbyGta){var _pl=document.createElement("link");_pl.rel="preload";_pl.as="image";_pl.href="assets/ui/logo-glencraft-blocky-gold.webp";document.head.appendChild(_pl);}</script>
-<link rel="icon" type="image/png" sizes="32x32" href="assets/ui/favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="assets/ui/favicon-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="assets/ui/apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/gta-favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="assets/gta-favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="assets/gta-apple-touch-icon.png">
 <link rel="manifest" href="site.webmanifest">
+<!-- v1.2.342 GLX-GTABRAND342: GlenTheftAuto share preview, title and icons (was showing Glencraft). -->
+<meta name="description" content="GlenTheftAuto: Clydebank open-world drive. Cruise Dalmuir and the Clyde, take on street missions and explore the city.">
+<meta name="application-name" content="GlenTheftAuto">
+<meta name="apple-mobile-web-app-title" content="GlenTheftAuto">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Glencraft: Survival 4K">
-<meta property="og:image" content="https://whatever4567.github.io/glencraft/assets/ui/og-image.jpg">
+<meta property="og:site_name" content="GlenTheftAuto">
+<meta property="og:title" content="GlenTheftAuto">
+<meta property="og:description" content="GlenTheftAuto: Clydebank open-world drive. Cruise Dalmuir and the Clyde, take on street missions and explore the city.">
+<meta property="og:url" content="https://whatever4567.github.io/GlenTheftAuto/">
+<meta property="og:image" content="https://whatever4567.github.io/GlenTheftAuto/assets/og-glentheftauto.png">
+<meta property="og:image:secure_url" content="https://whatever4567.github.io/GlenTheftAuto/assets/og-glentheftauto.png">
+<meta property="og:image:type" content="image/png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GlenTheftAuto logo over the Clydebank skyline">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://whatever4567.github.io/glencraft/assets/ui/og-image.jpg">
+<meta name="twitter:title" content="GlenTheftAuto">
+<meta name="twitter:description" content="GlenTheftAuto: Clydebank open-world drive. Cruise Dalmuir and the Clyde, take on street missions and explore the city.">
+<meta name="twitter:image" content="https://whatever4567.github.io/GlenTheftAuto/assets/og-glentheftauto.png">
+<meta name="twitter:image:alt" content="GlenTheftAuto logo over the Clydebank skyline">
+<link rel="canonical" href="https://whatever4567.github.io/GlenTheftAuto/">
 <style id="logo1376-early">
 /* GLX-LOGO1376 early: show the chunky gold logo before the late scripts run.
    html.noLogo1376 restores the previous drawn wordmark. */
@@ -319,7 +336,7 @@ html.glen-portrait-lock,html.glen-portrait-lock body{overflow:hidden!important}
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-live', 'polite');
         el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = '<div class="glen-rot-ico" aria-hidden="true"><svg viewBox="0 0 64 64" width="86" height="86" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="8" width="28" height="48" rx="5"/><path d="M8 28c-2 8 2 20 14 24"/><path d="M56 36c2-8-2-20-14-24"/><path d="M8 28l-5 8M8 28l8 3"/><path d="M56 36l5-8M56 36l-8-3"/></svg></div><div class="glen-rot-msg">Rotate your phone</div><div class="glen-rot-sub">Glencraft plays in landscape</div>';
+        el.innerHTML = '<div class="glen-rot-ico" aria-hidden="true"><svg viewBox="0 0 64 64" width="86" height="86" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="8" width="28" height="48" rx="5"/><path d="M8 28c-2 8 2 20 14 24"/><path d="M56 36c2-8-2-20-14-24"/><path d="M8 28l-5 8M8 28l8 3"/><path d="M56 36l5-8M56 36l-8-3"/></svg></div><div class="glen-rot-msg">Rotate your phone</div><div class="glen-rot-sub">' + ((window.__lobbyGta || window.__gtaOnly1551) ? 'GlenTheftAuto' : 'Glencraft') + ' plays in landscape</div>';
         (document.body || document.documentElement).appendChild(el);
         el.addEventListener('pointerdown', function (e) { try { e.preventDefault(); e.stopPropagation(); if (U.requestLock) U.requestLock(); } catch (_) {} }, true);
         el.addEventListener('click', function (e) { try { e.preventDefault(); e.stopPropagation(); if (U.requestLock) U.requestLock(); } catch (_) {} }, true);
@@ -542,7 +559,7 @@ html.glen-portrait-lock,html.glen-portrait-lock body{overflow:hidden!important}
 <!-- glencraft-build: load1289 -->
 <!-- glencraft-build: perf1286 -->
 <!-- glencraft-build: b1251-popstar -->
-<title>Glencraft: Survival 4K</title>
+<title>GlenTheftAuto</title>
 <style>
 :root{
   --moss:#4E8752;--glass:rgba(18,26,20,.78);--line:rgba(110,140,115,.45);--txt:#F5F8F2;--muted:#A2B6A3;
@@ -14097,7 +14114,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.347';
+const GAME_VERSION = '1.2.348';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65826,6 +65843,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.348", "d": "2026-12-20", "notes": ["GlenTheftAuto: sharing the GlenTheftAuto link now shows the GlenTheftAuto name and a new GlenTheftAuto logo picture, instead of Glencraft. The browser tab, bookmarks and home-screen icon now use the GlenTheftAuto gold badge logo.", "GlenTheftAuto: the old near ground is tucked just under the new cube ground wherever the cubes cover it, so it can no longer poke up through the cubes. Same off switch as the anti-shimmer work: ?noAntiShimmer=1."]},
 {"v":"v1.2.347","d":"2026-12-20","notes":["GlenTheftAuto: the theme is back on the foundation of the earlier Clyde Grey theme and rebuilt from there, with no talkbox or whine leads. It is played by strings, French horn, tenor sax, electric piano, grand piano, harp, vibraphone and timpani over a tighter 808 and drum groove. It loops on the title and loading screens, then plays once through after the city loads, the same as before.","To go back to the previous theme, add ?nogtathemev4 to the game link."]},
 {"v": "v1.2.346", "d": "2026-12-20", "notes": ["GlenTheftAuto: the loading screen now has a Play button, so you can skip ahead and hop into the city. If you tap it while the city is still building, it remembers and jumps in the moment the city is ready, so you never land on a black screen or a half-built city. It works with touch, mouse, Enter or Space, and controller A or Start. The theme keeps playing without restarting.", "To hide the Play button and get the old loading screen back: ?noloadplaybtn."]},
 {"v": "v1.2.345", "d": "2026-12-20", "notes": ["GlenTheftAuto: the row of red sandstone buildings at 627 Dumbarton Road in Dalmuir is now a detailed 3D model, with crow-stepped gables, bay windows, shopfronts, dormers and chimney stacks. To get the old look back: ?noHeroScan=1."]},
@@ -129258,13 +129276,13 @@ diffuseColor.rgb *= tx;`);
       if (SNAP.sig.get(g) === sigAll) return; SNAP.sig.set(g, sigAll);
       if (!g.userData.asY0) g.userData.asY0 = Float32Array.from({ length: pos.count }, (_, i) => pos.getY(i));
       const y0 = g.userData.asY0, e = o.matrixWorld.elements; if (Math.abs(e[1]) > 1e-6 || Math.abs(e[9]) > 1e-6 || Math.abs(e[5] - 1) > 1e-6) return;   // only plain (unrotated, unscaled-in-y) meshes
-      let ch = 0;
+      let ch = 0; const isT = o.name === 'gtaTerrainHi';   // v1.2.321: the old near terrain is tucked just under the cube tops where the cubes cover it (it poked up to 1 m through them and read as hovering ground)
       for (let i = 0; i < pos.count; i++) {
         const lx = pos.getX(i), lz = pos.getZ(i), wx = e[0] * lx + e[8] * lz + e[12], wz = e[2] * lx + e[10] * lz + e[14], wy = y0[i] + e[13];
         let ny = y0[i];
         const c = NC.get(Math.floor(wx / CS) + ',' + Math.floor(wz / CS));
         if (c && c.tops && c.flats) { const ii = Math.min(c.N - 1, Math.max(0, Math.floor((wx - c.x0) / c.V))), jj = Math.min(c.N - 1, Math.max(0, Math.floor((wz - c.z0) / c.V))), k = jj * c.N + ii;
-          if (!c.flats[k]) { const d = wy - c.tops[k]; if (d > 0.06 && d < 0.6) ny = c.tops[k] + 0.02 - e[13]; } }
+          if (!c.flats[k]) { const d = wy - c.tops[k]; if (isT ? (d > 0.005 && d < 4) : (d > 0.06 && d < 0.6)) ny = c.tops[k] + (isT ? -0.12 : 0.02) - e[13]; } }
         if (ny !== pos.getY(i)) { pos.setY(i, ny); ch++; }
       }
       if (ch) { pos.needsUpdate = true; g.computeBoundingSphere(); SNAP.verts += ch; } SNAP.n++;
