@@ -778,3 +778,9 @@ Built by `tools/audio-source/main-remix/` with open-source tools: **librosa** (I
 - Tower colours (cream render, orange-terracotta brick, brown brick base) are taken from the owner's own reference photo and concept render. No Google imagery or Street View was used. Mapillary / Geograph are the street-level sources.
 - KartaView (CC BY-SA 4.0, © KartaView contributors, https://kartaview.org): tried as a street-level reference for the Dalmuir towers and station at their map positions; its nearby-photos API (api.openstreetcam.org) was not reachable from the build box on 2026-12-14, so no new KartaView photo was used for this change (the earlier facade measurements in v1.2.231 already credit KartaView above).
 - Evidence checked on 2026-12-14 (OSM API bbox -4.4300,55.9105,-4.4240,55.9135; Geograph 3613271 and 2352908, Thomas Nugent, CC BY-SA 2.0; Geograph 648741 and 759174, Stephen Sweeney, CC BY-SA 2.0): platform refs, shelters, tactile paving and the footbridge from OSM; the building, door canopy, footbridge and masts from the Geograph photos. Photos are reference only, no pixels are used.
+
+## GlenTheftAuto Dalmuir ground v2 (GLX-GROUNDV2)
+- Ground material map and real-colour tint for the Dalmuir square (X1604-2244, Z2320-2960): Contains modified Copernicus Sentinel data 2023-2026.
+- Contains public sector information licensed under the Open Government Licence v3.0 (Scottish Remote Sensing Portal LiDAR Phase 6).
+- Tiling detail textures and normal maps (grass, paving flags, road, car park, path, planting, ground under trees, rail ballast, platform slabs): CC0 1.0, made for GlenTheftAuto, no third-party pixels. Files: `world/cube-ground/gv2/`.
+- Off switch: `?noGroundV2=1`.
