@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.344';
+const GAME_VERSION = '1.2.345';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65820,6 +65820,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.345", "d": "2026-12-20", "notes": ["GlenTheftAuto: the loading screen now has a Play button, so you can skip ahead and hop into the city. If you tap it while the city is still building, it remembers and jumps in the moment the city is ready, so you never land on a black screen or a half-built city. It works with touch, mouse, Enter or Space, and controller A or Start. The theme keeps playing without restarting.", "To hide the Play button and get the old loading screen back: ?noloadplaybtn."]},
 {"v": "v1.2.344", "d": "2026-12-20", "notes": ["GlenTheftAuto: Clydebank streets now have orange SPT bus shelters and bus stop poles, zebra crossings with Belisha beacons, red Royal Mail post boxes, council bins and bollards, all standing on the pavement. Street lamps get a slimmer UK column and lantern. The yellow lattice Titan Crane stands at Queen's Quay in place of the old blocky crane. To turn this off: ?noClydebankProps=1."]},
 {"v": "v1.2.343", "d": "2026-12-19", "notes": ["GlenTheftAuto: the new Clydebank building wall photos and the cut-down Clydebank map are held back for now, so buildings and the map look the way they did before. Street lights stay on the pavement. To get the old light spots back: ?oldlights=1."]},
 {"v": "v1.2.342", "d": "2026-12-19", "notes": ["GlenTheftAuto: street lights that stood on the road now stand on the pavement. To get the old spots back: ?oldlights=1."]},
@@ -133048,6 +133049,107 @@ diffuseColor.rgb *= tx;`);
     setInterval(hook, 500); hook();
   } catch (e) { U.err = String(e).slice(0, 200); }
 })(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="glx-loadplaybtn">
+/* v1.2.345 GLX-LOADPLAYBTN: a Play button on the GlenTheftAuto loading screen (#scr-gta-load) so the player can skip ahead into the city.
+   The loading screen lifts on its own as soon as the city around the spawn is built and drawn (v1.2.265), so the button never drops the
+   player into a half-built city: a tap while the city is still building is remembered, the button shows "Starting...", and the moment
+   the city is ready the loading screen lifts straight away. If the city is already up but the loading screen is still showing, the tap
+   lifts it at once. Touch, mouse click, Enter / Space and controller A / Start all work.
+   The GTA theme is not touched: it keeps playing from the same audio element, with no restart.
+   Off: window.__noLoadPlayBtn = 1, ?noloadplaybtn, or localStorage glen_noloadplaybtn = 1. */
+(function (W) {
+  var U = W.__loadPlayBtn = { on: 0, off: 0, queued: 0, taps: 0, entered: 0, shown: 0, via: '', err: null };
+  function isOff() {
+    try { if (W.__noLoadPlayBtn) return true; } catch (_) {}
+    try { if (/[?&]noloadplaybtn\b/.test((W.location && W.location.search) || '')) return true; } catch (_) {}
+    try { var v = localStorage.getItem('glen_noloadplaybtn'); if (v && v !== '0' && v !== 'false') return true; } catch (_) {}
+    return false;
+  }
+  if (isOff()) { U.off = 1; return; }
+  U.on = 1;
+  var btn = null, styleDone = 0, padPrev = 0, lastTap = 0;
+  function $(id) { return document.getElementById(id); }
+  function loadOn() { var l = $('scr-gta-load'); return !!(l && l.classList.contains('on')); }
+  function cityUp() { var G = W.__gta1524; return !!(G && G.active && G.ready); }
+  function addCss() {
+    if (styleDone) return; styleDone = 1;
+    var s = document.createElement('style'); s.id = 'glx-loadplaybtn-css';
+    s.textContent = '#gtaLoadPlayBtn{position:absolute;right:max(4%,env(safe-area-inset-right,0px));bottom:max(17%,calc(env(safe-area-inset-bottom,0px) + 12%));z-index:6;'
+      + 'appearance:none;-webkit-appearance:none;min-width:clamp(120px,16vw,220px);min-height:clamp(46px,9vh,72px);padding:10px 26px;border-radius:12px;'
+      + 'border:2px solid rgba(255,220,160,.75);background:linear-gradient(180deg,#3a2a14,#1a1208);color:#f6e6c0;'
+      + 'font:800 clamp(17px,2.6vw,28px)/1.2 system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;'
+      + 'box-shadow:0 6px 18px rgba(0,0,0,.6);touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}'
+      + '#gtaLoadPlayBtn:hover,#gtaLoadPlayBtn:focus,#gtaLoadPlayBtn:focus-visible{border-color:#fff1b8;color:#fff6d8;outline:3px solid rgba(240,208,120,.7);outline-offset:2px}'
+      + '#gtaLoadPlayBtn.queued{opacity:.85;border-style:dashed}'
+      + '#gtaLoadPlayBtn small{display:block;font:600 clamp(9px,1.2vw,13px)/1.2 system-ui,sans-serif;letter-spacing:.06em;opacity:.8;margin-top:3px;text-transform:none}'
+      + '@media (orientation:portrait){#gtaLoadPlayBtn{right:auto;left:50%;transform:translateX(-50%);bottom:max(18%,calc(env(safe-area-inset-bottom,0px) + 13%))}}';
+    (document.head || document.documentElement).appendChild(s);
+  }
+  function ensureBtn() {
+    var l = $('scr-gta-load'); if (!l) return null;
+    if (btn && btn.parentNode === l) return btn;
+    addCss();
+    btn = $('gtaLoadPlayBtn');
+    if (!btn) {
+      btn = document.createElement('button'); btn.type = 'button'; btn.id = 'gtaLoadPlayBtn';
+      btn.setAttribute('data-testid', 'gta-load-play'); btn.setAttribute('aria-label', 'Play: skip into the game');
+      btn.innerHTML = 'Play';
+      ['pointerdown', 'touchstart', 'mousedown'].forEach(function (t) { btn.addEventListener(t, function (e) { try { e.stopPropagation(); } catch (_) {} }, { passive: true }); });
+      btn.addEventListener('click', function (e) { try { e.preventDefault(); e.stopPropagation(); } catch (_) {} press('click'); });
+      l.appendChild(btn);
+    }
+    return btn;
+  }
+  function paint() {
+    if (!btn) return;
+    if (U.queued) { if (!btn.classList.contains('queued')) { btn.classList.add('queued'); btn.innerHTML = 'Starting...<small>Hopping in as soon as the city is ready</small>'; } }
+    else if (btn.classList.contains('queued')) { btn.classList.remove('queued'); btn.innerHTML = 'Play'; }
+  }
+  function lift() {
+    try { if (typeof W.showScreen === 'function') W.showScreen('none'); } catch (_) {}
+    try { var l = $('scr-gta-load'); if (l) l.classList.remove('on'); var m = $('menu'); if (m) m.classList.add('hidden'); document.body.classList.remove('inmenu'); } catch (_) {}
+    U.entered++; U.queued = 0;
+  }
+  function press(via) {
+    try {
+      if (isOff() || !loadOn()) return;
+      var t = Date.now(); if (t - lastTap < 250) return; lastTap = t;
+      U.taps++; U.via = via || '';
+      if (cityUp()) { lift(); return; }
+      U.queued = 1; paint();
+    } catch (e) { U.err = String(e && e.message || e); }
+  }
+  U.press = press;
+  function tick() {
+    try {
+      if (isOff()) { U.off = 1; U.on = 0; if (btn && btn.parentNode) btn.parentNode.removeChild(btn); btn = null; return; }
+      var on = loadOn();
+      if (on) {
+        var b = ensureBtn();
+        if (b && b.style.display === 'none') b.style.display = '';
+        U.shown = 1;
+        if (U.queued && cityUp()) lift();
+        var down = 0;
+        try { var pads = navigator.getGamepads ? navigator.getGamepads() : []; for (var i = 0; i < pads.length; i++) { var p = pads[i]; if (p && p.buttons && ((p.buttons[0] && p.buttons[0].pressed) || (p.buttons[9] && p.buttons[9].pressed))) down = 1; } } catch (_) {}
+        if (down && !padPrev) press('pad');
+        padPrev = down;
+      } else {
+        padPrev = 0;
+        if (U.queued && cityUp()) { U.queued = 0; U.entered++; }
+        if (btn && btn.classList.contains('queued') && !U.queued) paint();
+      }
+    } catch (e) { U.err = String(e && e.message || e); }
+  }
+  document.addEventListener('keydown', function (e) {
+    try {
+      if (!loadOn() || isOff()) return;
+      if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar' || e.keyCode === 13) { e.preventDefault(); press('key'); }
+    } catch (_) {}
+  }, true);
+  setInterval(tick, 120);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
+})(window);
 </script>
 </body>
 
