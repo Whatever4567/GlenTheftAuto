@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.344';
+const GAME_VERSION = '1.2.345';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65820,6 +65820,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.345", "d": "2026-12-20", "notes": ["GlenTheftAuto: the row of red sandstone buildings at 627 Dumbarton Road in Dalmuir is now a detailed 3D model, with crow-stepped gables, bay windows, shopfronts, dormers and chimney stacks. To get the old look back: ?noHeroScan=1."]},
 {"v": "v1.2.344", "d": "2026-12-20", "notes": ["GlenTheftAuto: Clydebank streets now have orange SPT bus shelters and bus stop poles, zebra crossings with Belisha beacons, red Royal Mail post boxes, council bins and bollards, all standing on the pavement. Street lamps get a slimmer UK column and lantern. The yellow lattice Titan Crane stands at Queen's Quay in place of the old blocky crane. To turn this off: ?noClydebankProps=1."]},
 {"v": "v1.2.343", "d": "2026-12-19", "notes": ["GlenTheftAuto: the new Clydebank building wall photos and the cut-down Clydebank map are held back for now, so buildings and the map look the way they did before. Street lights stay on the pavement. To get the old light spots back: ?oldlights=1."]},
 {"v": "v1.2.342", "d": "2026-12-19", "notes": ["GlenTheftAuto: street lights that stood on the road now stand on the pavement. To get the old spots back: ?oldlights=1."]},
@@ -121846,6 +121847,65 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   // proof counters: old builders report every replaced building they still build (must stay 0 with the new look on)
   function ead1Old(b, where) { if (!b.ead1k) return false; const C = EAD1.old || (EAD1.old = { built: {}, skipped: {} }); W.__ead1 = EAD1;
     if (b.ead1) { C.skipped[where] = (C.skipped[where] || 0) + 1; return true; } C.built[where] = (C.built[where] || 0) + 1; return false; }
+  const HERO_SCAN_IDS = new Set([2641925, 2641928, 2641932, 2641933]);
+  W.__eadHeroOldCount = 0; W.__eadHeroSkipped = 0; W.__eadHeroLoaded = false; W.__eadHeroErr = null;
+  function heroScanOn() {
+    if (W.__noHeroScan) return false;
+    try { if (/(?:[?&])noHeroScan(?:=1|&|$)/i.test(location.search)) return false; } catch (_) {}
+    return true;
+  }
+  function heroScanSkip(b) {
+    if (!b || !HERO_SCAN_IDS.has(b.id)) return false;
+    if (heroScanOn()) { W.__eadHeroSkipped = (W.__eadHeroSkipped || 0) + 1; return true; }
+    W.__eadHeroOldCount = (W.__eadHeroOldCount || 0) + 1;
+    return false;
+  }
+  W.__heroScanSkip = heroScanSkip;
+  function heroScanBuild(dest) {
+    const T3 = THREE;
+    const ensureLoader = () => {
+      if (T3.GLTFLoader) return Promise.resolve();
+      const src = 'assets/models/lib.js?v1018';
+      let sc = Array.from(document.scripts).find(x => (x.getAttribute('src') || '').indexOf('assets/models/lib.js') >= 0);
+      return new Promise((res, rej) => {
+        if (!sc) { sc = document.createElement('script'); sc.src = src; document.head.appendChild(sc); }
+        const done = () => T3.GLTFLoader ? res() : rej(new Error('GLTFLoader missing'));
+        sc.addEventListener('load', done, { once: true });
+        sc.addEventListener('error', () => rej(new Error('lib.js load failed')), { once: true });
+        if (T3.GLTFLoader) res();
+      });
+    };
+    const isSrgbOut = typeof renderer !== 'undefined' && renderer && renderer.outputEncoding === T3.sRGBEncoding;
+    const maxAniso = (typeof renderer !== 'undefined' && renderer && renderer.capabilities) ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+    const toLambert = m => {
+      if (!m) return m;
+      const map = m.map || null;
+      if (map) { map.encoding = isSrgbOut ? T3.sRGBEncoding : T3.LinearEncoding; map.anisotropy = maxAniso; map.needsUpdate = true; }
+      const col = map ? new T3.Color(0xffffff) : (m.color ? m.color.clone() : new T3.Color(0xffffff));
+      if (!map && !isSrgbOut) col.convertLinearToSRGB();
+      return new T3.MeshLambertMaterial({ color: col, map: map, side: T3.DoubleSide });
+    };
+    ensureLoader().then(() => new Promise((res, rej) => {
+      const L = new T3.GLTFLoader();
+      L.load('world/hero/dalmuir_dumbarton_rd_terrace.glb?v=1', res, undefined, rej);
+    })).then(gltf => {
+      const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+      if (!root) throw new Error('empty hero glb');
+      root.name = 'eadHeroDalmuirTerrace';
+      root.traverse(o => {
+        if (!o.isMesh) return;
+        o.material = Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material);
+        o.castShadow = false; o.receiveShadow = false;
+      });
+      // Place at exact world origin (OX=2024.0, OZ=2955.0) sitting flush on Dumbarton Rd ground elevation
+      const pts = [[2003.25,2931.25],[2013.25,2938.75],[2027.75,2950.0],[2042.0,2961.0],[2052.0,2968.75]];
+      let gy = 0; for (const q of pts) gy += heightAt(q[0], q[1]); gy /= pts.length;
+      root.position.set(2024.0, gy, 2955.0);
+      dest.add(root);
+      W.__eadHeroGroup = root;
+      W.__eadHeroLoaded = true;
+    }).catch(e => { W.__eadHeroErr = String(e); console.warn('HERO_SCAN_LOAD', e); });
+  }
   function ead1Area(p) { let a = 0; for (let i = 0, n = p.length; i < n; i++) { const q = p[i], r = p[(i + 1) % n]; a += q[0] * r[1] - r[0] * q[1]; } return a / 2; }
   function ead1Cen(p) { let x = 0, z = 0; for (const q of p) { x += q[0]; z += q[1]; } return [x / p.length, z / p.length]; }
   // which game building records our new meshes replace (matched by footprint centre + area); they are skipped by the old builders
@@ -122134,6 +122194,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     if (dpOn && dpF.P.length) g.add(new T3.Mesh(dpGeo(dpF.P, dpF.C), dpMats().flat));
     if (ead1On()) { try { ead1Build(g); } catch (e) { EAD1.err = 'build ' + e; console.warn('EAD1', e); } }   // EAD1: Earth-matched Dalmuir towers, flats, footbridge
+    // EAD-HERO-SCAN: 3D architectural hero .glb for Dalmuir Dumbarton Rd red-sandstone terrace (2641925, 2641928, 2641932, 2641933); off: ?noHeroScan=1
+    if (heroScanOn()) { try { heroScanBuild(g); } catch (e) { W.__eadHeroErr = String(e); console.warn('HERO_SCAN', e); } }
     dest.add(g);
   }
 
@@ -124120,6 +124182,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
         if (b.ead1k && ead1Old(b, 'facade')) continue;   // EAD1: rebuilt by ead1Build, the old one is not built at all
+        if (heroScanSkip(b)) continue;   // EAD-HERO-SCAN: replaced by 3D hero .glb
         const near = nearT || !!(b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && !W.__noGtaOverrides);   // v1.2.270 GLX-DALPHOTO270: the Dalmuir towers always get the full facade, even far away
         const hv = hash01(b.id & 4095, b.id >> 12, 41), hv2 = hash01(b.id & 4095, b.id >> 12, 53);
         const lm = lmAt(b);
@@ -125962,6 +126025,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
       for (const b of bldTile(tz * tw + tx)) {
         if (b.ead1) continue;   // EAD1: no old interior kit inside a rebuilt building
+        if (heroScanOn() && HERO_SCAN_IDS.has(b.id)) continue;   // EAD-HERO-SCAN
         if (b._gs === false) continue;
         if (b._gs === undefined) { const o = b.rings && b.rings[0]; if (!o) { b._gs = false; continue; } let x = 0, z = 0; const m = o.length / 2; for (let i = 0; i < m; i++) { x += o[i * 2]; z += o[i * 2 + 1]; } b._gc = [x / m, z / m]; b._gs = null; }
         const d = Math.hypot(px - b._gc[0], pz - b._gc[1]); if (d > 55 || d >= bd) continue;
@@ -131456,6 +131520,7 @@ diffuseColor.rgb *= tx;`);
       if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
       for (const b of bldTile(tz * tw + tx)) {
         if (b.ead1k) { const E = window.__ead1; const C = E && (E.old || (E.old = { built: {}, skipped: {} })); if (b.ead1) { if (C) C.skipped.voxel = (C.skipped.voxel || 0) + 1; continue; } if (C) C.built.voxel = (C.built.voxel || 0) + 1; }   // EAD1: rebuilt by ead1Build, old one not built
+        if (window.__heroScanSkip && window.__heroScanSkip(b)) continue;   // EAD-HERO-SCAN
         const o = b.rings[0], n = o.length / 2; if (n < 3) continue;
         let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, cxs = 0, czs = 0;
         for (let i = 0; i < n; i++) { const x = o[i * 2], z = o[i * 2 + 1]; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mnz = Math.min(mnz, z); mxz = Math.max(mxz, z); cxs += x; czs += z; }
