@@ -14091,7 +14091,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.343';
+const GAME_VERSION = '1.2.344';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65820,6 +65820,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v": "v1.2.344", "d": "2026-12-20", "notes": ["GlenTheftAuto: Clydebank streets now have orange SPT bus shelters and bus stop poles, zebra crossings with Belisha beacons, red Royal Mail post boxes, council bins and bollards, all standing on the pavement. Street lamps get a slimmer UK column and lantern. The yellow lattice Titan Crane stands at Queen's Quay in place of the old blocky crane. To turn this off: ?noClydebankProps=1."]},
 {"v": "v1.2.343", "d": "2026-12-19", "notes": ["GlenTheftAuto: the new Clydebank building wall photos and the cut-down Clydebank map are held back for now, so buildings and the map look the way they did before. Street lights stay on the pavement. To get the old light spots back: ?oldlights=1."]},
 {"v": "v1.2.342", "d": "2026-12-19", "notes": ["GlenTheftAuto: street lights that stood on the road now stand on the pavement. To get the old spots back: ?oldlights=1."]},
 {"v": "v1.2.341", "d": "2026-12-17", "notes": ["GlenTheftAuto: when you get into a parked street car, you now drive that same car. Before, every street car turned into the same blocky car once you were driving it. The car you get out of keeps its look too. To get the old behaviour back: ?olddrivecar=1."]},
@@ -135339,4 +135340,5 @@ html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opaci
 })(window);
 /* <<< GLX-CARKEEP341 */
 </script>
+<script src="world/clydebank-props.js"></script>
 </html>
