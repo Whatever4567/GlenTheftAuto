@@ -39,7 +39,7 @@ async function playable(page) {
 // ---------- default: early tap is queued, enters as soon as the city is ready ----------
 {
   const S = await open('default'); const { page } = S;
-  ok(S.s && S.s.ver === '1.2.345', 'default: game reports v1.2.345', S.s && S.s.ver);
+  ok(S.s && S.s.ver === '1.2.346', 'default: game reports v1.2.346', S.s && S.s.ver);
   ok(S.s && S.s.startVis, 'default: main menu Play is shown first');
   await pressMenuPlay(page);
   const L = await until(page, v => v.load && v.btn, 60000);
