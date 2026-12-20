@@ -29,7 +29,10 @@ ok(n0 > 0 && !/haggis|food|sausage|pie\b|bread|meat|stew|chips|pudding|soup|cake
 // ---- boot script: which file the title element gets ----
 const b0 = html.indexOf('<script>/* v1.2.273 GLX-GTATHEMEV2'), b1 = html.indexOf('</' + 'script>', b0);
 const boot = html.slice(b0 + 8, b1);
-function bootSrc({flags = {}, search = '', ls = {}} = {}) {
+// v1.2.347: v4 is now the default theme; the v3 file is reached with ?nogtathemev4 (added here unless the case sets its own v4 switch)
+const v4q = o => /nogtathemev4/.test(o.search || '') ? (o.search || '') : ((o.search ? o.search + '&' : '?') + 'nogtathemev4');
+function bootSrc(o = {}) {
+  const {flags = {}, ls = {}} = o; const search = v4q(o);
   let link = null; const WIN = {...flags};
   const ctx = vm.createContext({window: WIN, location: {search}, localStorage: {getItem: k => ls[k] ?? null},
     document: {createElement: () => (link = {}), head: {appendChild() {}}, documentElement: {appendChild() {}}}});
@@ -46,7 +49,8 @@ ok(bootSrc({search: '?nogtathemev2', ls: {glen_nogtathemev3: '1'}}) === 'music/g
 // ---- simulate GLX-GTALOADOST ----
 const a0 = html.indexOf('<script id="glx-gtaloadost">'), a1 = html.indexOf('</' + 'script>', a0);
 const code = html.slice(a0 + '<script id="glx-gtaloadost">'.length, a1);
-function sim({flags = {}, search = '', ls = {}, loadOstOff = false} = {}) {
+function sim(o = {}) {
+  const {flags = {}, ls = {}, loadOstOff = false} = o; const search = v4q(o);
   let t = 0; const timers = []; const plays = []; const handlers = {};
   const audio = {id: 'gtaThemeAudio', loop: true, paused: false, ended: false, volume: 0.6, currentTime: 12, duration: 146, preload: 'auto', style: {},
     setAttribute() {}, play() { plays.push(t); this.paused = false; this.ended = false; return Promise.resolve(); }, pause() { this.paused = true; }, load() {},

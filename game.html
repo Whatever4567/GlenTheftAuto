@@ -15,8 +15,14 @@
   var v3off = false;
   try { v3off = !!(window.__noGtaThemeV3 || /[?&]nogtathemev3\b/.test(location.search)); } catch (e) {}
   try { var ls3 = localStorage.getItem('glen_nogtathemev3'); if (ls3 && ls3 !== '0' && ls3 !== 'false') v3off = true; } catch (e) {}
-  var src = off ? 'music/gta/firth_in_grey_boot.ogg' : (v3off ? 'music/gta/gta_theme_v2.ogg' : 'music/gta/gta_theme_v3.ogg');
-  window.__gtaThemeV2Boot = { on: off ? 0 : 1, src: src, v3: (!off && !v3off) ? 1 : 0 };
+  /* v1.2.347 GLX-GTATHEMEV4: new theme v4 music/gta/gta_theme_v4.ogg is the default.
+     Off (back to the previous theme chain, v3 then v2 then Firth in Grey): window.__noGtaThemeV4 = 1, ?nogtathemev4, or localStorage glen_nogtathemev4 = 1.
+     The v3 and v2 off switches above still work as before. */
+  var v4off = false;
+  try { v4off = !!(window.__noGtaThemeV4 || /[?&]nogtathemev4\b/.test(location.search)); } catch (e) {}
+  try { var ls4 = localStorage.getItem('glen_nogtathemev4'); if (ls4 && ls4 !== '0' && ls4 !== 'false') v4off = true; } catch (e) {}
+  var src = off ? 'music/gta/firth_in_grey_boot.ogg' : (v3off ? 'music/gta/gta_theme_v2.ogg' : (v4off ? 'music/gta/gta_theme_v3.ogg' : 'music/gta/gta_theme_v4.ogg'));
+  window.__gtaThemeV2Boot = { on: off ? 0 : 1, src: src, v3: (!off && !v3off && v4off) ? 1 : 0, v4: (!off && !v3off && !v4off) ? 1 : 0 };
   var l = document.createElement('link'); l.rel = 'preload'; l.as = 'audio'; l.href = src; l.type = 'audio/ogg';
   (document.head || document.documentElement).appendChild(l);
 })();
@@ -14091,7 +14097,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.346';
+const GAME_VERSION = '1.2.347';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65820,6 +65826,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.347","d":"2026-12-20","notes":["GlenTheftAuto: the theme is back on the foundation of the earlier Clyde Grey theme and rebuilt from there, with no talkbox or whine leads. It is played by strings, French horn, tenor sax, electric piano, grand piano, harp, vibraphone and timpani over a tighter 808 and drum groove. It loops on the title and loading screens, then plays once through after the city loads, the same as before.","To go back to the previous theme, add ?nogtathemev4 to the game link."]},
 {"v": "v1.2.346", "d": "2026-12-20", "notes": ["GlenTheftAuto: the loading screen now has a Play button, so you can skip ahead and hop into the city. If you tap it while the city is still building, it remembers and jumps in the moment the city is ready, so you never land on a black screen or a half-built city. It works with touch, mouse, Enter or Space, and controller A or Start. The theme keeps playing without restarting.", "To hide the Play button and get the old loading screen back: ?noloadplaybtn."]},
 {"v": "v1.2.345", "d": "2026-12-20", "notes": ["GlenTheftAuto: the row of red sandstone buildings at 627 Dumbarton Road in Dalmuir is now a detailed 3D model, with crow-stepped gables, bay windows, shopfronts, dormers and chimney stacks. To get the old look back: ?noHeroScan=1."]},
 {"v": "v1.2.344", "d": "2026-12-20", "notes": ["GlenTheftAuto: Clydebank streets now have orange SPT bus shelters and bus stop poles, zebra crossings with Belisha beacons, red Royal Mail post boxes, council bins and bollards, all standing on the pavement. Street lamps get a slimmer UK column and lantern. The yellow lattice Titan Crane stands at Queen's Quay in place of the old blocky crane. To turn this off: ?noClydebankProps=1."]},
@@ -129570,10 +129577,16 @@ diffuseColor.rgb *= tx;`);
   let v3Off = !!(WIN.__noGtaThemeV3 || (typeof location !== 'undefined' && /[?&]nogtathemev3\b/.test(location.search)));
   try { const ls3 = localStorage.getItem('glen_nogtathemev3'); if (ls3 && ls3 !== '0' && ls3 !== 'false') v3Off = true; } catch (_) {}
   const v3 = v2 && !v3Off;
+  /* v1.2.347 GLX-GTATHEMEV4: new theme v4 music/gta/gta_theme_v4.ogg, same full-song behaviour as v2 and v3 (loops on the title and loading
+     screens, then plays once to the end in the city, no fade, no restart).
+     Off (back to v3, or to whatever the older switches pick): window.__noGtaThemeV4 = 1, ?nogtathemev4, localStorage glen_nogtathemev4 = 1. */
+  let v4Off = !!(WIN.__noGtaThemeV4 || (typeof location !== 'undefined' && /[?&]nogtathemev4\b/.test(location.search)));
+  try { const ls4 = localStorage.getItem('glen_nogtathemev4'); if (ls4 && ls4 !== '0' && ls4 !== 'false') v4Off = true; } catch (_) {}
+  const v4 = v3 && !v4Off;
   const U = WIN.__gtaLoadOst = {
     on: off ? 0 : 1, off: off ? 1 : 0, duck: 0, state: 'idle',
-    err: null, ver: '1.2.211', src: v2 ? (v3 ? 'music/gta/gta_theme_v3.ogg' : 'music/gta/gta_theme_v2.ogg') : 'music/gta/firth_in_grey.ogg', a: null,
-    v2: v2 ? 1 : 0, v2ver: '1.2.273', finished: 0, v3: v3 ? 1 : 0, v3ver: '1.2.332'
+    err: null, ver: '1.2.211', src: v2 ? (v3 ? (v4 ? 'music/gta/gta_theme_v4.ogg' : 'music/gta/gta_theme_v3.ogg') : 'music/gta/gta_theme_v2.ogg') : 'music/gta/firth_in_grey.ogg', a: null,
+    v2: v2 ? 1 : 0, v2ver: '1.2.273', finished: 0, v3: (v3 && !v4) ? 1 : 0, v3ver: '1.2.332', v4: v4 ? 1 : 0, v4ver: '1.2.347'
   };
   // Duck hook stays available even when the theme itself is off, so the main OST
   // does not play over GlenTheftAuto.
