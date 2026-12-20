@@ -65843,7 +65843,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v": "v1.2.348", "d": "2026-12-20", "notes": ["GlenTheftAuto: sharing the GlenTheftAuto link now shows the GlenTheftAuto name and a new GlenTheftAuto logo picture, instead of Glencraft. The browser tab, bookmarks and home-screen icon now use the GlenTheftAuto gold badge logo.", "GlenTheftAuto: the old near ground is tucked just under the new cube ground wherever the cubes cover it, so it can no longer poke up through the cubes. Same off switch as the anti-shimmer work: ?noAntiShimmer=1."]},
+{"v": "v1.2.348", "d": "2026-12-20", "notes": ["GlenTheftAuto: sharing the GlenTheftAuto link now shows the GlenTheftAuto name and a new GlenTheftAuto logo picture, instead of Glencraft. The browser tab, bookmarks and home-screen icon now use the GlenTheftAuto gold badge logo.", "GlenTheftAuto: the old near ground is tucked just under the new cube ground wherever the cubes cover it, so it can no longer poke up through the cubes. Same off switch as the anti-shimmer work: ?noAntiShimmer=1.", "GlenTheftAuto: Beardmore House at 631 Dumbarton Road in Dalmuir is now a detailed 3D model, with its red sandstone front, arched oak double-door porch, half-timbered gable and slate roof. It joins straight onto the 3D red sandstone terrace at 627 Dumbarton Road with no gap. To get the old look back: ?noHeroScan=1.", "GlenTheftAuto: the Clydebank street props are now placed at the real street spots and lined up with the kerb, so the bus shelters, bus stop poles, zebra crossings, post boxes, bins and bollards all stand on the pavement, with none on the road or inside buildings. The Titan Crane now stands squarely on the concrete Queen's Quay apron, clear of the nearby building. To turn the street props off: ?noClydebankProps=1."]},
 {"v":"v1.2.347","d":"2026-12-20","notes":["GlenTheftAuto: the theme is back on the foundation of the earlier Clyde Grey theme and rebuilt from there, with no talkbox or whine leads. It is played by strings, French horn, tenor sax, electric piano, grand piano, harp, vibraphone and timpani over a tighter 808 and drum groove. It loops on the title and loading screens, then plays once through after the city loads, the same as before.","To go back to the previous theme, add ?nogtathemev4 to the game link."]},
 {"v": "v1.2.346", "d": "2026-12-20", "notes": ["GlenTheftAuto: the loading screen now has a Play button, so you can skip ahead and hop into the city. If you tap it while the city is still building, it remembers and jumps in the moment the city is ready, so you never land on a black screen or a half-built city. It works with touch, mouse, Enter or Space, and controller A or Start. The theme keeps playing without restarting.", "To hide the Play button and get the old loading screen back: ?noloadplaybtn."]},
 {"v": "v1.2.345", "d": "2026-12-20", "notes": ["GlenTheftAuto: the row of red sandstone buildings at 627 Dumbarton Road in Dalmuir is now a detailed 3D model, with crow-stepped gables, bay windows, shopfronts, dormers and chimney stacks. To get the old look back: ?noHeroScan=1."]},
@@ -121873,7 +121873,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   // proof counters: old builders report every replaced building they still build (must stay 0 with the new look on)
   function ead1Old(b, where) { if (!b.ead1k) return false; const C = EAD1.old || (EAD1.old = { built: {}, skipped: {} }); W.__ead1 = EAD1;
     if (b.ead1) { C.skipped[where] = (C.skipped[where] || 0) + 1; return true; } C.built[where] = (C.built[where] || 0) + 1; return false; }
-  const HERO_SCAN_IDS = new Set([2641925, 2641928, 2641932, 2641933]);
+  const HERO_SCAN_IDS = new Set([2641924, 2641925, 2641928, 2641932, 2641933]);
   W.__eadHeroOldCount = 0; W.__eadHeroSkipped = 0; W.__eadHeroLoaded = false; W.__eadHeroErr = null;
   function heroScanOn() {
     if (W.__noHeroScan) return false;
@@ -121911,24 +121911,32 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       if (!map && !isSrgbOut) col.convertLinearToSRGB();
       return new T3.MeshLambertMaterial({ color: col, map: map, side: T3.DoubleSide });
     };
-    ensureLoader().then(() => new Promise((res, rej) => {
+    const HERO_ITEMS = [
+      { url: 'world/hero/dalmuir_dumbarton_rd_terrace.glb?v=1', name: 'eadHeroDalmuirTerrace', ox: 2024.0, oz: 2955.0,
+        pts: [[2003.25,2931.25],[2013.25,2938.75],[2027.75,2950.0],[2042.0,2961.0],[2052.0,2968.75]], key: '__eadHeroGroup' },
+      { url: 'world/hero/dalmuir_beardmore_house.glb?v=1', name: 'eadHeroBeardmoreHouse', ox: 1994.0, oz: 2935.0,
+        pts: [[1991.25,2922.0],[2003.25,2931.25]], key: '__eadHeroBeardmoreGroup' }
+    ];
+    ensureLoader().then(() => {
       const L = new T3.GLTFLoader();
-      L.load('world/hero/dalmuir_dumbarton_rd_terrace.glb?v=1', res, undefined, rej);
-    })).then(gltf => {
-      const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
-      if (!root) throw new Error('empty hero glb');
-      root.name = 'eadHeroDalmuirTerrace';
-      root.traverse(o => {
-        if (!o.isMesh) return;
-        o.material = Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material);
-        o.castShadow = false; o.receiveShadow = false;
-      });
-      // Place at exact world origin (OX=2024.0, OZ=2955.0) sitting flush on Dumbarton Rd ground elevation
-      const pts = [[2003.25,2931.25],[2013.25,2938.75],[2027.75,2950.0],[2042.0,2961.0],[2052.0,2968.75]];
-      let gy = 0; for (const q of pts) gy += heightAt(q[0], q[1]); gy /= pts.length;
-      root.position.set(2024.0, gy, 2955.0);
-      dest.add(root);
-      W.__eadHeroGroup = root;
+      return Promise.all(HERO_ITEMS.map(it => new Promise((res, rej) => {
+        L.load(it.url, gltf => res({ it, gltf }), undefined, rej);
+      })));
+    }).then(results => {
+      for (const { it, gltf } of results) {
+        const root = gltf.scene || (gltf.scenes && gltf.scenes[0]);
+        if (!root) throw new Error('empty hero glb: ' + it.name);
+        root.name = it.name;
+        root.traverse(o => {
+          if (!o.isMesh) return;
+          o.material = Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material);
+          o.castShadow = false; o.receiveShadow = false;
+        });
+        let gy = 0; for (const q of it.pts) gy += heightAt(q[0], q[1]); gy /= it.pts.length;
+        root.position.set(it.ox, gy, it.oz);
+        dest.add(root);
+        W[it.key] = root;
+      }
       W.__eadHeroLoaded = true;
     }).catch(e => { W.__eadHeroErr = String(e); console.warn('HERO_SCAN_LOAD', e); });
   }
