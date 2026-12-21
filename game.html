@@ -14114,7 +14114,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.351';
+const GAME_VERSION = '1.2.352';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65843,6 +65843,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.352","d":"2026-12-21","notes":["GlenTheftAuto: rebuilt Clyde Shopping Centre with its curved glass roof over Sylvania Way, the Swan Bridge canopy over the canal, and shops moved into their real spots on both sides of the canal.","GlenTheftAuto: rebuilt 2,667 buildings across west Dumbarton Road, Mountblow, Parkhall, Faifley, Duntocher and Hardgate with pitched roofs, chimneys and sash windows, plus deeper natural Scottish green grass.","GlenTheftAuto: added 137 real Scottish street props across Clydebank centre and the outer districts — SPT bus shelters, red post boxes, council bins, benches and zebra crossings."]},
 {"v":"v1.2.351","d":"2026-12-21","notes":["GlenTheftAuto: finished the rest of Clydebank and Dalmuir with accurate 3D landmarks and high-rises in their real spots — Clydebank Town Hall with its clock tower, Clyde Shopping Centre, Golden Jubilee Hospital, Leisure Centre, West College Scotland, train stations, Kilbowie Road and Dumbarton Road blocks, plus Radnor Park, Drumry, Whitecrook, Clydebank East, Parkhall, Mountblow and Yoker towers.","GlenTheftAuto: moved the Titan Crane onto its real Queens Quay spot and removed the leftover slab next to it.","GlenTheftAuto: fixed 89 building shapes, heights, modern shells and pitched roofs across all 11 Clydebank and Dalmuir districts, plus smoother traffic levels and the Y-key prop mover."]},
 {"v":"v1.2.350","d":"2026-12-21","notes":["GlenTheftAuto: Dalmuir Court towers now match the real photo, with the burnt-orange strip on the inner-corner flank beside the stair glazing, and Clyde Court blocks get the silver-grey panels, dark base and balcony columns (?oldTowers=1 restores the previous towers).","GlenTheftAuto: whole-town smooth 3D Scottish buildings across all of Clydebank and Dalmuir, replacing all old cubed buildings with pitched slate roofs, 3D parallax interior windows, ground-contact shading, and zero old-texture overlap (?oldcubes=1 / ?noGtaRealism=1).","GlenTheftAuto: district accuracy fixes — removed the phantom slab tower beside the Titan Crane, updated Dalmuir Court towers to 16 storeys, gave Clyde Shopping Centre modern cladding, and pitched Mountblow roofs.","GlenTheftAuto: full crew polish — realistic Scottish lighting and road/grass shading, smooth street props, crisp sky and phone HUD/minimap, smoother character grounding and car entry animations, street audio beds, and phone frame-rate tuning."]},
 {"v": "v1.2.348", "d": "2026-12-20", "notes": ["GlenTheftAuto: sharing the GlenTheftAuto link now shows the GlenTheftAuto name and a new GlenTheftAuto logo picture, instead of Glencraft. The browser tab, bookmarks and home-screen icon now use the GlenTheftAuto gold badge logo.", "GlenTheftAuto: the old near ground is tucked just under the new cube ground wherever the cubes cover it, so it can no longer poke up through the cubes. Same off switch as the anti-shimmer work: ?noAntiShimmer=1.", "GlenTheftAuto: Beardmore House at 631 Dumbarton Road in Dalmuir is now a detailed 3D model, with its red sandstone front, arched oak double-door porch, half-timbered gable and slate roof. It joins straight onto the 3D red sandstone terrace at 627 Dumbarton Road with no gap. To get the old look back: ?noHeroScan=1.", "GlenTheftAuto: the Clydebank street props are now placed at the real street spots and lined up with the kerb, so the bus shelters, bus stop poles, zebra crossings, post boxes, bins and bollards all stand on the pavement, with none on the road or inside buildings. The Titan Crane now stands squarely on the concrete Queen's Quay apron, clear of the nearby building. To turn the street props off: ?noClydebankProps=1."]},
@@ -124193,6 +124194,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     if (G._ovr && !W.__noGtaOverrides) { try { ovrApply(arr); } catch (_) {} }   // v1.2.269 GLX-GTAOVR269
     if (!W.__noDalmuirPhoto) { try { ead1Mark(arr); } catch (_) {} }   // EAD1: towers / flats we rebuild are skipped by the old builders
     if (W.__fm351Mark) { try { W.__fm351Mark(arr); } catch (_) {} }   // FM351: full-map Clydebank & Dalmuir landmarks + remaining towers
+    if (W.__od352Mark) { try { W.__od352Mark(arr); } catch (_) {} }   // OD352: outer districts (Dumbarton Rd, Mountblow, Parkhall, Faifley, Duntocher, Hardgate)
     if (W.__mc271 && W.__mc271.bref) { try { W.__mc271.bref(arr); } catch (e) { W.__mc271.brefErr = String(e); } }   // v1.2.273 GLX-MICROCUBE: buildings-ref roof/wall (flag only)
     if (!noCache) { if (B.cache.size > 200) B.cache.clear(); B.cache.set(ti, arr); }
     return arr;
@@ -124391,6 +124393,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         const b = arr[k];
         if (b.ead1k && ead1Old(b, 'facade')) continue;   // EAD1: rebuilt by ead1Build, the old one is not built at all
         if (b.fm351 && W.__fm351Active && W.__fm351Active()) continue;   // FM351: rebuilt by glx-fullmap351
+        if (b.od352 && W.__od352Active && W.__od352Active()) { try { W.__od352Add(b, dest, heightAt); } catch (e) { console.warn('OD352', b.id, e); } continue; }   // OD352
         if (heroScanSkip(b)) continue;
         if (gtaRealismOn() && b.id === 3846144) continue; // Street View audit: phantom 47.9m slab beside Titan Crane   // EAD-HERO-SCAN: replaced by 3D hero .glb
         const near = nearT || !!(b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && !W.__noGtaOverrides);   // v1.2.270 GLX-DALPHOTO270: the Dalmuir towers always get the full facade, even far away
@@ -124673,6 +124676,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     shopP.c = null; emit(shopP, dm.shop, true);
     G.nBuild = nB; G.nBuildRealH = nReal;
     W.__eadOldCubeCount = (W.__eadOldCubeCount || 0) + nB;
+    if (W.__od352Flush && W.__od352Active && W.__od352Active()) { try { W.__od352Flush(dest, heightAt); } catch (e) { console.warn('OD352', e); } }   // OD352
   }
 
   // ===== EAD-SMOOTH-BLD: Smooth 3D Scottish Architectural Building System (zero small-blocks/voxel-grid; off: ?oldcubes=1) =====
@@ -125039,6 +125043,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         const audit351On = !(W.__noAudit351 || /(?:[?&])noaudit351(?:=1|&|$)/i.test(String(location.search || '')));
         if (audit351On && gtaRealismOn() && (b.id === 3846144 || (b.ovr && b.ovr.skip))) continue;
         if (b.fm351 && W.__fm351Active && W.__fm351Active()) { try { W.__fm351BuildOne(b, dest, heightAt); } catch (e) { console.warn('FM351', b.id, e); } continue; }
+        if (b.od352 && W.__od352Active && W.__od352Active()) { try { W.__od352Add(b, dest, heightAt); } catch (e) { console.warn('OD352', b.id, e); } continue; }   // OD352: rebuilt by glx-outer352
         if (!b.rings || !b.rings.length || b.rings[0].length < 6) continue;
         nB++; if (b.flags & 1) nReal++;
         W.__eadSmoothBldCount = (W.__eadSmoothBldCount || 0) + 1;
@@ -125350,6 +125355,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         mesh.userData = Object.assign(mesh.userData || {}, { eadSmoothBld: 1 });
       }
     });
+    if (W.__od352Flush && W.__od352Active && W.__od352Active()) { try { W.__od352Flush(dest, heightAt); } catch (e) { console.warn('OD352', e); } }   // OD352: outer districts merged meshes
     G.nBuild = nB; G.nBuildRealH = nReal;
   }
   // ===== /EAD-SMOOTH-BLD =====
@@ -125881,6 +125887,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     fetch(G.bldSource.replace(/[^/]*$/, 'gta-mall.json')).then(r => r.ok ? r.json() : null).then(j => { if (j) mallPrep(j); }).catch(() => {});
   }
   function mallPrep(j) {
+    if (W.__csc352Old && W.__csc352Old()) { j = { cors: (j.cors || []).filter(c => !c.csc352), ents: (j.ents || []).filter(e => !e.csc352) }; }
     const segs = [], verts = [], ents = j.ents || [];
     j.cors.forEach((c, ci) => {
       const V = []; for (let i = 0; i < c.pts.length; i += 2) V.push({ x: c.pts[i], z: c.pts[i + 1], hw: c.hw, ci: ci });
@@ -126096,7 +126103,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
   function mall2On() { return !(window.__noGlxMall || qs.get('noglxmall') === '1'); }
   function mall2Load() {
     if (MALL2.loading || !mall2On()) return; MALL2.loading = 1;
-    fetch(G.bldSource.replace(/[^/]*$/, 'gta-mall-shops.json')).then(r => r.ok ? r.json() : null).then(j => {
+    const _cscP = (W.__csc352Active && W.__csc352Active() && W.__csc352Shops) ? Promise.resolve({ shops: W.__csc352Shops() }) : fetch(G.bldSource.replace(/[^/]*$/, 'gta-mall-shops.json')).then(r => r.ok ? r.json() : null);
+    _cscP.then(j => {
       if (!j) return; MALL2.shops = j.shops || [];
       for (const s of MALL2.shops) { if (s.k === 'vacant') s.d = 0; s.dw = s.d ? Math.min(2.6, Math.max(1.6, s.w * 0.36)) : 0; s.du = s.w * 0.22; }   // empty units: shutter + TO LET
       if (MALL.grp) { mallDispose(); }   // rebuild with the real fronts next tick
@@ -126922,6 +126930,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       for (const b of bldTile(tz * tw + tx)) {
         if (b.ead1) continue;   // EAD1: no old interior kit inside a rebuilt building
         if (b.fm351 && W.__fm351Active && W.__fm351Active()) continue;   // FM351
+        if (b.od352 && W.__od352Active && W.__od352Active()) continue;   // OD352
         if (heroScanOn() && HERO_SCAN_IDS.has(b.id)) continue;   // EAD-HERO-SCAN
         if (b._gs === false) continue;
         if (b._gs === undefined) { const o = b.rings && b.rings[0]; if (!o) { b._gs = false; continue; } let x = 0, z = 0; const m = o.length / 2; for (let i = 0; i < m; i++) { x += o[i * 2]; z += o[i * 2 + 1]; } b._gc = [x / m, z / m]; b._gs = null; }
@@ -132428,6 +132437,7 @@ diffuseColor.rgb *= tx;`);
         if (b.ead1k) { const E = window.__ead1; const C = E && (E.old || (E.old = { built: {}, skipped: {} })); if (b.ead1) { if (C) C.skipped.voxel = (C.skipped.voxel || 0) + 1; continue; } if (C) C.built.voxel = (C.built.voxel || 0) + 1; }   // EAD1: rebuilt by ead1Build, old one not built
         if (window.__heroScanSkip && window.__heroScanSkip(b)) continue;   // EAD-HERO-SCAN
         if (b.fm351 && window.__fm351Active && window.__fm351Active()) continue;   // FM351
+        if (b.od352 && window.__od352Active && window.__od352Active()) { try { W.__od352Add(b, dest, (x, z) => (cg ? cg.heightAt(x, z) : bldBase(b))); } catch (e) { console.warn('OD352', b.id, e); } continue; }   // OD352: outer districts
         const o = b.rings[0], n = o.length / 2; if (n < 3) continue;
         let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, cxs = 0, czs = 0;
         for (let i = 0; i < n; i++) { const x = o[i * 2], z = o[i * 2 + 1]; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mnz = Math.min(mnz, z); mxz = Math.max(mxz, z); cxs += x; czs += z; }
@@ -132553,6 +132563,7 @@ diffuseColor.rgb *= tx;`);
     for (const ti in QS) if (QS[ti].v) vbEmit(QS[ti], +ti, addMesh, dest);
     MC.voxB = VBM.n;
     W.__eadOldCubeCount = (W.__eadOldCubeCount || 0) + VBM.n;
+    if (W.__od352Flush && W.__od352Active && W.__od352Active()) { try { W.__od352Flush(dest); } catch (e) { console.warn('OD352', e); } }   // OD352: outer districts
     return true;
   }
   MC.voxBld = voxBld;
@@ -138698,7 +138709,1250 @@ html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opaci
   W.__fm351Specs = SPECS;
 })(window);
 </script>
+<script id="glx-csc352">
+/* GLX-CSC352 (v1.2.352): Clyde Shopping Centre architectural rebuild.
+   - Curved glazed barrel-vault atrium roofs + arched white steel ribs over Sylvania Way, Britannia Way,
+     Carinthia Way, and Sylvania Way South, plus OSM east-side glass canopies & curved canal-side entrance vault.
+   - RMJM Swan Bridge tensile white wing canopy + twin V-portal steel legs & stay cables over Forth & Clyde Canal.
+   - All 7 Clyde Shopping Centre buildings (Main Mall 3141634, Sylvania Way South 3375104 & 3375113,
+     Omniplex Cinema 3141635, Asda 3145728, Multi-Storey Car Park 3141633, Post Office 3141632) with
+     exact official-map anchor fascias and corrected indoor shop placements (including Sylvania Way South across canal).
+   - 100% THREE.MeshLambertMaterial + __mcSkip = 1 (zero microcube shader artifacts), zero overlap with FM351/old cubes.
+   - Off-switch: ?oldShoppingCentre=1 or window.__oldShoppingCentre = 1. */
+(function (W) {
+  'use strict';
+
+  function cscOld() {
+    let q = '';
+    try { q = String(location.search || ''); } catch (_) {}
+    return !!(W.__oldShoppingCentre || W.__oldCubes ||
+      /[?&]oldshoppingcentre(=1|=true|&|$)/i.test(q) ||
+      /[?&]oldcubes(=1|=true|&|$)/i.test(q));
+  }
+  function cscActive() { return !cscOld(); }
+
+  const CSC_SPECS = {
+    3141634: { k: 'main', nm: 'Clyde Shopping Centre Main Mall', h: 10.2 },
+    3375104: { k: 'south', nm: 'Sylvania Way South Mall', h: 9.5 },
+    3375113: { k: 'southEnd', nm: 'Sylvania Way South Entrance', h: 9.0 },
+    3141635: { k: 'cinema', nm: 'Omniplex Cinemas Clydebank', h: 13.6 },
+    3145728: { k: 'asda', nm: 'Asda Clydebank Superstore', h: 10.2 },
+    3141633: { k: 'carpark', nm: 'Clyde Shopping Centre Multi-Storey Car Park', h: 12.2 },
+    3141632: { k: 'postoffice', nm: 'Clydebank Post Office Pavilion', h: 6.8 }
+  };
+
+  const CSC_SHOPS = [{"cx":3324.33,"cz":3668.75,"ux":-0.1774,"uz":0.9841,"fx":0.9841,"fz":0.1774,"w":9.5,"d":16,"n":"St. Margaret of Scotland Hospice","k":"big","bc":"#2a5850","tc":"#ffffff"},{"cx":3321.53,"cz":3684.14,"ux":-0.1817,"uz":0.9834,"fx":0.9834,"fz":0.1817,"w":9.5,"d":16,"n":"Clyde Market Hall 41 SWS","k":"big","bc":"#2a5850","tc":"#ffffff"},{"cx":3316.4,"cz":3711.93,"ux":-0.1817,"uz":0.9834,"fx":0.9834,"fz":0.1817,"w":5.6,"d":10,"n":"Cash Generator","k":"bank","bc":"#005eb8","tc":"#ffd200"},{"cx":3314.3,"cz":3721.94,"ux":-0.2756,"uz":0.9613,"fx":0.9613,"fz":0.2756,"w":6.5,"d":10,"n":"TSB Bank","k":"bank","bc":"#005eb8","tc":"#ffffff"},{"cx":3310.51,"cz":3736.03,"ux":-0.1732,"uz":0.9849,"fx":0.9849,"fz":0.1732,"w":4.4,"d":10,"n":"Harvey & Thompson","k":"bank","bc":"#1b365d","tc":"#f5c400"},{"cx":3309.47,"cz":3741.91,"ux":-0.1732,"uz":0.9849,"fx":0.9849,"fz":0.1732,"w":5.5,"d":10,"n":"Cancer Research UK","k":"clothes","bc":"#005eb8","tc":"#e6007e"},{"cx":3308.1,"cz":3749.75,"ux":-0.1732,"uz":0.9849,"fx":0.9849,"fz":0.1732,"w":3.4,"d":10,"n":"Cash Generator","k":"bank","bc":"#005eb8","tc":"#ffd200"},{"cx":3307.43,"cz":3753.55,"ux":-0.1732,"uz":0.9849,"fx":0.9849,"fz":0.1732,"w":3.4,"d":10,"n":"VPZ","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3304.21,"cz":3771.85,"ux":-0.1732,"uz":0.9849,"fx":0.9849,"fz":0.1732,"w":5.0,"d":10,"n":"Ladbrokes","k":"bank","bc":"#d40000","tc":"#ffffff"},{"cx":3365.73,"cz":3309.01,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":9.5,"d":10,"n":"Superdrug","k":"pharm","bc":"#e6007e","tc":"#ffffff"},{"cx":3358.84,"cz":3350.02,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":9.2,"d":10,"n":"Jupiter Beds and Furniture Clydebank","k":"bank","bc":"#1f3a60","tc":"#ffffff"},{"cx":3357.5,"cz":3358.03,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":4.7,"d":10,"n":"PANDORA","k":"jewel","bc":"#1a1a1a","tc":"#f2e8dc"},{"cx":3354.83,"cz":3373.9,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":4.2,"d":10,"n":"Celtic","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3353.96,"cz":3379.11,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":4.7,"d":10,"n":"Warren James","k":"jewel","bc":"#181818","tc":"#e5c158"},{"cx":3352.88,"cz":3385.51,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":6.4,"d":10,"n":"Trespass","k":"clothes","bc":"#1b2b48","tc":"#ffffff"},{"cx":3351.83,"cz":3391.8,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":4.4,"d":10,"n":"Barrhead Travel","k":"bank","bc":"#c8102e","tc":"#ffffff"},{"cx":3351.0,"cz":3396.7,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":4.2,"d":10,"n":"The Fragrance Shop","k":"salon","bc":"#5c2448","tc":"#ffffff"},{"cx":3348.02,"cz":3414.49,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":9.5,"d":10,"n":"JD Sports","k":"clothes","bc":"#111111","tc":"#f5d000"},{"cx":3345.94,"cz":3426.89,"ux":-0.1656,"uz":0.9862,"fx":0.9862,"fz":0.1656,"w":9.3,"d":10,"n":"Savers","k":"pharm","bc":"#005eb8","tc":"#ffd200"},{"cx":3339.09,"cz":3440.12,"ux":-0.7828,"uz":0.6222,"fx":0.6222,"fz":0.7828,"w":6.8,"d":10,"n":"Bonmarch\u00e9","k":"clothes","bc":"#6b2056","tc":"#ffffff"},{"cx":3335.95,"cz":3450.87,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":4.4,"d":10,"n":"Now Hair and Beauty","k":"salon","bc":"#5c2448","tc":"#ffffff"},{"cx":3335.07,"cz":3456.05,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":4.4,"d":10,"n":"TUI","k":"bank","bc":"#d40e14","tc":"#ffffff"},{"cx":3334.2,"cz":3461.26,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":4.4,"d":10,"n":"John Stewart Jewellers","k":"jewel","bc":"#222228","tc":"#e8d080"},{"cx":3332.41,"cz":3471.86,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":4.4,"d":10,"n":"EE","k":"tech","bc":"#007b85","tc":"#ffe600"},{"cx":3329.79,"cz":3487.44,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":4.4,"d":10,"n":"CEX","k":"tech","bc":"#c8102e","tc":"#ffffff"},{"cx":3327.16,"cz":3503.04,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":4.4,"d":10,"n":"Image Wear","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3326.18,"cz":3508.84,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":5.5,"d":10,"n":"Boots World of Hearing","k":"pharm","bc":"#0b2d6b","tc":"#ffffff"},{"cx":3325.2,"cz":3514.68,"ux":-0.1661,"uz":0.9861,"fx":0.9861,"fz":0.1661,"w":5.5,"d":10,"n":"Chest, Heart & Stroke Scotland","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3329.52,"cz":3523.85,"ux":0.986,"uz":0.1669,"fx":0.1669,"fz":-0.986,"w":7.5,"d":10,"n":"Post Office","k":"bank","bc":"#d40000","tc":"#ffffff"},{"cx":3348.87,"cz":3529.17,"ux":-0.1676,"uz":0.9859,"fx":0.9859,"fz":0.1676,"w":5.6,"d":10,"n":"Eurochange","k":"bank","bc":"#1f3a60","tc":"#ffffff"},{"cx":3346.25,"cz":3544.72,"ux":-0.166,"uz":0.9861,"fx":0.9861,"fz":0.166,"w":9.5,"d":16,"n":"One Beyond","k":"big","bc":"#004b9b","tc":"#ffd200"},{"cx":3344.36,"cz":3555.91,"ux":-0.166,"uz":0.9861,"fx":0.9861,"fz":0.166,"w":8.0,"d":16,"n":"Poundland","k":"big","bc":"#1a8a3e","tc":"#ffe600"},{"cx":3342.31,"cz":3568.12,"ux":-0.166,"uz":0.9861,"fx":0.9861,"fz":0.166,"w":7.1,"d":16,"n":"BHF Furniture","k":"big","bc":"#2a5850","tc":"#ffffff"},{"cx":3341.13,"cz":3575.1,"ux":-0.166,"uz":0.9861,"fx":0.9861,"fz":0.166,"w":4.6,"d":10,"n":"Gifto Cards & Gifts","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3371.41,"cz":3329.52,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":8.2,"d":16,"n":"Primark","k":"big","bc":"#1aa7d9","tc":"#ffffff"},{"cx":3368.26,"cz":3348.26,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":6.0,"d":16,"n":"B&M","k":"big","bc":"#003882","tc":"#f58220"},{"cx":3365.98,"cz":3361.84,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":6.0,"d":10,"n":"New Look","k":"clothes","bc":"#1a1a1a","tc":"#ffffff"},{"cx":3364.84,"cz":3368.64,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":6.0,"d":10,"n":"Boots","k":"pharm","bc":"#0b2d6b","tc":"#ffffff"},{"cx":3363.03,"cz":3379.43,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":9.5,"d":10,"n":"Card Factory","k":"cards","bc":"#006bb6","tc":"#ffffff"},{"cx":3361.23,"cz":3390.13,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":5.8,"d":10,"n":"Deichmann","k":"clothes","bc":"#008542","tc":"#ffffff"},{"cx":3360.18,"cz":3396.42,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":5.2,"d":10,"n":"Officers Club","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3358.9,"cz":3404.05,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":9.5,"d":10,"n":"News & Magz","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3356.53,"cz":3418.12,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":3.4,"d":10,"n":"SemiChem","k":"pharm","bc":"#c8102e","tc":"#ffffff"},{"cx":3355.37,"cz":3425.06,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":3.4,"d":10,"n":"Clydebank Babywear","k":"bank","bc":"#1f3a60","tc":"#ffffff"},{"cx":3354.66,"cz":3429.26,"ux":-0.1656,"uz":0.9862,"fx":-0.9862,"fz":-0.1656,"w":3.4,"d":10,"n":"Crafty Affair","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3345.38,"cz":3449.04,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":4.2,"d":10,"n":"Mobile Solutions","k":"tech","bc":"#283044","tc":"#ffffff"},{"cx":3344.56,"cz":3453.92,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":3.54,"d":10,"n":"The Perfume Shop","k":"salon","bc":"#5c2448","tc":"#ffffff"},{"cx":3343.33,"cz":3461.24,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":3.54,"d":10,"n":"Hays Travel","k":"bank","bc":"#003087","tc":"#ffffff"},{"cx":3342.17,"cz":3468.13,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":3.4,"d":10,"n":"Vodafone","k":"tech","bc":"#e60000","tc":"#ffffff"},{"cx":3341.27,"cz":3473.43,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":3.4,"d":10,"n":"Game XP","k":"tech","bc":"#5c2d91","tc":"#ffffff"},{"cx":3339.59,"cz":3483.43,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":9.5,"d":10,"n":"Moda","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3336.84,"cz":3499.77,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":7.5,"d":10,"n":"Bank of Scotland","k":"bank","bc":"#002d72","tc":"#ffffff"},{"cx":3335.4,"cz":3508.27,"ux":-0.1661,"uz":0.9861,"fx":-0.9861,"fz":-0.1661,"w":7.6,"d":16,"n":"The Works","k":"big","bc":"#ffd200","tc":"#003da5"},{"cx":3353.72,"cz":3518.82,"ux":0.986,"uz":0.1669,"fx":-0.1669,"fz":0.986,"w":3.71,"d":10,"n":"Clyde Shopmobility","k":"bank","bc":"#1f3a60","tc":"#ffffff"},{"cx":3358.75,"cz":3524.75,"ux":-0.1676,"uz":0.9859,"fx":-0.9859,"fz":-0.1676,"w":3.71,"d":10,"n":"Perfect Tan","k":"salon","bc":"#5c2448","tc":"#ffffff"},{"cx":3356.22,"cz":3539.68,"ux":-0.166,"uz":0.9861,"fx":-0.9861,"fz":-0.166,"w":9.5,"d":16,"n":"TJ Hughes","k":"big","bc":"#e84a10","tc":"#ffffff"},{"cx":3351.48,"cz":3567.86,"ux":-0.166,"uz":0.9861,"fx":-0.9861,"fz":-0.166,"w":9.5,"d":16,"n":"Dunelm","k":"big","bc":"#00843d","tc":"#ffffff"},{"cx":3433.86,"cz":3317.18,"ux":-0.9861,"uz":-0.166,"fx":0.166,"fz":-0.9861,"w":4.9,"d":10,"n":"Timpson","k":"shop","bc":"#1c3d6e","tc":"#ffd200"},{"cx":3445.98,"cz":3319.22,"ux":-0.9861,"uz":-0.166,"fx":0.166,"fz":-0.9861,"w":3.53,"d":16,"n":"Home Bargains","k":"big","bc":"#e2231a","tc":"#ffffff"},{"cx":3453.28,"cz":3320.45,"ux":-0.9861,"uz":-0.166,"fx":0.166,"fz":-0.9861,"w":3.53,"d":10,"n":"Pure Gym","k":"gym","bc":"#111111","tc":"#00c4b3"},{"cx":3327.48,"cz":3693.8,"ux":-0.1817,"uz":0.9834,"fx":-0.9834,"fz":-0.1817,"w":9.5,"d":16,"n":"Clyde Market Hall 36 SWS","k":"big","bc":"#2a5850","tc":"#ffffff"},{"cx":3324.68,"cz":3708.95,"ux":-0.1817,"uz":0.9834,"fx":-0.9834,"fz":-0.1817,"w":6.6,"d":10,"n":"Gold Gaming","k":"jewel","bc":"#222228","tc":"#e8d080"},{"cx":3323.21,"cz":3716.91,"ux":-0.1817,"uz":0.9834,"fx":-0.9834,"fz":-0.1817,"w":6.6,"d":10,"n":"Virgin Money","k":"bank","bc":"#cc0000","tc":"#ffffff"},{"cx":3320.94,"cz":3726.38,"ux":-0.2756,"uz":0.9613,"fx":-0.9613,"fz":-0.2756,"w":6.6,"d":10,"n":"Royal Bank of Scotland","k":"bank","bc":"#002d72","tc":"#ffffff"},{"cx":3316.06,"cz":3748.36,"ux":-0.1732,"uz":0.9849,"fx":-0.9849,"fz":-0.1732,"w":6.0,"d":10,"n":"Halifax","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3365.55,"cz":3451.49,"ux":-0.986,"uz":-0.1669,"fx":0.1669,"fz":-0.986,"w":6.4,"d":10,"n":"Beautiful Nails","k":"salon","bc":"#5c2448","tc":"#ffffff"},{"cx":3375.6,"cz":3453.19,"ux":-0.986,"uz":-0.1669,"fx":0.1669,"fz":-0.986,"w":9.0,"d":10,"n":"Debra","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3385.57,"cz":3454.88,"ux":-0.986,"uz":-0.1669,"fx":0.1669,"fz":-0.986,"w":8.9,"d":10,"n":"Discount Fashion","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3406.16,"cz":3458.37,"ux":-0.986,"uz":-0.1669,"fx":0.1669,"fz":-0.986,"w":8.9,"d":10,"n":"Reverence Music","k":"tech","bc":"#283044","tc":"#ffffff"},{"cx":3351.86,"cz":3440.82,"ux":-0.8072,"uz":-0.5903,"fx":-0.5903,"fz":0.8072,"w":9.5,"d":10,"n":"Ramsdens","k":"clothes","bc":"#34495e","tc":"#ffffff"},{"cx":3381.05,"cz":3446.81,"ux":-0.986,"uz":-0.1669,"fx":-0.1669,"fz":0.986,"w":9.5,"d":10,"n":"Specsavers","k":"pharm","bc":"#005eb8","tc":"#ffd200"},{"cx":3411.17,"cz":3451.91,"ux":-0.986,"uz":-0.1669,"fx":-0.1669,"fz":0.986,"w":7.2,"d":16,"n":"The Entertainer","k":"big","bc":"#0055a5","tc":"#ffd200"}];
+
+  const ST = {
+    builtIds: new Set(),
+    skippedIds: new Set(),
+    swanBuilt: false,
+    vaultCount: 0,
+    signCount: 0
+  };
+
+  const MAT_CACHE = new Map();
+  function mkMat(key, tex, color, extra) {
+    if (MAT_CACHE.has(key)) return MAT_CACHE.get(key);
+    const opts = Object.assign({ color: color != null ? color : 0xffffff }, extra || {});
+    if (tex) opts.map = tex;
+    const m = new THREE.MeshLambertMaterial(opts);
+    m.__mcSkip = 1;
+    MAT_CACHE.set(key, m);
+    return m;
+  }
+
+  function mkTex(w, h, fn, rx, ry) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    fn(c.getContext('2d'), w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    if (rx || ry) t.repeat.set(rx || 1, ry || 1);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return t;
+  }
+
+  function getBrickWallMat(key, baseHex, mortarHex, bandHex) {
+    if (MAT_CACHE.has(key)) return MAT_CACHE.get(key);
+    const t = mkTex(256, 256, (g, w, h) => {
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, w, h);
+      // Warm buff/Scottish brick courses
+      g.fillStyle = mortarHex;
+      for (let y = 0; y < h; y += 16) g.fillRect(0, y, w, 2);
+      for (let row = 0; row < 16; row++) {
+        const ox = (row & 1) ? 16 : 0;
+        for (let x = ox; x < w; x += 32) {
+          g.fillStyle = ((row * 7 + x) % 3 === 0) ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+          g.fillRect(x + 2, row * 16 + 2, 28, 12);
+          g.fillStyle = mortarHex;
+          g.fillRect(x, row * 16, 2, 16);
+        }
+      }
+      if (bandHex) {
+        g.fillStyle = bandHex;
+        g.fillRect(0, 0, w, 38);
+        g.fillStyle = 'rgba(0,0,0,0.14)';
+        g.fillRect(0, 38, w, 4);
+      }
+    });
+    return mkMat(key, t, 0xffffff, { side: THREE.DoubleSide });
+  }
+
+  function getCladWallMat(key, baseHex, ribHex, bandHex) {
+    if (MAT_CACHE.has(key)) return MAT_CACHE.get(key);
+    const t = mkTex(256, 256, (g, w, h) => {
+      g.fillStyle = baseHex;
+      g.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 16) {
+        g.fillStyle = ribHex;
+        g.fillRect(x, 0, 2, h);
+      }
+      g.fillStyle = 'rgba(0,0,0,0.08)';
+      g.fillRect(0, h * 0.55, w, 3);
+      if (bandHex) {
+        g.fillStyle = bandHex;
+        g.fillRect(0, 12, w, 26);
+      }
+    });
+    return mkMat(key, t, 0xffffff, { side: THREE.DoubleSide });
+  }
+
+  function getCarParkMat() {
+    if (MAT_CACHE.has('csc_carpark')) return MAT_CACHE.get('csc_carpark');
+    const t = mkTex(256, 256, (g, w, h) => {
+      g.fillStyle = '#c8c5bc';
+      g.fillRect(0, 0, w, h);
+      // 4 horizontal deck bands
+      for (let i = 0; i < 4; i++) {
+        const y = i * 64;
+        g.fillStyle = '#d4d0c6';
+        g.fillRect(0, y, w, 34);
+        g.fillStyle = '#2d333a';
+        g.fillRect(0, y + 34, w, 26);
+        g.fillStyle = '#b4b0a6';
+        g.fillRect(0, y + 60, w, 4);
+        // Concrete columns inside deck opening
+        g.fillStyle = '#8b8880';
+        for (let x = 16; x < w; x += 64) g.fillRect(x, y + 34, 10, 26);
+      }
+    });
+    return mkMat('csc_carpark', t, 0xffffff, { side: THREE.DoubleSide });
+  }
+
+  function getSignMat(text, bg, fg, sub) {
+    const key = 'sign_' + text + '_' + bg + '_' + fg;
+    if (MAT_CACHE.has(key)) return MAT_CACHE.get(key);
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = bg;
+    g.fillRect(0, 0, 512, 128);
+    // Subtle bevel trim
+    g.strokeStyle = 'rgba(255,255,255,0.28)';
+    g.lineWidth = 4;
+    g.strokeRect(4, 4, 504, 120);
+    g.fillStyle = fg;
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    let sz = 58;
+    if (text.length > 10) sz = 46;
+    if (text.length > 15) sz = 36;
+    if (text.length > 20) sz = 30;
+    g.font = 'bold ' + sz + 'px "Arial", sans-serif';
+    g.fillText(text, 256, sub ? 52 : 66);
+    if (sub) {
+      g.font = 'bold 22px "Arial", sans-serif';
+      g.fillStyle = fg;
+      g.globalAlpha = 0.9;
+      g.fillText(sub, 256, 98);
+    }
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.needsUpdate = true;
+    return mkMat(key, t, 0xffffff, { side: THREE.DoubleSide });
+  }
+
+  function ringPts(ring) {
+    const pts = [];
+    for (let i = 0; i < ring.length; i += 2) pts.push([ring[i], ring[i + 1]]);
+    if (pts.length > 1) {
+      const a = pts[0], b = pts[pts.length - 1];
+      if (Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.05) pts.pop();
+    }
+    return pts;
+  }
+
+  function polyArea2(pts) {
+    let a = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      a += p[0] * q[1] - q[0] * p[1];
+    }
+    return a;
+  }
+
+  function makeWallsMesh(pts, y0, y1, mat, uScale, vScale) {
+    const pos = [], norm = [], uv = [];
+    const h = Math.max(0.2, y1 - y0);
+    const ccw = polyArea2(pts) > 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const L = Math.hypot(dx, dz);
+      if (L < 0.08) continue;
+      let nx = ccw ? dz / L : -dz / L;
+      let nz = ccw ? -dx / L : dx / L;
+      const u1 = L / (uScale || 8), v1 = h / (vScale || 8);
+      const p0 = [a[0], y0, a[1]], p1 = [b[0], y0, b[1]], p2 = [b[0], y1, b[1]], p3 = [a[0], y1, a[1]];
+      if (ccw) {
+        pos.push(...p0, ...p1, ...p2, ...p0, ...p2, ...p3);
+        uv.push(0, 0, u1, 0, u1, v1, 0, 0, u1, v1, 0, v1);
+      } else {
+        pos.push(...p0, ...p2, ...p1, ...p0, ...p3, ...p2);
+        uv.push(0, 0, u1, v1, u1, 0, 0, 0, 0, v1, u1, v1);
+      }
+      for (let k = 0; k < 6; k++) norm.push(nx, 0, nz);
+    }
+    if (!pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    return new THREE.Mesh(g, mat);
+  }
+
+  function makeFlatRoofMesh(pts, yTop, mat) {
+    const sh = new THREE.Shape();
+    sh.moveTo(pts[0][0], -pts[0][1]);
+    for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], -pts[i][1]);
+    sh.closePath();
+    const g = new THREE.ShapeGeometry(sh);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, yTop, 0);
+    return new THREE.Mesh(g, mat);
+  }
+
+  function makeBox(w, h, d, mat, x, y, z, ry) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (ry) m.rotation.y = ry;
+    return m;
+  }
+
+  function addParapet(grp, pts, yTop, ph, mat) {
+    const pos = [], norm = [];
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+      if (L < 0.15) continue;
+      const t = 0.22;
+      const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+      const ang = Math.atan2(dx, dz);
+      grp.add(makeBox(t, ph, L + 0.1, mat, mx, yTop + ph * 0.5, mz, ang));
+    }
+  }
+
+  // Place a crisp fascia sign + shopfront glazing bay at exact (x, z) facing normal (nx, nz)
+  function addStoreFront(grp, x, yBase, z, nx, nz, width, hSign, text, bg, fg, sub) {
+    const ang = Math.atan2(nx, nz);
+    const ox = nx * 0.35, oz = nz * 0.35;
+    // Dark aluminium shopfront frame + glazing below fascia
+    const matFrame = mkMat('csc_sf_frame', null, 0x20262e);
+    const matGlass = mkMat('csc_sf_glass', null, 0x486e8a);
+    grp.add(makeBox(width, 3.6, 0.22, matFrame, x + ox * 0.5, yBase + 1.8, z + oz * 0.5, ang));
+    grp.add(makeBox(Math.max(1.2, width - 0.6), 3.0, 0.28, matGlass, x + ox * 0.6, yBase + 1.7, z + oz * 0.6, ang));
+    // Branded fascia board above shopfront
+    const matSign = getSignMat(text, bg, fg, sub);
+    const matBack = mkMat('csc_sign_back', null, 0x262c34);
+    const signY = yBase + 3.6 + hSign * 0.5;
+    grp.add(makeBox(width + 0.2, hSign + 0.18, 0.32, matBack, x + ox * 0.85, signY, z + oz * 0.85, ang));
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(width, hSign), matSign);
+    plane.position.set(x + nx * 0.52, signY, z + nz * 0.52);
+    plane.rotation.y = ang;
+    grp.add(plane);
+    ST.signCount++;
+  }
+
+  // Curved Glazed Barrel-Vault Atrium Roof along a polyline centreline
+  function addBarrelVault(grp, ptsXZ, hw, ySpring, archH, ribStep) {
+    const matGlass = mkMat('csc_vault_glass', null, 0x8bc6e8, {
+      transparent: true, opacity: 0.56, side: THREE.DoubleSide
+    });
+    const matRib = mkMat('csc_vault_rib', null, 0xeef3f7);
+    const matCurb = mkMat('csc_vault_curb', null, 0xd8dfe6);
+    const segsArc = 10;
+
+    for (let s = 0; s < ptsXZ.length - 1; s++) {
+      const a = ptsXZ[s], b = ptsXZ[s + 1];
+      const dx = b[0] - a[0], dz = b[1] - a[1];
+      const L = Math.hypot(dx, dz);
+      if (L < 1.0) continue;
+      const ux = dx / L, uz = dz / L;
+      const px = -uz, pz = ux; // perpendicular to vault axis
+      const ang = Math.atan2(ux, uz);
+
+      // Curved glass barrel vault shell
+      const pos = [], norm = [];
+      for (let i = 0; i < segsArc; i++) {
+        const th0 = Math.PI * (i / segsArc);
+        const th1 = Math.PI * ((i + 1) / segsArc);
+        const r0 = Math.cos(th0) * hw, h0 = Math.sin(th0) * archH;
+        const r1 = Math.cos(th1) * hw, h1 = Math.sin(th1) * archH;
+        const p00 = [a[0] + px * r0, ySpring + h0, a[1] + pz * r0];
+        const p01 = [a[0] + px * r1, ySpring + h1, a[1] + pz * r1];
+        const p10 = [b[0] + px * r0, ySpring + h0, b[1] + pz * r0];
+        const p11 = [b[0] + px * r1, ySpring + h1, b[1] + pz * r1];
+        const n0x = px * Math.cos(th0), n0y = Math.sin(th0), n0z = pz * Math.cos(th0);
+        const n1x = px * Math.cos(th1), n1y = Math.sin(th1), n1z = pz * Math.cos(th1);
+        pos.push(...p00, ...p10, ...p11, ...p00, ...p11, ...p01);
+        norm.push(n0x, n0y, n0z, n0x, n0y, n0z, n1x, n1y, n1z, n0x, n0y, n0z, n1x, n1y, n1z, n1x, n1y, n1z);
+      }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+      grp.add(new THREE.Mesh(g, matGlass));
+
+      // Upstand curbs + longitudinal ridge & spring purlins
+      const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+      grp.add(makeBox(0.32, 0.55, L + 0.3, matCurb, mx + px * hw, ySpring - 0.1, mz + pz * hw, ang));
+      grp.add(makeBox(0.32, 0.55, L + 0.3, matCurb, mx - px * hw, ySpring - 0.1, mz - pz * hw, ang));
+      grp.add(makeBox(0.24, 0.24, L + 0.2, matRib, mx, ySpring + archH + 0.05, mz, ang));
+      // Mid-slope purlins
+      const mr = Math.cos(Math.PI * 0.25) * hw, mh = Math.sin(Math.PI * 0.25) * archH;
+      grp.add(makeBox(0.16, 0.16, L, matRib, mx + px * mr, ySpring + mh + 0.03, mz + pz * mr, ang));
+      grp.add(makeBox(0.16, 0.16, L, matRib, mx - px * mr, ySpring + mh + 0.03, mz - pz * mr, ang));
+
+      // White arched structural steel ribs every ribStep metres
+      const nRibs = Math.max(2, Math.round(L / (ribStep || 5.5)) + 1);
+      const rPos = [], rNorm = [];
+      const ribW = 0.22, ribT = 0.24;
+      for (let ri = 0; ri < nRibs; ri++) {
+        const frac = ri / Math.max(1, nRibs - 1);
+        const rx = a[0] + dx * frac, rz = a[1] + dz * frac;
+        for (let i = 0; i < segsArc; i++) {
+          const th0 = Math.PI * (i / segsArc);
+          const th1 = Math.PI * ((i + 1) / segsArc);
+          const c0 = Math.cos(th0), s0 = Math.sin(th0);
+          const c1 = Math.cos(th1), s1 = Math.sin(th1);
+          const x0 = rx + px * c0 * (hw + 0.08), y0 = ySpring + s0 * (archH + 0.14), z0 = rz + pz * c0 * (hw + 0.08);
+          const x1 = rx + px * c1 * (hw + 0.08), y1 = ySpring + s1 * (archH + 0.14), z1 = rz + pz * c1 * (hw + 0.08);
+          const bx0 = x0 - ux * ribW * 0.5, bz0 = z0 - uz * ribW * 0.5;
+          const fx0 = x0 + ux * ribW * 0.5, fz0 = z0 + uz * ribW * 0.5;
+          const bx1 = x1 - ux * ribW * 0.5, bz1 = z1 - uz * ribW * 0.5;
+          const fx1 = x1 + ux * ribW * 0.5, fz1 = z1 + uz * ribW * 0.5;
+          // Top strip of rib arch
+          rPos.push(bx0, y0, bz0, fx0, y0, fz0, fx1, y1, fz1, bx0, y0, bz0, fx1, y1, fz1, bx1, y1, bz1);
+          // Outer side face of rib arch
+          rPos.push(bx0, y0 - ribT, bz0, bx0, y0, bz0, bx1, y1, bz1, bx0, y0 - ribT, bz0, bx1, y1, bz1, bx1, y1 - ribT, bz1);
+          rPos.push(fx0, y0, fz0, fx0, y0 - ribT, fz0, fx1, y1 - ribT, fz1, fx0, y0, fz0, fx1, y1 - ribT, fz1, fx1, y1, fz1);
+          for (let k = 0; k < 18; k++) rNorm.push(0, 1, 0);
+        }
+      }
+      const rg = new THREE.BufferGeometry();
+      rg.setAttribute('position', new THREE.Float32BufferAttribute(rPos, 3));
+      rg.setAttribute('normal', new THREE.Float32BufferAttribute(rNorm, 3));
+      rg.computeVertexNormals();
+      grp.add(new THREE.Mesh(rg, matRib));
+    }
+    ST.vaultCount++;
+  }
+
+  // OSM glass roof polygon helper (east-side canopies by Britannia Way / Cinema / Asda)
+  function addGlassCanopyPoly(grp, polyXZ, yCanopy) {
+    const matGlass = mkMat('csc_canopy_glass', null, 0x8cc8ea, {
+      transparent: true, opacity: 0.52, side: THREE.DoubleSide
+    });
+    const matFrame = mkMat('csc_canopy_frame', null, 0xd8e0e8);
+    grp.add(makeFlatRoofMesh(polyXZ, yCanopy, matGlass));
+    addParapet(grp, polyXZ, yCanopy - 0.15, 0.25, matFrame);
+  }
+
+  // RMJM Swan Bridge Canopy over Forth & Clyde Canal: (3342.1, 3595.8) -> (3336.3, 3631.4)
+  function buildSwanBridge(dest, heightAt) {
+    const ax = 3342.1, az = 3595.8;
+    const bx = 3336.3, bz = 3631.4;
+    const dx = bx - ax, dz = bz - az;
+    const L = Math.hypot(dx, dz); // ~36.1 m
+    const ux = dx / L, uz = dz / L;
+    const px = -uz, pz = ux; // east-west perpendicular
+    const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+    const ang = Math.atan2(ux, uz);
+
+    const gyN = heightAt(ax, az);
+    const gyS = heightAt(bx, bz);
+    const deckY = Math.max(gyN, gyS) + 0.35;
+
+    const grp = new THREE.Group();
+    grp.name = 'CSC352_SwanBridge';
+
+    const matBrick = getBrickWallMat('csc_swan_brick', '#5a443c', '#3c2e28', null);
+    const matSteelDark = mkMat('csc_swan_steel_dark', null, 0x262c34);
+    const matSteelWhite = mkMat('csc_swan_steel_white', null, 0xe4eaef);
+    const matDeck = mkMat('csc_swan_deck', null, 0x565c64);
+    const matWing = mkMat('csc_swan_wing', null, 0xf6f9fc, {
+      transparent: true, opacity: 0.90, side: THREE.DoubleSide
+    });
+    const matCable = mkMat('csc_swan_cable', null, 0xc8d2dc);
+
+    // 1. Dark brick canal abutments at north & south banks
+    grp.add(makeBox(10.5, 4.2, 5.2, matBrick, ax + ux * 3.0, deckY - 2.1, az + uz * 3.0, ang));
+    grp.add(makeBox(10.5, 4.2, 5.2, matBrick, bx - ux * 3.0, deckY - 2.1, bz - uz * 3.0, ang));
+
+    // 2. Pedestrian bridge deck + dark steel side girders + black vertical railings
+    const bw = 7.6;
+    grp.add(makeBox(bw, 0.55, L + 6.0, matDeck, mx, deckY - 0.15, mz, ang));
+    for (const sgn of [-1, 1]) {
+      const ex = mx + px * (bw * 0.5 + 0.15) * sgn;
+      const ez = mz + pz * (bw * 0.5 + 0.15) * sgn;
+      grp.add(makeBox(0.35, 1.05, L + 6.0, matSteelDark, ex, deckY - 0.35, ez, ang));
+      // Top & mid handrail
+      grp.add(makeBox(0.14, 0.12, L + 6.0, matSteelDark, ex, deckY + 1.25, ez, ang));
+      grp.add(makeBox(0.10, 0.08, L + 6.0, matSteelDark, ex, deckY + 0.65, ez, ang));
+      for (let t = -L * 0.5 - 2.0; t <= L * 0.5 + 2.0; t += 2.2) {
+        grp.add(makeBox(0.10, 1.25, 0.10, matSteelDark, mx + ux * t + px * (bw * 0.5 + 0.15) * sgn, deckY + 0.62, mz + uz * t + pz * (bw * 0.5 + 0.15) * sgn, ang));
+      }
+    }
+
+    // Helper for angled steel strut between 3D points A and B
+    function addStrut(pA, pB, radius, mat) {
+      const vA = new THREE.Vector3(pA[0], pA[1], pA[2]);
+      const vB = new THREE.Vector3(pB[0], pB[1], pB[2]);
+      const d = vB.clone().sub(vA);
+      const len = d.length();
+      if (len < 0.05) return;
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, len, 6), mat);
+      cyl.position.copy(vA).add(vB).multiplyScalar(0.5);
+      cyl.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+      grp.add(cyl);
+    }
+
+    // 3. Twin splayed silver-white steel V-portal legs + tall triangular central masts (matching RMJM Swan Bridge photo!)
+    const mastH = 11.4;
+    const portalY = 5.4;
+    const legSpan = 11.2;
+    for (const sgn of [-1, 1]) {
+      const lat = (bw * 0.5 + 0.55) * sgn;
+      const baseN = [mx - ux * legSpan + px * lat, deckY + 0.2, mz - uz * legSpan + pz * lat];
+      const baseS = [mx + ux * legSpan + px * lat, deckY + 0.2, mz + uz * legSpan + pz * lat];
+      const kneeN = [mx - ux * 2.2 + px * (lat * 0.92), deckY + portalY, mz - uz * 2.2 + pz * (lat * 0.92)];
+      const kneeS = [mx + ux * 2.2 + px * (lat * 0.92), deckY + portalY, mz + uz * 2.2 + pz * (lat * 0.92)];
+      const apex  = [mx + px * (lat * 0.85), deckY + mastH, mz + pz * (lat * 0.85)];
+
+      // Heavy splayed portal legs
+      addStrut(baseN, kneeN, 0.34, matSteelWhite);
+      addStrut(baseS, kneeS, 0.34, matSteelWhite);
+      addStrut(kneeN, kneeS, 0.28, matSteelWhite);
+      // Tall triangular central mast peak
+      addStrut(kneeN, apex, 0.22, matSteelWhite);
+      addStrut(kneeS, apex, 0.22, matSteelWhite);
+
+      // Tension stay cables radiating from mast peak to swooping swan wings
+      for (const f of [-19.0, -13.0, -7.5, 7.5, 13.0, 19.0]) {
+        const wingY = deckY + 5.2 + Math.pow(Math.abs(f) / 20.0, 1.4) * 2.4;
+        const tip = [mx + ux * f + px * (lat * 1.18), wingY, mz + uz * f + pz * (lat * 1.18)];
+        addStrut(apex, tip, 0.045, matCable);
+      }
+    }
+    // Cross-beams tying east & west portals overhead
+    for (const f of [-2.2, 0, 2.2]) {
+      const pL = [mx + ux * f - px * (bw * 0.5 + 0.4), deckY + portalY - 0.1, mz + uz * f - pz * (bw * 0.5 + 0.4)];
+      const pR = [mx + ux * f + px * (bw * 0.5 + 0.4), deckY + portalY - 0.1, mz + uz * f + pz * (bw * 0.5 + 0.4)];
+      addStrut(pL, pR, 0.20, matSteelWhite);
+    }
+
+    // 4. Swooping white translucent PTFE "swan in flight" wing canopy (40 m span along bridge, ~10.8 m wide!)
+    const wingSpan = 40.0;
+    const wingHW = 5.4;
+    const nU = 20, nV = 6;
+    const wPos = [], wIdx = [];
+    for (let iu = 0; iu <= nU; iu++) {
+      const t = (iu / nU - 0.5) * wingSpan; // -20 .. +20 m
+      const nt = Math.abs(t) / (wingSpan * 0.5); // 0 at center, 1 at wingtips
+      // Graceful swan-wing rise toward the north & south tips
+      const ySpine = deckY + 5.45 + Math.pow(nt, 1.35) * 2.25;
+      // Width tapers slightly at the outer tips like swan wings
+      const hwLocal = wingHW * (1.0 - 0.18 * nt * nt);
+      for (let iv = 0; iv <= nV; iv++) {
+        const s = (iv / nV - 0.5) * 2.0; // -1 .. +1 across width
+        // Arched canopy cross-section (higher at centerline, sweeping down at edges)
+        const yArch = (1.0 - s * s) * 1.15;
+        const wx = mx + ux * t + px * (s * hwLocal);
+        const wz = mz + uz * t + pz * (s * hwLocal);
+        wPos.push(wx, ySpine + yArch, wz);
+      }
+    }
+    for (let iu = 0; iu < nU; iu++) {
+      for (let iv = 0; iv < nV; iv++) {
+        const a0 = iu * (nV + 1) + iv;
+        const a1 = a0 + 1;
+        const b0 = (iu + 1) * (nV + 1) + iv;
+        const b1 = b0 + 1;
+        wIdx.push(a0, b0, b1, a0, b1, a1);
+      }
+    }
+    const wg = new THREE.BufferGeometry();
+    wg.setAttribute('position', new THREE.Float32BufferAttribute(wPos, 3));
+    wg.setIndex(wIdx);
+    wg.computeVertexNormals();
+    grp.add(new THREE.Mesh(wg, matWing));
+
+    // White tubular edge beams & transverse canopy ribs under the PTFE wings
+    for (let iu = 0; iu <= nU; iu += 2) {
+      const t = (iu / nU - 0.5) * wingSpan;
+      const nt = Math.abs(t) / (wingSpan * 0.5);
+      const ySpine = deckY + 5.40 + Math.pow(nt, 1.35) * 2.25;
+      const hwLocal = wingHW * (1.0 - 0.18 * nt * nt);
+      const pL = [mx + ux * t - px * hwLocal, ySpine, mz + uz * t - pz * hwLocal];
+      const pC = [mx + ux * t, ySpine + 1.12, mz + uz * t];
+      const pR = [mx + ux * t + px * hwLocal, ySpine, mz + uz * t + pz * hwLocal];
+      addStrut(pL, pC, 0.11, matSteelWhite);
+      addStrut(pC, pR, 0.11, matSteelWhite);
+    }
+
+    dest.add(grp);
+    ST.swanBuilt = true;
+  }
+
+  function cscBuildOne(b, dest, heightAt) {
+    const sp = CSC_SPECS[b.id];
+    if (!sp || !b.rings || !b.rings.length || b.rings[0].length < 6) return;
+    const pts = ringPts(b.rings[0]);
+    if (pts.length < 3) return;
+
+    let gyMin = 1e9, gySum = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const y = heightAt(pts[i][0], pts[i][1]);
+      if (y < gyMin) gyMin = y;
+      gySum += y;
+    }
+    const gyBase = gySum / pts.length;
+    const y0 = gyMin - 0.9;
+    const H = sp.h;
+    const yTop = gyBase + H;
+
+    const grp = new THREE.Group();
+    grp.name = 'CSC352_' + b.id;
+    grp.userData.csc352 = sp.nm;
+
+    const matRoof = mkMat('csc_roof_mem', null, 0x454c54, { side: THREE.DoubleSide });
+    const matParapet = mkMat('csc_parapet', null, 0x2e343c);
+    const matPlant = mkMat('csc_plant', null, 0x86909a);
+    const matTrim = mkMat('csc_trim', null, 0xd8d2c6);
+
+    if (sp.k === 'main') {
+      // Clyde Shopping Centre Main Mall (3141634)
+      const matBrick = getBrickWallMat('csc_mall_brick', '#c8a66e', '#9e8254', '#dcd8ce');
+      const wMesh = makeWallsMesh(pts, y0, yTop, matBrick, 8, 8);
+      if (wMesh) grp.add(wMesh);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoof));
+      addParapet(grp, pts, yTop, 0.75, matParapet);
+
+      // 1. Curved Glazed Barrel-Vaulted Atrium Roofs along Sylvania Way, Britannia Way, Carinthia Way
+      addBarrelVault(grp, [
+        [3371.3, 3303.0], [3348.6, 3438.2], [3345.6, 3440.7], [3341.7, 3443.8],
+        [3329.0, 3519.2], [3354.4, 3523.5], [3352.7, 3533.5], [3342.8, 3592.3]
+      ], 4.8, yTop + 0.15, 4.1, 5.5);
+
+      addBarrelVault(grp, [
+        [3435.3, 3463.6], [3429.7, 3458.7], [3352.3, 3445.6], [3345.6, 3440.7]
+      ], 3.9, yTop + 0.15, 3.5, 5.5);
+
+      addBarrelVault(grp, [
+        [3461.0, 3318.1], [3371.3, 3303.0]
+      ], 3.8, yTop + 0.15, 3.4, 5.5);
+
+      // 2. Curved Glass Canal-Side Entrance Canopy projecting south at (3342.8, 3592.3)
+      addBarrelVault(grp, [[3343.3, 3589.5], [3341.9, 3597.8]], 5.4, gyBase + 6.2, 3.6, 3.5);
+      // Glazed portal columns at canal-side entrance
+      const matCol = mkMat('csc_portal_col', null, 0xe8edf2);
+      grp.add(makeBox(0.5, 6.2, 0.5, matCol, 3337.2, gyBase + 3.1, 3596.2, 0));
+      grp.add(makeBox(0.5, 6.2, 0.5, matCol, 3347.0, gyBase + 3.1, 3597.8, 0));
+
+      // 3. OSM East-Side Glass Roof Canopies along Britannia Way (w1359593839, w1359593842)
+      addGlassCanopyPoly(grp, [
+        [3433.9, 3473.0], [3430.0, 3467.1], [3440.5, 3460.2], [3454.1, 3461.6],
+        [3459.2, 3467.1], [3488.5, 3472.1], [3488.3, 3473.7], [3457.4, 3468.6],
+        [3450.2, 3462.7], [3436.0, 3472.8], [3433.0, 3491.1], [3431.0, 3490.8]
+      ], gyBase + 5.0);
+      addGlassCanopyPoly(grp, [
+        [3427.1, 3513.1], [3429.5, 3513.4], [3428.2, 3522.8], [3425.8, 3522.4]
+      ], gyBase + 4.8);
+
+      // 4. Exterior Anchor Shopfronts at EXACT Official-Map / Savills Facades (general retail only)
+      // South canal-facing elevation (Dunelm + Clyde Shopping Centre canal portal)
+      addStoreFront(grp, 3392.0, gyBase, 3600.8, -0.165, 0.986, 26.0, 2.4, 'DUNELM', '#00843d', '#ffffff', 'THE HOME OF HOMES');
+      addStoreFront(grp, 3342.8, gyBase + 2.2, 3592.8, -0.165, 0.986, 13.0, 1.8, 'CLYDE SHOPPING CENTRE', '#006da8', '#ffffff', 'SYLVANIA WAY');
+      addStoreFront(grp, 3314.0, gyBase, 3587.8, -0.165, 0.986, 14.0, 2.0, 'POUNDLAND', '#1a8a3e', '#ffe600');
+      // East return beside Dunelm: TJ Hughes
+      addStoreFront(grp, 3437.8, gyBase, 3589.0, 0.986, 0.165, 18.0, 2.2, 'TJ HUGHES', '#e84a10', '#ffffff');
+
+      // North Kilbowie / Carmania Square end: Primark, Superdrug, Home Bargains
+      addStoreFront(grp, 3406.0, gyBase, 3233.2, 0.165, -0.986, 24.0, 2.4, 'PRIMARK', '#1aa7d9', '#ffffff');
+      addStoreFront(grp, 3364.0, gyBase, 3236.5, 0.165, -0.986, 16.0, 2.2, 'SUPERDRUG', '#e6007e', '#ffffff');
+      addStoreFront(grp, 3463.0, gyBase, 3304.0, 0.986, 0.165, 18.0, 2.2, 'HOME BARGAINS', '#e2231a', '#ffffff');
+
+      // East Sutherland / Carinthia / Britannia facades
+      addStoreFront(grp, 3438.0, gyBase, 3352.0, 0.986, 0.165, 14.0, 2.0, 'PUREGYM', '#111111', '#00c4b3');
+      addStoreFront(grp, 3457.5, gyBase, 3438.0, 0.986, 0.165, 14.0, 2.0, 'SPECSAVERS', '#007a3d', '#ffffff');
+      addStoreFront(grp, 3430.0, gyBase, 3496.0, 0.986, 0.165, 14.0, 2.0, 'THE WORKS', '#ffd200', '#003da5');
+
+      // West Kilbowie Road elevation (north to south: B&M/Boots/JD Sports/Savers/New Look)
+      addStoreFront(grp, 3334.0, gyBase, 3336.0, -0.986, -0.165, 16.0, 2.0, 'B&M', '#003882', '#f58220');
+      addStoreFront(grp, 3328.0, gyBase, 3372.0, -0.986, -0.165, 16.0, 2.0, 'BOOTS', '#0b2d6b', '#ffffff');
+      addStoreFront(grp, 3321.5, gyBase, 3412.0, -0.986, -0.165, 16.0, 2.0, 'JD SPORTS', '#111111', '#f5d000');
+      addStoreFront(grp, 3315.0, gyBase, 3452.0, -0.986, -0.165, 14.0, 2.0, 'NEW LOOK', '#1a1a1a', '#ffffff');
+      addStoreFront(grp, 3308.0, gyBase, 3496.0, -0.986, -0.165, 14.0, 2.0, 'SAVERS', '#005eb8', '#ffd200');
+
+      // Rooftop HVAC plant rooms (kept clear of barrel-vault spines)
+      grp.add(makeBox(12, 2.2, 10, matPlant, 3398, yTop + 1.1, 3268, 0.16));
+      grp.add(makeBox(14, 2.2, 10, matPlant, 3395, yTop + 1.1, 3566, 0.16));
+
+    } else if (sp.k === 'south' || sp.k === 'southEnd') {
+      // Sylvania Way South (3375104, 3375113) across the Forth & Clyde Canal
+      const matBrick = getBrickWallMat('csc_sws_brick', '#c4a678', '#967c56', '#ded9cf');
+      const wMesh = makeWallsMesh(pts, y0, yTop, matBrick, 8, 8);
+      if (wMesh) grp.add(wMesh);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoof));
+      addParapet(grp, pts, yTop, 0.7, matParapet);
+
+      if (sp.k === 'south') {
+        // Curved glazed barrel-vault over Sylvania Way South covered passage
+        addBarrelVault(grp, [
+          [3332.6, 3644.3], [3326.2, 3679.8], [3318.7, 3720.4], [3314.6, 3734.7], [3307.6, 3774.5]
+        ], 3.9, yTop + 0.15, 3.3, 5.5);
+
+        // Exterior shopfronts on Sylvania Way South (north canal portal + Three Queens Square east + Kilbowie west)
+        addStoreFront(grp, 3319.0, gyBase, 3641.5, 0.165, -0.986, 16.0, 2.0, 'SYLVANIA WAY SOUTH', '#006da8', '#ffffff', 'THREE QUEENS SQUARE');
+        addStoreFront(grp, 3374.0, gyBase, 3722.0, 0.986, 0.165, 18.0, 2.1, 'CLYDEBANK MARKET', '#1f5c52', '#ffffff');
+        addStoreFront(grp, 3366.0, gyBase, 3758.0, 0.986, 0.165, 14.0, 2.0, 'RBS', '#0a2240', '#ffffff', 'ROYAL BANK OF SCOTLAND');
+        addStoreFront(grp, 3284.0, gyBase, 3718.0, -0.986, -0.165, 14.0, 2.0, 'TSB BANK', '#005eb8', '#ffffff');
+        addStoreFront(grp, 3278.0, gyBase, 3752.0, -0.986, -0.165, 14.0, 2.0, 'CASH GENERATOR', '#005eb8', '#ffd200');
+      }
+
+    } else if (sp.k === 'cinema') {
+      // Omniplex Cinemas Clydebank (3141635) — tall multiplex + iconic red-framed glazed gable marquee
+      const matCinema = getCladWallMat('csc_cinema_wall', '#2c333d', '#1e242c', '#c8102e');
+      const wMesh = makeWallsMesh(pts, y0, yTop, matCinema, 8, 8);
+      if (wMesh) grp.add(wMesh);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoof));
+      addParapet(grp, pts, yTop, 0.9, mkMat('csc_cin_par', null, 0xc8102e));
+
+      // Iconic red-framed glazed gable entrance marquee facing south onto Britannia Way (z ~ 3473)
+      const cx = 3493.5, cz = 3473.2;
+      const ang = Math.atan2(-0.165, 0.986);
+      const matRed = mkMat('csc_cin_red', null, 0xd82028);
+      const matGlz = mkMat('csc_cin_glz', null, 0x6ea8cc, { transparent: true, opacity: 0.62, side: THREE.DoubleSide });
+      // Projecting glazed vestibule
+      grp.add(makeBox(26.0, 6.2, 4.2, matGlz, cx - 0.35, gyBase + 3.1, cz + 2.0, ang));
+      // Red structural frame mullions & transom
+      for (let ox = -12.0; ox <= 12.0; ox += 4.0) {
+        const px = cx + Math.cos(ang) * ox - Math.sin(ang) * 4.0;
+        const pz = cz - Math.sin(ang) * ox + Math.cos(ang) * 4.0;
+        grp.add(makeBox(0.32, 6.4, 0.32, matRed, px, gyBase + 3.2, pz, ang));
+      }
+      grp.add(makeBox(26.5, 0.45, 4.6, matRed, cx - 0.35, gyBase + 6.3, cz + 2.0, ang));
+      // Pitched glazed gable peak over cinema entrance
+      const gShape = new THREE.Shape();
+      gShape.moveTo(-13.0, 0); gShape.lineTo(13.0, 0); gShape.lineTo(0, 4.2); gShape.closePath();
+      const gGeo = new THREE.ExtrudeGeometry(gShape, { depth: 4.4, bevelEnabled: false });
+      gGeo.translate(0, 0, -2.2);
+      const gMesh = new THREE.Mesh(gGeo, matGlz);
+      gMesh.position.set(cx - 0.35, gyBase + 6.4, cz + 2.0);
+      gMesh.rotation.y = ang;
+      grp.add(gMesh);
+
+      // Bold OMNIPLEX CINEMAS fascia on marquee + upper parapet
+      addStoreFront(grp, cx, gyBase + 3.2, cz + 3.8, -0.165, 0.986, 22.0, 2.6, 'OMNIPLEX CINEMAS', '#141820', '#ffffff', '10 SCREENS');
+      // OSM glass canopy along cinema south-east edge (w1359593840)
+      addGlassCanopyPoly(grp, [
+        [3497.8, 3473.6], [3527.4, 3478.6], [3528.9, 3469.4], [3530.4, 3469.6],
+        [3528.7, 3480.7], [3497.3, 3475.5]
+      ], gyBase + 4.8);
+      // Rooftop cinema HVAC plant
+      grp.add(makeBox(16, 2.4, 12, matPlant, 3499, yTop + 1.2, 3438, 0.16));
+
+    } else if (sp.k === 'asda') {
+      // Asda Clydebank Superstore (3145728) — bright green ASDA fascia + light-grey cladding + glazed canopy
+      const matBrickBase = getBrickWallMat('csc_asda_brick', '#9a5b46', '#7a4838', null);
+      const matClad = getCladWallMat('csc_asda_clad', '#dfe4e8', '#c2cad2', '#68a51c');
+      const wBase = makeWallsMesh(pts, y0, gyBase + 3.0, matBrickBase, 6, 4);
+      const wTop = makeWallsMesh(pts, gyBase + 3.0, yTop, matClad, 8, 8);
+      if (wBase) grp.add(wBase);
+      if (wTop) grp.add(wTop);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoof));
+      addParapet(grp, pts, yTop, 0.75, mkMat('csc_asda_par', null, 0x68a51c));
+
+      // Iconic green ASDA fascia along Britannia Way south frontage (v10..v9: (3532.5,3472) -> (3619.5,3486))
+      addStoreFront(grp, 3576.0, gyBase + 2.0, 3479.4, -0.161, 0.987, 36.0, 2.8, 'ASDA', '#68a51c', '#ffffff', 'CLYDEBANK SUPERSTORE');
+      addStoreFront(grp, 3537.5, gyBase + 2.0, 3444.0, -0.987, -0.161, 20.0, 2.4, 'ASDA', '#68a51c', '#ffffff');
+
+      // Glazed pitched entrance canopy along south frontage (OSM w1359593841)
+      addGlassCanopyPoly(grp, [
+        [3538.1, 3472.8], [3536.3, 3483.6], [3595.4, 3493.6], [3597.1, 3482.3]
+      ], gyBase + 4.9);
+      grp.add(makeBox(18, 2.2, 12, matPlant, 3586, yTop + 1.1, 3434, 0.16));
+
+    } else if (sp.k === 'carpark') {
+      // Multi-Storey Car Park (3141633)
+      const wMesh = makeWallsMesh(pts, y0, yTop, getCarParkMat(), 10, 12);
+      if (wMesh) grp.add(wMesh);
+      grp.add(makeFlatRoofMesh(pts, yTop, mkMat('csc_cp_top', null, 0x7c8288, { side: THREE.DoubleSide })));
+      addParapet(grp, pts, yTop, 1.1, matTrim);
+      addStoreFront(grp, 3488.0, gyBase + 4.5, 3386.0, -0.165, 0.986, 14.0, 2.2, 'P  CAR PARK', '#0055a5', '#ffffff', 'CLYDE SHOPPING CENTRE');
+
+    } else if (sp.k === 'postoffice') {
+      // Clydebank Post Office Pavilion (3141632)
+      const matBrick = getBrickWallMat('csc_po_brick', '#b86850', '#8c4c3a', '#d40000');
+      const wMesh = makeWallsMesh(pts, y0, yTop, matBrick, 6, 6);
+      if (wMesh) grp.add(wMesh);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoof));
+      addParapet(grp, pts, yTop, 0.55, mkMat('csc_po_par', null, 0xd40000));
+      addStoreFront(grp, 3500.5, gyBase, 3560.2, -0.165, 0.986, 16.0, 1.9, 'POST OFFICE', '#d40000', '#ffffff');
+    }
+
+    dest.add(grp);
+    ST.builtIds.add(b.id);
+  }
+
+  // Wrap FM351 hooks cleanly so zero overlap occurs with FM351 or old builders
+  const origMark = W.__fm351Mark;
+  const origBuildOne = W.__fm351BuildOne;
+  const origTileExtra = W.__fm351TileExtra;
+
+  W.__fm351Mark = function (arr) {
+    if (origMark) origMark(arr);
+    if (!cscActive() || !arr) return;
+    for (let i = 0; i < arr.length; i++) {
+      const b = arr[i];
+      if (b && CSC_SPECS[b.id]) {
+        b.fm351 = b.fm351 || { k: 'csc352', nm: CSC_SPECS[b.id].nm };
+        b.csc352 = CSC_SPECS[b.id];
+        ST.skippedIds.add(b.id);
+      }
+    }
+  };
+
+  W.__fm351BuildOne = function (b, dest, heightAt) {
+    if (cscActive() && b && CSC_SPECS[b.id]) {
+      cscBuildOne(b, dest, heightAt);
+      return;
+    }
+    if (origBuildOne) origBuildOne(b, dest, heightAt);
+  };
+
+  W.__fm351TileExtra = function (tx, tz, dest, heightAt) {
+    if (origTileExtra) origTileExtra(tx, tz, dest, heightAt);
+    if (!cscActive()) return;
+    if (tx === 13 && tz === 14) {
+      buildSwanBridge(dest, heightAt);
+    }
+  };
+
+  W.__csc352Old = cscOld;
+  W.__csc352Active = cscActive;
+  W.__csc352Shops = function () { return CSC_SHOPS.map(s => Object.assign({}, s)); };
+  W.__csc352Stats = function () {
+    let meshes = 0, mcBad = 0, overlapOld = 0;
+    try {
+      if (typeof scene !== 'undefined' && scene) {
+        scene.traverse(o => {
+          if (!o || !o.isMesh) return;
+          let p = o, isCsc = false, isFmCsc = false;
+          while (p) {
+            const nm = p.name ? String(p.name) : '';
+            if (nm.startsWith('CSC352_')) { isCsc = true; break; }
+            if (nm.startsWith('FM351_')) {
+              const idNum = parseInt(nm.slice(6), 10);
+              if (CSC_SPECS[idNum]) { isFmCsc = true; break; }
+            }
+            p = p.parent;
+          }
+          if (isFmCsc) overlapOld++;
+          if (!isCsc) return;
+          meshes++;
+          const m = o.material;
+          if (!m || !m.isMeshLambertMaterial || m.__mcSkip !== 1) mcBad++;
+        });
+      }
+    } catch (_) {}
+    return {
+      enabled: cscActive(),
+      registeredBuildings: Object.keys(CSC_SPECS).length,
+      buildingsBuilt: ST.builtIds.size,
+      builtIds: Array.from(ST.builtIds),
+      skippedOldIds: ST.skippedIds.size,
+      swanBridgeBuilt: ST.swanBuilt,
+      barrelVaultsBuilt: ST.vaultCount,
+      exteriorSignsBuilt: ST.signCount,
+      indoorShopCount: CSC_SHOPS.length,
+      swsShopCount: CSC_SHOPS.filter(s => s.cz > 3640).length,
+      meshes,
+      meshesWithMcShader: mcBad,
+      overlapWithFm351: overlapOld,
+      oldCubeCount: W.__eadOldCubeCount || 0
+    };
+  };
+})(window);
+</script>
 <script src="world/clydebank-props.js"></script>
+<script src="world/districts-street-gear.js"></script>
 <script src="world/landmarks-accuracy.js"></script>
 <script src="world/prop-editor.js" charset="utf-8"></script>
+<script id="glx-outer352">
+/* GLX-OUTER352 (v1.2.352): Outer districts photo-matched detail + pale-grass ground tone fix.
+   Districts: rest of Dumbarton Road, Mountblow, Parkhall, Faifley, Duntocher, Hardgate.
+   Exact OSM/LiDAR footprints from gta-buildings.bin.gz, outward-wound wall extrusion, pitched roofs + chimneys,
+   procedural Canvas2D textures, THREE.MeshLambertMaterial + __mcSkip = 1, merged per tile (few draw calls).
+   Zero overlap with EAD1 / TFX_CC / HERO_SCAN_IDS / glx-fullmap351 / Titan Crane / castles (excluded from the id lists).
+   Off-switch: ?oldOuterDistricts=1 or window.__oldOuterDistricts = 1 (grass tone also off with ?oldGrass=1). */
+(function (W) {
+  'use strict';
+  function q() { try { return String(location.search || ''); } catch (_) { return ''; } }
+  function od352Old() {
+    return !!(W.__oldOuterDistricts || /[?&]oldouterdistricts(=1|=true|&|$)/i.test(q()));
+  }
+  function od352Active() { return !od352Old(); }
+  function grassOld() {
+    return od352Old() || !!(W.__oldGrass || /[?&]oldgrass(=1|=true|&|$)/i.test(q()));
+  }
+
+  const DIST = ['dumbarton', 'mountblow', 'parkhall', 'faifley', 'duntocher', 'hardgate'];
+  const IDS = {0:[1908743,1908745,1908746,1908748,1908749,1908750,1912848,1912849,1912850,1912853,1912854,1912856,1912857,1912858,1912861,1912862,1912863,1912865,1912866,1912867,1916936,1916937,1916953,1916955,1916957,1916958,1916959,1916960,1916961,1916962,1916963,1916964,1921093,2154519,2154520,2158593,2158616,2158617,2158619,2158620,2158624,2162713,2400259,2400261,2400264,2400268,2400272,2400277,2400280,2404361,2404368,2641920,2641921,2641941,2641943,2641944,2641945,2646017,2646019,2646029,2646035,2646036,2646037,2646038,2646039,2646040,2646041,2646042,2646043,2646044,2883622,2883623,2883624,2883625,2883626,2883627,2883628,2887687,2887688,2887689,2887690,2887691,2887692,2887693,2887694,2887695,2887696,2887697,2887698,2887699,2887700,2887701,3125259,3129345,3129346],1:[950283,950284,950292,950299,950300,950301,950304,950305,950306,954369,954370,954371,954372,954373,954374,962560,970752,970753,1187840,1187841,1187842,1187846,1187847,1187853,1187854,1187855,1187856,1187857,1187858,1187859,1187860,1187861,1187862,1191936,1191937,1191938,1191939,1191940,1191946,1191947,1191949,1191950,1191951,1196032,1196033,1196034,1196035,1196036,1196037,1196038,1196039,1196040,1196041,1196042,1196043,1196044,1196045,1196046,1196047,1196048,1196050,1196051,1196052,1196053,1196054,1196055,1196056,1196057,1196058,1196059,1196060,1196062,1196063,1196064,1196065,1196066,1196067,1196068,1196069,1196070,1196071,1196072,1196073,1196074,1196075,1196076,1196077,1196078,1196079,1196080,1196081,1196082,1196083,1196084,1196085,1196087,1196088,1196089,1196090,1196091,1196092,1196093,1196094,1196095,1196096,1196097,1196098,1196099,1196100,1196101,1196102,1196103,1196104,1196105,1196108,1196109,1196110,1196111,1196112,1196113,1196114,1196115,1196116,1196117,1196118,1196119,1196120,1196121,1196122,1196123,1196124,1196125,1196126,1196127,1200128,1200129,1200130,1200131,1200132,1200133,1200134,1200135,1200136,1200137,1200138,1200139,1200140,1200141,1200142,1200143,1200144,1200145,1200146,1200147,1200148,1200149,1200150,1200151,1200152,1200153,1200154,1200155,1200156,1200158,1200159,1200160,1200161,1200162,1200163,1200164,1200165,1200166,1200167,1200168,1200169,1200170,1200171,1200172,1200173,1200174,1200175,1200176,1200177,1200178,1204224,1204225,1204226,1204227,1204228,1204229,1204230,1204231,1204232,1204233,1204234,1204235,1204236,1204237,1208321,1208322,1208323,1208324,1208325,1208326,1208327,1208328,1208331,1208332,1208333,1208334,1208335,1208336,1208337,1212417,1212418,1425408,1425410,1425411,1425413,1425414,1425415,1425416,1425417,1425418,1425419,1425420,1425421,1425422,1425423,1425424,1425425,1425426,1425427,1425428,1425429,1425430,1425433,1425434,1425435,1425436,1425437,1425438,1425439,1429505,1429506,1429507,1429508,1429509,1429510,1429511,1429512,1429513,1429514,1429515,1429516,1429517,1429518,1429519,1429520,1429521,1429522,1429530,1429531,1429533,1429534,1429536,1429537,1429538,1429539,1429540,1429543,1429544,1429545,1429546,1429547,1429548,1429549,1429550,1429551,1429552,1429553,1429554,1429555,1429556,1429557,1429558,1429559,1429560,1429561,1429562,1429563,1429564,1429565,1429566,1429567,1429568,1429569,1429570,1429571,1429572,1429573,1429574,1429575,1429576,1429577,1429578,1429579,1429580,1429581,1429582,1429583,1429584,1429585,1429586,1429587,1429588,1429589,1429590,1429591,1429592,1429593,1429600,1429601,1429602,1429603,1429604,1429605,1433600,1433601,1433602,1433603,1433604,1433605,1433606,1433607,1433608,1433609,1433610,1433611,1433612,1433613,1433614,1433616,1433617,1433618,1433619,1433620,1433621,1433622,1433623,1433624,1433625,1433626,1433627,1433628,1433629,1433630,1433631,1433632,1433633,1433634,1433635,1433636,1433637,1433638,1433639,1433640,1433641,1433642,1433643,1433644,1433645,1433646,1433647,1433648,1433649,1433650,1433651,1433652,1433653,1433654,1433655,1433656,1433657,1433659,1433660,1433661,1433662,1433663,1433664,1433665,1433666,1433667,1433668,1433669,1433670,1433671,1433672,1433673,1433674,1433675,1433676,1433677,1433678,1433679,1433680,1433681,1433682,1433684,1433685,1433686,1433687,1433688,1433689,1437696,1437697,1437698,1437699,1437700,1437701,1437703,1437704,1437705,1437706,1437707,1437708,1437709,1437710,1437711,1437712,1437713,1437715,1437716,1437717,1437718,1437719,1437720,1437721,1437722,1437723,1437724,1437725,1437726,1437727,1437728,1437729,1437730,1437731,1437732,1437733,1437734,1437735,1437736,1437737,1437738,1437739,1437740,1437741,1437742,1437743,1437744,1437745,1437746,1437747,1437748,1437749,1437750,1437751,1437752,1437753,1437754,1437755,1437757,1437758,1437759,1437760,1437761,1437762,1437763,1437764,1437765,1437766,1437767,1437768,1437769,1437770,1437771,1437772,1437773,1437774,1437776,1437777,1437778,1441792,1441793,1441795,1441796,1441798,1441799,1441800,1441801,1441802,1441804,1441805,1441806,1441807,1441808,1445888,1445889,1445890,1445891,1445892,1445893,1445894,1445895,1445896,1445897,1445898,1445899,1445900,1445901,1445902,1445903,1445904,1445905,1445906,1445907,1445908,1445909,1445910,1445911,1445912,1445913,1445914,1445915,1445916,1445917,1445918,1445919,1445920,1445921,1445922,1445923,1445924,1445925,1445926,1445927,1445928,1445929,1445930,1445931,1445932,1445933,1445934,1445935,1662977,1662979,1662980,1662981,1662982,1667072,1667073,1667074,1667075,1667076,1667077,1667078,1667079,1667080,1667081,1667082,1667083,1667084,1667085,1667086,1667087,1667088,1667089,1667090,1667091,1667092,1667093,1667096,1667097,1667098,1667099,1667100,1667101,1667102,1667103,1667104,1667105,1667106,1667107,1667108,1667109,1667110,1667111,1667112,1667113,1667114,1667115,1667116,1667117,1667118,1667119,1667120,1667121,1667122,1667123,1667124,1667125,1667127,1667128,1667129,1667130,1667131,1667132,1667133,1667134,1667135,1667136,1667137,1671168,1671169,1671170,1671171,1671173,1671175,1671177,1671178,1671179,1671180,1671181,1671182,1671183,1671184,1671185,1671186,1671187,1671188,1671191,1671192,1671193,1671194,1671195,1671196,1671197,1671198,1671199,1671200,1671201,1671202,1671203,1671204,1671205,1671206,1671207,1671209,1671210,1671212,1671213,1671214,1671215,1671216,1671217,1671219,1671220,1671221,1671222,1671223,1671225,1671226,1671227,1671228,1671229,1671230,1671231,1671232,1671233,1671235,1671236,1671237,1671239,1671240,1671242,1671243,1671245,1671246,1671247,1671248,1671249,1671250,1671251,1671252,1671253,1671255,1671256,1671257,1671258,1671259,1671260,1671261,1671263,1671264,1671265,1671266,1671267,1671268,1671269,1671270,1671271,1675264,1675265,1675266,1675267,1675268,1675269,1675270,1675271,1675272,1675273,1675274,1675275,1675276,1675277,1675278,1675279,1675280,1675281,1675282,1675283,1675284,1675285,1675288,1675289,1675290,1675291,1675292,1675293,1675294,1675295,1675296,1675297,1675298,1675299,1675300,1675301,1675302,1675303,1675304,1675305,1675306,1675307,1675308,1675309,1675310,1675311,1675312,1675313,1675314,1675315,1675316,1675317,1675320,1675321,1675322,1675323,1675324,1675325,1675326,1675327,1675328,1675329,1675330,1675331,1675332,1675333,1675334,1675335,1675336,1675337,1675338,1675339,1675340,1679360,1679361,1683456,1683457,1683458,1683459,1683460,1683461,1683462,1683463,1683464,1683465,1683466,1683467,1683468,1683469,1683470,1683471,1683473,1683474,1683475,1683476,1683477,1683478,1683479,1683480,1683481,1683483,1683484,1683485,1687552,1687553,1687554,1687555,1687556,1687557,1908736,1908738,1908739,1908740,1908741,1908742,1908744,1908747,1912832,1912834,1912835,1912836,1912837,1912838,1912839,1912840,1912841,1912842,1912843,1912844,1912846,1912851,1912852,1912860,1912872,1912873,1916928,1916929,1916930,1916931,1916932,1916933,1916934,1916935,1916938,1916939,1916940,1916941,1916942,1916943,1916944,1916945,1916946,1916947,1916948,1916949,1916950,1916951,1916952,1916954,1916956,1921024,1921025,1921026,1921027,1921028,1921029,1921030,1921031,1921061,1921062,1921064,1921065,1921066,1921067,1921068,1921069,1921070,1921073,1921074,1921076,1921077,1921081,1921082,1921083,1921084,1921088,1921090,2150401,2150402,2150403,2150404,2150405,2150406,2150407,2150408,2154518,2154521,2154523,2154525,2154526,2154532,2154533,2154534],2:[1458176,1462272,1462273,1462274,1462275,1462276,1462277,1462278,1462279,1462280,1462281,1462282,1462283,1462284,1462285,1462286,1462287,1462288,1462289,1462290,1466372,1466373,1466374,1466375,1466376,1466377,1466378,1466379,1466380,1466381,1466382,1466383,1466384,1466386,1466394,1695744,1699840,1699841,1699842,1699843,1699844,1699845,1699846,1699847,1699848,1699849,1699850,1699851,1699852,1699853,1699854,1699855,1699856,1699857,1699858,1699859,1699860,1699861,1699862,1699863,1699864,1699865,1699866,1699867,1699868,1699869,1699870,1699871,1699872,1699873,1699874,1699875,1699876,1699877,1699878,1699879,1699880,1699881,1699882,1699883,1699884,1699885,1699886,1699887,1699888,1699889,1699890,1699891,1699892,1699893,1699894,1699895,1699896,1699897,1699898,1699899,1699900,1699901,1703936,1703937,1703938,1703939,1703940,1703941,1703942,1703943,1703944,1703945,1703946,1703947,1703948,1703949,1703950,1703951,1703952,1703953,1703955,1703956,1703957,1703958,1703959,1703960,1703961,1703962,1703963,1703964,1703965,1703966,1703967,1703968,1703969,1703970,1703971,1703972,1703973,1703974,1703976,1703977,1703978,1703979,1703980,1703981,1703982,1703983,1703984,1703985,1703986,1703987,1703988,1703989,1703990,1703991,1703992,1703993,1703994,1703995,1703996,1703997,1703998,1703999,1704000,1704001,1708033,1708034,1708035,1708038,1708039,1708040,1708041,1708046,1708047,1708048,1708049,1708050,1708051,1708052,1708057,1708058,1708062,1933331,1933332,1933333,1933356,1933357,1933358,1933359,1933360,1933361,1933362,1933363,1933364,1933365,1933366,1933369,1937408,1937409,1937410,1937411,1937414,1937415,1937416,1937417,1937418,1937419,1937420,1937421,1937422,1937423,1937424,1937428,1937429,1937430,1937431,1937432,1937433,1937434,1937435,1937436,1937437,1937438,1937439,1937440,1937441,1937442,1937443,1937444,1937445,1937446,1937447,1937448,1937449,1937450,1937453,1937454,1937455,1941504,1941505,1941506,1941507,1941508,1941509,1941510,1941511,1941512,1941513,1941514,1941515,1941516,1941517,1941518,1941519,1941520,1941521,1941522,1941523,1941524,1941525,1941526,1941527,1941528,1941529,1941530,1941531,1941532,1941533,1941534,1941535,1941536,1941538,1941539,1941540,1941541,1941542,1941543,1941544,1941545,1941546,1941547,1941548,1941549,1941550,1945600,1945601,1945602,1945603,1945604,1945605,1945606,1945609,1945610,1945613,1945614,1945622,1945623,1945624,1945638,1945639,1945640,2174976,2174977,2175007,2179072,2179073,2179074,2179075,2179076,2179077],3:[286726,286731,299008,299009,299010,299011,303104,303105,303106,303107,303108,303109,303110,303111,303112,303113,303114,303115,303116,303117,307204,524288,524289,524291,524292,524293,524294,524295,524297,524298,524299,524300,524301,524302,524303,524304,524305,524306,524307,524310,524311,524312,524314,524315,524316,524317,524318,524319,524321,524323,524324,524325,524326,524329,524337,524338,524339,524340,524341,524342,524344,524364,524365,524366,528384,528385,528386,528387,528388,528389,528390,528391,528393,528394,528398,528400,528401,528402,528403,528404,528405,528406,528407,528408,528410,528411,528413,528414,528415,528416,528417,528418,528420,528421,528422,528423,528424,528425,528426,528427,528428,528429,528430,528431,528432,528433,528434,528435,528436,532480,532481,532482,532483,532485,532486,532487,532488,532489,532490,532491,532492,532493,532494,532495,532496,532497,532498,532499,532500,532501,532502,532503,532504,532505,532506,532507,532508,532509,532510,532511,532512,532513,532514,532515,532516,532517,532518,532519,532520,532521,532522,532523,532524,532525,532526,532527,536576,536577,536578,536579,536580,536581,536582,536583,536584,536585,536586,536587,536588,536589,536590,536591,536592,536593,536594,536595,536596,536597,536598,536599,536600,536601,536602,536603,536604,536605,536606,536607,536608,536609,536610,536613,536614,540672,540673,540674,540675,540676,540677,540678,540679,540680,540681,540682,540683,540684,540685,540686,540687,540688,540689,540690,540691,540692,540693,540694,540695,540696,540697,540698,544768,544769,544770,544771,544772,544773,544774,548868,548869,548871,761858,761861,761862,761863,761864,761865,761866,761867,761868,761869,761870,761871,761872,761873,761874,761875,761876,761878,761879,761880,761881,761882,761883,761884,761892,761893,761894,761897,761899,761900,761902,761903,761904,761905,761906,761907,761908,761909,761910,761913,761914,761917,761918,761919,761922,761923,761924,761925,761926,761928,761930,761932,761934,761935,761936,761937,761938,761939,761940,761948,761949,761950,761951,765952,765953,765954,765955,765956,765957,765958,765959,765960,765961,765962,765963,765964,765965,765966,765967,765968,765969,765970,765973,765974,765975,765976,765977,765978,765979,765980,765981,765982,765983,765984,765985,765986,765987,765988,765989,765990,765991,765992,765993,765994,765995,765996,765998,765999,766001,766002,766003,766004,766005,766006,766007,766008,766009,766010,766011,766012,766013,766014,766015,766016,766017,766018,766019,766020,766021,766022,766023,766024,766025,770048,770049,770050,770051,770052,770053,770054,770055,770056,770057,770058,770059,770060,770061,770062,770063,770064,770065,770066,770067,770068,770069,770070,770071,770072,770073,770074,770075,770076,770077,770078,770079,770080,770081,770082,770084,770085,770087,770089,770090,770091,770092,770093,770094,770095,770096,770097,770098,770099,770100,770101,770103,770104,770105,774144,774145,774146,774147,774148,774149,774150,774151,774152,774153,774154,774155,774156,774157,774158,774159,774160,774161,774162,774163,774164,774165,774166,774167,774168,774169,774170,774171,774172,774173,774174,774175,774176,774177,774180,774185,778240,778241,778243,778244,778245,778246,778247,778248,778249,778250,778251,778252,778253,778254,778255,778256,778257,778258,778259,778260,778261,778262,778263,778264,778265,778266,778267,778268,782336,782337,782338,782339,782340,782341,782342,782343,782344,782345,782346,782347,782348,782349,782350,782351,782352,782353,782354,782355,782356,782357,782358,782359,782360,782361,782362,782363,782364,782365,782366,782367,782368,786432,999424,999425,999426,999427,999428,999429,999431,999432,999433,999434,999435,999436,999437,999439,999440,999441,999442,999445,999446,999447,999448,999449,999450,999451,999452,999453,999454,999455,999456,999457,999460,999461,999462,999463,999464,999469,999470,999471,1003520,1003521,1003524,1003525,1003526,1003527,1003528,1003529,1003530,1003531,1003532,1003533,1003534,1003535,1003539,1003540,1007616,1007617,1007618,1007619,1007620,1007621,1007622,1007623,1007624,1007625,1007626,1007627,1007628,1007629,1007630,1007631,1007632,1007633,1007634,1007635,1007636,1007637,1007638,1007639,1007640,1007642,1007643,1007644,1007645,1007646,1007647,1007648,1007649,1007650,1007653,1007654,1007655,1007656,1007657,1007658,1007659,1007660,1007661,1007662,1007663,1007664,1007665,1007666,1011712,1011713,1011714,1011715,1011716,1011717,1011719,1011721,1011722,1011724,1011725,1011726,1011729,1011730,1011735,1011738,1011741,1011743,1011744,1011745,1019904,1024000,1024001,1024002,1024003,1024004,1236992,1236993,1236997,1236998,1236999,1237000,1237002,1237003,1237037,1241089,1241090,1241091,1241092,1241093,1241094,1241095,1241096,1241097,1241098,1241099,1241100,1241101,1241102,1241103,1241104,1241105,1241106,1241107,1241108,1241109,1241110,1241111,1241112,1241113,1241114,1241115,1241116,1241117,1241118,1241119,1241120,1241121,1241122,1241123,1241124,1241125,1241126,1241127,1241128,1241129,1241130,1241133,1241134,1241135,1241138,1241139,1241140,1241143,1241144,1241145,1241147,1241150,1241151,1241154,1241157,1241159,1241160,1241161,1241163,1241168,1241171,1241172,1241173,1241174,1241176,1241177,1241178,1241179,1241180,1241181,1241182,1245184,1245185,1245186,1245187,1245188,1245189,1245190,1245191,1245192,1245193,1245194,1245195,1245196,1245197,1245198,1245199,1249280,1249281,1249282,1249283,1249284,1249285,1249286,1249287,1249288,1249289,1249290,1249291,1249292,1249293,1249294,1249295,1249296,1249297,1249298,1249299,1249300,1249301,1249302,1249303,1249304,1253376,1253377,1474569,1478685,1478686,1478687,1478688,1478689,1478690,1478691,1478694,1478695,1478696,1478697,1478698,1478699,1478701,1478702,1478704,1478705,1478706,1478707,1478708,1478709,1478710,1478711,1478712,1478713,1478714,1478715,1478716,1478718,1478719,1478721,1478722,1478730,1478737,1478738,1478739,1478740,1478741,1478743,1478745,1478746,1482752,1482753,1482754,1482755],4:[745474,745475,745476,745477,745478,745479,745480,745481,745482,745483,749571,749572,749573,749574,749575,749576,749577,749578,749579,749580,749581,749582,749583,749584,749585,749586,749587,749588,749589,749590,749591,749592,749593,749594,749595,749611,749612,749613,749614,749615,749616,749617,749618,749623,749624,749625,749626,749627,749628,749629,749630,749631,749632,749633,749634,749635,749636,749637,749638,749639,749641,749642,749643,749644,749645,749652,749653,749654,749655,749656,753673,753674,753676,753677,753686,753691,753692,753695,753698,753702,753703,753707,753708,753710,753723,753735,753738,753739,753742,753750,753752,753753,753755,753757,753765,753816,753817,753824,753825,753826,753827,753828,753829,753830,753831,753832,753833,753834,753835,753846,753847,757775,757776,757799,757800,983040,983041,983042,983043,983044,983045,983046,983047,983048,983049,983050,983051,983052,983053,983054,983055,983056,983057,983058,983059,983061,983062,983064,983065,983066,983067,983068,983069,983071,983072,983073,983074,983075,983076,983077,983078,983079,983080,983084,983085,983086,983087,983088,983089,983091,983092,983093,983094,983095,987136,987138,987139,987140,987141,987142,987143,987144,987145,987146,987147,987148,987149,987150,987151,987152,987153,987154,987155,987156,987157,987158,987159,987160,987161,987162,987163,987164,987165,987166,987167,987168,987169,987170,987171,987172,987173,987174,987175,987176,987177,987178,987179,987180,987181,987182,987183,987184,991232,991233,991234,991235,991236,991237,991240,991258,991259,991260,991261,991262,991264,991265,991266,991267,995330,995331,995332,995333,995335,995336,995337,995338,995340,995341,995342,995356,995357,995358,995359,995365,995366,1220608,1220610,1220611,1220612,1220613,1220614,1220615,1220616,1220617,1220618,1220619,1220620,1220621,1220622,1220623,1220624,1220625,1220626,1220627,1220628,1220629,1220630,1220631,1220632,1220633,1220634,1220642,1220643,1220644,1220645,1220646,1220647,1220654,1220655,1220656,1220657,1224704,1224705,1224706,1224707,1224708,1224709,1224710,1224711,1224712,1224713,1224714,1224715,1224716,1224717,1224718,1224719,1224720,1224721,1224730,1224731,1224732,1224733,1224735,1224736,1224737,1224738,1224739,1224740,1224741,1224742,1224743,1224744,1224745,1224746,1224747,1224748,1224749,1224750,1224751,1224752,1224753,1224754,1224755,1224756,1224757,1228815,1228816,1228817,1228818,1228819,1228822,1228826,1228831,1228832,1458182,1458194,1458195,1458196],5:[1228802,1228803,1228804,1228805,1228806,1228807,1228808,1228809,1228810,1228811,1228812,1228813,1228814,1228820,1228821,1228827,1228828,1228830,1232896,1232897,1232898,1232899,1232900,1232901,1232902,1232903,1232904,1232905,1232906,1232907,1232908,1232909,1232910,1232911,1232913,1232914,1232915,1232916,1232917,1232918,1232919,1232920,1232921,1232924,1232925,1232926,1232927,1232929,1232930,1232931,1232932,1232933,1232934,1232935,1232936,1232937,1232938,1232939,1232940,1232941,1232943,1232944,1232949,1232950,1232951,1232952,1232953,1232954,1232955,1232956,1232957,1232958,1232959,1232960,1232961,1232962,1232963,1232964,1232968,1232969,1236994,1236995,1236996,1237001,1237025,1237026,1237035,1237036,1237038,1237039,1237040,1237041,1237044,1237045,1237046,1237047,1237051,1237052,1237053,1237054,1237057,1237058,1237060,1237062,1237064,1237065,1237066,1237067,1237068,1237070,1237071,1237073,1466368,1466369,1466370,1466371,1466385,1466387,1466388,1466389,1466390,1466391,1466392,1466393,1466395,1466396,1466397,1466398,1466399,1466400,1466401,1466402,1466403,1470464,1470465,1470466,1470467,1470468,1470469,1470470,1470471,1470473,1470474,1470475,1470476,1470477,1470478,1470479,1470480,1470481,1470482,1470483,1470484,1470485,1470486,1470487,1470488,1470489,1470490,1470491,1470492,1470493,1470494,1470495,1470496,1470497,1474566,1474570,1474571,1474572,1474573,1474574,1474576,1474577,1474578,1474579,1474580,1474581,1474582,1474583,1474584,1474585,1474586,1474587,1474588,1474589,1474590,1474591,1474592,1474606,1474607,1474611,1474613,1474614,1474615,1474617,1474618,1474619,1474621,1474622,1474623,1474624,1474626,1703975,1708032,1708053,1708059,1708060,1708061,1708063,1708064,1708065,1708066]};
+  const SPEC = new Map();
+  for (let d = 0; d < DIST.length; d++) { const a = IDS[d] || []; for (let i = 0; i < a.length; i++) SPEC.set(a[i], d); }
+
+  const ST = {
+    marked: new Set(), built: new Set(), byDist: [0, 0, 0, 0, 0, 0],
+    texCache: {}, matCache: {}, pending: new WeakMap(), grassHooked: 0, grassErr: null
+  };
+
+  function od352Mark(arr) {
+    if (!arr || !arr.length) return;
+    for (let i = 0; i < arr.length; i++) {
+      const b = arr[i];
+      if (!b || b.ead1k || b.fm351) continue;
+      const d = SPEC.get(b.id);
+      if (d !== undefined) { b.od352 = d + 1; ST.marked.add(b.id); }
+    }
+  }
+
+  // ---------- materials ----------
+  function mkTex(key, w, h, drawFn) {
+    if (ST.texCache[key]) return ST.texCache[key];
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    drawFn(c, w, h);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4; t.needsUpdate = true;
+    ST.texCache[key] = t;
+    return t;
+  }
+  function mkMat(key, tex, color, extra) {
+    if (ST.matCache[key]) return ST.matCache[key];
+    const opts = Object.assign({ color: color != null ? color : 0xffffff }, extra || {});
+    if (tex) opts.map = tex;
+    const m = new THREE.MeshLambertMaterial(opts);
+    m.__mcSkip = 1;
+    ST.matCache[key] = m;
+    return m;
+  }
+  function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
+
+  function speckle(c, Wd, Hd, n, alpha, dark) {
+    for (let i = 0; i < n; i++) {
+      const x = rnd(i * 3 + 1) * Wd, y = rnd(i * 3 + 2) * Hd, s = 1 + rnd(i * 3 + 3) * 2.2;
+      c.fillStyle = (i % 2 ? dark : 'rgba(255,255,255,1)').replace(/1\)$/, alpha + ')');
+      if (i % 2) c.fillStyle = dark.indexOf('ALPHA') >= 0 ? dark.replace('ALPHA', alpha) : dark;
+      c.fillRect(x, y, s, s);
+    }
+  }
+  function ashlar(c, Wd, Hd, line) {
+    c.strokeStyle = line; c.lineWidth = 1.4;
+    const rows = 16, rh = Hd / rows;
+    for (let r = 0; r <= rows; r++) { const y = r * rh; c.beginPath(); c.moveTo(0, y); c.lineTo(Wd, y); c.stroke(); }
+    for (let r = 0; r < rows; r++) { const off = (r % 2) * 32; for (let x = off; x < Wd; x += 64) { c.beginPath(); c.moveTo(x, r * rh); c.lineTo(x, (r + 1) * rh); c.stroke(); } }
+  }
+  function bricks(c, Wd, Hd, line) {
+    c.strokeStyle = line; c.lineWidth = 1.2;
+    const rows = 32, rh = Hd / rows;
+    for (let r = 0; r <= rows; r++) { const y = r * rh; c.beginPath(); c.moveTo(0, y); c.lineTo(Wd, y); c.stroke(); }
+    for (let r = 0; r < rows; r++) { const off = (r % 2) * 12; for (let x = off; x < Wd; x += 24) { c.beginPath(); c.moveTo(x, r * rh); c.lineTo(x, (r + 1) * rh); c.stroke(); } }
+  }
+  function sash(c, x0, y0, ww, wh, surround, glass, frame) {
+    if (surround) { c.fillStyle = surround; c.fillRect(x0 - 6, y0 - 7, ww + 12, 8); c.fillRect(x0 - 6, y0 + wh, ww + 12, 7); c.fillRect(x0 - 6, y0 - 7, 6, wh + 14); c.fillRect(x0 + ww, y0 - 7, 6, wh + 14); }
+    c.fillStyle = glass; c.fillRect(x0, y0, ww, wh);
+    c.fillStyle = 'rgba(170,200,225,0.22)'; c.fillRect(x0 + 2, y0 + 2, ww - 4, wh * 0.42);
+    c.strokeStyle = frame; c.lineWidth = 3; c.strokeRect(x0, y0, ww, wh);
+    c.lineWidth = 2.5;
+    c.beginPath(); c.moveTo(x0, y0 + wh * 0.48); c.lineTo(x0 + ww, y0 + wh * 0.48); c.moveTo(x0 + ww * 0.5, y0); c.lineTo(x0 + ww * 0.5, y0 + wh); c.stroke();
+  }
+
+  // upper floors: kind in red | blond | creamRC | buffRC | whiteRC | brick | greyStone
+  const WALL = {
+    red:      { base: '#9c5640', line: 'rgba(60,28,18,0.26)', sur: '#b4735a', frame: '#eceee8', glass: '#1d2b38', stone: 1 },
+    blond:    { base: '#ccbd9a', line: 'rgba(90,78,56,0.24)', sur: '#ded2b6', frame: '#eceee8', glass: '#1d2b38', stone: 1 },
+    greyStone:{ base: '#a39c8c', line: 'rgba(60,56,48,0.26)', sur: '#bcb5a4', frame: '#e8e6de', glass: '#1f2c38', stone: 1 },
+    creamRC:  { base: '#ddd3bd', line: null, sur: null, frame: '#f0efe9', glass: '#21303d' },
+    buffRC:   { base: '#d2c19c', line: null, sur: null, frame: '#f1efe6', glass: '#21303d' },
+    whiteRC:  { base: '#e6e3da', line: null, sur: null, frame: '#f6f6f2', glass: '#223140' },
+    brick:    { base: '#8e4a38', line: 'rgba(215,205,190,0.30)', sur: '#c9b89a', frame: '#eeeeea', glass: '#1f2c38', brick: 1 }
+  };
+  function wallMat(kind) {
+    const k = 'w_' + kind, P = WALL[kind] || WALL.creamRC;
+    const tex = mkTex(k, 256, 256, (c, Wd, Hd) => {
+      c.fillStyle = P.base; c.fillRect(0, 0, Wd, Hd);
+      if (P.stone) ashlar(c, Wd, Hd, P.line); else if (P.brick) bricks(c, Wd, Hd, P.line);
+      else speckle(c, Wd, Hd, 900, 0.10, 'rgba(90,80,64,ALPHA)');
+      for (let row = 0; row < 2; row++) {
+        const y0 = row * 128 + 24;
+        for (let col = 0; col < 2; col++) sash(c, col * 128 + 34, y0, 60, 76, P.sur, P.glass, P.frame);
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+  // ground floor for houses: door + window (same wall tone)
+  function houseGroundMat(kind) {
+    const k = 'g_' + kind, P = WALL[kind] || WALL.creamRC;
+    const tex = mkTex(k, 256, 256, (c, Wd, Hd) => {
+      c.fillStyle = P.base; c.fillRect(0, 0, Wd, Hd);
+      if (P.stone) ashlar(c, Wd, Hd, P.line); else if (P.brick) bricks(c, Wd, Hd, P.line);
+      else speckle(c, Wd, Hd, 900, 0.10, 'rgba(90,80,64,ALPHA)');
+      sash(c, 150, 52, 66, 78, P.sur, P.glass, P.frame);
+      if (P.sur) { c.fillStyle = P.sur; c.fillRect(34, 60, 62, 196); }
+      c.fillStyle = kind === 'brick' || kind === 'red' ? '#2d4a3a' : '#3a4652';
+      c.fillRect(42, 70, 46, 186);
+      c.fillStyle = 'rgba(170,200,225,0.25)'; c.fillRect(47, 76, 36, 40);
+      c.fillStyle = '#b8b2a6'; c.fillRect(34, 62, 62, 8);
+      c.fillStyle = '#8d8880'; c.fillRect(30, 246, 70, 10);
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+  const SHOPS = ['#1b3556', '#5a1e24', '#1f4938', '#24303a', '#4a2c52', '#6a3a1e'];
+  function shopMat(stone, idx) {
+    const k = 's_' + stone + '_' + idx, P = WALL[stone] || WALL.red, shop = SHOPS[idx % SHOPS.length];
+    const tex = mkTex(k, 256, 256, (c, Wd, Hd) => {
+      c.fillStyle = P.base; c.fillRect(0, 0, Wd, Hd);
+      if (P.stone) ashlar(c, Wd, Hd, P.line);
+      c.fillStyle = shop; c.fillRect(0, 10, Wd, 52);
+      c.fillStyle = 'rgba(240,236,222,0.88)'; c.fillRect(26, 28, Wd - 52, 14);
+      c.fillStyle = '#1c2c3a'; c.fillRect(14, 72, 150, 150);
+      c.fillStyle = 'rgba(170,205,230,0.22)'; c.fillRect(18, 76, 142, 54);
+      c.fillStyle = '#2a333c'; c.fillRect(180, 72, 60, 172);
+      c.strokeStyle = '#dde0e2'; c.lineWidth = 3; c.strokeRect(14, 72, 150, 150); c.strokeRect(180, 72, 60, 172);
+      c.fillStyle = '#3a3d40'; c.fillRect(0, 226, Wd, 30);
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+  const ROOF = {
+    slate:  { base: '#3a4048', line: 'rgba(18,20,24,0.45)', hi: 'rgba(150,160,172,0.16)' },
+    tile:   { base: '#5a5e62', line: 'rgba(28,30,32,0.42)', hi: 'rgba(190,192,194,0.14)' },
+    darktile:{ base: '#3e3a38', line: 'rgba(16,14,14,0.46)', hi: 'rgba(160,150,142,0.14)' }
+  };
+  function roofMat(kind) {
+    const k = 'r_' + kind, P = ROOF[kind] || ROOF.slate;
+    const tex = mkTex(k, 128, 128, (c, Wd, Hd) => {
+      c.fillStyle = P.base; c.fillRect(0, 0, Wd, Hd);
+      const rows = 8, rh = Hd / rows;
+      for (let r = 0; r < rows; r++) {
+        c.fillStyle = P.hi; c.fillRect(0, r * rh, Wd, 2);
+        c.fillStyle = P.line; c.fillRect(0, (r + 1) * rh - 2, Wd, 2);
+        const off = (r % 2) * 8;
+        for (let x = off; x < Wd; x += 16) c.fillRect(x, r * rh, 1.5, rh);
+      }
+    });
+    return mkMat(k, tex, 0xffffff, { side: THREE.DoubleSide });
+  }
+
+  // district -> style
+  function styleFor(d, b) {
+    const hv = rnd(b.id % 4096 + (b.id >> 12) * 7.3), hv2 = rnd(b.id % 977 + 17);
+    const dist = DIST[d];
+    if (dist === 'dumbarton') {
+      const stone = hv < 0.55 ? 'red' : 'blond';
+      return { up: stone, gf: stone, shop: b.h >= 8.6 || b.cls === 4 || b.cls === 0, roof: 'slate', chim: stone === 'red' ? 0x8e4e3c : 0xbca886, eave: 0.45 };
+    }
+    if (dist === 'mountblow') {
+      const up = hv < 0.62 ? 'buffRC' : (hv < 0.84 ? 'creamRC' : 'brick');
+      return { up, gf: up === 'brick' ? 'brick' : (hv2 < 0.35 ? 'brick' : up), shop: false, roof: 'tile', chim: 0xb8a98c, eave: 0.4 };
+    }
+    if (dist === 'parkhall') {
+      const up = hv < 0.45 ? 'brick' : 'whiteRC';
+      return { up, gf: up, shop: false, roof: hv2 < 0.5 ? 'slate' : 'darktile', chim: up === 'brick' ? 0x8a4a38 : 0xc8c2b4, eave: 0.4 };
+    }
+    if (dist === 'faifley') {
+      const up = hv < 0.45 ? 'whiteRC' : (hv < 0.8 ? 'creamRC' : 'buffRC');
+      return { up, gf: up, shop: b.cls === 4, roof: 'darktile', chim: 0xc4bcaa, eave: 0.4 };
+    }
+    if (dist === 'duntocher') {
+      const up = hv < 0.5 ? 'greyStone' : (hv < 0.8 ? 'creamRC' : 'blond');
+      return { up, gf: up, shop: b.cls === 4, roof: 'slate', chim: 0xa39a88, eave: 0.4 };
+    }
+    const up = hv < 0.4 ? 'greyStone' : (hv < 0.7 ? 'buffRC' : 'brick');
+    return { up, gf: up, shop: b.h >= 7.8 && hv2 < 0.6, roof: 'darktile', chim: 0xa89c88, eave: 0.4 };
+  }
+
+  // ---------- geometry ----------
+  function ringPts(ring) {
+    const pts = [];
+    const n = ring.length / 2;
+    for (let i = 0; i < n; i++) {
+      const x = ring[i * 2], z = ring[i * 2 + 1];
+      if (pts.length && Math.hypot(x - pts[pts.length - 1][0], z - pts[pts.length - 1][1]) < 0.15) continue;
+      pts.push([x, z]);
+    }
+    if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 0.15) pts.pop();
+    let sa = 0;
+    for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; sa += a[0] * b[1] - b[0] * a[1]; }
+    if (sa < 0) pts.reverse();
+    return pts;
+  }
+  function polyStats(pts) {
+    let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, cx = 0, cz = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const x = pts[i][0], z = pts[i][1];
+      if (x < mnx) mnx = x; if (x > mxx) mxx = x; if (z < mnz) mnz = z; if (z > mxz) mxz = z;
+      cx += x; cz += z;
+    }
+    return { mnx, mxx, mnz, mxz, cx: cx / pts.length, cz: cz / pts.length, wx: mxx - mnx, wz: mxz - mnz };
+  }
+  function bucket(acc, key) { let a = acc.get(key); if (!a) { a = { p: [], n: [], u: [] }; acc.set(key, a); } return a; }
+  function tri(a, p1, p2, p3, nrm, uv) {
+    a.p.push(p1[0], p1[1], p1[2], p2[0], p2[1], p2[2], p3[0], p3[1], p3[2]);
+    for (let t = 0; t < 3; t++) a.n.push(nrm[0], nrm[1], nrm[2]);
+    for (let t = 0; t < uv.length; t++) a.u.push(uv[t]);
+  }
+  function walls(acc, key, pts, y0, y1, uS, vS) {
+    if (y1 - y0 <= 0.05) return;
+    const a = bucket(acc, key), h = y1 - y0;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      const dx = q[0] - p[0], dz = q[1] - p[1], L = Math.hypot(dx, dz);
+      if (L < 0.15) continue;
+      const nx = dz / L, nz = -dx / L, u1 = L / uS, v1 = h / vS;
+      tri(a, [p[0], y0, p[1]], [p[0], y1, p[1]], [q[0], y1, q[1]], [nx, 0, nz], [0, 0, 0, v1, u1, v1]);
+      tri(a, [p[0], y0, p[1]], [q[0], y1, q[1]], [q[0], y0, q[1]], [nx, 0, nz], [0, 0, u1, v1, u1, 0]);
+    }
+  }
+  function pitched(acc, key, pts, st, yE, ridgeH) {
+    const a = bucket(acc, key);
+    const rx = st.cx, rz = st.cz, ry = yE + ridgeH, alongX = st.wx >= st.wz;
+    const rHalf = Math.min(alongX ? st.wx : st.wz, Math.max(st.wx, st.wz)) * 0.30;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      const mx = (p[0] + q[0]) * 0.5, mz = (p[1] + q[1]) * 0.5;
+      const top = alongX ? [Math.max(rx - rHalf, Math.min(rx + rHalf, mx)), ry, rz] : [rx, ry, Math.max(rz - rHalf, Math.min(rz + rHalf, mz))];
+      const e1 = [q[0] - p[0], 0, q[1] - p[1]], e2 = [top[0] - p[0], top[1] - yE, top[2] - p[1]];
+      let nx = e1[1] * e2[2] - e1[2] * e2[1], ny = e1[2] * e2[0] - e1[0] * e2[2], nz = e1[0] * e2[1] - e1[1] * e2[0];
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const L = Math.hypot(e1[0], e1[2]);
+      tri(a, [p[0], yE, p[1]], [q[0], yE, q[1]], top, [nx / nl, ny / nl, nz / nl], [0, 0, L / 2.4, 0, L / 4.8, ridgeH / 1.6 + 0.3]);
+    }
+  }
+  function flatCap(acc, key, pts, y) {
+    // fan from centroid (footprints here are convex or near-convex quads/L-shapes; used as eave soffit/flat cap under pitch)
+    const a = bucket(acc, key);
+    let cx = 0, cz = 0; for (const p of pts) { cx += p[0]; cz += p[1]; } cx /= pts.length; cz /= pts.length;
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      tri(a, [cx, y, cz], [q[0], y, q[1]], [p[0], y, p[1]], [0, 1, 0], [0, 0, 1, 0, 0, 1]);
+    }
+  }
+  function box(acc, key, cx, cy, cz, w, h, d, ry) {
+    const a = bucket(acc, key);
+    const cs = Math.cos(ry || 0), sn = Math.sin(ry || 0);
+    const P = (x, y, z) => [cx + x * cs + z * sn, cy + y, cz - x * sn + z * cs];
+    const hw = w / 2, hh = h / 2, hd = d / 2;
+    const F = [
+      [[-hw, -hh, hd], [hw, -hh, hd], [hw, hh, hd], [-hw, hh, hd], [sn, 0, cs]],
+      [[hw, -hh, -hd], [-hw, -hh, -hd], [-hw, hh, -hd], [hw, hh, -hd], [-sn, 0, -cs]],
+      [[hw, -hh, hd], [hw, -hh, -hd], [hw, hh, -hd], [hw, hh, hd], [cs, 0, -sn]],
+      [[-hw, -hh, -hd], [-hw, -hh, hd], [-hw, hh, hd], [-hw, hh, -hd], [-cs, 0, sn]],
+      [[-hw, hh, hd], [hw, hh, hd], [hw, hh, -hd], [-hw, hh, -hd], [0, 1, 0]]
+    ];
+    for (const f of F) {
+      const A = P(...f[0]), B = P(...f[1]), C = P(...f[2]), D = P(...f[3]);
+      tri(a, A, B, C, f[4], [0, 0, 1, 0, 1, 1]);
+      tri(a, A, C, D, f[4], [0, 0, 1, 1, 0, 1]);
+    }
+  }
+
+  function od352Add(b, dest, heightAt) {
+    if (!b.od352 || !b.rings || !b.rings.length || b.rings[0].length < 6) return;
+    const d = b.od352 - 1;
+    const pts = ringPts(b.rings[0]);
+    if (pts.length < 3) return;
+    const st = polyStats(pts);
+    let gyMin = 1e9, gySum = 0;
+    for (let i = 0; i < pts.length; i++) { const y = heightAt(pts[i][0], pts[i][1]); if (y < gyMin) gyMin = y; gySum += y; }
+    const gyBase = gySum / pts.length, y0 = gyMin - 0.8;
+    const H = Math.max(5.0, Math.min(15.5, b.h || 7.5));
+    const yE = gyBase + H;
+    const sty = styleFor(d, b);
+    let acc = ST.pending.get(dest);
+    if (!acc) { acc = new Map(); ST.pending.set(dest, acc); }
+
+    const span = Math.min(st.wx, st.wz);
+    const ridgeH = Math.max(1.6, Math.min(3.6, span * 0.30));
+    const floors = Math.max(1, Math.round(H / 3.0));
+    const gfH = Math.min(3.3, H * 0.5);
+    const yGf = gyBase + gfH;
+    const upVS = Math.max(3.0, (yE - yGf) / Math.max(1, floors - 1)) * 2;
+
+    if (sty.shop) {
+      walls(acc, 'shop:' + sty.gf + ':' + (b.id % SHOPS.length), pts, y0, yGf + 0.2, 5.5, gfH + 0.2 + 0.8);
+    } else {
+      walls(acc, 'gf:' + sty.gf, pts, y0, yGf, 7.0, gfH + 0.8);
+    }
+    if (yE - yGf > 0.6) walls(acc, 'up:' + sty.up, pts, yGf, yE, 5.6, Math.max(5.4, upVS));
+    else walls(acc, 'up:' + sty.up, pts, yGf, yE + 0.01, 5.6, 6);
+    flatCap(acc, 'roof:' + sty.roof, pts, yE - 0.02);
+    pitched(acc, 'roof:' + sty.roof, pts, st, yE, ridgeH);
+
+    // chimney stacks on the ridge line
+    const alongX = st.wx >= st.wz;
+    const nCh = Math.max(st.wx, st.wz) > 22 ? 3 : (Math.max(st.wx, st.wz) > 9 ? 2 : 1);
+    for (let c = 0; c < nCh; c++) {
+      const t = nCh === 1 ? 0 : (c / (nCh - 1) - 0.5) * 0.62;
+      const x = st.cx + (alongX ? st.wx * t : 0), z = st.cz + (alongX ? 0 : st.wz * t);
+      box(acc, 'chim:' + sty.chim, x, yE + ridgeH + 0.55, z, alongX ? 1.3 : 0.8, 1.9, alongX ? 0.8 : 1.3, 0);
+      box(acc, 'pot', x, yE + ridgeH + 1.62, z, alongX ? 0.9 : 0.36, 0.42, alongX ? 0.36 : 0.9, 0);
+    }
+    if (!ST.built.has(b.id)) { ST.built.add(b.id); ST.byDist[d]++; }
+  }
+
+  function matFor(key) {
+    const [kind, a, c] = key.split(':');
+    if (kind === 'up') return wallMat(a);
+    if (kind === 'gf') return houseGroundMat(a);
+    if (kind === 'shop') return shopMat(a, +c || 0);
+    if (kind === 'roof') return roofMat(a);
+    if (kind === 'chim') return mkMat(key, null, +a);
+    return mkMat('pot', null, 0x8a4a36);
+  }
+
+  function od352Flush(dest, heightAt) {
+    const acc = ST.pending.get(dest);
+    if (!acc) return;
+    ST.pending.delete(dest);
+    const grp = new THREE.Group();
+    grp.name = 'OD352_tile';
+    for (const [key, a] of acc) {
+      if (!a.p.length) continue;
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(a.p, 3));
+      g.setAttribute('normal', new THREE.Float32BufferAttribute(a.n, 3));
+      g.setAttribute('uv', new THREE.Float32BufferAttribute(a.u, 2));
+      const m = new THREE.Mesh(g, matFor(key));
+      m.name = 'od352_' + key;
+      m.__mcSkip = 1;
+      grp.add(m);
+    }
+    dest.add(grp);
+  }
+
+  // ---------- pale-grass tone fix ----------
+  const GRASS_FN = [
+    'uniform float uOD352Grass;',
+    'vec3 od352Grass(vec3 c){',
+    '  float l = dot(c, vec3(0.299, 0.587, 0.114));',
+    '  float gr = smoothstep(0.006, 0.035, c.g - max(c.r, c.b));',          // green-dominant pixels only: grass
+    '  vec3 m = c * vec3(0.70, 0.84, 0.62);',                                  // deeper, grounded damp-meadow green
+    '  float ml = dot(m, vec3(0.299, 0.587, 0.114));',
+    '  m = mix(vec3(ml) * vec3(0.60, 1.00, 0.50), m, 0.80);',                  // pull away from chalky / yellow wash
+    '  return mix(c, max(m, vec3(0.0)), gr * uOD352Grass);',
+    '}'
+  ].join('\n');
+  const GU = { value: 1 };
+  function grassKey(m) { try { return m.customProgramCacheKey ? String(m.customProgramCacheKey.call(m)) : ''; } catch (_) { return ''; } }
+  function isTerrainMat(m) {
+    try { return !!(m && m.map && m.vertexColors && W.__gta1524 && (m === W.__gta1524._terrFineMat)); } catch (_) { return false; }
+  }
+  function hookGrass(m, terrain) {
+    if (!m || m.__od352g || m.isShaderMaterial || m.isRawShaderMaterial) return;
+    const k = grassKey(m);
+    if (!terrain && !/GLX-GROUND2|GLX-CUBEGROUND/.test(k)) return;
+    if (/OD352G/.test(k)) return;
+    m.__od352g = 1;
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh, r) {
+      if (prev) prev.call(this, sh, r);
+      try {
+        let fs = sh.fragmentShader;
+        if (fs.indexOf('od352Grass') >= 0) return;
+        fs = fs.replace('#include <common>', '#include <common>\n' + GRASS_FN);
+        const at = fs.indexOf('#include <color_fragment>') >= 0 ? '#include <color_fragment>' : '#include <map_fragment>';
+        fs = fs.replace(at, at + '\n{ diffuseColor.rgb = od352Grass(diffuseColor.rgb); }');
+        sh.fragmentShader = fs;
+        sh.uniforms.uOD352Grass = GU;
+      } catch (e) { ST.grassErr = String(e); }
+    };
+    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|OD352G'; };
+    m.needsUpdate = true;
+    ST.grassHooked++;
+  }
+  function grassScan() {
+    if (grassOld()) { GU.value = 0; return; }
+    GU.value = 1;
+    try {
+      const G = W.__gta1524; if (!G || !G.active || typeof scene === 'undefined' || !scene) return;
+      scene.traverse(function (o) {
+        if (!o.material) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        const terr = !!(o.name && /^gtaTerrain/.test(o.name));
+        for (let i = 0; i < ms.length; i++) hookGrass(ms[i], terr);
+      });
+    } catch (e) { ST.grassErr = String(e); }
+  }
+  setInterval(grassScan, 800);
+
+  function od352Stats() {
+    let bad = 0, meshes = 0, groups = 0;
+    const oldIds = [];
+    try {
+      if (typeof scene !== 'undefined' && scene) {
+        scene.traverse(o => {
+          if (o && o.name === 'OD352_tile') groups++;
+          if (!o || !o.isMesh) return;
+          let p = o, isOd = false;
+          while (p) { if (p.name && String(p.name).startsWith('OD352_')) { isOd = true; break; } p = p.parent; }
+          if (!isOd) return;
+          meshes++;
+          const m = o.material;
+          if (!m || !m.isMeshLambertMaterial || m.__mcSkip !== 1) bad++;
+        });
+      }
+    } catch (_) {}
+    const by = {};
+    for (let d = 0; d < DIST.length; d++) by[DIST[d]] = ST.byDist[d];
+    return {
+      enabled: od352Active(),
+      grassFixed: !grassOld() && ST.grassHooked > 0,
+      grassHooked: ST.grassHooked,
+      grassErr: ST.grassErr,
+      registered: SPEC.size,
+      districtsBuilt: ST.byDist.filter(n => n > 0).length,
+      byDistrict: by,
+      totalBuilt: ST.built.size,
+      skippedOldIds: ST.marked.size,
+      groups, meshes,
+      meshesWithMcShader: bad,
+      oldCubeCount: W.__eadOldCubeCount || 0
+    };
+  }
+
+  W.__od352Active = od352Active;
+  W.__od352Mark = od352Mark;
+  W.__od352Add = od352Add;
+  W.__od352Flush = od352Flush;
+  W.__eadOuter352Stats = od352Stats;
+})(window);
+</script>
 </html>
