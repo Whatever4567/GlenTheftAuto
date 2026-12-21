@@ -14114,7 +14114,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.348';
+const GAME_VERSION = '1.2.349';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65843,6 +65843,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.349","d":"2026-12-21","notes":["GlenTheftAuto: whole-town smooth 3D Scottish buildings across all of Clydebank and Dalmuir, replacing all old cubed buildings with pitched slate roofs, 3D parallax interior windows, ground-contact shading, and zero old-texture overlap (?oldcubes=1 / ?noGtaRealism=1).","GlenTheftAuto: district accuracy fixes — removed the phantom slab tower beside the Titan Crane, updated Dalmuir Court towers to 16 storeys, gave Clyde Shopping Centre modern cladding, and pitched Mountblow roofs.","GlenTheftAuto: full crew polish — realistic Scottish lighting and road/grass shading, smooth street props, crisp sky and phone HUD/minimap, smoother character grounding and car entry animations, street audio beds, and phone frame-rate tuning."]},
 {"v": "v1.2.348", "d": "2026-12-20", "notes": ["GlenTheftAuto: sharing the GlenTheftAuto link now shows the GlenTheftAuto name and a new GlenTheftAuto logo picture, instead of Glencraft. The browser tab, bookmarks and home-screen icon now use the GlenTheftAuto gold badge logo.", "GlenTheftAuto: the old near ground is tucked just under the new cube ground wherever the cubes cover it, so it can no longer poke up through the cubes. Same off switch as the anti-shimmer work: ?noAntiShimmer=1.", "GlenTheftAuto: Beardmore House at 631 Dumbarton Road in Dalmuir is now a detailed 3D model, with its red sandstone front, arched oak double-door porch, half-timbered gable and slate roof. It joins straight onto the 3D red sandstone terrace at 627 Dumbarton Road with no gap. To get the old look back: ?noHeroScan=1.", "GlenTheftAuto: the Clydebank street props are now placed at the real street spots and lined up with the kerb, so the bus shelters, bus stop poles, zebra crossings, post boxes, bins and bollards all stand on the pavement, with none on the road or inside buildings. The Titan Crane now stands squarely on the concrete Queen's Quay apron, clear of the nearby building. To turn the street props off: ?noClydebankProps=1."]},
 {"v":"v1.2.347","d":"2026-12-20","notes":["GlenTheftAuto: the theme is back on the foundation of the earlier Clyde Grey theme and rebuilt from there, with no talkbox or whine leads. It is played by strings, French horn, tenor sax, electric piano, grand piano, harp, vibraphone and timpani over a tighter 808 and drum groove. It loops on the title and loading screens, then plays once through after the city loads, the same as before.","To go back to the previous theme, add ?nogtathemev4 to the game link."]},
 {"v": "v1.2.346", "d": "2026-12-20", "notes": ["GlenTheftAuto: the loading screen now has a Play button, so you can skip ahead and hop into the city. If you tap it while the city is still building, it remembers and jumps in the moment the city is ready, so you never land on a black screen or a half-built city. It works with touch, mouse, Enter or Space, and controller A or Start. The theme keeps playing without restarting.", "To hide the Play button and get the old loading screen back: ?noloadplaybtn."]},
@@ -121852,7 +121853,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
   const EAD1 = {
     towers: {"overtoun":[[1839.46,2627.34],[1837.69,2614.45],[1852.48,2612.43],[1854.76,2628.99],[1847.88,2629.94],[1849.66,2642.83],[1834.87,2644.85],[1832.59,2628.28]],"dunswin":[[1767.74,2583.56],[1765.97,2570.67],[1780.75,2568.65],[1783.04,2585.21],[1776.16,2586.16],[1777.93,2599.04],[1763.15,2601.08],[1760.86,2584.5]],"crescent":[[1913.68,2670.6],[1915.71,2687.57],[1931.7,2685.8],[1929.93,2671.35],[1936.52,2670.6],[1934.29,2654.88],[1919.01,2657.17],[1920.28,2669.84]],"duntocherrd":[[1908.26,2806.13],[1910.32,2824.29],[1926.17,2822.5],[1924.73,2809.7],[1932.14,2808.87],[1930.09,2790.78],[1914.06,2792.59],[1915.49,2805.31]],"ellinger":[[1516.43,2455.86],[1514.66,2442.97],[1529.45,2440.95],[1531.73,2457.52],[1524.85,2458.46],[1526.62,2471.35],[1511.84,2473.37],[1509.56,2456.8]],"burnside":[[1572.71,2439.03],[1570.93,2426.14],[1585.72,2424.12],[1588,2440.68],[1581.13,2441.63],[1582.9,2454.51],[1568.11,2456.54],[1565.83,2439.97]]},
     // storeys counted in Google Earth (all six: brick ground storey + 13 above)
-    fl: { overtoun: 14, dunswin: 14, crescent: 14, duntocherrd: 14, ellinger: 14, burnside: 14 },
+    fl: { overtoun: 16, dunswin: 16, crescent: 16, duntocherrd: 16, ellinger: 16, burnside: 16 },
     flats: {"pattison":[[1689.39,2601.35],[1677.95,2595.66],[1681.49,2588.54],[1678.8,2587.2],[1698.42,2547.78],[1710.31,2553.67],[1691.36,2591.74],[1693.61,2592.86]],"dumbrd":[[1646.4,2651.35],[1676.2,2672.41],[1715.56,2709.18],[1722.59,2700.66],[1683.41,2663.55],[1653.27,2642.66]],"crescentflats":[[1916.99,2726.83],[1928.35,2705.01],[1942.35,2711.7],[1959.84,2706.46],[1968.29,2692.78],[1987.24,2702.67],[1983.45,2711.7],[1972.37,2705.87],[1967.42,2715.77],[1942.93,2722.75],[1934.18,2719.55],[1928.06,2732.07]],"dunrd1":[[1952,2762.3],[1957.33,2776.49],[1940.84,2782.32],[1937.79,2772.44],[1945.15,2769.9],[1943.12,2764.33]],"dunrd2":[[2012.91,2715.69],[2000.98,2743.55],[2010.37,2747.1],[2017.73,2728.61],[2029.92,2733.17],[2034.48,2723.8]],"t229203301":[[1598.62,2547.32],[1604.53,2535.45],[1615.19,2540.73],[1609.27,2552.62]],"t229203306":[[1592.7,2559.21],[1598.62,2547.32],[1609.27,2552.62],[1603.36,2564.5]],"t229203310":[[1592.02,2492.02],[1597.94,2480.14],[1608.59,2485.42],[1602.68,2497.31]],"t229203312":[[1703.13,2609.34],[1709.05,2597.45],[1719.7,2602.73],[1713.78,2614.62]],"t229203313":[[1671.07,2537.37],[1676.99,2525.49],[1687.65,2530.78],[1681.73,2542.67]],"t229203316":[[1628.2,2487.91],[1634.12,2476.03],[1644.77,2481.31],[1638.86,2493.19]],"t229203317":[[1646.58,2518.6],[1652.5,2506.71],[1663.15,2511.99],[1657.23,2523.88]],"t229203320":[[1610.45,2523.57],[1616.37,2511.68],[1627.02,2516.96],[1621.1,2528.85]],"t229203327":[[1603.85,2468.25],[1609.77,2456.37],[1620.42,2461.65],[1614.51,2473.54]],"t229203331":[[1574.27,2527.68],[1580.18,2515.79],[1590.84,2521.08],[1584.92,2532.96]],"t229203332":[[1604.53,2535.45],[1610.45,2523.57],[1621.1,2528.85],[1615.19,2540.73]],"t229203335":[[1568.35,2539.56],[1574.27,2527.68],[1584.92,2532.96],[1579.01,2544.84]],"t229203336":[[1714.96,2585.57],[1720.88,2573.68],[1731.54,2578.97],[1725.62,2590.85]],"t229203339":[[1616.37,2511.68],[1622.28,2499.8],[1632.94,2505.08],[1627.02,2516.96]],"t229203343":[[1701.69,2543.1],[1707.6,2531.21],[1718.26,2536.5],[1712.34,2548.38]],"t229203344":[[1586.1,2503.91],[1592.02,2492.02],[1602.68,2497.31],[1596.76,2509.19]],"t229203345":[[1720.88,2573.68],[1726.8,2561.8],[1737.45,2567.08],[1731.54,2578.97]],"t229203346":[[1676.99,2525.49],[1682.91,2513.6],[1693.56,2518.9],[1687.65,2530.78]],"t229203348":[[1622.28,2499.8],[1628.2,2487.91],[1638.86,2493.19],[1632.94,2505.08]],"t229203349":[[1652.5,2506.71],[1658.41,2494.83],[1669.06,2500.11],[1663.15,2511.99]],"t229203350":[[1580.18,2515.79],[1586.1,2503.91],[1596.76,2509.19],[1590.84,2521.08]],"t229203360":[[1709.05,2597.45],[1714.96,2585.57],[1725.62,2590.85],[1719.7,2602.73]],"t229203362":[[1640.66,2530.48],[1646.58,2518.6],[1657.23,2523.88],[1651.32,2535.76]],"t229203370":[[1597.94,2480.14],[1603.85,2468.25],[1614.51,2473.54],[1608.59,2485.42]],"t229203372":[[1726.8,2561.8],[1732.72,2549.91],[1743.37,2555.2],[1737.45,2567.08]],"t229203380":[[1665.16,2549.26],[1671.07,2537.37],[1681.73,2542.67],[1675.81,2554.54]],"t229203393":[[1590.22,2559.43],[1583.69,2569.7],[1562.04,2556],[1561.47,2553.38],[1568.35,2539.56],[1579.01,2544.84],[1576.17,2550.54]],"t478251215":[[1843.81,2766.41],[1836.23,2776.59],[1858.93,2794.62],[1861.44,2793.98],[1873.08,2770.87],[1862.76,2765.53],[1857.22,2777.46]]},
     // [storeys, storey height, wall, roof, pitch deg]  wall: sand | rbrick | buff | render ; roof: slate-gable | tile-gable | tile-hip
     fs: { pattison: [3, 2.75, 'rbrick', 'tile-hip', 28], dumbrd: [3, 2.75, 'rbrick', 'tile-gable', 30], crescentflats: [3, 2.8, 'render', 'tile-hip', 28],
@@ -121887,6 +121888,20 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     return false;
   }
   W.__heroScanSkip = heroScanSkip;
+  // EAD-SMOOTH-BLD: Smooth 3D Scottish buildings replacing all old cubed/small-block buildings (off: ?oldcubes=1 or window.__oldCubes=1)
+  W.__eadOldCubeCount = 0; W.__eadSmoothBldCount = 0;
+  function smoothBldOn() {
+    if (W.__oldCubes) return false;
+    try { if (/(?:[?&])oldcubes(?:=1|&|$)/i.test(location.search)) return false; } catch (_) {}
+    return true;
+  }
+  W.__smoothBldOn = smoothBldOn;
+  function gtaRealismOn() {
+    if (W.__noGtaRealism) return false;
+    try { if (/(?:[?&])noGtaRealism(?:=1|&|$)/i.test(location.search)) return false; } catch (_) {}
+    return true;
+  }
+  W.__gtaRealismOn = gtaRealismOn;
   function heroScanBuild(dest) {
     const T3 = THREE;
     const ensureLoader = () => {
@@ -121931,6 +121946,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
           if (!o.isMesh) return;
           o.material = Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material);
           o.castShadow = false; o.receiveShadow = false;
+          if (smoothBldOn()) o.__mcSkip = 1;
         });
         let gy = 0; for (const q of it.pts) gy += heightAt(q[0], q[1]); gy /= it.pts.length;
         root.position.set(it.ox, gy, it.oz);
@@ -122154,8 +122170,8 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (ead1On('Bridge')) { try { ead1Bridge(A); } catch (e) { EAD1.err = 'bridge ' + e; } }
     const g = new T3.Group(); g.name = 'ead1Dalmuir';
     for (const k in A.T) { const t = A.T[k], geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(t.P, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(t.U, 2)); geo.computeVertexNormals();
-      const m = new T3.Mesh(geo, new T3.MeshLambertMaterial({ map: ead1Tex(k), side: T3.DoubleSide })); m.name = 'ead1_' + k; g.add(m); }
-    if (A.F.P.length) { const m = new T3.Mesh(dpGeo(A.F.P, A.F.C), dpMats().flat); m.name = 'ead1_flat'; g.add(m); }
+      const m = new T3.Mesh(geo, new T3.MeshLambertMaterial({ map: ead1Tex(k), side: T3.DoubleSide })); m.name = 'ead1_' + k; if (smoothBldOn()) m.__mcSkip = 1; g.add(m); }
+    if (A.F.P.length) { const m = new T3.Mesh(dpGeo(A.F.P, A.F.C), dpMats().flat); m.name = 'ead1_flat'; if (smoothBldOn()) m.__mcSkip = 1; g.add(m); }
     let tris = 0; g.children.forEach(m => { tris += m.geometry.attributes.position.count / 3; }); EAD1.tris = tris; EAD1.meshes = g.children.length;
     dest.add(g); EAD1.group = g; W.__ead1 = EAD1;
     try { console.log('EAD1 built towers=' + (EAD1.nT || 0) + ' flats=' + (EAD1.nF || 0) + ' bridge=' + (EAD1.nB || 0) + ' tris=' + tris + ' meshes=' + g.children.length + ' marked=' + (EAD1.nMark || 0) + (EAD1.err ? ' err=' + EAD1.err : '')); } catch (_) {}
@@ -124216,7 +124232,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
         if (b.ead1k && ead1Old(b, 'facade')) continue;   // EAD1: rebuilt by ead1Build, the old one is not built at all
-        if (heroScanSkip(b)) continue;   // EAD-HERO-SCAN: replaced by 3D hero .glb
+        if (heroScanSkip(b)) continue;
+        if (gtaRealismOn() && b.id === 3846144) continue; // Street View audit: phantom 47.9m slab beside Titan Crane   // EAD-HERO-SCAN: replaced by 3D hero .glb
         const near = nearT || !!(b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && !W.__noGtaOverrides);   // v1.2.270 GLX-DALPHOTO270: the Dalmuir towers always get the full facade, even far away
         const hv = hash01(b.id & 4095, b.id >> 12, 41), hv2 = hash01(b.id & 4095, b.id >> 12, 53);
         const lm = lmAt(b);
@@ -124496,7 +124513,683 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     emit(roofF, kit.roofFlat, true);
     shopP.c = null; emit(shopP, dm.shop, true);
     G.nBuild = nB; G.nBuildRealH = nReal;
+    W.__eadOldCubeCount = (W.__eadOldCubeCount || 0) + nB;
   }
+
+  // ===== EAD-SMOOTH-BLD: Smooth 3D Scottish Architectural Building System (zero small-blocks/voxel-grid; off: ?oldcubes=1) =====
+  function smoothKitMats() {
+    if (G._smoothKit) return G._smoothKit;
+    const T3 = THREE;
+    const isSrgbOut = typeof renderer !== 'undefined' && renderer && renderer.outputEncoding === T3.sRGBEncoding;
+    const maxAniso = (typeof renderer !== 'undefined' && renderer && renderer.capabilities) ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
+    const rng = seed => { let s = seed >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+    const mkTex = (w, h, draw) => {
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d');
+      draw(ctx, w, h);
+      const t = new T3.CanvasTexture(cv);
+      t.wrapS = t.wrapT = T3.RepeatWrapping;
+      t.encoding = isSrgbOut ? T3.sRGBEncoding : T3.LinearEncoding;
+      t.generateMipmaps = true;
+      t.minFilter = T3.LinearMipmapLinearFilter;
+      t.magFilter = T3.LinearFilter;
+      t.anisotropy = maxAniso;
+      t.userData = { mcCube: 1, eadSmooth: 1 };
+      t.needsUpdate = true;
+      return t;
+    };
+    const realismUniforms = { uRealNight: { value: 0.0 } };
+    W.__gtaRealismUniforms = realismUniforms;
+    const realismOn = gtaRealismOn();
+    const WALL_FRAG_INJ = "#include <map_fragment>\nfloat rwWinMask = smoothstep(0.06, 0.16, 1.0 - diffuseColor.a);\ndiffuseColor.a = 1.0;\nvec3 rwN = normalize(vRwNorm);\nvec3 rwV = normalize(vRwPos - cameraPosition);\nfloat rwWave = sin(vRwPos.x * 0.17 + vRwPos.z * 0.13) * cos(vRwPos.z * 0.21 - vRwPos.x * 0.11);\nfloat rwStreak = sin(vRwPos.x * 1.65 + vRwPos.z * 1.85) * 0.5 + 0.5;\nfloat rwWeather = 1.0 + rwWave * 0.055 - rwStreak * 0.032 * (1.0 - abs(rwN.y));\ndiffuseColor.rgb *= mix(rwWeather, 1.0, rwWinMask);\nvec3 rwEmissive = vec3(0.0);\nif (rwWinMask > 0.01) {\n  vec3 rwUp = vec3(0.0, 1.0, 0.0);\n  vec3 rwT = normalize(cross(rwUp, rwN) + vec3(0.0001, 0.0, 0.0001));\n  float rwU = dot(vRwPos.xz, rwT.xz) * 0.36;\n  float rwW = vRwPos.y * 0.34;\n  vec2 rwCell = vec2(floor(rwU), floor(rwW));\n  vec2 rwLocal = fract(vec2(rwU, rwW));\n  float rwSeed = fract(sin(dot(rwCell, vec2(127.1, 311.7))) * 43758.5453);\n  float rwSeed2 = fract(sin(dot(rwCell, vec2(269.5, 183.3))) * 43758.5453);\n  float rwVn = max(0.24, abs(dot(rwV, rwN)));\n  vec2 rwPara = vec2(dot(rwV, rwT), rwV.y) / rwVn;\n  vec2 rwBackUV = clamp(rwLocal - rwPara * 0.38, 0.0, 1.0);\n  vec3 rwRoomCol = mix(vec3(0.20, 0.19, 0.17), vec3(0.37, 0.33, 0.27), rwSeed);\n  float rwCeil = smoothstep(0.76, 0.96, rwBackUV.y);\n  float rwFloor = 1.0 - smoothstep(0.05, 0.24, rwBackUV.y);\n  rwRoomCol = mix(rwRoomCol, vec3(0.54, 0.52, 0.48), rwCeil * 0.55);\n  rwRoomCol = mix(rwRoomCol, vec3(0.09, 0.08, 0.07), rwFloor * 0.65);\n  float rwMid = smoothstep(0.26, 0.34, rwBackUV.x) * (1.0 - smoothstep(0.66, 0.74, rwBackUV.x));\n  rwRoomCol *= mix(0.70, 1.10, rwMid * 0.6 + 0.4);\n  vec2 rwBlindUV = clamp(rwLocal - rwPara * 0.09, 0.0, 1.0);\n  float rwBlindDrop = 0.26 + rwSeed2 * 0.52;\n  float rwIsBlind = step(rwBlindDrop, rwBlindUV.y) * step(0.38, rwSeed);\n  float rwIsCurtain = (step(rwBlindUV.x, 0.20) + step(0.80, rwBlindUV.x)) * step(rwSeed, 0.62);\n  vec3 rwDressingCol = mix(vec3(0.60, 0.58, 0.53), vec3(0.42, 0.45, 0.50), rwSeed2);\n  rwRoomCol = mix(rwRoomCol, rwDressingCol, clamp(rwIsBlind * 0.72 + rwIsCurtain * 0.68, 0.0, 0.85));\n  float rwLitDay = step(0.78, rwSeed) * 0.24;\n  float rwLitNight = step(0.42, rwSeed) * uRealNight * 0.95;\n  float rwLit = max(rwLitDay, rwLitNight);\n  vec3 rwWarm = mix(vec3(1.0, 0.78, 0.48), vec3(0.95, 0.88, 0.74), rwSeed2);\n  rwRoomCol = mix(rwRoomCol, rwWarm * (0.62 + 0.38 * rwCeil), rwLit * 0.75);\n  float rwFres = pow(1.0 - clamp(abs(dot(rwN, -rwV)), 0.0, 1.0), 2.5);\n  vec3 rwRefl = reflect(rwV, rwN);\n  vec3 rwSky = mix(vec3(0.22, 0.26, 0.30), mix(vec3(0.62, 0.74, 0.88), vec3(0.30, 0.50, 0.76), clamp(rwRefl.y * 1.4, 0.0, 1.0)), smoothstep(-0.12, 0.25, rwRefl.y));\n  vec3 rwGlass = mix(rwRoomCol * 0.76, rwSky, clamp(0.18 + rwFres * 0.58, 0.0, 0.78));\n  diffuseColor.rgb = mix(diffuseColor.rgb, rwGlass, rwWinMask);\n  rwEmissive = rwWarm * rwLit * rwWinMask * 0.44;\n}";
+    const ROOF_FRAG_INJ = "#include <map_fragment>\nfloat rwRoofVar = sin(vRwPos.x * 0.14 + vRwPos.z * 0.16) * cos(vRwPos.z * 0.18 - vRwPos.x * 0.12);\ndiffuseColor.rgb *= (1.0 + rwRoofVar * 0.065);";
+    const mkMat = (tex, opts) => {
+      const mode = opts && opts.realMode;
+      const cleanOpts = opts ? Object.assign({}, opts) : {};
+      delete cleanOpts.realMode;
+      const m = new T3.MeshLambertMaterial(Object.assign({ color: 0xffffff, map: tex, vertexColors: true, side: T3.DoubleSide }, cleanOpts));
+      m.userData = { eadSmooth: 1, eadRealism: realismOn ? 1 : 0 };
+      if (realismOn && mode) {
+        m.onBeforeCompile = sh => {
+          sh.uniforms.uRealNight = realismUniforms.uRealNight;
+          sh.vertexShader = "varying vec3 vRwPos;\nvarying vec3 vRwNorm;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvec4 rwWp = modelMatrix * vec4(transformed, 1.0);\nvRwPos = rwWp.xyz;\nvRwNorm = normalize(mat3(modelMatrix) * objectNormal);");
+          sh.fragmentShader = "uniform float uRealNight;\nvarying vec3 vRwPos;\nvarying vec3 vRwNorm;\n" + sh.fragmentShader.replace("#include <map_fragment>", mode === "wall" ? WALL_FRAG_INJ : ROOF_FRAG_INJ);
+          if (mode === "wall") sh.fragmentShader = sh.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += rwEmissive;");
+        };
+        m.customProgramCacheKey = () => "eadSmoothRealism_" + mode;
+      }
+      return m;
+    };
+    const drawAshlar = (c, w, h, pal, mortar, seed, rows) => {
+      const R = rng(seed);
+      c.fillStyle = mortar; c.fillRect(0, 0, w, h);
+      const rh = h / rows;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh, cols = 4 + (r % 2), cw = w / cols, off = (r % 2) * cw * 0.5;
+        for (let k = -1; k <= cols; k++) {
+          const x = k * cw + off;
+          const base = pal[Math.floor(R() * pal.length)];
+          const dv = (R() - 0.5) * 14;
+          c.fillStyle = 'rgb(' + Math.max(0, Math.min(255, Math.round(base[0] + dv))) + ',' + Math.max(0, Math.min(255, Math.round(base[1] + dv * 0.85))) + ',' + Math.max(0, Math.min(255, Math.round(base[2] + dv * 0.75))) + ')';
+          c.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+          c.fillStyle = 'rgba(255,250,240,0.06)';
+          c.fillRect(x + 1, y + 1, cw - 2, 2);
+        }
+      }
+      for (let i = 0; i < 2400; i++) {
+        const gx = R() * w, gy = R() * h, al = 0.03 + R() * 0.04;
+        c.fillStyle = R() < 0.5 ? 'rgba(0,0,0,' + al + ')' : 'rgba(255,248,235,' + al + ')';
+        c.fillRect(gx, gy, 2, 2);
+      }
+    };
+    const drawHarl = (c, w, h, baseRgb, seed) => {
+      const R = rng(seed);
+      c.fillStyle = 'rgb(' + baseRgb[0] + ',' + baseRgb[1] + ',' + baseRgb[2] + ')';
+      c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 5500; i++) {
+        const gx = R() * w, gy = R() * h, sz = 1 + R() * 2.2, al = 0.03 + R() * 0.055;
+        c.fillStyle = R() < 0.52 ? 'rgba(60,52,44,' + al + ')' : 'rgba(255,252,245,' + al + ')';
+        c.fillRect(gx, gy, sz, sz);
+      }
+      const g1 = c.createLinearGradient(0, 0, 0, h);
+      g1.addColorStop(0, 'rgba(0,0,0,0.06)'); g1.addColorStop(0.15, 'rgba(0,0,0,0)');
+      g1.addColorStop(0.5, 'rgba(0,0,0,0.04)'); g1.addColorStop(0.65, 'rgba(0,0,0,0)');
+      g1.addColorStop(1, 'rgba(0,0,0,0.08)');
+      c.fillStyle = g1; c.fillRect(0, 0, w, h);
+    };
+    const drawBrick = (c, w, h, pal, mortar, seed) => {
+      const R = rng(seed);
+      c.fillStyle = mortar; c.fillRect(0, 0, w, h);
+      const rows = 32, rh = h / rows, cols = 12, cw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh, off = (r % 2) * cw * 0.5;
+        for (let k = -1; k <= cols; k++) {
+          const x = k * cw + off;
+          const b = pal[Math.floor(R() * pal.length)], dv = (R() - 0.5) * 16;
+          c.fillStyle = 'rgb(' + Math.max(0, Math.min(255, Math.round(b[0] + dv))) + ',' + Math.max(0, Math.min(255, Math.round(b[1] + dv * 0.8))) + ',' + Math.max(0, Math.min(255, Math.round(b[2] + dv * 0.7))) + ')';
+          c.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+        }
+      }
+    };
+    const drawWindow = (c, x, y, ww, wh, opts) => {
+      const lintel = opts.lintel || '#b8a996', sill = opts.sill || '#c7baa8', frame = opts.frame || '#eceae4';
+      const sash = opts.sash !== false, wide = !!opts.wide;
+      c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(x - 6, y - 14, ww + 12, 16);
+      c.fillStyle = lintel; c.fillRect(x - 6, y - 15, ww + 12, 14);
+      c.fillStyle = 'rgba(255,255,255,0.16)'; c.fillRect(x - 6, y - 15, ww + 12, 3);
+      c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(x - 7, y + wh + 7, ww + 14, 7);
+      c.fillStyle = sill; c.fillRect(x - 7, y + wh, ww + 14, 9);
+      c.fillStyle = 'rgba(255,255,255,0.22)'; c.fillRect(x - 7, y + wh, ww + 14, 2);
+      c.fillStyle = 'rgba(18,16,15,0.68)'; c.fillRect(x - 3, y - 1, ww + 6, wh + 2);
+      c.fillStyle = frame; c.fillRect(x + 2, y + 2, ww - 4, wh - 4);
+      const gx = x + 7, gy = y + 7, gw = ww - 14, gh = wh - 14;
+      if (realismOn) {
+        c.clearRect(gx, gy, gw, gh);
+        c.fillStyle = "rgba(26,38,50,0.78)";
+        c.fillRect(gx, gy, gw, gh);
+      } else {
+        const gg = c.createLinearGradient(gx, gy, gx + gw * 0.4, gy + gh);
+        gg.addColorStop(0, '#3a4b5c'); gg.addColorStop(0.45, '#1d2732'); gg.addColorStop(1, '#121820');
+        c.fillStyle = gg; c.fillRect(gx, gy, gw, gh);
+      }
+      c.fillStyle = 'rgba(215,228,242,0.11)';
+      c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + gw * 0.62, gy); c.lineTo(gx + gw * 0.28, gy + gh); c.lineTo(gx, gy + gh); c.closePath(); c.fill();
+      c.fillStyle = frame;
+      if (sash) {
+        c.fillRect(gx, gy + gh * 0.48, gw, 5);
+        if (wide) { c.fillRect(gx + gw * 0.33 - 2, gy, 4, gh); c.fillRect(gx + gw * 0.67 - 2, gy, 4, gh); }
+        else { c.fillRect(gx + gw * 0.5 - 1.5, gy, 3, gh * 0.48); }
+      } else {
+        c.fillRect(gx + gw * 0.5 - 2, gy, 4, gh);
+        c.fillRect(gx, gy + gh * 0.32, gw, 3);
+      }
+      c.fillStyle = 'rgba(0,0,0,0.34)'; c.fillRect(gx, gy, gw, 6);
+    };
+
+    const redSandTex = mkTex(512, 512, (c, w, h) => {
+      drawAshlar(c, w, h, [[146,82,64],[158,90,70],[136,75,58],[164,96,74],[142,80,66]], '#6b4538', 101, 16);
+      for (let sy = 0; sy < 2; sy++) for (let bx = 0; bx < 2; bx++) {
+        drawWindow(c, bx * 256 + 76, sy * 256 + 52, 104, 152, { lintel: '#b2705b', sill: '#bc7a64', frame: '#ebe6dc', sash: true });
+      }
+      c.fillStyle = 'rgba(190,130,108,0.45)'; c.fillRect(0, 250, w, 6);
+      c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, 256, w, 4);
+    });
+
+    const blondeSandTex = mkTex(512, 512, (c, w, h) => {
+      drawAshlar(c, w, h, [[196,174,136],[206,184,145],[184,162,126],[212,192,154],[190,168,132]], '#8a7a62', 202, 16);
+      for (let sy = 0; sy < 2; sy++) for (let bx = 0; bx < 2; bx++) {
+        drawWindow(c, bx * 256 + 76, sy * 256 + 52, 104, 152, { lintel: '#d6c6a8', sill: '#ded0b4', frame: '#f0eee8', sash: true });
+      }
+      c.fillStyle = 'rgba(232,220,194,0.5)'; c.fillRect(0, 250, w, 6);
+      c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(0, 256, w, 4);
+    });
+
+    const creamHarlTex = mkTex(512, 512, (c, w, h) => {
+      drawHarl(c, w, h, [218, 211, 198], 303);
+      for (let sy = 0; sy < 2; sy++) for (let bx = 0; bx < 2; bx++) {
+        drawWindow(c, bx * 256 + 68, sy * 256 + 60, 120, 134, { lintel: '#c9c2b6', sill: '#b8b2a6', frame: '#f4f4f2', sash: false });
+      }
+    });
+
+    const redBrickTex = mkTex(512, 512, (c, w, h) => {
+      drawBrick(c, w, h, [[156,78,58],[168,86,64],[144,70,52],[174,94,70],[136,68,54]], '#b6aea4', 404);
+      for (let sy = 0; sy < 2; sy++) for (let bx = 0; bx < 2; bx++) {
+        drawWindow(c, bx * 256 + 70, sy * 256 + 60, 116, 134, { lintel: '#c8c3ba', sill: '#ccc7be', frame: '#f2f2f0', sash: false });
+      }
+    });
+
+    const towerPanelTex = mkTex(512, 512, (c, w, h) => {
+      drawHarl(c, w, h, [206, 204, 198], 505);
+      for (let sy = 0; sy < 2; sy++) {
+        c.fillStyle = '#a8a6a0'; c.fillRect(0, sy * 256, w, 18);
+        c.fillStyle = 'rgba(0,0,0,0.16)'; c.fillRect(0, sy * 256 + 18, w, 4);
+        c.fillStyle = 'rgba(0,0,0,0.12)'; c.fillRect(255, sy * 256, 2, 256);
+        for (let bx = 0; bx < 2; bx++) {
+          drawWindow(c, bx * 256 + 34, sy * 256 + 56, 188, 128, { lintel: '#b6b4ae', sill: '#9e9c96', frame: '#e6e8ea', sash: true, wide: true });
+        }
+      }
+    });
+
+    const indCladTex = mkTex(512, 512, (c, w, h) => {
+      c.fillStyle = '#838c94'; c.fillRect(0, 0, w, h);
+      for (let x = 0; x < w; x += 16) {
+        c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(x, 0, 4, h);
+        c.fillStyle = 'rgba(0,0,0,0.11)'; c.fillRect(x + 12, 0, 3, h);
+      }
+      c.fillStyle = '#5e666d'; c.fillRect(0, 248, w, 12);
+      c.fillStyle = '#25313c'; c.fillRect(0, 38, w, 58);
+      c.fillStyle = '#58626b';
+      for (let x = 0; x < w; x += 64) c.fillRect(x, 38, 6, 58);
+      c.fillStyle = 'rgba(210,226,240,0.12)'; c.fillRect(0, 42, w, 16);
+    });
+
+    const shopfrontTex = mkTex(512, 256, (c, w, h) => {
+      drawAshlar(c, w, h, [[156,118,96],[168,128,104],[146,110,88]], '#7c6556', 707, 8);
+      const fascias = ['#1f2d3a', '#1e352d'];
+      for (let u = 0; u < 2; u++) {
+        const ox = u * 256;
+        c.fillStyle = '#c8bca6'; c.fillRect(ox, 0, 16, h); c.fillRect(ox + 240, 0, 16, h);
+        c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(ox + 15, 0, 3, h); c.fillRect(ox + 238, 0, 3, h);
+        c.fillStyle = '#14191f'; c.fillRect(ox + 14, 14, 228, 56);
+        c.fillStyle = fascias[u]; c.fillRect(ox + 18, 18, 220, 48);
+        c.fillStyle = '#c7a96b'; c.fillRect(ox + 22, 22, 212, 2); c.fillRect(ox + 22, 60, 212, 2);
+        c.fillStyle = '#d4c9b6'; c.fillRect(ox + 12, 70, 232, 8);
+        c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(ox + 12, 78, 232, 5);
+        const wx = ox + 22, wy = 86, ww = 150, wh = 128;
+        c.fillStyle = '#1c2024'; c.fillRect(wx - 3, wy - 3, ww + 6, wh + 6);
+        const wg = c.createLinearGradient(wx, wy, wx + ww * 0.6, wy + wh);
+        wg.addColorStop(0, '#36485a'); wg.addColorStop(0.5, '#19222c'); wg.addColorStop(1, '#0e141a');
+        c.fillStyle = wg; c.fillRect(wx, wy, ww, wh);
+        c.fillStyle = 'rgba(220,235,248,0.13)';
+        c.beginPath(); c.moveTo(wx, wy); c.lineTo(wx + ww * 0.55, wy); c.lineTo(wx + ww * 0.2, wy + wh); c.lineTo(wx, wy + wh); c.closePath(); c.fill();
+        c.fillStyle = '#2c3238'; c.fillRect(wx + ww * 0.5 - 2, wy, 4, wh); c.fillRect(wx, wy + 24, ww, 3);
+        c.fillStyle = '#283038'; c.fillRect(wx - 3, wy + wh + 3, ww + 6, h - (wy + wh + 3));
+        const dx = ox + 182, dy = 86, dw = 52, dh = h - dy;
+        c.fillStyle = '#111518'; c.fillRect(dx - 2, dy - 2, dw + 4, dh + 2);
+        c.fillStyle = '#3b2b22'; c.fillRect(dx + 2, dy + 2, dw - 4, dh - 2);
+        c.fillStyle = '#1c2732'; c.fillRect(dx + 9, dy + 12, dw - 18, 92);
+        c.fillStyle = '#d4b87a'; c.fillRect(dx + dw - 14, dy + 118, 5, 14);
+      }
+    });
+
+    const slateRoofTex = mkTex(512, 512, (c, w, h) => {
+      const R = rng(808);
+      c.fillStyle = '#262b31'; c.fillRect(0, 0, w, h);
+      const rows = 20, rh = h / rows, cols = 10, cw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh, off = (r % 2) * cw * 0.5;
+        for (let k = -1; k <= cols; k++) {
+          const x = k * cw + off, v = 46 + Math.floor(R() * 20);
+          c.fillStyle = 'rgb(' + v + ',' + (v + 4) + ',' + (v + 10) + ')';
+          c.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+          c.fillStyle = 'rgba(255,255,255,0.04)'; c.fillRect(x + 1, y + 1, cw - 2, 2);
+        }
+        c.fillStyle = 'rgba(0,0,0,0.28)'; c.fillRect(0, y + rh - 2, w, 2);
+      }
+    });
+
+    const tileRoofTex = mkTex(512, 512, (c, w, h) => {
+      const R = rng(909);
+      c.fillStyle = '#3d332e'; c.fillRect(0, 0, w, h);
+      const rows = 18, rh = h / rows, cols = 12, cw = w / cols;
+      for (let r = 0; r < rows; r++) {
+        const y = r * rh, off = (r % 2) * cw * 0.5;
+        for (let k = -1; k <= cols; k++) {
+          const x = k * cw + off, dv = Math.floor((R() - 0.5) * 18);
+          c.fillStyle = 'rgb(' + (96 + dv) + ',' + (78 + Math.round(dv * 0.8)) + ',' + (68 + Math.round(dv * 0.7)) + ')';
+          c.fillRect(x + 1, y + 1, cw - 2, rh - 2);
+          c.fillStyle = 'rgba(255,245,235,0.05)'; c.fillRect(x + 2, y + 2, cw * 0.4, rh - 4);
+        }
+        c.fillStyle = 'rgba(0,0,0,0.26)'; c.fillRect(0, y + rh - 2, w, 2);
+      }
+    });
+
+    const flatRoofTex = mkTex(512, 512, (c, w, h) => {
+      const R = rng(1010);
+      c.fillStyle = realismOn ? "#3b4048" : "#6f7276"; c.fillRect(0, 0, w, h);
+      for (let i = 0; i < 7000; i++) {
+        const gx = R() * w, gy = R() * h, al = 0.05 + R() * 0.08;
+        c.fillStyle = R() < 0.55 ? "rgba(16,18,22," + al + ")" : "rgba(104,110,120," + al + ")";
+        c.fillRect(gx, gy, 2, 2);
+      }
+      if (realismOn) {
+        for (let i = 0; i < 16; i++) {
+          const px = R() * w, py = R() * h, pr = 22 + R() * 55;
+          const rg = c.createRadialGradient(px, py, 2, px, py, pr);
+          rg.addColorStop(0, "rgba(18,20,25,0.24)"); rg.addColorStop(1, "rgba(18,20,25,0)");
+          c.fillStyle = rg; c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
+        }
+      }
+      c.fillStyle = realismOn ? "rgba(12,14,18,0.28)" : "rgba(0,0,0,0.10)";
+      for (let x = 0; x < w; x += 128) c.fillRect(x, 0, 3, h);
+      if (realismOn) {
+        c.fillStyle = "rgba(12,14,18,0.16)";
+        for (let y = 0; y < h; y += 128) c.fillRect(0, y, w, 2);
+      }
+    });
+
+    const trimStoneTex = mkTex(256, 256, (c, w, h) => {
+      drawHarl(c, w, h, [224, 220, 214], 1111);
+      for (let y = 0; y < h; y += 32) {
+        c.fillStyle = 'rgba(0,0,0,0.05)'; c.fillRect(0, y, w, 1);
+      }
+    });
+
+    G._smoothKit = {
+      redSandstone: mkMat(redSandTex, { realMode: "wall" }),
+      blondeSandstone: mkMat(blondeSandTex, { realMode: "wall" }),
+      creamHarl: mkMat(creamHarlTex, { realMode: "wall" }),
+      redBrick: mkMat(redBrickTex, { realMode: "wall" }),
+      towerPanel: mkMat(towerPanelTex, { realMode: "wall" }),
+      industrialClad: mkMat(indCladTex, { realMode: "roof" }),
+      shopfront: mkMat(shopfrontTex, { realMode: "wall" }),
+      slateRoof: mkMat(slateRoofTex, { realMode: "roof" }),
+      tileRoof: mkMat(tileRoofTex, { realMode: "roof" }),
+      flatRoof: mkMat(flatRoofTex, { realMode: "roof" }),
+      trimStone: mkMat(trimStoneTex, { realMode: "roof" }),
+    };
+    return G._smoothKit;
+  }
+
+  function meshSmoothScottishBuildings(x0, z0, x1, z1, dest) {
+    const T3 = THREE, mats = smoothKitMats();
+    const B = G._bld, tw = B.tilesX;
+    const tx0 = Math.floor(x0 / TS), tx1 = Math.ceil(x1 / TS), tz0 = Math.floor(z0 / TS), tz1 = Math.ceil(z1 / TS);
+    const ptx = Math.floor(((typeof P !== 'undefined' && P) ? P.x : 0) / (CELL * TS));
+    const ptz = Math.floor(((typeof P !== 'undefined' && P) ? P.z : 0) / (CELL * TS));
+    const packs = {};
+    const getP = k => packs[k] || (packs[k] = { p: [], c: [], uv: [] });
+    let nB = 0, nReal = 0;
+
+    function addTri(dst, ax, ay, az, bx, by, bz, cx, cy, cz, wx, wy, wz, cA, cB, cC, uA, vA, uB, vB, uC, vC) {
+      const ux = bx - ax, uy = by - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az;
+      const flip = (uy * vz - uz * vy) * wx + (uz * vx - ux * vz) * wy + (ux * vy - uy * vx) * wz < 0;
+      if (flip) {
+        dst.p.push(ax, ay, az, cx, cy, cz, bx, by, bz);
+        dst.c.push(cA[0], cA[1], cA[2], cC[0], cC[1], cC[2], cB[0], cB[1], cB[2]);
+        dst.uv.push(uA, vA, uC, vC, uB, vB);
+      } else {
+        dst.p.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+        dst.c.push(cA[0], cA[1], cA[2], cB[0], cB[1], cB[2], cC[0], cC[1], cC[2]);
+        dst.uv.push(uA, vA, uB, vB, uC, vC);
+      }
+    }
+    function addQuad(dst, A, Bq, C, D, w, cBot, cTop, u0, v0, u1, v1) {
+      addTri(dst, A[0], A[1], A[2], Bq[0], Bq[1], Bq[2], C[0], C[1], C[2], w[0], w[1], w[2], cBot, cBot, cTop, u0, v0, u1, v0, u1, v1);
+      addTri(dst, A[0], A[1], A[2], C[0], C[1], C[2], D[0], D[1], D[2], w[0], w[1], w[2], cBot, cTop, cTop, u0, v0, u1, v1, u0, v1);
+    }
+    function addBox(dst, cx, y0, cz, ux, uz, vx, vz, hw, h, hd, col) {
+      const y1 = y0 + h;
+      const p0 = [cx - ux * hw - vx * hd, cz - uz * hw - vz * hd];
+      const p1 = [cx + ux * hw - vx * hd, cz + uz * hw - vz * hd];
+      const p2 = [cx + ux * hw + vx * hd, cz + uz * hw + vz * hd];
+      const p3 = [cx - ux * hw + vx * hd, cz - uz * hw + vz * hd];
+      const cD = [col[0] * 0.90, col[1] * 0.90, col[2] * 0.90];
+      const cT = [Math.min(1, col[0] * 1.04), Math.min(1, col[1] * 1.04), Math.min(1, col[2] * 1.04)];
+      addQuad(dst, [p0[0], y0, p0[1]], [p1[0], y0, p1[1]], [p1[0], y1, p1[1]], [p0[0], y1, p0[1]], [-vx, 0, -vz], cD, col, 0, 0, hw / 2, h / 4);
+      addQuad(dst, [p1[0], y0, p1[1]], [p2[0], y0, p2[1]], [p2[0], y1, p2[1]], [p1[0], y1, p1[1]], [ux, 0, uz], cD, col, 0, 0, hd / 2, h / 4);
+      addQuad(dst, [p2[0], y0, p2[1]], [p3[0], y0, p3[1]], [p3[0], y1, p3[1]], [p2[0], y1, p2[1]], [vx, 0, vz], cD, col, 0, 0, hw / 2, h / 4);
+      addQuad(dst, [p3[0], y0, p3[1]], [p0[0], y0, p0[1]], [p0[0], y1, p0[1]], [p3[0], y1, p3[1]], [-ux, 0, -uz], cD, col, 0, 0, hd / 2, h / 4);
+      addQuad(dst, [p0[0], y1, p0[1]], [p1[0], y1, p1[1]], [p2[0], y1, p2[1]], [p3[0], y1, p3[1]], [0, 1, 0], cT, cT, 0, 0, hw / 2, hd / 2);
+    }
+
+    const trimPack = getP('trimStone');
+    const shopPack = getP('shopfront');
+    const slatePack = getP('slateRoof');
+    const tilePack = getP('tileRoof');
+    const flatPack = getP('flatRoof');
+
+    const TRIM_COLS = {
+      redSandstone: [0.64, 0.37, 0.29],
+      blondeSandstone: [0.80, 0.72, 0.56],
+      creamHarl: [0.87, 0.84, 0.78],
+      redBrick: [0.68, 0.36, 0.28],
+      towerPanel: [0.80, 0.79, 0.76],
+      industrialClad: [0.54, 0.58, 0.62],
+    };
+
+    for (let tz = tz0; tz < tz1; tz++) for (let tx = tx0; tx < tx1; tx++) {
+      if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
+      const nearT = Math.max(Math.abs(tx - ptx), Math.abs(tz - ptz)) <= 1;
+      const arr = bldTile(tz * tw + tx);
+      for (let k = 0; k < arr.length; k++) {
+        const b = arr[k];
+        if (b.ead1k && ead1Old(b, 'facade')) continue;
+        if (heroScanSkip(b)) continue;
+        if (!b.rings || !b.rings.length || b.rings[0].length < 6) continue;
+        nB++; if (b.flags & 1) nReal++;
+        W.__eadSmoothBldCount = (W.__eadSmoothBldCount || 0) + 1;
+
+        const hv = hash01(b.id & 4095, b.id >> 12, 41), hv2 = hash01(b.id & 4095, b.id >> 12, 53);
+        const fp = fpOn() ? fpGet(b) : null;
+        let wallKey = 'creamHarl';
+        if (b.cls === 7 || b.h > 22) wallKey = 'towerPanel';
+        else if (b.cls === 5 || b.cls === 8) wallKey = 'industrialClad';
+        else if (b.cls === 1) wallKey = 'redSandstone';
+        else if (b.cls === 3) wallKey = 'redBrick';
+        else if (b.cls === 2) wallKey = (hv < 0.72) ? 'creamHarl' : 'redBrick';
+        else if (b.cls === 4) wallKey = (hv < 0.55) ? 'redSandstone' : 'blondeSandstone';
+        else if (b.cls === 6 || b.cls === 9) wallKey = (hv < 0.65) ? 'blondeSandstone' : 'creamHarl';
+        else {
+          const rHint = b.col && b.col[0] > b.col[2] + 35 && b.col[0] < 195;
+          wallKey = (rHint || hv < 0.55) ? 'redSandstone' : 'blondeSandstone';
+        }
+        if (b.flags & 2) wallKey = 'creamHarl';
+        const isMallShell = (b.id === 3141634 || b.id === 3145728 || b.id === 3375113);
+        const isMountblowPitch = (b.id >= 1445927 && b.id <= 1445933);
+        if (isMallShell) wallKey = "towerPanel";
+
+        const j = 0.90 + hash01(b.id & 4095, b.id >> 12, 43) * 0.14;
+        const wTint = [j, j * (0.985 + hv2 * 0.03), j * (0.97 + (1 - hv2) * 0.04)];
+        const rOn = gtaRealismOn();
+        const wBot = rOn ? [wTint[0] * 0.78, wTint[1] * 0.78, wTint[2] * 0.78] : [wTint[0] * 0.88, wTint[1] * 0.88, wTint[2] * 0.88];
+        const wTop = rOn ? [wTint[0] * 0.87, wTint[1] * 0.87, wTint[2] * 0.87] : [wTint[0] * 0.95, wTint[1] * 0.95, wTint[2] * 0.95];
+        const tBase = TRIM_COLS[wallKey] || [0.80, 0.78, 0.74];
+        const tCol = [tBase[0] * j, tBase[1] * j, tBase[2] * j];
+        const plinthBotCol = rOn ? [tCol[0] * 0.48, tCol[1] * 0.48, tCol[2] * 0.48] : [tCol[0] * 0.72, tCol[1] * 0.72, tCol[2] * 0.72];
+        const plinthCol = rOn ? [tCol[0] * 0.75, tCol[1] * 0.75, tCol[2] * 0.75] : [tCol[0] * 0.72, tCol[1] * 0.72, tCol[2] * 0.72];
+        const corniceCol = [Math.min(1, tCol[0] * 1.04), Math.min(1, tCol[1] * 1.04), Math.min(1, tCol[2] * 1.04)];
+
+        const g0 = bldBase(b);
+        const skirtD = rOn ? 2.5 : 0.85;
+        const y0 = g0 - skirtD + (b.mh > 2.5 ? b.mh + skirtD : 0);
+        let top = g0 + Math.max(2.8, b.h) + (b.id % 8) * 0.012;
+        const o = b.rings[0], n = o.length / 2;
+        const cc0 = lmCen(o);
+
+        let ridge = null;
+        const wantPitch = !isMallShell && (b.roof > 0 || (rOn && isMountblowPitch)) && b.rings.length === 1 && wallKey !== 'towerPanel' && wallKey !== 'industrialClad';
+        const rect = wantPitch ? bldRect(o) : null;
+        if (rect) {
+          const L0 = Math.hypot(rect[2] - rect[0], rect[3] - rect[1]), L1 = Math.hypot(rect[4] - rect[2], rect[5] - rect[3]);
+          const s = L0 >= L1 ? 0 : 1, sh = Math.min(L0, L1), lg = Math.max(L0, L1);
+          if (sh > 3.2 && sh < 24) {
+            const P0 = s ? 1 : 0;
+            const pi = i => [rect[((P0 + i) % 4) * 2], rect[((P0 + i) % 4) * 2 + 1]];
+            const A = pi(0), Bp = pi(1), Cp = pi(2), D = pi(3);
+            const m1 = [(Bp[0] + Cp[0]) / 2, (Bp[1] + Cp[1]) / 2], m2 = [(D[0] + A[0]) / 2, (D[1] + A[1]) / 2];
+            let rh = Math.min(sh * 0.40, (b.cls === 2 || b.cls === 3) ? 2.9 : 4.2);
+            if (b.mcRise) rh = Math.max(1.0, Math.min(sh * 0.52, Math.max(b.mcRise, sh * 0.28)));
+            let r1 = m1, r2 = m2;
+            const hip = b.roof >= 2 && lg > sh * 1.15;
+            if (hip) {
+              const t = (sh * 0.45) / lg;
+              r1 = [m1[0] + (m2[0] - m1[0]) * t, m1[1] + (m2[1] - m1[1]) * t];
+              r2 = [m2[0] + (m1[0] - m2[0]) * t, m2[1] + (m1[1] - m2[1]) * t];
+            }
+            ridge = { A, B: Bp, C: Cp, D, r1, r2, m1, m2, rh, hip, sh, lg };
+          }
+        }
+
+        let wallTop = ridge ? top - ridge.rh : top;
+        if (fp && fp.floors > 1 && b.cls !== 5 && b.cls !== 7 && b.cls !== 8) {
+          const need = Math.min(fp.gf || 3.0, 3.0) + (fp.floors - 1) * 2.75;
+          if (wallTop - g0 < need) { const dl = need - (wallTop - g0); wallTop += dl; top += dl; }
+        }
+        if (wallTop < g0 + 2.6) { const dl = (g0 + 2.6) - wallTop; wallTop += dl; top += dl; }
+
+        const wallPack = getP(wallKey);
+        const tileW = wallKey === 'industrialClad' ? 8.0 : 6.0;
+        const tileH = 6.0;
+        const allowShop = (b.cls === 0 || b.cls === 1 || b.cls === 4) && (wallTop - g0) >= 5.2;
+
+        for (let r = 0; r < b.rings.length; r++) {
+          const p = b.rings[r], m = p.length / 2;
+          for (let i = 0; i < m; i++) {
+            const ax = p[i * 2], az = p[i * 2 + 1], bx = p[((i + 1) % m) * 2], bz = p[((i + 1) % m) * 2 + 1];
+            const L = Math.hypot(bx - ax, bz - az); if (L < 0.08) continue;
+            let nx = (bz - az) / L, nz = -(bx - ax) / L;
+            const mx = (ax + bx) / 2, mz = (az + bz) / 2;
+            const outSign = ((mx - cc0[0]) * nx + (mz - cc0[1]) * nz) >= 0 ? 1 : -1;
+            const onx = r === 0 ? nx * outSign : -nx * outSign;
+            const onz = r === 0 ? nz * outSign : -nz * outSign;
+
+            let isShop = false;
+            if (allowShop && r === 0 && L >= 4.0) {
+              if (roadFacing(mx, mz, onx, onz)) isShop = true;
+              else {
+                for (let d = 3; d <= 10 && !isShop; d += 3.5) {
+                  const ix = Math.floor((mx + onx * d) / CELL), iz = Math.floor((mz + onz * d) / CELL);
+                  if (cellRoad(ix, iz)) isShop = true;
+                }
+              }
+            }
+
+            const uSpan = L >= 3.0 ? Math.max(0.5, Math.round((L / tileW) * 2) * 0.5) : (L / tileW);
+            const plinthTop = Math.min(g0 + (rOn ? 0.65 : 0.42), wallTop - 0.5);
+
+            if (isShop && !isMallShell) {
+              const shopTop = Math.min(g0 + 3.4, wallTop - 0.5);
+              addQuad(trimPack, [ax, y0, az], [bx, y0, bz], [bx, g0, bz], [ax, g0, az], [onx, 0, onz], plinthBotCol, plinthCol, 0, 0, L / 4, 0.25);
+              const su = Math.max(0.5, Math.round((L / 8.0) * 2) * 0.5);
+              addQuad(shopPack, [ax, g0, az], [bx, g0, bz], [bx, shopTop, bz], [ax, shopTop, az], [onx, 0, onz], [0.94, 0.94, 0.94], [1, 1, 1], 0, 0, su, 1);
+              const uh = wallTop - shopTop;
+              if (uh > 0.2) {
+                const vSpan = Math.max(0.5, Math.round((uh / 3.0)) * 0.5);
+                addQuad(wallPack, [ax, shopTop, az], [bx, shopTop, bz], [bx, wallTop, bz], [ax, wallTop, az], [onx, 0, onz], wTint, wTop, 0, 0, uSpan, vSpan);
+              }
+            } else {
+              addQuad(trimPack, [ax, y0, az], [bx, y0, bz], [bx, plinthTop, bz], [ax, plinthTop, az], [onx, 0, onz], plinthBotCol, plinthCol, 0, 0, L / 4, (plinthTop - y0) / 4);
+              const wh = wallTop - plinthTop;
+              const vSpan = wallKey === 'industrialClad' ? (wh / tileH) : Math.max(0.5, Math.round(wh / 3.0) * 0.5);
+              addQuad(wallPack, [ax, plinthTop, az], [bx, plinthTop, bz], [bx, wallTop, bz], [ax, wallTop, az], [onx, 0, onz], wBot, wTop, 0, 0, uSpan, vSpan);
+            }
+
+            if (nearT && r === 0 && L >= 1.5 && wallKey !== 'industrialClad') {
+              const cOut = 0.12, cy0 = wallTop - 0.20, cy1 = wallTop + 0.04;
+              const ax2 = ax + onx * cOut, az2 = az + onz * cOut, bx2 = bx + onx * cOut, bz2 = bz + onz * cOut;
+              addQuad(trimPack, [ax2, cy0, az2], [bx2, cy0, bz2], [bx2, cy1, bz2], [ax2, cy1, az2], [onx, 0, onz], corniceCol, corniceCol, 0, 0, L / 4, 0.1);
+              addQuad(trimPack, [ax, cy1, az], [bx, cy1, bz], [bx2, cy1, bz2], [ax2, cy1, az2], [0, 1, 0], corniceCol, corniceCol, 0, 0, L / 4, 0.05);
+            }
+          }
+        }
+
+        if (ridge) {
+          const R = ridge, yE = wallTop - 0.06, yR = top;
+          const useTile = b.mcRoof === 'tile' || (!b.mcRoof && (b.cls === 2 || b.cls === 3) && hv2 < 0.45);
+          const RP = useTile ? tilePack : slatePack;
+          const rj = 0.90 + hash01(b.id & 4095, 3, 7) * 0.15;
+          const rc = [rj, rj, rj * 1.02];
+
+          const ex = R.B[0] - R.A[0], ez = R.B[1] - R.A[1], el = Math.hypot(ex, ez) || 1;
+          const ux = ex / el, uz = ez / el;
+          const dx = R.D[0] - R.A[0], dz = R.D[1] - R.A[1], dl = Math.hypot(dx, dz) || 1;
+          const vx = dx / dl, vz = dz / dl;
+          const ov = 0.22;
+          const Ao = [R.A[0] - ux * ov - vx * ov, yE, R.A[1] - uz * ov - vz * ov];
+          const Bo = [R.B[0] + ux * ov - vx * ov, yE, R.B[1] + uz * ov - vz * ov];
+          const Co = [R.C[0] + ux * ov + vx * ov, yE, R.C[1] + uz * ov + vz * ov];
+          const Do = [R.D[0] - ux * ov + vx * ov, yE, R.D[1] - uz * ov + vz * ov];
+          const r1 = [R.r1[0] + (R.hip ? 0 : ux * ov), yR, R.r1[1] + (R.hip ? 0 : uz * ov)];
+          const r2 = [R.r2[0] - (R.hip ? 0 : ux * ov), yR, R.r2[1] - (R.hip ? 0 : uz * ov)];
+
+          const rcx = (R.A[0] + R.C[0]) / 2, rcz = (R.A[1] + R.C[1]) / 2;
+          const slopeN = (P1, P2) => { const sx = (P1[0] + P2[0]) / 2 - rcx, sz = (P1[2] + P2[2]) / 2 - rcz; return [sx, Math.hypot(sx, sz) * 1.15 + 0.15, sz]; };
+          const slopeLen = Math.hypot(R.sh * 0.5 + ov, R.rh);
+          const uLen = (el + ov * 2) / 4.0, vLen = slopeLen / 4.0;
+          const rMul = rOn ? 0.68 : 1.0; const rTopC = [Math.min(1, rc[0] * 1.05 * rMul), Math.min(1, rc[1] * 1.05 * rMul), Math.min(1, rc[2] * 1.05 * rMul)];
+          const rEavC = [rc[0] * (rOn ? 0.54 : 0.88), rc[1] * (rOn ? 0.55 : 0.88), rc[2] * (rOn ? 0.58 : 0.88)];
+
+          const nAB = slopeN(Ao, Bo);
+          addQuad(RP, Ao, Bo, r1, r2, nAB, rEavC, rTopC, 0, 0, uLen, vLen);
+          const nCD = slopeN(Co, Do);
+          addQuad(RP, Co, Do, r2, r1, nCD, rEavC, rTopC, 0, 0, uLen, vLen);
+
+          if (R.hip) {
+            const nBC = slopeN(Bo, Co), nDA = slopeN(Do, Ao), wU = (dl + ov * 2) / 4.0;
+            addTri(RP, Bo[0], Bo[1], Bo[2], Co[0], Co[1], Co[2], r1[0], r1[1], r1[2], nBC[0], nBC[1], nBC[2], rEavC, rEavC, rTopC, 0, 0, wU, 0, wU * 0.5, vLen);
+            addTri(RP, Do[0], Do[1], Do[2], Ao[0], Ao[1], Ao[2], r2[0], r2[1], r2[2], nDA[0], nDA[1], nDA[2], rEavC, rEavC, rTopC, 0, 0, wU, 0, wU * 0.5, vLen);
+          } else {
+            const Bw = [R.B[0], wallTop, R.B[1]], Cw = [R.C[0], wallTop, R.C[1]];
+            const Dw = [R.D[0], wallTop, R.D[1]], Aw = [R.A[0], wallTop, R.A[1]];
+            const g1 = [R.m1[0], yR, R.m1[1]], g2 = [R.m2[0], yR, R.m2[1]];
+            addTri(trimPack, Bw[0], Bw[1], Bw[2], Cw[0], Cw[1], Cw[2], g1[0], g1[1], g1[2], ux, 0, uz, tCol, tCol, corniceCol, 0, 0, dl / 4, 0, dl / 8, R.rh / 4);
+            addTri(trimPack, Dw[0], Dw[1], Dw[2], Aw[0], Aw[1], Aw[2], g2[0], g2[1], g2[2], -ux, 0, -uz, tCol, tCol, corniceCol, 0, 0, dl / 4, 0, dl / 8, R.rh / 4);
+          }
+
+          if (R.sh >= 5.0 && R.lg >= 6.5 && (nearT || b.cls === 0 || b.cls === 1)) {
+            const chimCount = R.lg >= 16 ? 2 : 1;
+            const chimCol = (wallKey === 'redSandstone' || wallKey === 'redBrick') ? [0.58, 0.32, 0.25] : [0.70, 0.63, 0.52];
+            const capCol = [chimCol[0] * 0.78, chimCol[1] * 0.78, chimCol[2] * 0.78];
+            const potCol = [0.64, 0.32, 0.22];
+            for (let ci = 0; ci < chimCount; ci++) {
+              const ft = chimCount === 1 ? 0.25 : (ci === 0 ? 0.16 : 0.84);
+              const qx = R.r2[0] + (R.r1[0] - R.r2[0]) * ft, qz = R.r2[1] + (R.r1[1] - R.r2[1]) * ft;
+              const cyBase = yR - 0.55, chH = 1.65;
+              addBox(trimPack, qx, cyBase, qz, ux, uz, vx, vz, 0.48, chH, 0.28, chimCol);
+              addBox(trimPack, qx, cyBase + chH, qz, ux, uz, vx, vz, 0.55, 0.14, 0.34, capCol);
+              if (nearT) {
+                addBox(trimPack, qx - ux * 0.20, cyBase + chH + 0.14, qz - uz * 0.20, ux, uz, vx, vz, 0.10, 0.38, 0.10, potCol);
+                addBox(trimPack, qx + ux * 0.20, cyBase + chH + 0.14, qz + uz * 0.20, ux, uz, vx, vz, 0.10, 0.38, 0.10, potCol);
+              }
+            }
+          }
+        } else {
+          let builtMultiPitch = false;
+          const allowMultiPitch = rOn && b.rings.length === 1 && n >= 4 && n <= 32 && b.h < 19 && wallKey !== "towerPanel" && wallKey !== "industrialClad" && (b.roof > 0 || b.cls === 0 || b.cls === 1 || b.cls === 2 || b.cls === 3 || b.cls === 4);
+          if (allowMultiPitch) {
+            let area2 = 0, minEdge = 1e9;
+            const enX = new Float32Array(n), enZ = new Float32Array(n);
+            for (let i = 0; i < n; i++) {
+              const ax = o[i * 2], az = o[i * 2 + 1], bx = o[((i + 1) % n) * 2], bz = o[((i + 1) % n) * 2 + 1];
+              area2 += ax * bz - bx * az;
+              const el = Math.hypot(bx - ax, bz - az);
+              if (el > 0.2 && el < minEdge) minEdge = el;
+            }
+            const sign = area2 >= 0 ? 1 : -1;
+            for (let i = 0; i < n; i++) {
+              const ax = o[i * 2], az = o[i * 2 + 1], bx = o[((i + 1) % n) * 2], bz = o[((i + 1) % n) * 2 + 1];
+              const el = Math.hypot(bx - ax, bz - az) || 1;
+              enX[i] = sign * (bz - az) / el;
+              enZ[i] = sign * -(bx - ax) / el;
+            }
+            const inset = Math.min(2.6, Math.max(1.1, minEdge * 0.34));
+            const rise = Math.min(2.4, inset * 0.72);
+            const inPts = [];
+            for (let i = 0; i < n; i++) {
+              const pIdx = (i + n - 1) % n;
+              const nx1 = enX[pIdx], nz1 = enZ[pIdx], nx2 = enX[i], nz2 = enZ[i];
+              let mx = -(nx1 + nx2), mz = -(nz1 + nz2);
+              const ml = Math.hypot(mx, mz);
+              if (ml < 0.05) { mx = -nx2; mz = -nz2; } else { mx /= ml; mz /= ml; }
+              const cs = Math.max(0.48, Math.min(1.0, -(mx * nx2 + mz * nz2)));
+              const dist = Math.min(inset * 1.55, inset / cs);
+              inPts.push([o[i * 2] + mx * dist, o[i * 2 + 1] + mz * dist]);
+            }
+            let okInset = true, inArea2 = 0;
+            for (let i = 0; i < n; i++) {
+              const j2 = (i + 1) % n;
+              const ox = o[j2 * 2] - o[i * 2], oz = o[j2 * 2 + 1] - o[i * 2 + 1];
+              const ix = inPts[j2][0] - inPts[i][0], iz = inPts[j2][1] - inPts[i][1];
+              if (ox * ix + oz * iz <= 0.05) { okInset = false; break; }
+              inArea2 += inPts[i][0] * inPts[j2][1] - inPts[j2][0] * inPts[i][1];
+            }
+            if (okInset && Math.abs(inArea2) > Math.abs(area2) * 0.10) {
+              const inContour = inPts.map(pt => new T3.Vector2(pt[0], pt[1]));
+              let inFaces = null;
+              try { inFaces = T3.ShapeUtils.triangulateShape(inContour, []); } catch (_) { inFaces = null; }
+              if (inFaces && inFaces.length) {
+                const useTile = b.mcRoof === "tile" || (!b.mcRoof && (b.cls === 2 || b.cls === 3) && hv2 < 0.42);
+                const RP = useTile ? tilePack : slatePack;
+                const rj = 0.86 + hash01(b.id & 4095, 3, 7) * 0.14;
+                const rEavC = [rj * 0.54, rj * 0.55, rj * 0.58];
+                const rTopC = [rj * 0.68, rj * 0.69, rj * 0.73];
+                const yE = wallTop - 0.05, yR = wallTop + rise, ov = 0.18;
+                const slopeLen = Math.hypot(inset + ov, rise);
+                for (let i = 0; i < n; i++) {
+                  const j2 = (i + 1) % n;
+                  const ax = o[i * 2] + enX[i] * ov, az = o[i * 2 + 1] + enZ[i] * ov;
+                  const bx = o[j2 * 2] + enX[i] * ov, bz = o[j2 * 2 + 1] + enZ[i] * ov;
+                  const el = Math.hypot(bx - ax, bz - az); if (el < 0.25) continue;
+                  const sn = [enX[i] * 0.72, 0.70, enZ[i] * 0.72];
+                  addQuad(RP, [ax, yE, az], [bx, yE, bz], [inPts[j2][0], yR, inPts[j2][1]], [inPts[i][0], yR, inPts[i][1]], sn, rEavC, rTopC, 0, 0, el / 4.0, slopeLen / 4.0);
+                }
+                const capC = [0.44 * rj, 0.46 * rj, 0.50 * rj];
+                for (let f = 0; f < inFaces.length; f++) {
+                  const a = inContour[inFaces[f][0]], c = inContour[inFaces[f][1]], d = inContour[inFaces[f][2]];
+                  addTri(flatPack, a.x, yR, a.y, c.x, yR, c.y, d.x, yR, d.y, 0, 1, 0, capC, capC, capC, a.x / 6, a.y / 6, c.x / 6, c.y / 6, d.x / 6, d.y / 6);
+                }
+                builtMultiPitch = true;
+              }
+            }
+          }
+          if (!builtMultiPitch) {
+            const contour = [], holes = [];
+            for (let i = 0; i < o.length; i += 2) contour.push(new T3.Vector2(o[i], o[i + 1]));
+            for (let r = 1; r < b.rings.length; r++) {
+              const h = [], p = b.rings[r];
+              for (let i = 0; i < p.length; i += 2) h.push(new T3.Vector2(p[i], p[i + 1]));
+              holes.push(h);
+            }
+            let faces = null;
+            try { faces = T3.ShapeUtils.triangulateShape(contour, holes); } catch (_) { faces = null; }
+            if (faces) {
+              const all = contour.concat(...holes);
+              const rj = 0.90 + hash01(b.id & 4095, 5, 9) * 0.14;
+              const rc = rOn ? [0.46 * rj, 0.48 * rj, 0.52 * rj] : [0.88 + hash01(b.id & 4095, 5, 9) * 0.12, 0.89, 0.91];
+              for (let f = 0; f < faces.length; f++) {
+                const a = all[faces[f][0]], c = all[faces[f][1]], d = all[faces[f][2]];
+                addTri(flatPack, a.x, wallTop, a.y, c.x, wallTop, c.y, d.x, wallTop, d.y, 0, 1, 0, rc, rc, rc, a.x / 6, a.y / 6, c.x / 6, c.y / 6, d.x / 6, d.y / 6);
+              }
+            }
+            const pH = wallKey === "towerPanel" ? 0.85 : (rOn ? 0.55 : 0.45), pTh = 0.24;
+            for (let i = 0; i < n; i++) {
+              const ax = o[i * 2], az = o[i * 2 + 1], bx = o[((i + 1) % n) * 2], bz = o[((i + 1) % n) * 2 + 1];
+              const L = Math.hypot(bx - ax, bz - az); if (L < 0.3) continue;
+              let nx = (bz - az) / L, nz = -(bx - ax) / L;
+              if (((ax + bx) / 2 - cc0[0]) * nx + ((az + bz) / 2 - cc0[1]) * nz < 0) { nx = -nx; nz = -nz; }
+              const ix1 = ax - nx * pTh, iz1 = az - nz * pTh, ix2 = bx - nx * pTh, iz2 = bz - nz * pTh;
+              addQuad(trimPack, [ax, wallTop, az], [bx, wallTop, bz], [bx, wallTop + pH, bz], [ax, wallTop + pH, az], [nx, 0, nz], tCol, corniceCol, 0, 0, L / 4, pH / 4);
+              addQuad(trimPack, [ix2, wallTop, iz2], [ix1, wallTop, iz1], [ix1, wallTop + pH, iz1], [ix2, wallTop + pH, iz2], [-nx, 0, -nz], plinthBotCol, plinthCol, 0, 0, L / 4, pH / 4);
+              addQuad(trimPack, [ax, wallTop + pH, az], [bx, wallTop + pH, bz], [ix2, wallTop + pH, iz2], [ix1, wallTop + pH, iz1], [0, 1, 0], corniceCol, corniceCol, 0, 0, L / 4, 0.1);
+            }
+          }
+          if (nearT && b.cls === 7 && b.rings.length === 1) {
+            const f2 = lmFrame(b.rings[0]);
+            addBox(trimPack, f2.cx + f2.ux * f2.a * 0.25, wallTop, f2.cz + f2.uz * f2.a * 0.25, f2.ux, f2.uz, -f2.uz, f2.ux, Math.min(2.4, f2.a * 0.28), 2.6, Math.min(1.9, f2.c * 0.35), [0.58, 0.58, 0.60]);
+          }
+        }
+      }
+    }
+
+    Object.keys(packs).forEach(key => {
+      const pk = packs[key];
+      if (!pk || !pk.p.length) return;
+      const g = new T3.BufferGeometry();
+      g.setAttribute('position', new T3.Float32BufferAttribute(pk.p, 3));
+      g.setAttribute('color', new T3.Float32BufferAttribute(pk.c, 3));
+      g.setAttribute('uv', new T3.Float32BufferAttribute(pk.uv, 2));
+      g.computeVertexNormals();
+      const mesh = addMesh(g, mats[key], dest);
+      if (mesh) {
+        mesh.name = 'eadSmoothBld_' + key;
+        mesh.__mcSkip = 1;
+        mesh.userData = Object.assign(mesh.userData || {}, { eadSmoothBld: 1 });
+      }
+    });
+    G.nBuild = nB; G.nBuildRealH = nReal;
+  }
+  // ===== /EAD-SMOOTH-BLD =====
 
   function meshRegion(x0, z0, x1, z1, dest) {
     const T3 = THREE, L = mapL, Lbt = L.bt, Ls = surf;
@@ -124527,7 +125220,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     const byKey = new Map();
     const allBuild = [];
     G._polyChims = null;
-    if (sculptOn()) { let mcVx = false; try { mcVx = !!(W.__mc271 && W.__mc271.voxBld && !W.__noMicroCubes && !W.__noMicroVoxBld && W.__mc271.voxBld({ x0, z0, x1, z1, dest, G, bldTile, bldBase, TS, CELL, addMesh })); } catch (e) { mcVx = false; if (W.__mc271) W.__mc271.voxBErr = String(e && e.stack || e).slice(0, 300); }   // v1.2.274 GLX-MICROCUBE: voxel buildings (flag only)
+    if (smoothBldOn() && sculptOn()) { try { meshSmoothScottishBuildings(x0, z0, x1, z1, dest); } catch (e) { console.warn('EAD smooth bld', e); } }
+    else if (sculptOn()) { let mcVx = false; try { mcVx = !!(W.__mc271 && W.__mc271.voxBld && !W.__noMicroCubes && !W.__noMicroVoxBld && W.__mc271.voxBld({ x0, z0, x1, z1, dest, G, bldTile, bldBase, TS, CELL, addMesh })); } catch (e) { mcVx = false; if (W.__mc271) W.__mc271.voxBErr = String(e && e.stack || e).slice(0, 300); }   // v1.2.274 GLX-MICROCUBE: voxel buildings (flag only)
       if (!mcVx) { try { meshPolyBuildings(x0, z0, x1, z1, dest); } catch (e) { console.warn('GTA sculpt mesh', e); } } }
     else {
     vis.fill(0);
@@ -124543,6 +125237,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       arr.roofs.push({ x: x * CELL, y: y0 + h, z: z * CELL, w: w * CELL, h: (Lbt[i] & 16) ? 1.6 : 0.35, d: d * CELL, pitched: !!(Lbt[i] & 16) });
       allBuild.push(box);
       G.nBuild++;
+      W.__eadOldCubeCount = (W.__eadOldCubeCount || 0) + 1;
     }, x0, z0, x1, z1);
     byKey.forEach(pack => {
       const st = facadeStyle(pack.ty);
@@ -125780,6 +126475,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     for (const s of IK.shops) {
       const dx = px - s.cx, dz = pz - s.cz; if (dx > 120 || dx < -120 || dz > 120 || dz < -120) continue;
       const d = Math.hypot(dx, dz);
+      if (heroScanOn() && ((s.b && HERO_SCAN_IDS.has(s.b)) || Math.hypot(s.cx - 1994, s.cz - 2935) < 18 || Math.hypot(s.cx - 2024, s.cz - 2955) < 32)) continue;
       if (!s._g && d < 55 && nb < 2 && !s._bad) { try { ikShop(s); } catch (e) { s._bad = 1; console.warn('GLX-SHOPS', s.n, e); } nb++; }
       else if (s._g && d > 90) ikShopDispose(s);
     }
@@ -131263,8 +131959,10 @@ diffuseColor.rgb *= tx;`);
     for (const s of RSC.sf) {
       const x0 = s[0], z0 = s[1], x1 = s[2], z1 = s[3], nx = s[4], nz = s[5], text = s[6], fc = s[7], tc = s[8], cross = s[9];
       const L = Math.hypot(x1 - x0, z1 - z0); if (L < 1.5) continue;
-      const g = Math.min(hA(x0, z0), hA(x1, z1), hA((x0 + x1) / 2, (z0 + z1) / 2)), ang = Math.atan2(nx, nz), ux = (x1 - x0) / L, uz = (z1 - z0) / L, mx = (x0 + x1) / 2, mz = (z0 + z1) / 2;
-      const box = (w, h, d, al, y, out, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sfMat(col)); m.rotation.y = ang; m.position.set(mx + ux * al + nx * out, y, mz + uz * al + nz * out); m.userData.mcRole = 'prop'; grp.add(m); return m; };
+      const mx0 = (x0 + x1) / 2, mz0 = (z0 + z1) / 2;
+      if (W.__smoothBldOn && W.__smoothBldOn() && (Math.hypot(mx0 - 1994, mz0 - 2935) < 18 || Math.hypot(mx0 - 2024, mz0 - 2955) < 32)) continue;
+      const g = Math.min(hA(x0, z0), hA(x1, z1), hA((x0 + x1) / 2, (z0 + z1) / 2)), ang = Math.atan2(nx, nz), ux = (x1 - x0) / L, uz = (z1 - z0) / L, mx = mx0, mz = mz0;
+      const box = (w, h, d, al, y, out, col) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), sfMat(col)); m.rotation.y = ang; m.position.set(mx + ux * al + nx * out, y, mz + uz * al + nz * out); if (W.__smoothBldOn && W.__smoothBldOn()) m.__mcSkip = 1; else m.userData.mcRole = 'prop'; grp.add(m); return m; };
       const dark = fc.map(v => v * 0.35 + 0.03), frm = [0.16, 0.17, 0.19];
       box(L, 0.4, 0.14, 0, g + 0.2, 0.07, dark);                                   // stall riser
       box(L - 0.1, 2.3, 0.05, 0, g + 0.4 + 1.15, 0.035, [0.11, 0.14, 0.17]).userData.sfRole = 'glass';     // glazing (v1.2.309: tagged so a walk-in unit can make it see-through)
@@ -131685,6 +132383,7 @@ diffuseColor.rgb *= tx;`);
     }
     for (const ti in QS) if (QS[ti].v) vbEmit(QS[ti], +ti, addMesh, dest);
     MC.voxB = VBM.n;
+    W.__eadOldCubeCount = (W.__eadOldCubeCount || 0) + VBM.n;
     return true;
   }
   MC.voxBld = voxBld;
@@ -133255,8 +133954,1497 @@ diffuseColor.rgb *= tx;`);
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tick); else tick();
 })(window);
 </script>
+<script id="glx-gtavis349">
+/* ===== GLX-GTAVIS349: GlenTheftAuto Scottish daylight + road / pavement / kerb / grass ground realism (Dalmuir & Clydebank).
+   Self-contained runtime hook. No existing ground, road, edge-line, filter, cloud or cubeGround source line is edited or removed.
+   - Lighting: runs in scene.onBeforeRender (after applyGtaFog and the Glencraft sky block have set the frame), so the flat
+     overcast GTA light (white hemi 1.0 + weak sun 0.7) becomes a warm West-of-Scotland sun with a cool Atlantic sky bounce and
+     a slightly lower fill, scaled by the light that is already there (night / weather / cave changes still come through).
+     Warmth follows the sky colour, so sunsets keep their own warm light. Distance fog gets a soft slate-blue Clyde haze.
+   - Ground: wraps onBeforeCompile (chained, old hook kept) of the ground materials only: GLX-GROUND2 smooth ground, and the
+     GLX-CUBEGROUND tiled road / pavement / kerb / lot / far-ground materials (matched by their program cache key).
+     Surfaces are told apart by colour: grass, dark tarmac, pale pavement / kerb flags. Adds continuous world-space wear,
+     fine aggregate grain, tyre-lane darkening, richer moss-emerald grass, weathered concrete tone, soft joint / kerb-edge
+     contact darkening and sun-grazing relief from screen derivatives (computed outside any branch, faded with distance).
+   Off: ?noGtaVis349=1, window.__noGtaVis349 = 1, or localStorage.glen_gtavis349 = 'off'  -> nothing is hooked, baseline exactly. ===== */
+(function gtaVis349() {
+  const W = window;
+  let off = false;
+  try { off = !!W.__noGtaVis349 || /[?&]noGtaVis349=1\b/.test(location.search) || localStorage.getItem('glen_gtavis349') === 'off'; } catch (_) {}
+  const U = W.__gtaVis349 = { on: !off, hooked: 0, keys: {}, frames: 0, light: 0, err: null, warm: 0 };
+  if (off) return;
+
+  // ---------- ground shader ----------
+  const FN = [
+    'uniform float uV349On;',
+    'float v349L(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }',
+    'vec3 v349Ground(vec3 c, vec2 w, float dist, float top){',
+    '  float l = v349L(c);',
+    '  float grn = c.g - max(c.r, c.b);',
+    '  float grass = smoothstep(0.012, 0.055, grn);',
+    '  float pale = smoothstep(0.40, 0.56, l) * (1.0 - grass);',      // pavement flags + kerb stones
+    '  float tarmac = (1.0 - grass) * (1.0 - pale);',                  // roads, car park asphalt
+    // derivatives: always computed, outside any branch
+    '  float lx = dFdx(l), ly = dFdy(l);',
+    '  float edge = length(vec2(lx, ly));',
+    '  float near = 1.0 - smoothstep(14.0, 55.0, dist);',
+    '  float mid = 1.0 - smoothstep(40.0, 130.0, dist);',
+    // 3 cheap trig waves: continuous world-space macro wear (no grid, no blocks)
+    '  float m1 = sin(w.x * 0.113 + w.y * 0.071);',
+    '  float m2 = sin(w.x * 0.041 - w.y * 0.057 + 1.7);',
+    '  float m3 = sin((w.x * 0.83 + w.y * 1.21) * 0.19 + 0.6);',
+    '  float macro = m1 * 0.45 + m2 * 0.35 + m3 * 0.20;',
+    // fine aggregate grain, fades with distance so it never shimmers
+    '  float g1 = sin(w.x * 9.1 + w.y * 3.7) * sin(w.y * 8.3 - w.x * 2.9);',
+    '  float g2 = sin(w.x * 2.3 - w.y * 1.9 + m2) ;',
+    '  float grain = (g1 * 0.6 + g2 * 0.4) * near;',
+    // tarmac: rich Scottish dark charcoal asphalt, soft wear patches, fine aggregate
+    '  vec3 t = c * vec3(0.66, 0.675, 0.70);',
+    '  t *= 1.0 + macro * 0.10 + grain * 0.07;',
+    '  float wear = smoothstep(0.25, 0.9, macro);',
+    '  t = mix(t, t * vec3(1.10, 1.09, 1.06), wear * 0.5);',          // lighter worn patches where the surface aggregate shows
+    // pavement & kerb: weathered Scottish concrete, softer slab joints (less blocky), gentle tone variation
+    '  float pl = v349L(c);',
+    '  vec3 p = mix(vec3(pl), c, 0.55) * vec3(0.93, 0.915, 0.885);',  // calmer, slightly warm weathered grey
+    '  p = mix(p, vec3(v349L(p)) * vec3(1.0, 0.985, 0.95), 0.0);',
+    '  p = mix(p, c * vec3(0.95, 0.94, 0.92), smoothstep(0.40, 0.50, pl) * 0.0);',
+    '  p *= 1.0 + macro * 0.045 + grain * 0.035;',
+    '  float joint = (1.0 - smoothstep(0.36, 0.50, pl)) * pale;',      // dark slab joints / sett lines
+    '  p = mix(p, p * 1.16 + vec3(0.012), joint * 0.55 * mid);',       // lift the joints so flags read as one paved surface
+    // grass: rich Clydebank park / verge moss-emerald, organic variation
+    '  float gl = l;',
+    '  vec3 g = c * vec3(0.80, 0.98, 0.74);',
+    '  g = mix(vec3(v349L(g)) * vec3(0.62, 1.02, 0.58), g, 0.55);',    // deepen toward moss, away from yellow
+    '  g *= 1.0 + macro * 0.11;',
+    '  g = mix(g, g * vec3(1.08, 1.02, 0.80), smoothstep(0.3, 0.95, m2) * 0.35);', // drier meadow patches
+    '  vec3 o = c;',
+    '  o = mix(o, t, tarmac);',
+    '  o = mix(o, p, pale);',
+    '  o = mix(o, g, grass);',
+    // contact / ambient contrast: darken along strong colour edges (slab joints, kerb edges, grass borders), near only
+    '  float contact = smoothstep(0.025, 0.11, edge) * near;',
+    '  o *= 1.0 - contact * (0.10 + 0.06 * tarmac);',
+    // micro relief: screen-space slope of the surface tone lit from upper-left, faded with distance
+    '  float rel = clamp((lx * 0.8 + ly * 0.6) * 9.0, -0.18, 0.18) * near * top;',
+    '  o *= 1.0 + rel * (0.55 + 0.45 * tarmac);',
+    // sun grazing sheen on tarmac: brighter where the view is shallow (large dist vs height) - cheap, uses dist only
+    '  float graze = smoothstep(18.0, 70.0, dist) * (1.0 - smoothstep(90.0, 160.0, dist));',
+    '  o += t * graze * 0.05 * tarmac * top;',
+    '  return mix(c, max(o, vec3(0.0)), uV349On);',
+    '}'
+  ].join('\n');
+
+  function patch(sh, key) {
+    try {
+      let fs = sh.fragmentShader, vs = sh.vertexShader;
+      if (fs.indexOf('v349Ground') >= 0) return;
+      const isG2 = fs.indexOf('vG2L') >= 0 && vs.indexOf('vG2L') >= 0;
+      const isTW = fs.indexOf('vCgTW') >= 0;
+      const isCW = fs.indexOf('vCgW') >= 0;
+      let wexpr = null, dexpr = '0.0', topexpr = '1.0';
+      if (isG2 && vs.indexOf('g2Org') >= 0) {
+        vs = vs.replace('#include <common>', '#include <common>\nvarying vec2 vV349W;\nvarying float vV349D;')
+               .replace('#include <begin_vertex>', '#include <begin_vertex>\nvV349W = position.xz; vV349D = length((modelViewMatrix * vec4(position, 1.0)).xyz);');
+        wexpr = 'vV349W'; dexpr = 'vV349D';
+        fs = 'varying vec2 vV349W;\nvarying float vV349D;\n' + fs;
+      } else if (isTW) {
+        wexpr = '(vCgTW.xz + cameraPosition.xz)'; dexpr = 'length(vCgTW)';
+        if (fs.indexOf('vCgTN') >= 0) topexpr = 'step(0.5, abs(vCgTN.y))';
+      } else if (isCW) {
+        wexpr = '(vCgW.xz + cameraPosition.xz)'; dexpr = 'length(vCgW)';
+        if (fs.indexOf('vCgN') >= 0) topexpr = 'step(0.5, abs(vCgN.y))';
+      }
+      if (!wexpr) { U.skip = (U.skip || 0) + 1; return; }
+      fs = fs.replace('#include <common>', '#include <common>\n' + FN);
+      const at = '#include <map_fragment>';
+      if (fs.indexOf(at) < 0) { U.skip = (U.skip || 0) + 1; return; }
+      fs = fs.replace(at, at + '\n{ diffuseColor.rgb = v349Ground(diffuseColor.rgb, ' + wexpr + ', ' + dexpr + ', ' + topexpr + '); }');
+      sh.fragmentShader = fs; sh.vertexShader = vs;
+      sh.uniforms.uV349On = U.uni;
+    } catch (e) { U.err = String(e); }
+  }
+  U.uni = { value: 1 };
+
+  function keyOf(m) { try { return m.customProgramCacheKey ? String(m.customProgramCacheKey.call(m)) : ''; } catch (_) { return ''; } }
+  function hookMat(m) {
+    if (!m || m.__v349 || m.isShaderMaterial || m.isRawShaderMaterial) return;
+    const k = keyOf(m);
+    if (!/GLX-GROUND2|GLX-CUBEGROUND/.test(k) || /GTAVIS349/.test(k)) return;
+    m.__v349 = 1;
+    const prev = m.onBeforeCompile, prevKey = m.customProgramCacheKey;
+    m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); patch(sh, k); };
+    m.customProgramCacheKey = function () { return (prevKey ? prevKey.call(this) : '') + '|GTAVIS349'; };
+    m.needsUpdate = true;
+    U.hooked++; U.keys[k.replace(/function[\s\S]*/, 'fn')] = (U.keys[k.replace(/function[\s\S]*/, 'fn')] || 0) + 1;
+  }
+  // scan for ground materials twice a second (not every frame), only once the city is active
+  function scan() {
+    try {
+      const G = W.__gta1524; if (!G || !G.active || typeof scene === 'undefined' || !scene) return;
+      scene.traverse(function (o) {
+        if (!o.material) return;
+        const ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (let i = 0; i < ms.length; i++) hookMat(ms[i]);
+      });
+    } catch (e) { U.err = String(e); }
+  }
+  setInterval(scan, 700);
+
+  // ---------- daylight ----------
+  const C = {};
+  function cols() {
+    if (C.ok || typeof THREE === 'undefined') return C.ok;
+    C.sun = new THREE.Color(0xffe6c4); C.sky = new THREE.Color(0xbcd2ea); C.gnd = new THREE.Color(0x5a5c50);
+    C.haze = new THREE.Color(0xb9c6d2); C.dusk = new THREE.Color(0xffb27a); C.ok = 1; return 1;
+  }
+  function light() {
+    try {
+      const G = W.__gta1524; if (!G || !G.active || !cols()) return;
+      U.frames++;
+      // warmth of the current sky (sunset / sunrise skies are already warm -> keep their light)
+      let warm = 0;
+      if (scene.fog && scene.fog.color) { const f = scene.fog.color; warm = Math.min(1, Math.max(0, (f.r - f.b) * 3.0)); }
+      U.warm = +warm.toFixed(2);
+      const day = 1 - warm * 0.6;
+      if (typeof sunL !== 'undefined' && sunL) {
+        sunL.color.lerp(C.sun, 0.55 * day);
+        sunL.intensity *= 1.0 + 0.22 * day;          // scaled, so night / weather dimming still applies
+      }
+      if (typeof hemi !== 'undefined' && hemi) {
+        hemi.color.lerp(C.sky, 0.42 * day);
+        if (hemi.groundColor) hemi.groundColor.lerp(C.gnd, 0.35);
+        hemi.intensity *= 1.0 - 0.16 * day;          // less flat fill = crisper sunlit contrast
+      }
+      if (scene.fog && scene.fog.color && warm < 0.25) scene.fog.color.lerp(C.haze, 0.22 * (1 - warm * 4));
+      U.light++;
+    } catch (e) { U.err = String(e); }
+  }
+  function hookScene() {
+    try {
+      if (typeof scene === 'undefined' || !scene || scene.__v349Hook) return;
+      const ob = scene.onBeforeRender;
+      const f = function () { if (ob) ob.apply(this, arguments); light(); };
+      f.__v349 = 1; scene.onBeforeRender = f; scene.__v349Hook = 1;
+    } catch (e) { U.err = String(e); }
+  }
+  setInterval(hookScene, 500);
+})();
+</script>
+<script src="world/smooth-street-pack.js"></script>
+
+<style id="glx-gtaskyhud1-css">
+/* ===== GLX-GTASKYHUD1 (v1.2.348): Scottish sky/clouds/rain + phone HUD/minimap polish.
+   Off: window.__noGtaSkyHud = 1, ?noGtaSkyHud=1, or localStorage.gta_skyhud = 'off'. ===== */
+#gtaScotLens{display:none;position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:35;opacity:0;transition:opacity .45s ease}
+#gtaScotLens.on{display:block;opacity:1}
+
+/* Phone HUD & minimap framing polish (active only when html.gta-hud-v2 is set) */
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaMini{
+  border:2px solid rgba(232,197,106,.88)!important;
+  border-radius:14px!important;
+  background:#091116!important;
+  box-shadow:0 0 0 1px rgba(0,0,0,.85),0 10px 24px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,244,210,.22)!important;
+  overflow:hidden!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaMini::after{
+  content:'';
+  position:absolute;
+  inset:0;
+  border-radius:12px;
+  pointer-events:none;
+  box-shadow:inset 0 0 18px 2px rgba(4,9,14,.58),inset 0 0 0 1px rgba(255,236,184,.18);
+  background:radial-gradient(circle at 50% 50%,rgba(0,0,0,0) 64%,rgba(4,9,14,.42) 100%);
+  z-index:2;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaMoney289{
+  background:rgba(9,16,14,.74)!important;
+  border:1.5px solid rgba(102,228,130,.52)!important;
+  border-radius:10px!important;
+  box-shadow:0 4px 14px rgba(0,0,0,.42),inset 0 1px 0 rgba(180,255,198,.14)!important;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  color:#72f58a!important;
+  text-shadow:0 1px 6px rgba(34,197,94,.38);
+  padding:0 11px!important;
+  gap:6px!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #hudXYZ{
+  background:rgba(10,14,20,.66)!important;
+  border:1px solid rgba(232,197,106,.34)!important;
+  border-radius:8px!important;
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  box-shadow:0 3px 10px rgba(0,0,0,.35)!important;
+  letter-spacing:.03em;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaPad{
+  gap:6px!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaPad .gtaPadBtn{
+  min-width:calc(var(--pw) * 1.04)!important;
+  min-height:calc(var(--tt) * .84)!important;
+  height:calc(var(--tt) * .84)!important;
+  padding:0 10px!important;
+  border-radius:999px!important;
+  border:1.5px solid rgba(232,197,106,.56)!important;
+  background:rgba(11,15,22,.64)!important;
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  color:#f4ead0!important;
+  font-weight:800!important;
+  font-size:calc(var(--tt) * .24)!important;
+  letter-spacing:.08em!important;
+  box-shadow:0 4px 12px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.1)!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaPad .gtaPadBtn.jpToggle.on{
+  border-color:rgba(122,232,150,.82)!important;
+  background:rgba(14,34,24,.74)!important;
+  color:#c8ffd6!important;
+  box-shadow:0 4px 14px rgba(16,80,44,.42),inset 0 1px 0 rgba(168,255,196,.18)!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #touch .xb{
+  background:rgba(12,16,22,.56)!important;
+  border-color:rgba(232,197,106,.62)!important;
+  box-shadow:0 3px 10px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,244,210,.12)!important;
+  backdrop-filter:blur(4px);
+  -webkit-backdrop-filter:blur(4px);
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #touch #stickBase,
+html.gta-hud-v2.tidyHud body.gta1524.touch #touch #rStick{
+  background:rgba(12,16,22,.42)!important;
+  border:1.5px solid rgba(232,197,106,.45)!important;
+  box-shadow:inset 0 0 14px rgba(0,0,0,.35)!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaHud{
+  background:rgba(10,14,20,.68)!important;
+  border:1px solid rgba(232,197,106,.42)!important;
+  border-radius:12px!important;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  box-shadow:0 6px 18px rgba(0,0,0,.42)!important;
+  padding:5px 14px 6px!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaHud #gtaHudHint{
+  display:none!important;
+}
+html.gta-hud-v2.tidyHud body.gta1524.touch #gtaHudSpeed{
+  background:rgba(10,14,20,.72)!important;
+  border:1px solid rgba(232,197,106,.44)!important;
+  border-radius:12px!important;
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  box-shadow:0 6px 16px rgba(0,0,0,.42)!important;
+}
+</style>
+<script id="glx-gtaskyhud1">
+/* ===== GLX-GTASKYHUD1 (v1.2.348): Scottish sky dome, layered clouds, fine rain & outer-rim lens beads, and phone HUD/minimap polish.
+   Off-switch: window.__noGtaSkyHud = 1, ?noGtaSkyHud=1, or localStorage.gta_skyhud = 'off'.
+   Zero old code deleted; zero building meshes touched. ===== */
+(function gtaSkyHud1() {
+  const W = window;
+  function isOff() {
+    try {
+      if (W.__noGtaSkyHud) return true;
+      if (/[?&]noGtaSkyHud(=1|=true|=on)?(&|#|$)/i.test(location.search)) return true;
+      if (localStorage.getItem('gta_skyhud') === 'off') return true;
+    } catch (_) {}
+    return false;
+  }
+
+  const S = W.__gtaSkyHud1 = { on: !isOff(), frames: 0, storm: 0, rainActive: false, hudV2: false, err: null };
+  if (isOff()) return;
+
+  function applyHudClass(on) {
+    try {
+      document.documentElement.classList.toggle('gta-hud-v2', !!on);
+      S.hudV2 = !!on;
+    } catch (_) {}
+  }
+  applyHudClass(true);
+
+  const G = () => W.__gta1524;
+  const active = () => {
+    try {
+      const g = G();
+      return !!(g && g.active && typeof scene !== 'undefined' && scene && typeof camera !== 'undefined' && camera && typeof THREE !== 'undefined');
+    } catch (_) { return false; }
+  };
+
+  let skyMesh = null, skyMat = null;
+  let rainMesh = null, rainGeo = null, rainMat = null, rainPos = null, rainBase = null;
+  const RAIN_N = 520, RAIN_R = 17, RAIN_H = 17;
+  let lensCv = null, lensCtx = null, lensDrops = null, lensLast = 0;
+  let hooked = false, lastT = 0, stormLevel = 0, flashLevel = 0, nextFlashAt = 0;
+  const tmpFog = typeof THREE !== 'undefined' ? new THREE.Color() : null;
+  const stormFogCol = typeof THREE !== 'undefined' ? new THREE.Color(0x4c5b6c) : null;
+
+  const SKY_VERT = [
+    'varying vec3 vDir;',
+    'void main() {',
+    '  vDir = normalize(position);',
+    '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+    '}'
+  ].join('\n');
+
+  const SKY_FRAG = [
+    'precision mediump float;',
+    'varying vec3 vDir;',
+    'uniform float uTime;',
+    'uniform float uStorm;',
+    'uniform float uDay;',
+    'uniform float uDusk;',
+    'uniform float uFlash;',
+    'uniform vec3 uSunDir;',
+    'float h21(vec2 p) {',
+    '  p = fract(p * vec2(123.34, 456.21));',
+    '  p += dot(p, p + 45.32);',
+    '  return fract(p.x * p.y);',
+    '}',
+    'float vnoise(vec2 p) {',
+    '  vec2 i = floor(p);',
+    '  vec2 f = fract(p);',
+    '  vec2 u = f * f * (3.0 - 2.0 * f);',
+    '  float a = h21(i);',
+    '  float b = h21(i + vec2(1.0, 0.0));',
+    '  float c = h21(i + vec2(0.0, 1.0));',
+    '  float d = h21(i + vec2(1.0, 1.0));',
+    '  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);',
+    '}',
+    'float fbm4(vec2 p) {',
+    '  float v = 0.0;',
+    '  float a = 0.52;',
+    '  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);',
+    '  for (int i = 0; i < 4; i++) {',
+    '    v += a * vnoise(p);',
+    '    p = rot * p * 2.04 + vec2(1.7, 9.2);',
+    '    a *= 0.48;',
+    '  }',
+    '  return v;',
+    '}',
+    'void main() {',
+    '  vec3 d = normalize(vDir);',
+    '  float h = clamp(d.y, 0.0, 1.0);',
+    '  float hf = pow(1.0 - h, 2.35);',
+    '  vec3 zenDay = vec3(0.20, 0.40, 0.64);',
+    '  vec3 horDay = vec3(0.73, 0.82, 0.90);',
+    '  vec3 zenDusk = vec3(0.16, 0.22, 0.38);',
+    '  vec3 horDusk = vec3(0.78, 0.54, 0.44);',
+    '  vec3 zenNight = vec3(0.04, 0.07, 0.13);',
+    '  vec3 horNight = vec3(0.10, 0.14, 0.21);',
+    '  vec3 zen = mix(zenNight, zenDay, uDay);',
+    '  vec3 hor = mix(horNight, horDay, uDay);',
+    '  zen = mix(zen, zenDusk, uDusk * 0.75);',
+    '  hor = mix(hor, horDusk, uDusk * 0.82);',
+    '  vec3 zenStorm = mix(vec3(0.05, 0.07, 0.10), vec3(0.17, 0.22, 0.29), uDay);',
+    '  vec3 horStorm = mix(vec3(0.11, 0.14, 0.18), vec3(0.37, 0.43, 0.50), uDay);',
+    '  zen = mix(zen, zenStorm, uStorm);',
+    '  hor = mix(hor, horStorm, uStorm);',
+    '  vec3 col = mix(zen, hor, hf);',
+    '  float sunDot = max(dot(d, normalize(uSunDir)), 0.0);',
+    '  float sunGlow = pow(sunDot, 7.0) * (1.0 - uStorm * 0.72) * (0.28 * uDay + 0.35 * uDusk);',
+    '  float sunDisc = smoothstep(0.9965, 0.9994, sunDot) * (1.0 - uStorm * 0.88) * uDay;',
+    '  col += mix(vec3(1.0, 0.96, 0.88), vec3(1.0, 0.72, 0.48), uDusk) * (sunGlow + sunDisc * 0.85);',
+    '  if (d.y > 0.015) {',
+    '    vec2 uv = d.xz / (d.y + 0.14);',
+    '    vec2 drift = vec2(uTime * 0.014, uTime * 0.006);',
+    '    float ci = fbm4(uv * 0.58 + drift * 0.55 + vec2(4.1, 1.3));',
+    '    float cirrus = smoothstep(0.56, 0.84, ci) * 0.32 * (1.0 - uStorm * 0.55);',
+    '    float warp = vnoise(uv * 0.85 + drift * 0.9) * 0.42;',
+    '    float n1 = fbm4(uv * 0.78 + drift + warp);',
+    '    float n2 = fbm4(uv * 1.65 + drift * 1.35 - vec2(warp * 0.5, 0.0));',
+    '    float cov = mix(0.36, 0.18, uStorm);',
+    '    float cl = smoothstep(cov, cov + 0.36, n1 * 0.72 + n2 * 0.28);',
+    '    vec2 sunStep = normalize(uSunDir.xz + vec2(0.001, 0.001)) * 0.16;',
+    '    float nSun = fbm4((uv + sunStep) * 0.78 + drift + warp);',
+    '    float lit = clamp(0.54 + (n1 - nSun) * 2.1 + sunDot * 0.26, 0.0, 1.0);',
+    '    vec3 cTopDay = vec3(0.95, 0.97, 0.99);',
+    '    vec3 cBotDay = vec3(0.46, 0.55, 0.66);',
+    '    vec3 cTopDusk = vec3(0.94, 0.74, 0.62);',
+    '    vec3 cBotDusk = vec3(0.32, 0.33, 0.44);',
+    '    vec3 cTopNight = vec3(0.16, 0.21, 0.30);',
+    '    vec3 cBotNight = vec3(0.07, 0.10, 0.15);',
+    '    vec3 cTop = mix(cTopNight, cTopDay, uDay);',
+    '    vec3 cBot = mix(cBotNight, cBotDay, uDay);',
+    '    cTop = mix(cTop, cTopDusk, uDusk * 0.78);',
+    '    cBot = mix(cBot, cBotDusk, uDusk * 0.72);',
+    '    vec3 cTopStorm = mix(vec3(0.14, 0.17, 0.22), vec3(0.52, 0.58, 0.65), uDay);',
+    '    vec3 cBotStorm = mix(vec3(0.05, 0.07, 0.10), vec3(0.19, 0.24, 0.30), uDay);',
+    '    cTop = mix(cTop, cTopStorm, uStorm);',
+    '    cBot = mix(cBot, cBotStorm, uStorm);',
+    '    vec3 cloudCol = mix(cBot, cTop, smoothstep(0.12, 0.88, lit));',
+    '    cloudCol += vec3(0.70, 0.82, 1.0) * uFlash * smoothstep(0.35, 0.85, n1) * 0.85;',
+    '    float horFade = smoothstep(0.01, 0.13, d.y);',
+    '    col = mix(col, mix(cTop, vec3(0.92, 0.96, 1.0), 0.35), cirrus * horFade);',
+    '    col = mix(col, cloudCol, cl * horFade * mix(0.86, 0.96, uStorm));',
+    '  }',
+    '  float mist = smoothstep(0.16, -0.02, d.y);',
+    '  col = mix(col, hor, mist * 0.55);',
+    '  gl_FragColor = vec4(col, 1.0);',
+    '}'
+  ].join('\n');
+
+  const RAIN_VERT = [
+    'attribute float aAlpha;',
+    'varying float vA;',
+    'void main() {',
+    '  vA = aAlpha;',
+    '  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);',
+    '}'
+  ].join('\n');
+
+  const RAIN_FRAG = [
+    'precision mediump float;',
+    'varying float vA;',
+    'uniform vec3 uColor;',
+    'uniform float uOpacity;',
+    'void main() {',
+    '  float a = vA * uOpacity;',
+    '  if (a < 0.01) discard;',
+    '  gl_FragColor = vec4(uColor, a);',
+    '}'
+  ].join('\n');
+
+  function ensureSky() {
+    if (skyMesh) return;
+    const geo = new THREE.SphereGeometry(760, 32, 18);
+    skyMat = new THREE.ShaderMaterial({
+      vertexShader: SKY_VERT,
+      fragmentShader: SKY_FRAG,
+      uniforms: {
+        uTime: { value: 0 },
+        uStorm: { value: 0 },
+        uDay: { value: 1 },
+        uDusk: { value: 0 },
+        uFlash: { value: 0 },
+        uSunDir: { value: new THREE.Vector3(0.55, 0.48, -0.68).normalize() }
+      },
+      side: THREE.BackSide,
+      depthWrite: false,
+      depthTest: true,
+      fog: false
+    });
+    skyMesh = new THREE.Mesh(geo, skyMat);
+    skyMesh.name = 'gtaScotSkyDome';
+    skyMesh.frustumCulled = false;
+    skyMesh.renderOrder = -4;
+    skyMesh.__mcSkip = 1;
+    scene.add(skyMesh);
+  }
+
+  function ensureRain() {
+    if (rainMesh) return;
+    rainPos = new Float32Array(RAIN_N * 18);
+    const alphas = new Float32Array(RAIN_N * 6);
+    rainBase = new Float32Array(RAIN_N * 4);
+    for (let i = 0; i < RAIN_N; i++) {
+      rainBase[i * 4] = (Math.random() * 2 - 1) * RAIN_R;
+      rainBase[i * 4 + 1] = Math.random() * RAIN_H;
+      rainBase[i * 4 + 2] = (Math.random() * 2 - 1) * RAIN_R;
+      rainBase[i * 4 + 3] = 1.15 + Math.random() * 1.1;
+      const bright = 0.55 + Math.random() * 0.45;
+      const a = i * 6;
+      alphas[a] = 0.16 * bright;
+      alphas[a + 1] = 0.92 * bright;
+      alphas[a + 2] = 0.10 * bright;
+      alphas[a + 3] = 0.16 * bright;
+      alphas[a + 4] = 0.10 * bright;
+      alphas[a + 5] = 0.85 * bright;
+    }
+    rainGeo = new THREE.BufferGeometry();
+    rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+    rainGeo.setAttribute('aAlpha', new THREE.BufferAttribute(alphas, 1));
+    rainMat = new THREE.ShaderMaterial({
+      vertexShader: RAIN_VERT,
+      fragmentShader: RAIN_FRAG,
+      uniforms: {
+        uColor: { value: new THREE.Color(0xcde0f5) },
+        uOpacity: { value: 0.46 }
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      fog: false
+    });
+    rainMesh = new THREE.Mesh(rainGeo, rainMat);
+    rainMesh.name = 'gtaScotRain';
+    rainMesh.frustumCulled = false;
+    rainMesh.visible = false;
+    rainMesh.renderOrder = 6;
+    rainMesh.__mcSkip = 1;
+    scene.add(rainMesh);
+  }
+
+  function ensureLens() {
+    if (lensCv) return;
+    lensCv = document.createElement('canvas');
+    lensCv.id = 'gtaScotLens';
+    lensCv.width = 360;
+    lensCv.height = 180;
+    lensCtx = lensCv.getContext('2d');
+    document.body.appendChild(lensCv);
+    lensDrops = [];
+    for (let i = 0; i < 16; i++) {
+      const side = i % 4;
+      let x = 0.04, y = 0.1;
+      if (side === 0) { x = 0.015 + Math.random() * 0.085; y = 0.06 + Math.random() * 0.84; }
+      else if (side === 1) { x = 0.90 + Math.random() * 0.085; y = 0.06 + Math.random() * 0.84; }
+      else if (side === 2) { x = 0.14 + Math.random() * 0.72; y = 0.015 + Math.random() * 0.075; }
+      else { x = 0.14 + Math.random() * 0.72; y = 0.90 + Math.random() * 0.075; }
+      lensDrops.push({
+        side, x, y,
+        r: 1.15 + Math.random() * 1.35,
+        vy: 0.006 + Math.random() * 0.014
+      });
+    }
+  }
+
+  function updateLens(dt, now, want, isStorm) {
+    if (!want) {
+      if (lensCv && lensCv.classList.contains('on')) lensCv.classList.remove('on');
+      return;
+    }
+    ensureLens();
+    if (!lensCv.classList.contains('on')) lensCv.classList.add('on');
+    if (now - lensLast < 50) return;
+    const ldt = lensLast ? Math.min(0.15, (now - lensLast) / 1000) : 0.05;
+    lensLast = now;
+    const cw = lensCv.width, ch = lensCv.height, ctx = lensCtx;
+    ctx.clearRect(0, 0, cw, ch);
+    const mult = isStorm ? 1.35 : 0.9;
+    for (let i = 0; i < lensDrops.length; i++) {
+      const d = lensDrops[i];
+      d.y += d.vy * mult * ldt;
+      if (d.side === 2 && d.y > 0.10) d.y = 0.015 + Math.random() * 0.03;
+      else if (d.side === 3 && d.y > 0.985) d.y = 0.90 + Math.random() * 0.03;
+      else if (d.y > 0.97) {
+        d.y = 0.04 + Math.random() * 0.08;
+        if (d.side === 0) d.x = 0.015 + Math.random() * 0.085;
+        else if (d.side === 1) d.x = 0.90 + Math.random() * 0.085;
+      }
+      const px = d.x * cw, py = d.y * ch, rx = d.r, ry = d.r * 1.28;
+      ctx.beginPath();
+      ctx.ellipse(px, py + 0.5, rx * 1.08, ry * 1.08, 0, 0, 6.2832);
+      ctx.fillStyle = 'rgba(18, 28, 40, 0.20)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(px, py, rx, ry, 0, 0, 6.2832);
+      ctx.fillStyle = 'rgba(210, 228, 246, 0.18)';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(px - rx * 0.28, py - ry * 0.30, rx * 0.34, 0, 6.2832);
+      ctx.fillStyle = 'rgba(245, 250, 255, 0.58)';
+      ctx.fill();
+    }
+  }
+
+  function currentWeatherKind() {
+    try {
+      if (W.__gtaTpWx && typeof W.__gtaTpWx.wx === 'string' && W.__gtaTpWx.wx !== 'auto') return W.__gtaTpWx.wx;
+      if (typeof weather !== 'undefined' && weather && weather.type) {
+        if (weather.type === 'thunder') return 'storm';
+        if (weather.type === 'heavy' || weather.type === 'rain') return 'rain';
+      }
+    } catch (_) {}
+    return 'clear';
+  }
+
+  function restoreOff() {
+    applyHudClass(false);
+    S.on = false;
+    S.rainActive = false;
+    if (skyMesh) skyMesh.visible = false;
+    if (rainMesh) rainMesh.visible = false;
+    if (lensCv) lensCv.classList.remove('on');
+    try {
+      const oldR = scene && scene.getObjectByName && scene.getObjectByName('gtaTpWxRain');
+      if (oldR && oldR.__scotHid) {
+        if (oldR.material && oldR.__scotOp != null) oldR.material.opacity = oldR.__scotOp;
+        oldR.visible = true; oldR.__scotHid = 0;
+      }
+      const d309 = scene && scene.getObjectByName && scene.getObjectByName('dome309');
+      if (d309 && d309.__scotHid) {
+        if (d309.material && d309.__scotOp != null) d309.material.opacity = d309.__scotOp;
+        d309.visible = true; d309.__scotHid = 0;
+      }
+      if (typeof skyDome !== 'undefined' && skyDome && skyDome.__scotHid) { skyDome.visible = true; skyDome.__scotHid = 0; }
+    } catch (_) {}
+  }
+
+  function onFrame() {
+    if (!active()) {
+      if (skyMesh) skyMesh.visible = false;
+      if (rainMesh) rainMesh.visible = false;
+      if (lensCv && lensCv.classList.contains('on')) lensCv.classList.remove('on');
+      return;
+    }
+    if (isOff()) { restoreOff(); return; }
+    S.on = true;
+    applyHudClass(true);
+
+    try {
+      const now = performance.now();
+      const dt = lastT ? Math.min(0.1, (now - lastT) / 1000) : 0.016;
+      lastT = now;
+
+      ensureSky();
+      skyMesh.visible = true;
+      skyMesh.position.copy(camera.position);
+      const wantRad = Math.min(760, Math.max(200, (camera.far || 900) * 0.82));
+      const sc = wantRad / 760;
+      skyMesh.scale.set(sc, sc, sc);
+      const d309 = scene.getObjectByName('dome309');
+      if (d309) {
+        d309.visible = false; d309.__scotHid = 1;
+        if (d309.material) { if (d309.__scotOp == null) d309.__scotOp = d309.material.opacity; d309.material.opacity = 0; }
+      }
+      if (typeof skyDome !== 'undefined' && skyDome && skyDome !== skyMesh) {
+        skyDome.visible = false; skyDome.__scotHid = 1;
+      }
+
+      let dayF = 1.0, duskF = 0.0;
+      try {
+        const cyc = (typeof CYCLE === 'number' && CYCLE > 0) ? CYCLE : 360;
+        const clk = (W.__gtaGlxSky && typeof W.__gtaGlxSky.clock === 'number') ? W.__gtaGlxSky.clock
+          : (typeof dayClock === 'number' ? dayClock : cyc * 0.22);
+        const phase = ((clk % cyc) + cyc) % cyc / cyc;
+        const elev = Math.sin(phase * 6.2831853);
+        dayF = Math.max(0, Math.min(1, (elev + 0.18) / 0.58));
+        duskF = Math.max(0, 1.0 - Math.abs(elev) * 3.8);
+        const sunAng = phase * 6.2831853;
+        skyMat.uniforms.uSunDir.value.set(Math.cos(sunAng) * 0.75, Math.max(0.08, Math.sin(sunAng)), -0.55).normalize();
+      } catch (_) {}
+
+      const wx = currentWeatherKind();
+      const isStorm = wx === 'storm';
+      const isRain = wx === 'rain' || isStorm;
+      const targetStorm = isStorm ? 1.0 : (wx === 'rain' ? 0.68 : 0.0);
+      stormLevel += (targetStorm - stormLevel) * Math.min(1, dt * 3.2);
+      S.storm = +stormLevel.toFixed(3);
+
+      if (isStorm) {
+        if (now > nextFlashAt) {
+          flashLevel = 0.75 + Math.random() * 0.25;
+          nextFlashAt = now + 4200 + Math.random() * 6800;
+        }
+        flashLevel = Math.max(0, flashLevel - dt * 3.8);
+      } else {
+        flashLevel = 0;
+      }
+
+      skyMat.uniforms.uTime.value = now * 0.001;
+      skyMat.uniforms.uStorm.value = stormLevel;
+      skyMat.uniforms.uDay.value = dayF;
+      skyMat.uniforms.uDusk.value = duskF;
+      skyMat.uniforms.uFlash.value = flashLevel;
+
+      if (stormLevel > 0.02 && scene.fog && scene.fog.color && tmpFog && stormFogCol) {
+        tmpFog.copy(scene.fog.color).lerp(stormFogCol, stormLevel * 0.55);
+        scene.fog.color.copy(tmpFog);
+      }
+
+      const oldR = scene.getObjectByName('gtaTpWxRain');
+      if (oldR) {
+        if (isRain) {
+          oldR.visible = false; oldR.__scotHid = 1;
+          if (oldR.material) {
+            if (oldR.__scotOp == null) oldR.__scotOp = oldR.material.opacity;
+            oldR.material.opacity = 0;
+          }
+        } else if (oldR.__scotHid) {
+          if (oldR.material && oldR.__scotOp != null) oldR.material.opacity = oldR.__scotOp;
+          oldR.__scotHid = 0;
+        }
+      }
+
+      const paused = !!(G() && G().paused);
+      const wantRain = isRain && !paused;
+      S.rainActive = wantRain;
+      if (wantRain) {
+        ensureRain();
+        rainMesh.visible = true;
+        rainMat.uniforms.uOpacity.value = isStorm ? 0.54 : 0.40;
+        const sp = isStorm ? 27.0 : 19.5;
+        const wdt = isStorm ? 0.017 : 0.013;
+        const tiltX = isStorm ? 0.28 : 0.14;
+        const tiltZ = isStorm ? 0.09 : 0.04;
+        const cx = camera.position.x, cy = camera.position.y, cz = camera.position.z;
+        const fwdX = -Math.sin(camera.rotation.y || 0);
+        const fwdZ = -Math.cos(camera.rotation.y || 0);
+        const rx = -fwdZ * wdt, rz = fwdX * wdt;
+        for (let i = 0; i < RAIN_N; i++) {
+          const bi = i * 4;
+          let by = rainBase[bi + 1] - sp * dt;
+          if (by < -3.5) by += RAIN_H;
+          rainBase[bi + 1] = by;
+          const x = cx + rainBase[bi];
+          const y = cy + by - 2.5;
+          const z = cz + rainBase[bi + 2];
+          const L = rainBase[bi + 3] * (isStorm ? 1.28 : 0.96);
+          const tx = x + tiltX * L, ty = y + L, tz = z + tiltZ * L;
+          const k = i * 18;
+          rainPos[k] = x - rx; rainPos[k + 1] = y; rainPos[k + 2] = z - rz;
+          rainPos[k + 3] = x + rx; rainPos[k + 4] = y; rainPos[k + 5] = z + rz;
+          rainPos[k + 6] = tx + rx; rainPos[k + 7] = ty; rainPos[k + 8] = tz + rz;
+          rainPos[k + 9] = x - rx; rainPos[k + 10] = y; rainPos[k + 11] = z - rz;
+          rainPos[k + 12] = tx + rx; rainPos[k + 13] = ty; rainPos[k + 14] = tz + rz;
+          rainPos[k + 15] = tx - rx; rainPos[k + 16] = ty; rainPos[k + 17] = tz - rz;
+        }
+        rainGeo.attributes.position.needsUpdate = true;
+      } else if (rainMesh) {
+        rainMesh.visible = false;
+      }
+
+      updateLens(dt, now, wantRain, isStorm);
+      S.frames++;
+    } catch (e) {
+      S.err = String(e && e.message || e).slice(0, 200);
+    }
+  }
+
+  function tryHook() {
+    if (hooked || typeof scene === 'undefined' || !scene) return;
+    const prev = scene.onBeforeRender;
+    scene.onBeforeRender = function () {
+      if (typeof prev === 'function') prev.apply(this, arguments);
+      onFrame();
+    };
+    hooked = true;
+  }
+
+  const iv = setInterval(() => {
+    if (isOff()) { restoreOff(); clearInterval(iv); return; }
+    tryHook();
+    if (hooked) clearInterval(iv);
+  }, 200);
+  tryHook();
+})();
+/* ===== /GLX-GTASKYHUD1 ===== */
+</script>
+
+<script id="glx-gta-ani-polish">
+/* >>> GLX-GTA-ANI-POLISH (v1.2.348): player walk/run/turn animation polish, car enter/exit transition, and 3P camera smoothness.
+   Purely additive. Zero old code deleted. Zero per-frame allocations. Zero per-frame tree walks.
+   Off-switch: ?noGtaAniPolish=1 or window.__noGtaAniPolish = 1. */
+(function (W) {
+  function isOff() {
+    try {
+      return !!(W.__noGtaAniPolish || /[?&]nogtaanipolish(=1|=true|=on)?(&|#|$)/i.test((W.location && W.location.search) || ''));
+    } catch (_) { return false; }
+  }
+  const U = W.__gtaAniPolish = {
+    on: !isOff() ? 1 : 0,
+    v: '1.2.348-ani-polish',
+    frames: 0,
+    camFrames: 0,
+    mode: 'idle',
+    camPosDelta: 0,
+    maxCamJitter: 0,
+    minUpY: 1,
+    maxAbsPitch: 0,
+    armLZ: 0,
+    armRZ: 0,
+    tPoseGuardHits: 0,
+    enterTrans: 0,
+    exitTrans: 0,
+    transActive: 0,
+    err: null
+  };
+  if (isOff()) return;
+
+  const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+  const PI = Math.PI, TAU = PI * 2;
+  const PITCH_LIM = 1.38; // ~79 deg: prevents gimbal flip and horizon inversion
+  function normAngle(a) {
+    a = (a + PI) % TAU;
+    return a < 0 ? a + PI : a - PI;
+  }
+  function expK(rate, dt) {
+    return 1 - Math.exp(-rate * dt);
+  }
+  function gta() {
+    const G = W.__gta1524;
+    return (G && G.active) ? G : null;
+  }
+  function isFirstPerson(G) {
+    if (G.inCar) {
+      if (G.camMode === 'fp') return true;
+      if (G.camView267 && G.camView267() === 3 && !(G.lookBack267 && G.lookBack267())) return true;
+      return false;
+    }
+    if (typeof camMode !== 'undefined' && camMode === 0) {
+      const gtaChase = !!(W.__gtaCam || /[?&]gtacam(=1|=true|=on)?(&|#|$)/i.test((W.location && W.location.search) || ''));
+      if (!gtaChase) return true;
+    }
+    if (G.camView267 && G.camView267() === 3 && !(G.lookBack267 && G.lookBack267())) return true;
+    return false;
+  }
+
+  // Pre-allocated scratch state (zero per-frame allocations)
+  let _vRawPos = null, _vRawFwd = null, _vRawLook = null;
+  let _vSmPos = null, _vSmLook = null, _vPrevSmPos = null;
+  function ensureScratch() {
+    if (_vRawPos) return true;
+    if (typeof THREE === 'undefined') return false;
+    _vRawPos = new THREE.Vector3();
+    _vRawFwd = new THREE.Vector3();
+    _vRawLook = new THREE.Vector3();
+    _vSmPos = new THREE.Vector3();
+    _vSmLook = new THREE.Vector3();
+    _vPrevSmPos = new THREE.Vector3();
+    return true;
+  }
+
+  const S = {
+    // Player locomotion & limb state
+    px: NaN, pz: NaN, pyaw: NaN,
+    spd: 0, turnRate: 0, stride: 0,
+    moveW: 0, runW: 0, bankZ: 0, torsoY: 0,
+    legLX: 0, legRX: 0, armLX: 0, armRX: 0,
+    armLZ: -0.08, armRZ: 0.08,
+    lastWmT: 0,
+    // Car enter/exit transition state
+    wasInCar: false,
+    wasPhase: 'idle',
+    transT: 99,
+    transDur: 0.52,
+    transKind: '',
+    exitGraceT: 0,
+    // Camera smoothing state
+    camInit: false,
+    camYaw: 0,
+    camPitch: 0,
+    lastCamT: 0,
+    wasLookBack: false
+  };
+
+  function resetCamState() {
+    S.camInit = false;
+  }
+
+  function updateTransition(G, dt) {
+    const inCar = !!G.inCar;
+    const ph = (G.enter && G.enter.phase) ? G.enter.phase : 'idle';
+    const enteringNow = (!S.wasInCar && inCar) || (S.wasPhase !== 'enterAnim' && ph === 'enterAnim');
+    const exitingNow = (S.wasInCar && !inCar) || (S.wasPhase !== 'exitAnim' && ph === 'exitAnim') || (S.wasPhase === 'exitAnim' && ph === 'idle');
+
+    if (enteringNow) {
+      S.transT = 0;
+      S.transDur = 0.55;
+      S.transKind = 'enter';
+      U.enterTrans++;
+    } else if (exitingNow) {
+      S.transT = 0;
+      S.transDur = 0.50;
+      S.transKind = 'exit';
+      S.exitGraceT = 0.45;
+      S.spd = 0;
+      S.turnRate = 0;
+      S.armLZ = -0.09;
+      S.armRZ = 0.09;
+      U.exitTrans++;
+    }
+
+    if (S.transT < S.transDur) {
+      S.transT += dt;
+      U.transActive = 1;
+    } else {
+      U.transActive = 0;
+    }
+    if (S.exitGraceT > 0) S.exitGraceT = Math.max(0, S.exitGraceT - dt);
+
+    S.wasInCar = inCar;
+    S.wasPhase = ph;
+  }
+
+  function polishWorldModel(dt) {
+    const G = gta();
+    if (!G || isOff()) { U.on = 0; return; }
+    U.on = 1;
+    if (typeof P === 'undefined' || !P) return;
+    updateTransition(G, dt);
+
+    const wm = (typeof worldModel !== 'undefined') ? worldModel : null;
+    if (!wm || !wm.userData) return;
+    const u = wm.userData;
+    const ph = (G.enter && G.enter.phase) ? G.enter.phase : 'idle';
+    const seated = !!G.inCar || ph === 'driving';
+
+    // Track horizontal speed & yaw turn-rate cleanly
+    let rawSpd = 0;
+    let rawTurn = 0;
+    if (S.px === S.px) {
+      const dx = P.x - S.px, dz = P.z - S.pz;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 4.0 && dt > 1e-4) rawSpd = dist / dt;
+    }
+    if (S.pyaw === S.pyaw && dt > 1e-4) {
+      rawTurn = normAngle((P.yaw || 0) - S.pyaw) / dt;
+      if (Math.abs(rawTurn) > 16) rawTurn = 0;
+    }
+    S.px = P.x; S.pz = P.z; S.pyaw = P.yaw || 0;
+
+    if (seated) {
+      S.spd = 0;
+      S.turnRate = 0;
+      U.mode = 'driving';
+      return;
+    }
+
+    U.mode = (ph === 'enterAnim' || ph === 'exitAnim') ? ph : 'foot';
+
+    const kSpd = expK(10.0, dt);
+    const kTurn = expK(9.0, dt);
+    S.spd += (rawSpd - S.spd) * kSpd;
+    S.turnRate += (rawTurn - S.turnRate) * kTurn;
+
+    const targetMoveW = clamp(S.spd / 3.6, 0, 1);
+    const targetRunW = clamp((S.spd - 3.4) / 3.0, 0, 1);
+    S.moveW += (targetMoveW - S.moveW) * expK(11.0, dt);
+    S.runW += (targetRunW - S.runW) * expK(9.0, dt);
+
+    if (S.moveW > 0.02) {
+      S.stride += dt * (2.8 + S.spd * 1.48);
+    } else {
+      // Gently return stride phase to nearest neutral crossing
+      const rem = normAngle(S.stride);
+      S.stride -= rem * expK(8.0, dt);
+    }
+
+    const sSin = Math.sin(S.stride);
+    const sCos = Math.cos(S.stride);
+    const breath = Math.sin(performance.now() * 0.0022);
+
+    // Natural stride & counter-swinging limbs
+    const legAmp = (0.58 + 0.34 * S.runW) * S.moveW;
+    const armAmp = (0.46 + 0.36 * S.runW) * S.moveW;
+    const wantLegL = sSin * legAmp;
+    const wantLegR = -sSin * legAmp;
+    const wantArmL = -sSin * armAmp + breath * 0.03 * (1 - S.moveW);
+    const wantArmR = sSin * armAmp - breath * 0.03 * (1 - S.moveW);
+
+    const kLimb = expK(S.exitGraceT > 0 ? 10.0 : 14.0, dt);
+    S.legLX += (wantLegL - S.legLX) * kLimb;
+    S.legRX += (wantLegR - S.legRX) * kLimb;
+    S.armLX += (wantArmL - S.armLX) * kLimb;
+    S.armRX += (wantArmR - S.armRX) * kLimb;
+
+    if (u.legs && u.legs[0] && u.legs[1] && ph !== 'enterAnim') {
+      u.legs[0].rotation.x = u.legs[0].rotation.x * 0.35 + S.legLX * 0.65;
+      u.legs[1].rotation.x = u.legs[1].rotation.x * 0.35 + S.legRX * 0.65;
+    }
+
+    // Arms + explicit zero T-pose snap guard
+    if (u.arms && u.arms[0] && u.arms[1]) {
+      const a0 = u.arms[0], a1 = u.arms[1];
+      const hasTgt0 = !!(a0.userData && a0.userData.pilotTarget);
+      const hasTgt1 = !!(a1.userData && a1.userData.pilotTarget);
+
+      if (!hasTgt0) {
+        const prevX = a0.rotation.x;
+        let nx = (prevX === prevX ? prevX * 0.35 + S.armLX * 0.65 : S.armLX);
+        a0.rotation.x = nx;
+        const wantZ0 = -0.075 - 0.035 * S.moveW - 0.015 * Math.abs(sCos) * S.moveW;
+        if (!(a0.rotation.z === a0.rotation.z) || a0.rotation.z > -0.045 || S.exitGraceT > 0) {
+          U.tPoseGuardHits++;
+          S.armLZ += (wantZ0 - S.armLZ) * expK(16.0, dt);
+          a0.rotation.z = Math.min(-0.06, S.armLZ);
+        } else {
+          S.armLZ = a0.rotation.z;
+        }
+      }
+      if (!hasTgt1) {
+        const prevX = a1.rotation.x;
+        let nx = (prevX === prevX ? prevX * 0.35 + S.armRX * 0.65 : S.armRX);
+        a1.rotation.x = nx;
+        const wantZ1 = 0.075 + 0.035 * S.moveW + 0.015 * Math.abs(sCos) * S.moveW;
+        if (!(a1.rotation.z === a1.rotation.z) || a1.rotation.z < 0.045 || S.exitGraceT > 0) {
+          U.tPoseGuardHits++;
+          S.armRZ += (wantZ1 - S.armRZ) * expK(16.0, dt);
+          a1.rotation.z = Math.max(0.06, S.armRZ);
+        } else {
+          S.armRZ = a1.rotation.z;
+        }
+      }
+      U.armLZ = +a0.rotation.z.toFixed(3);
+      U.armRZ = +a1.rotation.z.toFixed(3);
+    }
+
+    // Subtle torso counter-twist and turn bank
+    const wantTorsoY = sSin * 0.07 * S.moveW;
+    const wantBankZ = -clamp(S.turnRate * 0.04, -0.10, 0.10) * S.moveW;
+    S.torsoY += (wantTorsoY - S.torsoY) * expK(12.0, dt);
+    S.bankZ += (wantBankZ - S.bankZ) * expK(10.0, dt);
+    if (u.torso) u.torso.rotation.y = S.torsoY;
+    if (wm.visible && ph === 'idle') {
+      wm.rotation.z = wm.rotation.z * 0.4 + S.bankZ * 0.6;
+    }
+
+    U.frames++;
+  }
+
+  function polishCamera() {
+    const G = gta();
+    if (!G || isOff() || G.paused || G.lockCam) {
+      resetCamState();
+      return;
+    }
+    if (typeof camera === 'undefined' || !camera || !ensureScratch()) return;
+    if (isFirstPerson(G)) {
+      resetCamState();
+      return;
+    }
+
+    // Clamp player pitch on foot so horizon never flips
+    if (!G.inCar && typeof P !== 'undefined' && P) {
+      if (P.pitch > PITCH_LIM) P.pitch = PITCH_LIM;
+      else if (P.pitch < -PITCH_LIM) P.pitch = -PITCH_LIM;
+    }
+
+    const now = performance.now();
+    const dt = S.lastCamT ? clamp((now - S.lastCamT) / 1000, 0.001, 0.05) : 0.016;
+    S.lastCamT = now;
+
+    // Extract raw desired camera pose set by frame() / chaseCam()
+    camera.updateMatrixWorld(true);
+    _vRawPos.copy(camera.position);
+    camera.getWorldDirection(_vRawFwd);
+    const rawLen = _vRawFwd.length();
+    if (rawLen < 1e-4) _vRawFwd.set(0, 0, -1);
+    else _vRawFwd.divideScalar(rawLen);
+
+    const lookDist = G.inCar ? 14.0 : 8.0;
+    const rawPitch = clamp(Math.asin(clamp(_vRawFwd.y, -0.985, 0.985)), -PITCH_LIM, PITCH_LIM);
+    const rawYaw = Math.atan2(_vRawFwd.x, _vRawFwd.z);
+    const cosP = Math.cos(rawPitch);
+    _vRawLook.set(
+      _vRawPos.x + Math.sin(rawYaw) * cosP * lookDist,
+      _vRawPos.y + Math.sin(rawPitch) * lookDist,
+      _vRawPos.z + Math.cos(rawYaw) * cosP * lookDist
+    );
+
+    const lbNow = !!(G.lookBack267 && G.lookBack267());
+    const jumpSq = S.camInit ? _vRawPos.distanceToSquared(_vSmPos) : 0;
+    if (!S.camInit || jumpSq > 625 || lbNow !== S.wasLookBack) {
+      _vSmPos.copy(_vRawPos);
+      _vSmLook.copy(_vRawLook);
+      _vPrevSmPos.copy(_vRawPos);
+      S.camYaw = rawYaw;
+      S.camPitch = rawPitch;
+      S.camInit = true;
+      S.wasLookBack = lbNow;
+    } else {
+      const inTrans = S.transT < S.transDur;
+      const posRate = inTrans ? 6.5 : (G.inCar ? 10.5 : 15.0);
+      const yRate = inTrans ? 6.0 : (G.inCar ? 7.0 : 9.0);
+      const angRate = inTrans ? 8.5 : (G.inCar ? 12.0 : 18.0);
+
+      const kXZ = expK(posRate, dt);
+      const kY = expK(yRate, dt);
+      const kAng = expK(angRate, dt);
+
+      _vPrevSmPos.copy(_vSmPos);
+      _vSmPos.x += (_vRawPos.x - _vSmPos.x) * kXZ;
+      _vSmPos.z += (_vRawPos.z - _vSmPos.z) * kXZ;
+      _vSmPos.y += (_vRawPos.y - _vSmPos.y) * kY;
+
+      // Shortest-angle shortest-arc yaw & clamped pitch interpolation
+      S.camYaw = normAngle(S.camYaw + normAngle(rawYaw - S.camYaw) * kAng);
+      S.camPitch = clamp(S.camPitch + (rawPitch - S.camPitch) * kAng, -PITCH_LIM, PITCH_LIM);
+
+      const cP = Math.cos(S.camPitch);
+      _vSmLook.set(
+        _vSmPos.x + Math.sin(S.camYaw) * cP * lookDist,
+        _vSmPos.y + Math.sin(S.camPitch) * lookDist,
+        _vSmPos.z + Math.cos(S.camYaw) * cP * lookDist
+      );
+    }
+
+    // Apply smoothed upright camera pose (zero horizon flip, zero tilt drift)
+    camera.position.copy(_vSmPos);
+    camera.up.set(0, 1, 0);
+    camera.lookAt(_vSmLook);
+    camera.updateMatrixWorld(true);
+    camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+
+    // Update lightweight telemetry
+    const stepD = _vSmPos.distanceTo(_vPrevSmPos);
+    U.camPosDelta = +stepD.toFixed(4);
+    if (U.camFrames > 5 && stepD < 4.0 && stepD > U.maxCamJitter) U.maxCamJitter = +stepD.toFixed(4);
+    const upY = camera.matrixWorld.elements[5];
+    if (upY < U.minUpY) U.minUpY = +upY.toFixed(4);
+    const absP = Math.abs(S.camPitch);
+    if (absP > U.maxAbsPitch) U.maxAbsPitch = +absP.toFixed(4);
+    U.camFrames++;
+  }
+
+  function hookWorldModel() {
+    try {
+      if (typeof updateWorldModel !== 'function' || updateWorldModel.__gtaAniPolish) return;
+      const uw0 = updateWorldModel;
+      const uw = function () {
+        const r = uw0.apply(this, arguments);
+        try {
+          if (!isOff()) {
+            const now = performance.now();
+            const dt = S.lastWmT ? clamp((now - S.lastWmT) / 1000, 0.001, 0.05) : 0.016;
+            S.lastWmT = now;
+            polishWorldModel(dt);
+          } else {
+            U.on = 0;
+          }
+        } catch (e) { if (!U.err) U.err = 'wm:' + String((e && e.message) || e); }
+        return r;
+      };
+      uw.__gtaAniPolish = 1;
+      updateWorldModel = uw;
+      try { W.updateWorldModel = uw; } catch (_) {}
+    } catch (e) { if (!U.err) U.err = 'hookWm:' + String((e && e.message) || e); }
+  }
+
+  function hookSceneCam() {
+    try {
+      if (typeof scene === 'undefined' || !scene) return;
+      if (scene.onBeforeRender && scene.onBeforeRender.__gtaAniPolish) return;
+      const ob = scene.onBeforeRender;
+      const fn = function () {
+        if (ob) { try { ob.apply(this, arguments); } catch (_) {} }
+        try {
+          if (arguments[2] === camera) polishCamera();
+        } catch (e) { if (!U.err) U.err = 'cam:' + String((e && e.message) || e); }
+      };
+      fn.__gtaAniPolish = 1;
+      scene.onBeforeRender = fn;
+    } catch (e) { if (!U.err) U.err = 'hookCam:' + String((e && e.message) || e); }
+  }
+
+  // Install cleanly and keep hooks outermost if later boot scripts re-assign them
+  hookWorldModel();
+  hookSceneCam();
+  setInterval(function () {
+    try {
+      if (isOff()) { U.on = 0; return; }
+      hookWorldModel();
+      hookSceneCam();
+    } catch (_) {}
+  }, 500);
+})(window);
+/* <<< GLX-GTA-ANI-POLISH */
+</script>
+<script id="glx-gtaperf349">
+/* >>> GLX-GTAPERF349 (Bugz, mobile perf and bug pass on v1.2.348). Additive only: no old code is changed or removed, no textures or buildings touched.
+   Off: ?noGtaPerf=1, window.__noGtaPerf = 1, or localStorage glen_nogtaperf = '1'. With the off switch nothing below is installed.
+   1) Touch pad buttons: the pad sync looks up the car / jetpack buttons and rewrites their show/hide style on every frame.
+      The button lists are cached per pad element, and a style value is only written when it is different from the current one.
+   2) Kerb-edge bob: the car sits ROAD_LIFT (0.22 m) higher while it is on a drivable road, so wheels crossing the kerb line step the
+      car height up and down. Small sudden height steps (0.05-0.35 m) are spread over about 0.2 s. Big changes (over 0.6 m, e.g. a teleport)
+      and steady slopes pass straight through, so climbing and driving stay the same. */
+(function (W) {
+  'use strict';
+  var U = W.__gtaPerf349 = { v: 'GLX-GTAPERF349', on: 0, off: 0, padCacheHits: 0, styleSkips: 0, styleWrites: 0, kerbSmooth: 0, err: null };
+  var off = false;
+  try { off = !!W.__noGtaPerf || /[?&]noGtaPerf=1\b/.test(W.location.search || ''); } catch (_) {}
+  try { if (!off && W.localStorage && W.localStorage.getItem('glen_nogtaperf') === '1') off = true; } catch (_) {}
+  if (off) { U.off = 1; return; }
+  U.on = 1;
+  var ERR = function (w, e) { if (!U.err) U.err = w + ' ' + String(e && e.message || e).slice(0, 160); };
+
+  // ---- 1) touch pad: cache querySelectorAll lists for the pad, skip unchanged style writes ----
+  try {
+    var qsa = Element.prototype.querySelectorAll;
+    Element.prototype.querySelectorAll = function (sel) {
+      try {
+        if (this.id === 'gtaPad' && (sel === '[data-gta="car"]' || sel === '[data-gta="jp"]')) {
+          var c = this.__gp349 || (this.__gp349 = {});
+          var hit = c[sel];
+          if (hit && hit.n === this.childElementCount) { U.padCacheHits++; return hit.list; }
+          var list = qsa.call(this, sel);
+          c[sel] = { n: this.childElementCount, list: list };
+          return list;
+        }
+      } catch (e) { ERR('qsa', e); }
+      return qsa.apply(this, arguments);
+    };
+    var proto = W.CSSStyleDeclaration && CSSStyleDeclaration.prototype;
+    var dd = proto && Object.getOwnPropertyDescriptor(proto, 'display');
+    if (dd && dd.set && dd.get && dd.configurable) {
+      Object.defineProperty(proto, 'display', { configurable: true, enumerable: dd.enumerable, get: dd.get,
+        set: function (v) {
+          try { if (dd.get.call(this) === String(v)) { U.styleSkips++; return; } U.styleWrites++; } catch (_) {}
+          return dd.set.call(this, v);
+        } });
+    }
+  } catch (e) { ERR('pad', e); }
+
+  // ---- 2) kerb-edge height smoothing for the driven car ----
+  var S = { lastRaw: null, shown: null, t: 0, car: null };
+  function smoothCar() {
+    var G = W.__gta1524; if (!G || !G.active || !G.inCar || !G.car) { S.lastRaw = null; return; }
+    var c = G.car; if (typeof c.y !== 'number' || !isFinite(c.y)) return;
+    var now = performance.now(), dt = S.t ? Math.min(0.1, (now - S.t) / 1000) : 0.016; S.t = now;
+    var raw = c.y;
+    if (S.car !== c || S.lastRaw === null) { S.car = c; S.lastRaw = raw; S.shown = raw; return; }
+    var jump = raw - S.lastRaw; S.lastRaw = raw;
+    var gap = raw - S.shown;
+    if (Math.abs(gap) > 0.6 || Math.abs(jump) > 0.6) { S.shown = raw; return; }   // teleport / big drop: no smoothing
+    if (Math.abs(jump) > 0.05 && Math.abs(jump) < 0.35) S.hold = 0.25;             // sudden small step: kerb lift edge
+    if (S.hold > 0) {
+      S.hold -= dt;
+      var k = 1 - Math.exp(-dt / 0.07);
+      S.shown += gap * k;
+      if (Math.abs(raw - S.shown) < 0.004) { S.shown = raw; S.hold = 0; }
+      U.kerbSmooth++;
+    } else {
+      S.shown = raw;
+    }
+    var d = S.shown - raw;
+    if (d !== 0) {
+      c.y = S.shown;
+      try { if (typeof P !== 'undefined' && P && G.inCar) P.y += d; } catch (_) {}
+      try { if (typeof camera !== 'undefined' && camera && G.camMode === 'chase') camera.position.y += d; } catch (_) {}
+      try { var m = (S.mesh && S.mesh.parent && Math.abs(S.mesh.position.x - c.x) < 0.01 && Math.abs(S.mesh.position.z - c.z) < 0.01) ? S.mesh : null;
+        if (!m && typeof scene !== 'undefined' && scene) { var best = null, bd = 0.05; for (var i = 0; i < scene.children.length; i++) { var o = scene.children[i]; if (o.userData && o.userData.isCar) { var dd = Math.hypot(o.position.x - c.x, o.position.z - c.z); if (dd < bd) { bd = dd; best = o; } } } m = best; }
+        if (m) { S.mesh = m; m.position.y += d; } } catch (e) { ERR('mesh', e); }
+    }
+  }
+  try {
+    var tries = 0;
+    var iv = setInterval(function () {
+      try {
+        if (typeof renderer !== 'undefined' && renderer && renderer.render && !renderer.render.__gp349) {
+          var rd = renderer.render;
+          var w = function () { try { smoothCar(); } catch (e) { ERR('smooth', e); } return rd.apply(this, arguments); };
+          for (var k in rd) { try { w[k] = rd[k]; } catch (_) {} }
+          w.__gp349 = 1; renderer.render = w; clearInterval(iv); U.hooked = 1; return;
+        }
+      } catch (e) { ERR('hook', e); }
+      if (++tries > 2400) clearInterval(iv);
+    }, 250);
+  } catch (e) { ERR('iv', e); }
+})(window);
+/* <<< GLX-GTAPERF349 */
+</script>
 </body>
 
+<script id="glx-gtacharpolish">
+/* GLX-GTACHARPOLISH (Modelz, base v1.2.348): player character polish in GlenTheftAuto. Additive only, no old code changed.
+   1) Feet on the pavement: the walk / run gait lifts the whole player model above P.y (bob), so the soles float while moving.
+      Just before each draw (after every old placement step) the model is put back down by exactly the lift the gait added
+      (worldModel.position.y - P.y), so the soles stay where they rest when standing. Only in GTA, on the ground, not in a car,
+      not swimming / flying / riding, and only for lifts between 0.4 cm and 35 cm. No scene walk and no new objects per frame.
+   2) Getting in / out of a car: during the slide into the seat the player is lifted to car.y + 0.5..0.9 while still drawn, so the
+      head and shoulders poke up through the car roof. While the body is inside the car outline during enter / exit, the model is
+      kept hidden (it is already hidden once seated), and shown again as soon as it steps outside the outline.
+   Off: ?noGtaCharPolish=1 or window.__noGtaCharPolish = true. Telemetry: window.__gtaCharPolish. */
+(function gtaCharPolish(W) {
+  'use strict';
+  var T = W.__gtaCharPolish = { ver: '1.2.348', on: 0, off: 0, hooked: 0, grounded: 0, lastFixCm: 0, maxFixCm: 0, carHidden: 0, err: null };
+  function isOff() { try { return !!(W.__noGtaCharPolish || /[?&]nogtacharpolish=1\b/i.test(W.location.search || '')); } catch (_) { return false; } }
+  if (isOff()) { T.off = 1; return; }
+  T.on = 1;
+  var hooked = 0;
+  function tick() {
+    try {
+      if (isOff()) { T.on = 0; T.off = 1; return; }
+      var G = W.__gta1524; if (!G || !G.active) return;
+      var m = (typeof worldModel !== 'undefined') && worldModel; if (!m || typeof P === 'undefined' || !P) return;
+      var E = G.enter || {}, ph = E.phase || 'idle';
+      if (ph === 'enterAnim' || ph === 'exitAnim') {
+        var c = G.car;
+        if (c) {
+          var dx = P.x - c.x, dz = P.z - c.z, cy = Math.cos(c.yaw || 0), sy = Math.sin(c.yaw || 0);
+          var lx = dx * cy - dz * sy, lz = dx * sy + dz * cy;
+          var inside = Math.abs(lx) < 1.25 && Math.abs(lz) < 2.45;
+          if (inside && m.visible) { m.visible = false; m.userData._gcpHid = 1; T.carHidden++; }
+          else if (!inside && m.userData._gcpHid) { m.userData._gcpHid = 0; m.visible = true; }
+        }
+        return;
+      }
+      if (m.userData._gcpHid) { m.userData._gcpHid = 0; if (!G.inCar) m.visible = true; }
+      if (G.inCar || !m.visible || !P.onGround) return;
+      try { if (typeof swimming !== 'undefined' && swimming) return; } catch (_) {}
+      try { if (typeof flying !== 'undefined' && flying) return; } catch (_) {}
+      try { if (G.jetpack && G.jetpack.on) return; } catch (_) {}
+      var lift = m.position.y - P.y;
+      if (!(lift > 0.004 && lift < 0.35)) { T.lastFixCm = 0; return; }
+      m.position.y -= lift;
+      T.grounded++; T.lastFixCm = +(lift * 100).toFixed(1); if (lift * 100 > T.maxFixCm) T.maxFixCm = +(lift * 100).toFixed(1);
+    } catch (e) { if (!T.err) T.err = String(e).slice(0, 160); }
+  }
+  function hook() {
+    try {
+      if (hooked || typeof renderer === 'undefined' || !renderer || !renderer.render) return;
+      var prev = renderer.render;
+      var w = function () { tick(); return prev.apply(this, arguments); };
+      try { Object.keys(prev).forEach(function (k) { w[k] = prev[k]; }); } catch (_) {}
+      renderer.render = w; hooked = 1; T.hooked = 1;
+    } catch (e) { if (!T.err) T.err = String(e).slice(0, 160); }
+  }
+  var iv = setInterval(function () { hook(); if (hooked) clearInterval(iv); }, 500); hook();
+})(window);
+</script>
+<script id="glx-gta-street-audio">
+/* GLX-GTASTREETAUDIO: GlenTheftAuto Clydebank / Dalmuir street ambience polish and car / driving balance.
+   Adds one light procedural bed on top of the existing city and car sound (audio/gta-audio.js, GLX-GTAAMB1): a gentle Clyde breeze,
+   a distant urban traffic wash and a soft rain wash that follows the weather, plus a warm road / tyre roll and a soft engine
+   presence that rise with the car speed. Inside a car the street layers are heard through a muffled cabin low-pass.
+   Balance with GTA Theme v4 (gtaThemeAudio): while the theme plays the street bed is tucked down gently and breathes back up when
+   the theme finishes, pauses or is quiet, so music + street + car stay clear on phone speakers.
+   Phone budget: shares the game's one AudioContext, one shared 2 s noise buffer, about 20 nodes built once, no audio files,
+   a 150 ms tick, no per-frame work. Output goes through a 34 Hz high-pass and a soft compressor to the game master (SFX volume).
+   Off (everything goes back to how it was, nothing is built): window.__noGtaStreetAudio = 1, ?nogtastreetaudio,
+   or localStorage glen_nogtastreetaudio = '1'. State: window.__gtaStreetAudio. */
+(function gtaStreetAudio(WIN) {
+  'use strict';
+  if (!WIN) return;
+  let off = false;
+  try { off = !!WIN.__noGtaStreetAudio || /[?&]nogtastreetaudio\b/i.test((WIN.location && WIN.location.search) || ''); } catch (_) {}
+  try { if (WIN.localStorage && WIN.localStorage.getItem('glen_nogtastreetaudio') === '1') off = true; } catch (_) {}
+  const U = WIN.__gtaStreetAudio = { on: off ? 0 : 1, off: off ? 1 : 0, inCar: 0, speed: 0, themePlaying: 0, ctxState: 'none', ambGain: 0, carGain: 0, built: 0, awake: 0, rain: 0, tuck: 1, err: null };
+  if (off) return;
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const ERR = (e) => { try { if (!U.err) U.err = String(e && e.message || e).slice(0, 160); } catch (_) {} };
+  const getAC = () => { try { return (typeof AC !== 'undefined' && AC) ? AC : null; } catch (_) { return null; } };
+  const getMaster = () => { try { return (typeof master !== 'undefined' && master) ? master : null; } catch (_) { return null; } };
+  const sfxVol = () => { try { return (typeof SET !== 'undefined' && SET && SET.sfx != null) ? +SET.sfx : 1; } catch (_) { return 1; } };
+  let ctx = null, N = null, builtFor = null, outVol = null, ambBus = null, ambLP = null, breezeG = null, breezeBP = null, washG = null, rainG = null;
+  let carBus = null, rollG = null, rollLP = null, engG = null, engLP = null, eng = null, eng2 = null, lfo = null, srcs = [];
+  let gust = 0.5, gustT = 0, lastMs = 0, unlocked = 0, rollTgt = 0, engTgt = 0, ambTgt = 0, carTgt = 0;
+
+  function noiseBuf(c) {
+    const sr = c.sampleRate, n = Math.floor(sr * 2), b = c.createBuffer(1, n, sr), d = b.getChannelData(0);
+    let s = 0x2545f491, b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < n; i++) {
+      s ^= s << 13; s ^= s >>> 17; s ^= s << 5; s |= 0;
+      const w = ((s >>> 0) / 4294967296) * 2 - 1;
+      b0 = 0.99765 * b0 + w * 0.099046; b1 = 0.963 * b1 + w * 0.2965164; b2 = 0.57 * b2 + w * 1.0526913;   // pink-ish
+      d[i] = (b0 + b1 + b2 + w * 0.1848) * 0.2;
+    }
+    return b;
+  }
+  function src(c, rate) { const s = c.createBufferSource(); s.buffer = N; s.loop = true; s.playbackRate.value = rate || 1; s.start(c.currentTime, Math.random() * 1.5); srcs.push(s); return s; }
+  function filt(c, type, f, q) { const x = c.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = q == null ? 0.7 : q; return x; }
+  function gain(c, v) { const g = c.createGain(); g.gain.value = v || 0; return g; }
+
+  function build(c) {
+    N = noiseBuf(c);
+    const hp = filt(c, 'highpass', 34, 0.7);
+    const comp = c.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.knee.value = 18; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.25;
+    outVol = gain(c, 1);
+    outVol.connect(hp); hp.connect(comp); comp.connect(getMaster() || c.destination);
+    // street bed: breeze + traffic wash + rain wash, through the cabin low-pass
+    ambBus = gain(c, 0); ambLP = filt(c, 'lowpass', 18000, 0.5); ambBus.connect(ambLP); ambLP.connect(outVol);
+    const sb = src(c, 1);
+    breezeBP = filt(c, 'bandpass', 520, 0.6); breezeG = gain(c, 0); sb.connect(breezeBP); breezeBP.connect(breezeG); breezeG.connect(ambBus);
+    const sw = src(c, 0.71), washLP = filt(c, 'lowpass', 240, 0.8), washHP = filt(c, 'highpass', 55, 0.7); washG = gain(c, 0);
+    sw.connect(washHP); washHP.connect(washLP); washLP.connect(washG); washG.connect(ambBus);
+    const sr = src(c, 1.13), rainHP = filt(c, 'highpass', 1800, 0.6), rainLP = filt(c, 'lowpass', 7000, 0.5); rainG = gain(c, 0);
+    sr.connect(rainHP); rainHP.connect(rainLP); rainLP.connect(rainG); rainG.connect(ambBus);
+    lfo = c.createOscillator(); lfo.frequency.value = 0.07; const lg = gain(c, 120); lfo.connect(lg); lg.connect(breezeBP.frequency); lfo.start();
+    // car: warm road / tyre roll and soft engine presence
+    carBus = gain(c, 0); carBus.connect(outVol);
+    const cr = src(c, 0.9); rollLP = filt(c, 'lowpass', 900, 0.6); const rollHP = filt(c, 'highpass', 70, 0.7); rollG = gain(c, 0);
+    cr.connect(rollHP); rollHP.connect(rollLP); rollLP.connect(rollG); rollG.connect(carBus);
+    eng = c.createOscillator(); eng.type = 'triangle'; eng.frequency.value = 42;
+    eng2 = c.createOscillator(); eng2.type = 'sine'; eng2.frequency.value = 84;
+    engLP = filt(c, 'lowpass', 320, 0.9); engG = gain(c, 0);
+    const e2g = gain(c, 0.45);
+    eng.connect(engLP); eng2.connect(e2g); e2g.connect(engLP); engLP.connect(engG); engG.connect(carBus);
+    eng.start(); eng2.start();
+    ctx = c; builtFor = c; U.built = 1;
+  }
+  function teardown() {
+    try { for (const s of srcs) { try { s.stop(); } catch (_) {} } if (eng) eng.stop(); if (eng2) eng2.stop(); if (lfo) lfo.stop(); if (outVol) outVol.disconnect(); } catch (_) {}
+    srcs = []; N = null; builtFor = null; ctx = null; U.built = 0; U.awake = 0;
+  }
+  function tgt(p, v, t, tc) { try { p.setTargetAtTime(v, t, tc || 0.25); } catch (_) {} }
+
+  function weatherRain() {
+    try {
+      const w = WIN.__weatherState;
+      if (w && typeof w === 'object') { const ty = String(w.type || ''); const i = +w.intensity; return (ty === 'rain' || ty === 'storm') ? clamp(isFinite(i) ? i : 0.5, 0, 1) : 0; }
+      const wet = WIN.__rainWet; if (typeof wet === 'number' && isFinite(wet)) return clamp(wet, 0, 1) * 0.6;
+    } catch (_) {}
+    return 0;
+  }
+  function themeOn() {
+    try {
+      const a = document.getElementById('gtaThemeAudio');
+      if (!a || a.paused || a.ended || a.muted || a.volume < 0.05) return 0;
+      return 1;
+    } catch (_) { return 0; }
+  }
+  function unlock() {
+    try {
+      const G = WIN.__gta1524; if (!G || !(G.active || G.choice === 'gta')) return;
+      let c = getAC();
+      if (!c && typeof initAudio === 'function' && G.active) { try { if (WIN.__v1251) WIN.__v1251._loadingSong = 1; } catch (_) {} try { initAudio(); } catch (_) {} c = getAC(); }
+      if (c && c.state === 'suspended' && !document.hidden) { try { c.resume(); } catch (_) {} }
+      if (c && c.state === 'running') unlocked = 1;
+    } catch (e) { ERR(e); }
+  }
+  const EVS = ['pointerdown', 'touchstart', 'touchend', 'mousedown', 'keydown', 'click'];
+  for (const ev of EVS) { try { WIN.addEventListener(ev, unlock, { capture: true, passive: true }); } catch (_) {} }
+  try { document.addEventListener('visibilitychange', () => { if (!document.hidden) unlock(); }, { passive: true }); } catch (_) {}
+
+  function tick() {
+    try {
+      const ms = performance.now(), dt = clamp(lastMs ? (ms - lastMs) / 1000 : 0.15, 0.05, 1); lastMs = ms;
+      const G = WIN.__gta1524, c = getAC();
+      U.ctxState = c ? c.state : 'none';
+      if (c && builtFor && builtFor !== c) teardown();
+      const inGta = !!(G && G.active);
+      if (!c || c.state !== 'running' || !inGta) {
+        if (builtFor && N && U.awake) { const t = ctx.currentTime; tgt(ambBus.gain, 0, t, 0.2); tgt(carBus.gain, 0, t, 0.2); U.awake = 0; }
+        ambTgt = 0; carTgt = 0; U.ambGain = 0; U.carGain = 0; U.inCar = 0; return;
+      }
+      if (document.hidden && c.state !== 'running') return;
+      if (!builtFor) build(c);
+      const t = c.currentTime;
+      const car = G.car || {}, inCar = !!G.inCar, ph = (G.enter && G.enter.phase) || 'idle';
+      const driving = inCar || ph === 'exitAnim';
+      let spd = 0;
+      if (driving) {
+        spd = Math.abs(+car.u || +car.speed || 0);
+        if (!spd && (car.vx != null || car.vz != null)) spd = Math.hypot(+car.vx || 0, +car.vz || 0);
+        if (!spd && car.vel && typeof car.vel === 'object') spd = Math.hypot(+car.vel.x || 0, +car.vel.z || 0);
+      }
+      if (!isFinite(spd)) spd = 0;
+      const quiet = !!G.paused || document.hidden || sfxVol() <= 0.001;
+      const theme = themeOn(), rain = weatherRain();
+      const tuck = theme ? 0.62 : 1;
+      // gusts for the breeze
+      gustT -= dt; if (gustT <= 0) { gust = 0.35 + Math.random() * 0.65; gustT = 1.8 + Math.random() * 3.5; }
+      const spdK = clamp(spd / 30, 0, 1);
+      tgt(breezeG.gain, (0.05 + 0.07 * gust) * (driving ? 0.35 : 1), t, 0.6);
+      tgt(washG.gain, 0.16, t, 0.8);
+      tgt(rainG.gain, 0.11 * rain, t, 0.8);
+      tgt(ambLP.frequency, driving ? 1100 : 18000, t, 0.35);
+      ambTgt = quiet ? 0 : 0.9 * tuck;
+      tgt(ambBus.gain, ambTgt, t, quiet ? 0.12 : 0.35);
+      // car layers
+      rollTgt = driving ? 0.05 + 0.2 * Math.pow(spdK, 0.8) : 0;
+      tgt(rollG.gain, rollTgt, t, 0.2);
+      tgt(rollLP.frequency, 700 + 1500 * spdK, t, 0.3);
+      const f0 = 38 + 46 * spdK + 6 * Math.min(1, Math.abs(+car.th || 0));
+      tgt(eng.frequency, f0, t, 0.12); tgt(eng2.frequency, f0 * 2, t, 0.12);
+      engTgt = driving ? 0.045 + 0.05 * spdK + 0.02 * Math.min(1, Math.abs(+car.th || 0)) : 0;
+      tgt(engG.gain, engTgt, t, 0.2);
+      tgt(engLP.frequency, 260 + 380 * spdK, t, 0.3);
+      carTgt = quiet ? 0 : 0.85 * (theme ? 0.85 : 1);
+      tgt(carBus.gain, carTgt, t, quiet ? 0.12 : 0.35);
+      U.awake = quiet ? 0 : 1;
+      U.inCar = inCar ? 1 : 0; U.speed = +spd.toFixed(2); U.themePlaying = theme; U.rain = +rain.toFixed(2); U.tuck = tuck;
+      U.ambGain = +ambTgt.toFixed(3); U.carGain = +carTgt.toFixed(3);
+      U.ambGainNow = +(ambBus.gain.value).toFixed(3); U.carGainNow = +(carBus.gain.value).toFixed(3);
+      // telemetry reads the scheduled targets (AudioParam.value can lag behind the audio thread on a slow software-rendered page)
+      U.rollGain = +(rollTgt).toFixed(3); U.rollGainNow = +(rollG.gain.value).toFixed(3); U.engGain = +(engTgt).toFixed(3);
+    } catch (e) { ERR(e); }
+  }
+  U.tick = tick;
+  WIN.setInterval(tick, 150);
+})(typeof window !== 'undefined' ? window : this);
+</script>
 <script id="glx-boot220">
 /* GLX-BOOT220 (v1.2.220): dense-world lag fixes for Glencraft.
    No pager. Off: window.__noBoot220 = 1, or ?noboot220. */
