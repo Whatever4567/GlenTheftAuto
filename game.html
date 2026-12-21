@@ -14114,7 +14114,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.349';
+const GAME_VERSION = '1.2.350';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65843,7 +65843,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
-{"v":"v1.2.349","d":"2026-12-21","notes":["GlenTheftAuto: whole-town smooth 3D Scottish buildings across all of Clydebank and Dalmuir, replacing all old cubed buildings with pitched slate roofs, 3D parallax interior windows, ground-contact shading, and zero old-texture overlap (?oldcubes=1 / ?noGtaRealism=1).","GlenTheftAuto: district accuracy fixes — removed the phantom slab tower beside the Titan Crane, updated Dalmuir Court towers to 16 storeys, gave Clyde Shopping Centre modern cladding, and pitched Mountblow roofs.","GlenTheftAuto: full crew polish — realistic Scottish lighting and road/grass shading, smooth street props, crisp sky and phone HUD/minimap, smoother character grounding and car entry animations, street audio beds, and phone frame-rate tuning."]},
+{"v":"v1.2.350","d":"2026-12-21","notes":["GlenTheftAuto: Dalmuir Court towers now match the real photo, with the burnt-orange strip on the inner-corner flank beside the stair glazing, and Clyde Court blocks get the silver-grey panels, dark base and balcony columns (?oldTowers=1 restores the previous towers).","GlenTheftAuto: whole-town smooth 3D Scottish buildings across all of Clydebank and Dalmuir, replacing all old cubed buildings with pitched slate roofs, 3D parallax interior windows, ground-contact shading, and zero old-texture overlap (?oldcubes=1 / ?noGtaRealism=1).","GlenTheftAuto: district accuracy fixes — removed the phantom slab tower beside the Titan Crane, updated Dalmuir Court towers to 16 storeys, gave Clyde Shopping Centre modern cladding, and pitched Mountblow roofs.","GlenTheftAuto: full crew polish — realistic Scottish lighting and road/grass shading, smooth street props, crisp sky and phone HUD/minimap, smoother character grounding and car entry animations, street audio beds, and phone frame-rate tuning."]},
 {"v": "v1.2.348", "d": "2026-12-20", "notes": ["GlenTheftAuto: sharing the GlenTheftAuto link now shows the GlenTheftAuto name and a new GlenTheftAuto logo picture, instead of Glencraft. The browser tab, bookmarks and home-screen icon now use the GlenTheftAuto gold badge logo.", "GlenTheftAuto: the old near ground is tucked just under the new cube ground wherever the cubes cover it, so it can no longer poke up through the cubes. Same off switch as the anti-shimmer work: ?noAntiShimmer=1.", "GlenTheftAuto: Beardmore House at 631 Dumbarton Road in Dalmuir is now a detailed 3D model, with its red sandstone front, arched oak double-door porch, half-timbered gable and slate roof. It joins straight onto the 3D red sandstone terrace at 627 Dumbarton Road with no gap. To get the old look back: ?noHeroScan=1.", "GlenTheftAuto: the Clydebank street props are now placed at the real street spots and lined up with the kerb, so the bus shelters, bus stop poles, zebra crossings, post boxes, bins and bollards all stand on the pavement, with none on the road or inside buildings. The Titan Crane now stands squarely on the concrete Queen's Quay apron, clear of the nearby building. To turn the street props off: ?noClydebankProps=1."]},
 {"v":"v1.2.347","d":"2026-12-20","notes":["GlenTheftAuto: the theme is back on the foundation of the earlier Clyde Grey theme and rebuilt from there, with no talkbox or whine leads. It is played by strings, French horn, tenor sax, electric piano, grand piano, harp, vibraphone and timpani over a tighter 808 and drum groove. It loops on the title and loading screens, then plays once through after the city loads, the same as before.","To go back to the previous theme, add ?nogtathemev4 to the game link."]},
 {"v": "v1.2.346", "d": "2026-12-20", "notes": ["GlenTheftAuto: the loading screen now has a Play button, so you can skip ahead and hop into the city. If you tap it while the city is still building, it remembers and jumps in the moment the city is ready, so you never land on a black screen or a half-built city. It works with touch, mouse, Enter or Space, and controller A or Start. The theme keeps playing without restarting.", "To hide the Play button and get the old loading screen back: ?noloadplaybtn."]},
@@ -121964,13 +121964,14 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
       EAD1.idx = [];
       if (true) for (const k in EAD1.towers) { const p = EAD1.towers[k]; EAD1.idx.push({ k, c: ead1Cen(p), a: Math.abs(ead1Area(p)) }); }
       if (true) for (const k in EAD1.flats) { const p = EAD1.flats[k]; EAD1.idx.push({ k, c: ead1Cen(p), a: Math.abs(ead1Area(p)) }); }
+      if (!tfxOld()) for (const k in TFX_CC) { const p = TFX_CC[k]; EAD1.idx.push({ k, c: ead1Cen(p), a: Math.abs(ead1Area(p)), cc: 1 }); }   // TFX: Clyde Court blocks are replaced too
     }
     if (!EAD1.idx.length) return;
     for (const b of arr) {
       const o = b.rings && b.rings[0]; if (!o || o.length < 6) continue; const m = o.length / 2; let x = 0, z = 0, a = 0;
       for (let i = 0; i < m; i++) { x += o[i * 2]; z += o[i * 2 + 1]; const j = (i + 1) % m; a += o[i * 2] * o[j * 2 + 1] - o[j * 2] * o[i * 2 + 1]; }
       x /= m; z /= m; a = Math.abs(a / 2);
-      for (const e of EAD1.idx) { if (Math.abs(e.c[0] - x) < 6 && Math.abs(e.c[1] - z) < 6 && a > e.a * 0.5 && a < e.a * 1.8) { b.ead1k = e.k; if (ead1On(e.k in EAD1.towers ? 'Towers' : 'Flats')) { b.ead1 = e.k; EAD1.nMark = (EAD1.nMark || 0) + 1; } break; } }
+      for (const e of EAD1.idx) { if (Math.abs(e.c[0] - x) < 6 && Math.abs(e.c[1] - z) < 6 && a > e.a * 0.5 && a < e.a * 1.8) { b.ead1k = e.k; if (ead1On(e.cc || e.k in EAD1.towers ? 'Towers' : 'Flats')) { b.ead1 = e.k; EAD1.nMark = (EAD1.nMark || 0) + 1; } break; } }
     }
   }
   function ead1Tex(kind) {
@@ -122151,10 +122152,165 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     }
     EAD1.nB = 1;
   }
+  /* TFX (21 Dec 2026): Dalmuir Court + Clyde Court tower themes matched to Frankie's real photos.
+     Dalmuir Court group (Overtoun, Dunswin, Crescent, Duntocher Road, Ellinger, Burnside): cream render, 1-storey brown-red brick plinth,
+     full-height burnt-orange vertical cladding strip (2 window bays) on the flank beside each recessed stair core, narrow dark-framed
+     stacked stair-core glazing in the inner corner, thin terracotta roof coping + dark vertical railings.
+     Clyde Court group (Clyde, Park, West Court, Littleholm Place): light silver-grey panels, 1-storey dark charcoal brick base,
+     two narrow balcony columns with alternating terracotta / beige spandrels, thin slit landing windows beside them, paired slot windows,
+     flat silver-grey parapet, no railings.
+     Old look stays in the code: ?oldTowers=1 (or window.__oldTowers = 1) restores the previous Dalmuir Court towers and Clyde Court blocks. */
+  function tfxOld() { if (EAD1.tfxOldQ == null) { let q = ''; try { q = String(location.search || ''); } catch (_) {} EAD1.tfxOldQ = !!(W.__oldTowers || /[?&]oldtowers(=1|=true|&|$)/i.test(q)); } return EAD1.tfxOldQ; }
+  const TFX_CC = { clydeS: [[1679.59, 2143.47], [1679.93, 2170.02], [1685.61, 2169.94], [1685.71, 2178.12], [1695.92, 2177.99], [1695.58, 2150.74], [1689.48, 2150.82], [1689.39, 2143.35]],
+    clydeE: [[1813.42, 2044.24], [1813.75, 2070.79], [1819.43, 2070.71], [1819.54, 2078.88], [1829.75, 2078.76], [1829.4, 2051.52], [1823.3, 2051.59], [1823.21, 2044.11]],
+    clydeN: [[1828.99, 1981.65], [1829.32, 2008.19], [1835.0, 2008.13], [1835.1, 2016.3], [1845.32, 2016.16], [1844.97, 1988.93], [1838.87, 1989.0], [1838.78, 1981.53]] };
+  function tfxTex(kind) {
+    EAD1.ftx = EAD1.ftx || {}; if (EAD1.ftx[kind]) return EAD1.ftx[kind];
+    const S = 256, cv = document.createElement('canvas'); cv.width = S; cv.height = S; const c = cv.getContext('2d');
+    let sd = 31 + kind.length * 13; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const noise = (base, amp, n) => { c.fillStyle = base; c.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) { const l = (rnd() - 0.5) * amp; c.fillStyle = l > 0 ? 'rgba(255,255,255,' + l + ')' : 'rgba(0,0,0,' + (-l) + ')'; c.fillRect(rnd() * S, rnd() * S, 3, 3); } };
+    // canvas y grows downward; v grows upward -> yTop is measured from the top of the canvas
+    const glass = (x, y, w, h, top, bot) => { const g = c.createLinearGradient(x, y, x + w * 0.6, y + h); g.addColorStop(0, top || '#8d9daa'); g.addColorStop(0.45, '#4b5966'); g.addColorStop(1, bot || '#2f3a45'); c.fillStyle = g; c.fillRect(x, y, w, h); };
+    const frame = (x, y, w, h, fw, col) => { c.fillStyle = col; c.fillRect(x - fw, y - fw, w + 2 * fw, h + 2 * fw); };
+    if (kind === 'dbalc') {   // Dalmuir Court broad inner-corner face: cream render with wide multi-pane balcony / lounge windows (outer ~55% of the face)
+      noise('#e3dccb', 0.05, 1400);
+      c.fillStyle = 'rgba(90,85,75,0.22)'; c.fillRect(0, S - 4, S, 4);
+      frame(22, 58, 212, 116, 8, '#f3f1ea'); glass(22, 58, 212, 116);
+      c.fillStyle = '#f3f1ea'; c.fillRect(92, 58, 6, 116); c.fillRect(158, 58, 6, 116); c.fillRect(22, 92, 212, 5);
+      c.fillStyle = '#f1eee6'; c.fillRect(14, 176, 228, 8); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(14, 184, 228, 3);
+    } else if (kind === 'dcream' || kind === 'dorange') {   // Dalmuir Court: one bay per tile (2.8 m x 1 storey), white-framed window with transom + centre mullion, pale sill
+      const org = kind === 'dorange';
+      noise(org ? '#c8662f' : '#e3dccb', 0.05, 1400);
+      if (org) { c.fillStyle = 'rgba(90,35,10,0.10)'; for (let y = 0; y < S; y += 64) c.fillRect(0, y, S, 2); }
+      c.fillStyle = org ? 'rgba(70,25,8,0.22)' : 'rgba(90,85,75,0.22)'; c.fillRect(0, S - 4, S, 4);
+      frame(62, 62, 132, 104, 8, '#f3f1ea'); glass(62, 62, 132, 104);
+      c.fillStyle = '#f3f1ea'; c.fillRect(125, 62, 6, 104); c.fillRect(62, 100, 132, 5);
+      c.fillStyle = org ? '#e9dccb' : '#f1eee6'; c.fillRect(52, 166, 152, 8); c.fillStyle = 'rgba(0,0,0,0.18)'; c.fillRect(52, 174, 152, 3);
+    } else if (kind === 'dstair') {   // Dalmuir Court stair core: narrow column of tall dark-framed glazed panels stacked closely, full storey height
+      noise('#d9d3c4', 0.04, 800);
+      c.fillStyle = '#232629'; c.fillRect(14, 0, 228, S);
+      glass(34, 8, 188, 112, '#6f8190', '#34404b'); glass(34, 132, 188, 116, '#627484', '#2e3943');
+      c.fillStyle = '#2a2d30'; c.fillRect(124, 8, 7, 112); c.fillRect(124, 132, 7, 116);
+      c.fillStyle = '#3a3e42'; c.fillRect(22, 120, 212, 12);
+    } else if (kind === 'dbrick' || kind === 'cbase') {   // ground storey: Dalmuir warm brown-red brick / Clyde Court dark charcoal brick-slip
+      const dk = kind === 'cbase';
+      noise(dk ? '#34302e' : '#8b4a34', 0.10, 1600);
+      c.fillStyle = dk ? 'rgba(10,8,8,0.45)' : 'rgba(40,18,10,0.35)';
+      for (let y = 0; y < S; y += 14) c.fillRect(0, y, S, 2);
+      for (let y = 0, r = 0; y < S; y += 14, r++) for (let x = (r & 1) * 15; x < S; x += 30) c.fillRect(x, y, 2, 14);
+      if (dk) { frame(70, 70, 116, 80, 6, '#b9bcbe'); glass(70, 70, 116, 80); c.fillStyle = '#b9bcbe'; c.fillRect(126, 70, 4, 80); }
+      else { frame(66, 64, 124, 100, 7, '#e9e6de'); glass(66, 64, 124, 100); c.fillStyle = '#e9e6de'; c.fillRect(125, 64, 6, 100); c.fillStyle = '#d8d2c6'; c.fillRect(56, 164, 144, 7); }
+    } else if (kind === 'cgrey' || kind === 'cside') {   // Clyde Court: light silver-grey panels with pairs of small horizontal slot windows
+      noise('#d3d6d8', 0.035, 1400);
+      c.fillStyle = 'rgba(70,75,80,0.16)'; c.fillRect(0, S - 3, S, 3); c.fillRect(0, 0, 2, S);
+      const slots = kind === 'cgrey' ? [[26, 92], [138, 92]] : [[78, 100]];
+      for (const [x, y] of slots) { frame(x, y, 92, 40, 5, '#eceeef'); glass(x, y, 92, 40, '#7f8d99', '#3a4650'); c.fillStyle = '#eceeef'; c.fillRect(x + 44, y, 4, 40); }
+    } else if (kind === 'cbalA' || kind === 'cbalB') {   // Clyde Court balcony column: recessed balcony window over a spandrel band, alternating terracotta / pale beige per storey
+      const terr = kind === 'cbalA';
+      noise('#c9cdd0', 0.03, 800);
+      c.fillStyle = 'rgba(0,0,0,0.22)'; c.fillRect(0, 0, 10, S); c.fillRect(S - 10, 0, 10, S);
+      frame(34, 26, 188, 118, 6, '#e6e8e9'); glass(34, 26, 188, 118, '#93a2ad', '#3d4a55');
+      c.fillStyle = '#e6e8e9'; c.fillRect(96, 26, 5, 118); c.fillRect(156, 26, 5, 118);
+      c.fillStyle = terr ? '#c26a3c' : '#e2d3b0'; c.fillRect(22, 150, 212, 84);
+      c.fillStyle = terr ? 'rgba(80,30,10,0.25)' : 'rgba(90,80,60,0.2)'; c.fillRect(22, 150, 212, 5);
+      c.fillStyle = '#b7bbbe'; c.fillRect(16, 144, 224, 7);   // balcony rail / sill line
+    } else if (kind === 'cslit') {   // Clyde Court: thin vertical slit staircase / landing windows
+      noise('#d3d6d8', 0.035, 800);
+      frame(104, 30, 48, 190, 5, '#e8eaeb'); glass(104, 30, 48, 190, '#6d7c88', '#303b45'); c.fillStyle = '#e8eaeb'; c.fillRect(104, 120, 48, 5);
+    } else { noise('#cccccc', 0.04, 500); }
+    const t = new THREE.CanvasTexture(cv); t.encoding = THREE.LinearEncoding; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    try { if (window.__distAAon && window.__distAAon()) t.anisotropy = window.__distAAaniso(); } catch (_) {}
+    return (EAD1.ftx[kind] = t);
+  }
+  // wall piece from fraction f0..f1 of edge a->b, heights y0..y1, u span in tiles (or explicit u0..u1)
+  function tfxWall(A, k, a, dx, dz, f0, f1, y0, y1, uTiles, v0, v1, u0) {
+    if (f1 - f0 < 1e-4) return; const ua = u0 || 0;
+    A.tq(k, a[0] + dx * f0, a[1] + dz * f0, a[0] + dx * f1, a[1] + dz * f1, y0, y1, ua, ua + uTiles, v0, v1);
+  }
+  function tfxDalmuirTower(A, key, p) {
+    const n = p.length, gy = ead1Ground(p), GF = 3.2, SH = 2.7, NS = (EAD1.fl[key] || 16) - 1, yR = gy + GF + NS * SH, sg = ead1Area(p) > 0 ? 1 : -1, yG = gy + GF;
+    const COP = [0.66, 0.36, 0.22], ROOF = [0.36, 0.36, 0.35], RAIL = [0.13, 0.14, 0.16], PLANT = [0.62, 0.61, 0.58], PLANTR = [0.32, 0.32, 0.31];
+    const BAY = 2.8, STW = 2.3, ORF = 0.45;   // orange = inner ~45% of the broad face that meets the CONCAVE (inner) corner
+    const area2 = ead1Area(p);
+    // vertex j is concave (inner L-corner) when the turn there is opposite to the polygon winding
+    const concave = j => { const a = p[(j + n - 1) % n], b = p[j], c2 = p[(j + 1) % n];
+      return ((b[0] - a[0]) * (c2[1] - b[1]) - (b[1] - a[1]) * (c2[0] - b[0])) * area2 < 0; };
+    const isStep = i => { const a = p[i], b = p[(i + 1) % n]; return Math.hypot(b[0] - a[0], b[1] - a[1]) < 9.5; };
+    for (let i = 0; i < n; i++) {
+      const a = p[i], b = p[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.3) continue;
+      const ux = dx / L, uz = dz / L, nx = uz * sg, nz = -ux * sg, ry = Math.atan2(-uz, ux);
+      const nb = Math.max(1, Math.round(L / 3.0));
+      A.tq('dbrick', a[0], a[1], b[0], b[1], gy - 0.8, yG, 0, nb, -0.8 / GF, 1);
+      if (L < 9.5) {   // short step face: narrow dark stair-core glazing right in the inner (concave) corner
+        const stairAtEnd = concave((i + 1) % n);
+        const s0 = stairAtEnd ? 1 - 0.06 - STW / L : 0.06, s1 = s0 + STW / L;
+        tfxWall(A, 'dcream', a, dx, dz, 0, s0, yG, yR, Math.max(0.2, s0 * L / BAY), 0, NS);
+        tfxWall(A, 'dstair', a, dx, dz, s0, s1, yG, yR, 1, 0, NS);
+        tfxWall(A, 'dcream', a, dx, dz, s1, 1, yG, yR, Math.max(0.2, (1 - s1) * L / BAY), 0, NS);
+      } else {
+        const orangeAtStart = isStep((i + n - 1) % n) && concave(i);          // flank leaving the inner corner
+        const orangeAtEnd = isStep((i + 1) % n) && concave((i + 1) % n);      // flank arriving at the inner corner
+        if (orangeAtStart) {          // orange (2 columns) beside the stair, then cream with wide balcony windows
+          tfxWall(A, 'dorange', a, dx, dz, 0, ORF, yG, yR, 2, 0, NS);
+          tfxWall(A, 'dbalc', a, dx, dz, ORF, 1, yG, yR, Math.max(1, Math.round((1 - ORF) * L / 3.4)), 0, NS);
+        } else if (orangeAtEnd) {     // cream with wide balcony windows, then orange (2 columns) beside the stair
+          tfxWall(A, 'dbalc', a, dx, dz, 0, 1 - ORF, yG, yR, Math.max(1, Math.round((1 - ORF) * L / 3.4)), 0, NS);
+          tfxWall(A, 'dorange', a, dx, dz, 1 - ORF, 1, yG, yR, 2, 0, NS);
+        } else {                      // outer flanks and the 4-column gable ends: 100% cream
+          tfxWall(A, 'dcream', a, dx, dz, 0, 1, yG, yR, Math.max(1, Math.round(L / BAY)), 0, NS);
+        }
+      }
+      // roof: thin terracotta coping band, then thin dark vertical safety railings around the perimeter
+      A.box((a[0] + b[0]) / 2 + nx * 0.07, yR - 0.45, (a[1] + b[1]) / 2 + nz * 0.07, L + 0.1, 0.9, 0.14, ry, COP);
+      A.box((a[0] + b[0]) / 2 + nx * 0.02, yR + 0.08, (a[1] + b[1]) / 2 + nz * 0.02, L, 0.16, 0.22, ry, COP);
+      const o = 0.05, ax = a[0] - nx * o, az = a[1] - nz * o, bx = b[0] - nx * o, bz = b[1] - nz * o;
+      A.box((ax + bx) / 2, yR + 1.25, (az + bz) / 2, L, 0.06, 0.06, ry, RAIL);
+      const np = Math.max(1, Math.round(L / 0.9)); for (let k = 0; k <= np; k++) { const t = k / np; A.box(ax + (bx - ax) * t, yR + 0.7, az + (bz - az) * t, 0.05, 1.15, 0.05, ry, RAIL); }
+    }
+    ead1Roof(A, p, yR + 0.1, ROOF);
+    const ry0 = Math.atan2(-(p[2][1] - p[1][1]), p[2][0] - p[1][0]), C = ead1Cen(p);
+    const blocks = n === 8 ? [p.slice(0, 4), p.slice(4, 8)] : [p];
+    blocks.forEach(q => { const c = ead1Cen(q), tx = c[0] + (C[0] - c[0]) * 0.35, tz = c[1] + (C[1] - c[1]) * 0.35;
+      A.box(tx, yR + 1.6, tz, 7.5, 3.0, 5.6, ry0, PLANT); A.box(tx, yR + 3.18, tz, 7.8, 0.16, 5.9, ry0, PLANTR); });
+    EAD1.nT = (EAD1.nT || 0) + 1;
+  }
+  function tfxClydeTower(A, key, p) {
+    const n = p.length, gy = ead1Ground(p), GF = 3.2, SH = 2.7, NS = 15, yR = gy + GF + NS * SH, sg = ead1Area(p) > 0 ? 1 : -1, yG = gy + GF;
+    const PAR = [0.74, 0.76, 0.77], ROOF = [0.42, 0.43, 0.43], PLANT = [0.66, 0.68, 0.69];
+    for (let i = 0; i < n; i++) {
+      const a = p[i], b = p[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < 0.3) continue;
+      const ux = dx / L, uz = dz / L, nx = uz * sg, nz = -ux * sg, ry = Math.atan2(-uz, ux);
+      A.tq('cbase', a[0], a[1], b[0], b[1], gy - 0.8, yG, 0, Math.max(1, Math.round(L / 3.2)), -0.8 / GF, 1);
+      if (L > 20) {   // long flank: grey | balcony | slit | grey | balcony | slit | grey
+        const bw = 2.6 / L, sw = 1.3 / L, segs = [];
+        let f = 0; const put = (k, w) => { segs.push([k, f, f + w]); f += w; };
+        const g1 = (L - 2 * 2.6 - 2 * 1.3) / 3 / L;
+        put('cgrey', g1); put('bal', bw); put('cslit', sw); put('cgrey', g1); put('bal', bw); put('cslit', sw); put('cgrey', 1 - f);
+        for (const [k, f0, f1] of segs) {
+          const len = (f1 - f0) * L;
+          if (k === 'bal') {   // alternate spandrel colour each storey: two textures, one storey each, stacked
+            for (let s = 0; s < NS; s++) tfxWall(A, (s & 1) ? 'cbalB' : 'cbalA', a, dx, dz, f0, f1, yG + s * SH, yG + (s + 1) * SH, 1, 0, 1);
+          } else if (k === 'cslit') tfxWall(A, 'cslit', a, dx, dz, f0, f1, yG, yR, 1, 0, NS);
+          else tfxWall(A, 'cgrey', a, dx, dz, f0, f1, yG, yR, Math.max(1, Math.round(len / 3.0)), 0, NS);
+        }
+      } else {   // ends / steps: silver-grey with single or paired slot windows
+        tfxWall(A, L < 9 ? 'cside' : 'cgrey', a, dx, dz, 0, 1, yG, yR, Math.max(1, Math.round(L / (L < 9 ? 3.2 : 3.4))), 0, NS);
+      }
+      // flat silver-grey parapet, no railings
+      A.box((a[0] + b[0]) / 2 + nx * 0.06, yR + 0.35, (a[1] + b[1]) / 2 + nz * 0.06, L + 0.12, 0.7, 0.18, ry, PAR);
+    }
+    ead1Roof(A, p, yR + 0.05, ROOF);
+    const ry0 = Math.atan2(-(p[2][1] - p[1][1]), p[2][0] - p[1][0]), C = ead1Cen(p);
+    [p.slice(0, 4), p.slice(4, 8)].forEach(q => { const c = ead1Cen(q); A.box(c[0], yR + 1.4, c[1], 6.5, 2.7, 5.0, ry0, PLANT); });
+    void key;
+    EAD1.nCC = (EAD1.nCC || 0) + 1;
+  }
+
   function ead1Build(dest) {
     const T3 = THREE, A = ead1Acc(); EAD1.err = null;
     try { G.ead1H = (x, z) => heightAt(x, z); } catch (_) {}
-    if (ead1On('Towers')) for (const k in EAD1.towers) { try { ead1Tower(A, k, EAD1.towers[k]); } catch (e) { EAD1.err = 'tower ' + k + ' ' + e; } }
+    if (ead1On('Towers')) for (const k in EAD1.towers) { try { if (tfxOld()) ead1Tower(A, k, EAD1.towers[k]); else tfxDalmuirTower(A, k, EAD1.towers[k]); } catch (e) { EAD1.err = 'tower ' + k + ' ' + e; } }
+    if (ead1On('Towers') && !tfxOld()) for (const k in TFX_CC) { try { tfxClydeTower(A, k, TFX_CC[k]); } catch (e) { EAD1.err = 'clyde ' + k + ' ' + e; } }   // TFX: Clyde Court theme
     if (ead1On('Flats')) {
       const keys = Object.keys(EAD1.flats);
       for (const k of keys) {
@@ -122170,7 +122326,7 @@ vec3 mdlTri(vec3 p, vec3 w) { return texture2D(uMdlTex, p.yz).rgb * w.x + textur
     if (ead1On('Bridge')) { try { ead1Bridge(A); } catch (e) { EAD1.err = 'bridge ' + e; } }
     const g = new T3.Group(); g.name = 'ead1Dalmuir';
     for (const k in A.T) { const t = A.T[k], geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(t.P, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(t.U, 2)); geo.computeVertexNormals();
-      const m = new T3.Mesh(geo, new T3.MeshLambertMaterial({ map: ead1Tex(k), side: T3.DoubleSide })); m.name = 'ead1_' + k; if (smoothBldOn()) m.__mcSkip = 1; g.add(m); }
+      const m = new T3.Mesh(geo, new T3.MeshLambertMaterial({ map: /^(dcream|dbalc|dorange|dstair|dbrick|cbase|cgrey|cside|cbalA|cbalB|cslit)$/.test(k) ? tfxTex(k) : ead1Tex(k), side: T3.DoubleSide })); m.name = 'ead1_' + k; if (smoothBldOn()) m.__mcSkip = 1; g.add(m); }
     if (A.F.P.length) { const m = new T3.Mesh(dpGeo(A.F.P, A.F.C), dpMats().flat); m.name = 'ead1_flat'; if (smoothBldOn()) m.__mcSkip = 1; g.add(m); }
     let tris = 0; g.children.forEach(m => { tris += m.geometry.attributes.position.count / 3; }); EAD1.tris = tris; EAD1.meshes = g.children.length;
     dest.add(g); EAD1.group = g; W.__ead1 = EAD1;
