@@ -904,6 +904,7 @@
     CP.counts.bollards = bollardMats.length;
     CP.drawCalls = dc;
     CP.triangles = tris;
+    CP._reg = REG;
     CP.ready = true;
   }
 
@@ -916,6 +917,7 @@
       let dirty = false;
       for (let i = 0; i < r.list.length; i++) {
         const sp = r.list[i];
+        if (sp.__peLocked) continue;
         const gy = groundY(G, sp.x, sp.z);
         if (gy === null) continue;
         r.im.getMatrixAt(i, M);

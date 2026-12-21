@@ -300,6 +300,835 @@
     "roof": 1
    },
    "src": "OSM building=train_station w1368103785; Geograph 3613271 (main building between platforms 3 and 4), Geograph 2352908 (Thomas Nugent, CC-BY-SA 2.0); flat roof, light grey cladding panels, one-storey, small white door canopy, blue Dalmuir ScotRail sign: Geograph 3613271"
+  },
+  {
+   "id": 3846144,
+   "lat": 55.89733,
+   "lon": -4.40869,
+   "name": "Titan Crane phantom slab skip",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): OSM footprint for Titan Crane (w236092318) renders as a 47.9m towerPanel slab right beside the 3D TitanCrane landmark because v1.2.350 only skipped 3846144 in legacy meshBuildings, not meshSmoothScottishBuildings.",
+   "skip": 1
+  },
+  {
+   "id": 2437120,
+   "lat": 55.91106,
+   "lon": -4.39201,
+   "name": "High-rise tower 2437120",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 12-storey apartment tower in Linnvale/Drumry (OSM w203780806) tagged cls=0 roof=1, causing high-street shopfronts on tower base.",
+   "cls": 7,
+   "roof": 0,
+   "floors": 12
+  },
+  {
+   "id": 2437122,
+   "lat": 55.91175,
+   "lon": -4.39334,
+   "name": "High-rise tower 2437122",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 12-storey apartment tower in Linnvale/Drumry (OSM w1042582341) tagged cls=0 roof=1, causing high-street shopfronts on tower base.",
+   "cls": 7,
+   "roof": 0,
+   "floors": 12
+  },
+  {
+   "id": 2199552,
+   "lat": 55.91296,
+   "lon": -4.39485,
+   "name": "High-rise tower 2199552",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 12-storey apartment tower in Linnvale/Drumry (OSM w1042582344) tagged cls=0 roof=1, causing high-street shopfronts on tower base.",
+   "cls": 7,
+   "roof": 0,
+   "floors": 12
+  },
+  {
+   "id": 3141634,
+   "lat": 55.90469,
+   "lon": -4.40323,
+   "name": "Modern clad shell 3141634",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Clyde Shopping Centre main mall shell (40,304 m2, cls=4) still allowed street shopfront pass; reclassify to modern clad commercial shell.",
+   "h": 8.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3375104,
+   "lat": 55.90184,
+   "lon": -4.40428,
+   "name": "Modern clad shell 3375104",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Clyde Shopping Centre south retail wing (10,156 m2, cls=4) rendering as sandstone tenement with shopfronts; reclassify to modern clad retail shell.",
+   "h": 8.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3145728,
+   "lat": 55.9047,
+   "lon": -4.40006,
+   "name": "Modern clad shell 3145728",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Clydebank superstore block (6,735 m2, cls=4) still allowed street shopfront pass; reclassify to modern clad retail shell.",
+   "h": 8.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 2908160,
+   "lat": 55.90592,
+   "lon": -4.39912,
+   "name": "Modern clad shell 2908160",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Clyde Retail Park large retail block (6,285 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad retail shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3149842,
+   "lat": 55.90368,
+   "lon": -4.3935,
+   "name": "Modern clad shell 3149842",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Large outdoor retail warehouse (3,387 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad retail shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3383297,
+   "lat": 55.90273,
+   "lon": -4.39908,
+   "name": "Modern clad shell 3383297",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Large variety retail store (2,642 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad retail shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 4345878,
+   "lat": 55.89181,
+   "lon": -4.3856,
+   "name": "Modern clad shell 4345878",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Whitecrook large retail/commercial shed (2,446 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3137539,
+   "lat": 55.9041,
+   "lon": -4.40757,
+   "name": "Modern clad shell 3137539",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Radio Clyde commercial complex (2,108 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad commercial shell.",
+   "h": 8.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 1228800,
+   "lat": 55.92398,
+   "lon": -4.41288,
+   "name": "Modern clad shell 1228800",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Duntocher sports centre (1,917 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad leisure shell.",
+   "h": 6.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 4341760,
+   "lat": 55.89275,
+   "lon": -4.39028,
+   "name": "Modern clad shell 4341760",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Whitecrook commercial unit (1,266 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 1003522,
+   "lat": 55.92477,
+   "lon": -4.40076,
+   "name": "Modern clad shell 1003522",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Faifley single-storey retail block (1,239 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad retail shell.",
+   "h": 4.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 1003523,
+   "lat": 55.92478,
+   "lon": -4.40214,
+   "name": "Modern clad shell 1003523",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Faifley commercial block (1,169 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad commercial shell.",
+   "h": 12.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3383298,
+   "lat": 55.90272,
+   "lon": -4.39799,
+   "name": "Modern clad shell 3383298",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Linnvale retail park unit (1,025 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad retail shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3375113,
+   "lat": 55.9014,
+   "lon": -4.40424,
+   "name": "Modern clad shell 3375113",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Clydebank Co-operative retail block (989 m2, cls=4) still allowed street shopfront pass; reclassify to modern clad commercial shell.",
+   "h": 8.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3125248,
+   "lat": 55.90401,
+   "lon": -4.41822,
+   "name": "Modern clad shell 3125248",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Kilbowie electrical supplies commercial unit (697 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 1241088,
+   "lat": 55.9235,
+   "lon": -4.40257,
+   "name": "Modern clad shell 1241088",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Faifley motor showroom (602 m2, cls=4) rendering as sandstone tenement; reclassify to modern clad commercial shell.",
+   "h": 5.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 3612688,
+   "lat": 55.89883,
+   "lon": -4.40475,
+   "name": "Modern clad shell 3612688",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Clydebank Leisure Centre modern waterfront hall (2,352 m2, cls=0, 13.5m) rendering as sandstone tenement; reclassify to 10.5m modern clad leisure shell.",
+   "h": 10.5,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 2404355,
+   "lat": 55.91041,
+   "lon": -4.42499,
+   "name": "Modern clad shell 2404355",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Dalmuir Community Centre (1,927 m2, cls=0, 13.5m) rendering as 4-storey sandstone tenement; reclassify to 8.0m modern civic/clad shell.",
+   "h": 8.0,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 2871297,
+   "lat": 55.90632,
+   "lon": -4.4338,
+   "name": "Modern clad shell 2871297",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Malcolm Insulation Supplies warehouse (1,891 m2, cls=0, 13.5m) rendering as sandstone tenement; reclassify to 8.5m industrial clad.",
+   "h": 8.5,
+   "cls": 8,
+   "roof": 0
+  },
+  {
+   "id": 2441216,
+   "lat": 55.91224,
+   "lon": -4.39041,
+   "name": "Modern clad shell 2441216",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): World of Golf hall (1,869 m2, cls=0) rendering as sandstone tenement; reclassify to modern clad leisure shell.",
+   "h": 6.8,
+   "cls": 5,
+   "roof": 0
+  },
+  {
+   "id": 983090,
+   "lat": 55.9245,
+   "lon": -4.42116,
+   "name": "Pitched estate roof 983090",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.1m, 126.7m2) in Duntocher has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 991257,
+   "lat": 55.92532,
+   "lon": -4.41479,
+   "name": "Pitched estate roof 991257",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.3m, 72.8m2) in Duntocher has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 999473,
+   "lat": 55.92571,
+   "lon": -4.40718,
+   "name": "Pitched estate roof 999473",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.7m, 91.9m2) in Hardgate has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1212416,
+   "lat": 55.92226,
+   "lon": -4.4328,
+   "name": "Pitched estate roof 1212416",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (4.1m, 122.4m2) in Duntocher has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1241156,
+   "lat": 55.9226,
+   "lon": -4.40218,
+   "name": "Pitched estate roof 1241156",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.1m, 40.9m2) in Faifley has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1470472,
+   "lat": 55.92051,
+   "lon": -4.40948,
+   "name": "Pitched estate roof 1470472",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.8m, 98.1m2) in Hardgate has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1478656,
+   "lat": 55.91952,
+   "lon": -4.404,
+   "name": "Pitched estate roof 1478656",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (4.5m, 77.2m2) in Faifley has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1716232,
+   "lat": 55.91867,
+   "lon": -4.4039,
+   "name": "Pitched estate roof 1716232",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (2.8m, 46.9m2) in Faifley has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1912847,
+   "lat": 55.91523,
+   "lon": -4.44154,
+   "name": "Pitched estate roof 1912847",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.7m, 116.5m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1912859,
+   "lat": 55.91606,
+   "lon": -4.44295,
+   "name": "Pitched estate roof 1912859",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 139.9m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1912864,
+   "lat": 55.91553,
+   "lon": -4.44241,
+   "name": "Pitched estate roof 1912864",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.7m, 117.4m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1912871,
+   "lat": 55.91511,
+   "lon": -4.44321,
+   "name": "Pitched estate roof 1912871",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.5m, 121.4m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1916965,
+   "lat": 55.91521,
+   "lon": -4.43997,
+   "name": "Pitched estate roof 1916965",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.2m, 150.3m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2150409,
+   "lat": 55.91468,
+   "lon": -4.44215,
+   "name": "Pitched estate roof 2150409",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.4m, 117.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154496,
+   "lat": 55.91406,
+   "lon": -4.437,
+   "name": "Pitched estate roof 2154496",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (5.9m, 219.4m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154497,
+   "lat": 55.91423,
+   "lon": -4.43737,
+   "name": "Pitched estate roof 2154497",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 169.3m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154498,
+   "lat": 55.91439,
+   "lon": -4.4377,
+   "name": "Pitched estate roof 2154498",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 221.2m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154505,
+   "lat": 55.91267,
+   "lon": -4.43861,
+   "name": "Pitched estate roof 2154505",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 232.6m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154507,
+   "lat": 55.91261,
+   "lon": -4.43945,
+   "name": "Pitched estate roof 2154507",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.7m, 168.7m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154508,
+   "lat": 55.91276,
+   "lon": -4.43936,
+   "name": "Pitched estate roof 2154508",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.6m, 269.8m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154510,
+   "lat": 55.91265,
+   "lon": -4.43749,
+   "name": "Pitched estate roof 2154510",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 75.7m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154512,
+   "lat": 55.91267,
+   "lon": -4.43803,
+   "name": "Pitched estate roof 2154512",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 100.6m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2154517,
+   "lat": 55.91462,
+   "lon": -4.43954,
+   "name": "Pitched estate roof 2154517",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.5m, 82.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158595,
+   "lat": 55.91331,
+   "lon": -4.4368,
+   "name": "Pitched estate roof 2158595",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.3m, 137.5m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158599,
+   "lat": 55.91352,
+   "lon": -4.43655,
+   "name": "Pitched estate roof 2158599",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 201.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158600,
+   "lat": 55.91372,
+   "lon": -4.4363,
+   "name": "Pitched estate roof 2158600",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (5.9m, 202.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158601,
+   "lat": 55.91388,
+   "lon": -4.43663,
+   "name": "Pitched estate roof 2158601",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 161.0m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158602,
+   "lat": 55.91312,
+   "lon": -4.43539,
+   "name": "Pitched estate roof 2158602",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.3m, 146.9m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158603,
+   "lat": 55.91331,
+   "lon": -4.43559,
+   "name": "Pitched estate roof 2158603",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.3m, 129.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158606,
+   "lat": 55.91272,
+   "lon": -4.43665,
+   "name": "Pitched estate roof 2158606",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.8m, 158.4m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158608,
+   "lat": 55.91265,
+   "lon": -4.43501,
+   "name": "Pitched estate roof 2158608",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.3m, 154.6m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158609,
+   "lat": 55.91251,
+   "lon": -4.4353,
+   "name": "Pitched estate roof 2158609",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (5.9m, 151.5m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158611,
+   "lat": 55.91295,
+   "lon": -4.43575,
+   "name": "Pitched estate roof 2158611",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.0m, 121.3m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2158612,
+   "lat": 55.91304,
+   "lon": -4.4361,
+   "name": "Pitched estate roof 2158612",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (5.9m, 152.3m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2195470,
+   "lat": 55.91269,
+   "lon": -4.39875,
+   "name": "Pitched estate roof 2195470",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.2m, 123.0m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2199557,
+   "lat": 55.91278,
+   "lon": -4.39543,
+   "name": "Pitched estate roof 2199557",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.2m, 117.2m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392068,
+   "lat": 55.91229,
+   "lon": -4.4392,
+   "name": "Pitched estate roof 2392068",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.5m, 56.4m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392069,
+   "lat": 55.91235,
+   "lon": -4.43927,
+   "name": "Pitched estate roof 2392069",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.9m, 49.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392072,
+   "lat": 55.91184,
+   "lon": -4.43714,
+   "name": "Pitched estate roof 2392072",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.9m, 279.8m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392073,
+   "lat": 55.91188,
+   "lon": -4.43776,
+   "name": "Pitched estate roof 2392073",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (4.0m, 283.8m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392074,
+   "lat": 55.91184,
+   "lon": -4.43877,
+   "name": "Pitched estate roof 2392074",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.9m, 338.3m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392077,
+   "lat": 55.91175,
+   "lon": -4.43739,
+   "name": "Pitched estate roof 2392077",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.6m, 115.6m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392078,
+   "lat": 55.91242,
+   "lon": -4.43788,
+   "name": "Pitched estate roof 2392078",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.1m, 159.9m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392079,
+   "lat": 55.91228,
+   "lon": -4.43811,
+   "name": "Pitched estate roof 2392079",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.2m, 146.8m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2392081,
+   "lat": 55.91216,
+   "lon": -4.43706,
+   "name": "Pitched estate roof 2392081",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.2m, 150.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2396171,
+   "lat": 55.91164,
+   "lon": -4.4362,
+   "name": "Pitched estate roof 2396171",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.9m, 209.7m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2396172,
+   "lat": 55.91186,
+   "lon": -4.4366,
+   "name": "Pitched estate roof 2396172",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.5m, 112.5m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2396173,
+   "lat": 55.91169,
+   "lon": -4.43668,
+   "name": "Pitched estate roof 2396173",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.9m, 223.7m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2396174,
+   "lat": 55.91181,
+   "lon": -4.43596,
+   "name": "Pitched estate roof 2396174",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.9m, 402.9m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2396179,
+   "lat": 55.91218,
+   "lon": -4.43675,
+   "name": "Pitched estate roof 2396179",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (5.8m, 78.1m2) in Mountblow has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2428943,
+   "lat": 55.91102,
+   "lon": -4.4018,
+   "name": "Pitched estate roof 2428943",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (5.9m, 109.6m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437138,
+   "lat": 55.91078,
+   "lon": -4.39334,
+   "name": "Pitched estate roof 2437138",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (2.9m, 57.0m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437140,
+   "lat": 55.91081,
+   "lon": -4.39375,
+   "name": "Pitched estate roof 2437140",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (2.9m, 119.8m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437142,
+   "lat": 55.91064,
+   "lon": -4.39362,
+   "name": "Pitched estate roof 2437142",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (2.9m, 58.2m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437143,
+   "lat": 55.91059,
+   "lon": -4.39385,
+   "name": "Pitched estate roof 2437143",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (3.0m, 121.2m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437150,
+   "lat": 55.91134,
+   "lon": -4.3939,
+   "name": "Pitched estate roof 2437150",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (4.2m, 83.6m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437159,
+   "lat": 55.91223,
+   "lon": -4.39466,
+   "name": "Pitched estate roof 2437159",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.1m, 120.5m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437163,
+   "lat": 55.91194,
+   "lon": -4.395,
+   "name": "Pitched estate roof 2437163",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.3m, 121.9m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2437168,
+   "lat": 55.91034,
+   "lon": -4.39459,
+   "name": "Pitched estate roof 2437168",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.3m, 62.6m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2674731,
+   "lat": 55.90955,
+   "lon": -4.39583,
+   "name": "Pitched estate roof 2674731",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.9m, 140.9m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2674733,
+   "lat": 55.90942,
+   "lon": -4.39494,
+   "name": "Pitched estate roof 2674733",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (7.2m, 140.2m2) in Linnvale has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 2871303,
+   "lat": 55.90656,
+   "lon": -4.43419,
+   "name": "Pitched estate roof 2871303",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): 2-storey residential estate block (6.6m, 82.7m2) in Dalmuir / Dumbarton Rd has roof=0 (flat) instead of Scottish pitched gable roof.",
+   "roof": 1
+  },
+  {
+   "id": 1683472,
+   "lat": 55.91923,
+   "lon": -4.43391,
+   "name": "Height fix 1683472",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Mountblow 2-storey house (OSM building:levels=2) is 11.8m (4 storeys); cap to 6.5m.",
+   "h": 6.5,
+   "roof": 1
+  },
+  {
+   "id": 991269,
+   "lat": 55.92433,
+   "lon": -4.41518,
+   "name": "Height fix 991269",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Duntocher 1-storey building (OSM building:levels=1) is 8.7m; correct to 4.0m.",
+   "h": 4.0,
+   "roof": 1
+  },
+  {
+   "id": 991238,
+   "lat": 55.92428,
+   "lon": -4.4153,
+   "name": "Height fix 991238",
+   "src": "Street View full-map audit v1.2.350 (OSM + Scottish LiDAR + 3D satellite map ref): Duntocher 1-storey building (OSM building:levels=1) is 8.2m; correct to 4.0m.",
+   "h": 4.0,
+   "roof": 1
+  },
+  {
+   "id": 4825090,
+   "lat": 55.8911,
+   "lon": -4.3754,
+   "name": "Whitecrook/Yoker duplicate overlapping footprint skip",
+   "src": "Full-map audit v1.2.351: skips duplicate overlapping footprint on Whitecrook/Yoker edge",
+   "skip": 1
+  },
+  {
+   "id": 3375111,
+   "name": "Clydebank Library",
+   "cls": 6,
+   "roof": 1,
+   "h": 13.5,
+   "mat": "redsandstone",
+   "col": "#9e5e4a",
+   "lat": 55.9015,
+   "lon": -4.4076,
+   "src": "3D satellite map: Carnegie red sandstone civic library"
+  },
+  {
+   "id": 2404353,
+   "name": "Dalmuir Library & Community Centre",
+   "cls": 6,
+   "roof": 0,
+   "h": 10.5,
+   "mat": "brick",
+   "col": "#a35c42",
+   "lat": 55.91146,
+   "lon": -4.42846,
+   "src": "3D satellite map + Geograph 7077310: red-brick civic centre"
+  },
+  {
+   "id": 2416640,
+   "name": "Clydebank High School",
+   "cls": 9,
+   "roof": 0,
+   "h": 12,
+   "mat": "panel",
+   "col": "#d6d2c8",
+   "lat": 55.91194,
+   "lon": -4.41312,
+   "src": "3D satellite map: modern clad school campus in Kilbowie"
+  },
+  {
+   "id": 3141635,
+   "name": "Clyde Shopping Centre East Wing",
+   "cls": 4,
+   "roof": 0,
+   "h": 9,
+   "mat": "panel",
+   "col": "#d0d2d4",
+   "lat": 55.90455,
+   "lon": -4.40145,
+   "src": "3D satellite map: modern clad shopping centre east wing"
+  },
+  {
+   "id": 3141633,
+   "name": "Clyde Shopping Centre North Wing",
+   "cls": 4,
+   "roof": 0,
+   "h": 9,
+   "mat": "panel",
+   "col": "#d0d2d4",
+   "lat": 55.90526,
+   "lon": -4.40189,
+   "src": "3D satellite map: modern clad shopping centre north wing"
   }
  ]
 }

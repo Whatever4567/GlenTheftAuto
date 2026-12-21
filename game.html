@@ -14114,7 +14114,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.350';
+const GAME_VERSION = '1.2.351';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -65843,6 +65843,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.351","d":"2026-12-21","notes":["GlenTheftAuto: finished the rest of Clydebank and Dalmuir with accurate 3D landmarks and high-rises in their real spots — Clydebank Town Hall with its clock tower, Clyde Shopping Centre, Golden Jubilee Hospital, Leisure Centre, West College Scotland, train stations, Kilbowie Road and Dumbarton Road blocks, plus Radnor Park, Drumry, Whitecrook, Clydebank East, Parkhall, Mountblow and Yoker towers.","GlenTheftAuto: moved the Titan Crane onto its real Queens Quay spot and removed the leftover slab next to it.","GlenTheftAuto: fixed 89 building shapes, heights, modern shells and pitched roofs across all 11 Clydebank and Dalmuir districts, plus smoother traffic levels and the Y-key prop mover."]},
 {"v":"v1.2.350","d":"2026-12-21","notes":["GlenTheftAuto: Dalmuir Court towers now match the real photo, with the burnt-orange strip on the inner-corner flank beside the stair glazing, and Clyde Court blocks get the silver-grey panels, dark base and balcony columns (?oldTowers=1 restores the previous towers).","GlenTheftAuto: whole-town smooth 3D Scottish buildings across all of Clydebank and Dalmuir, replacing all old cubed buildings with pitched slate roofs, 3D parallax interior windows, ground-contact shading, and zero old-texture overlap (?oldcubes=1 / ?noGtaRealism=1).","GlenTheftAuto: district accuracy fixes — removed the phantom slab tower beside the Titan Crane, updated Dalmuir Court towers to 16 storeys, gave Clyde Shopping Centre modern cladding, and pitched Mountblow roofs.","GlenTheftAuto: full crew polish — realistic Scottish lighting and road/grass shading, smooth street props, crisp sky and phone HUD/minimap, smoother character grounding and car entry animations, street audio beds, and phone frame-rate tuning."]},
 {"v": "v1.2.348", "d": "2026-12-20", "notes": ["GlenTheftAuto: sharing the GlenTheftAuto link now shows the GlenTheftAuto name and a new GlenTheftAuto logo picture, instead of Glencraft. The browser tab, bookmarks and home-screen icon now use the GlenTheftAuto gold badge logo.", "GlenTheftAuto: the old near ground is tucked just under the new cube ground wherever the cubes cover it, so it can no longer poke up through the cubes. Same off switch as the anti-shimmer work: ?noAntiShimmer=1.", "GlenTheftAuto: Beardmore House at 631 Dumbarton Road in Dalmuir is now a detailed 3D model, with its red sandstone front, arched oak double-door porch, half-timbered gable and slate roof. It joins straight onto the 3D red sandstone terrace at 627 Dumbarton Road with no gap. To get the old look back: ?noHeroScan=1.", "GlenTheftAuto: the Clydebank street props are now placed at the real street spots and lined up with the kerb, so the bus shelters, bus stop poles, zebra crossings, post boxes, bins and bollards all stand on the pavement, with none on the road or inside buildings. The Titan Crane now stands squarely on the concrete Queen's Quay apron, clear of the nearby building. To turn the street props off: ?noClydebankProps=1."]},
 {"v":"v1.2.347","d":"2026-12-20","notes":["GlenTheftAuto: the theme is back on the foundation of the earlier Clyde Grey theme and rebuilt from there, with no talkbox or whine leads. It is played by strings, French horn, tenor sax, electric piano, grand piano, harp, vibraphone and timpani over a tighter 808 and drum groove. It loops on the title and loading screens, then plays once through after the city loads, the same as before.","To go back to the previous theme, add ?nogtathemev4 to the game link."]},
@@ -124191,6 +124192,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     }
     if (G._ovr && !W.__noGtaOverrides) { try { ovrApply(arr); } catch (_) {} }   // v1.2.269 GLX-GTAOVR269
     if (!W.__noDalmuirPhoto) { try { ead1Mark(arr); } catch (_) {} }   // EAD1: towers / flats we rebuild are skipped by the old builders
+    if (W.__fm351Mark) { try { W.__fm351Mark(arr); } catch (_) {} }   // FM351: full-map Clydebank & Dalmuir landmarks + remaining towers
     if (W.__mc271 && W.__mc271.bref) { try { W.__mc271.bref(arr); } catch (e) { W.__mc271.brefErr = String(e); } }   // v1.2.273 GLX-MICROCUBE: buildings-ref roof/wall (flag only)
     if (!noCache) { if (B.cache.size > 200) B.cache.clear(); B.cache.set(ti, arr); }
     return arr;
@@ -124388,6 +124390,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
         if (b.ead1k && ead1Old(b, 'facade')) continue;   // EAD1: rebuilt by ead1Build, the old one is not built at all
+        if (b.fm351 && W.__fm351Active && W.__fm351Active()) continue;   // FM351: rebuilt by glx-fullmap351
         if (heroScanSkip(b)) continue;
         if (gtaRealismOn() && b.id === 3846144) continue; // Street View audit: phantom 47.9m slab beside Titan Crane   // EAD-HERO-SCAN: replaced by 3D hero .glb
         const near = nearT || !!(b.ovr && b.ovr.dp && !W.__noDalmuirPhoto && !W.__noGtaOverrides);   // v1.2.270 GLX-DALPHOTO270: the Dalmuir towers always get the full facade, even far away
@@ -125028,10 +125031,14 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
       const nearT = Math.max(Math.abs(tx - ptx), Math.abs(tz - ptz)) <= 1;
       const arr = bldTile(tz * tw + tx);
+      if (W.__fm351TileExtra && W.__fm351Active && W.__fm351Active()) { try { W.__fm351TileExtra(tx, tz, dest, heightAt); } catch (_) {} }
       for (let k = 0; k < arr.length; k++) {
         const b = arr[k];
         if (b.ead1k && ead1Old(b, 'facade')) continue;
         if (heroScanSkip(b)) continue;
+        const audit351On = !(W.__noAudit351 || /(?:[?&])noaudit351(?:=1|&|$)/i.test(String(location.search || '')));
+        if (audit351On && gtaRealismOn() && (b.id === 3846144 || (b.ovr && b.ovr.skip))) continue;
+        if (b.fm351 && W.__fm351Active && W.__fm351Active()) { try { W.__fm351BuildOne(b, dest, heightAt); } catch (e) { console.warn('FM351', b.id, e); } continue; }
         if (!b.rings || !b.rings.length || b.rings[0].length < 6) continue;
         nB++; if (b.flags & 1) nReal++;
         W.__eadSmoothBldCount = (W.__eadSmoothBldCount || 0) + 1;
@@ -125107,7 +125114,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
         const wallPack = getP(wallKey);
         const tileW = wallKey === 'industrialClad' ? 8.0 : 6.0;
         const tileH = 6.0;
-        const allowShop = (b.cls === 0 || b.cls === 1 || b.cls === 4) && (wallTop - g0) >= 5.2;
+        const allowShop = (b.cls === 0 || b.cls === 1 || b.cls === 4) && (!audit351On || (wallKey !== 'towerPanel' && wallKey !== 'industrialClad')) && (wallTop - g0) >= 5.2;
 
         for (let r = 0; r < b.rings.length; r++) {
           const p = b.rings[r], m = p.length / 2;
@@ -125491,7 +125498,8 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
           busP.push({ x: midX, y: midY + 1.6, z: midZ, ry: ry });
           busS.push({ x: midX + Math.sin(ry) * 0.2, y: midY + 2.4, z: midZ + Math.cos(ry) * 0.2, ry: ry });
         }
-        if (h > 0.10 && h < 0.28 && cars.length < 280 && (x + z) % 7 === 2 && !cellBld(nx, nz)) {
+        const _ft1 = !!(W.__fullTraffic || /[?&]fullTraffic=1/i.test((W.location && W.location.search) || ''));
+        if (h > 0.10 && h < (_ft1 ? 0.28 : 0.125) && cars.length < (_ft1 ? 280 : 10) && (x + z) % 7 === 2 && !cellBld(nx, nz)) {
           const cx = wx + CELL * 0.5 + dx * 2.4, cz = wz + CELL * 0.5 + dz * 2.4;
           const col = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030][(x + z + d) % 6];
           cars.push({ x: cx, y: midY + 0.5, z: cz, ry: ry + Math.PI / 2, col: col });
@@ -125537,15 +125545,17 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
     }
 
     // Parked cars along the edges of wide bays / car parks, leaving a centre aisle
-    for (let i = 0; i < roadBoxes.length && cars.length < 280; i++) {
+    const _ft2 = !!(W.__fullTraffic || /[?&]fullTraffic=1/i.test((W.location && W.location.search) || ''));
+    const _carCap2 = _ft2 ? 280 : 10;
+    for (let i = 0; i < roadBoxes.length && cars.length < _carCap2; i++) {
       const b = roadBoxes[i], short = Math.min(b.w, b.d);
       if (short < 16) continue;
       const alongX = b.w >= b.d;
       const edges = alongX ? [b.z + 2.8, b.z + b.d - 2.8] : [b.x + 2.8, b.x + b.w - 2.8];
       const ry = alongX ? 0 : Math.PI / 2;
-      for (let e = 0; e < edges.length && cars.length < 280; e++) {
+      for (let e = 0; e < edges.length && cars.length < _carCap2; e++) {
         if (alongX) {
-          for (let x = b.x + 3; x + 4 < b.x + b.w && cars.length < 280; x += 6.2) {
+          for (let x = b.x + 3; x + 4 < b.x + b.w && cars.length < _carCap2; x += (_ft2 ? 6.2 : 34)) {
             if (hash01(x | 0, edges[e] | 0, 19) < 0.2) continue;
             const y = heightAt(x, edges[e]);
             const col = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030][(x | 0) % 6];
@@ -125553,7 +125563,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
             cabins.push({ x: x, y: y + 1.05, z: edges[e], ry: ry });
           }
         } else {
-          for (let z = b.z + 3; z + 4 < b.z + b.d && cars.length < 280; z += 6.2) {
+          for (let z = b.z + 3; z + 4 < b.z + b.d && cars.length < _carCap2; z += (_ft2 ? 6.2 : 34)) {
             if (hash01(edges[e] | 0, z | 0, 19) < 0.2) continue;
             const y = heightAt(edges[e], z);
             const col = [0x8a1c1c, 0x1c3a6a, 0xc8c8cc, 0x1c1c1c, 0x2a5a38, 0xb8a030][(z | 0) % 6];
@@ -126911,6 +126921,7 @@ ${GTT ? `      vec2 tc2 = vec2(sP, y) / 0.3; vec2 tf2 = fract(tc2); float pwx = 
       if (tx < 0 || tz < 0 || tx >= tw || tz >= B.tilesZ) continue;
       for (const b of bldTile(tz * tw + tx)) {
         if (b.ead1) continue;   // EAD1: no old interior kit inside a rebuilt building
+        if (b.fm351 && W.__fm351Active && W.__fm351Active()) continue;   // FM351
         if (heroScanOn() && HERO_SCAN_IDS.has(b.id)) continue;   // EAD-HERO-SCAN
         if (b._gs === false) continue;
         if (b._gs === undefined) { const o = b.rings && b.rings[0]; if (!o) { b._gs = false; continue; } let x = 0, z = 0; const m = o.length / 2; for (let i = 0; i < m; i++) { x += o[i * 2]; z += o[i * 2 + 1]; } b._gc = [x / m, z / m]; b._gs = null; }
@@ -128587,6 +128598,7 @@ diffuseColor.rgb *= tx;`);
     const e = G.enter || {};
     if (G.inCar || e.phase === 'driving') { startExit(); return; }
     if (e.phase === 'approach' || e.phase === 'enterAnim') { skipToSeated(); return; }
+    if (W.__eadPropEditor && W.__eadPropEditor.onYPress && W.__eadPropEditor.onYPress(enterScore)) return;
     startEnter();
   }
   function toggleCar() { latchEnter(); }
@@ -132415,6 +132427,7 @@ diffuseColor.rgb *= tx;`);
       for (const b of bldTile(tz * tw + tx)) {
         if (b.ead1k) { const E = window.__ead1; const C = E && (E.old || (E.old = { built: {}, skipped: {} })); if (b.ead1) { if (C) C.skipped.voxel = (C.skipped.voxel || 0) + 1; continue; } if (C) C.built.voxel = (C.built.voxel || 0) + 1; }   // EAD1: rebuilt by ead1Build, old one not built
         if (window.__heroScanSkip && window.__heroScanSkip(b)) continue;   // EAD-HERO-SCAN
+        if (b.fm351 && window.__fm351Active && window.__fm351Active()) continue;   // FM351
         const o = b.rings[0], n = o.length / 2; if (n < 3) continue;
         let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, cxs = 0, czs = 0;
         for (let i = 0; i < n; i++) { const x = o[i * 2], z = o[i * 2 + 1]; mnx = Math.min(mnx, x); mxx = Math.max(mxx, x); mnz = Math.min(mnz, z); mxz = Math.max(mxz, z); cxs += x; czs += z; }
@@ -133182,7 +133195,9 @@ diffuseColor.rgb *= tx;`);
       for (let u = u0 + BW / 2 + 0.3; u < u1; u += BW) {
         const x = ux * u + vx * vc, z = uz * u + vz * vc;
         if (![[-0.95, -2.3], [0.95, -2.3], [0.95, 2.3], [-0.95, 2.3]].every(c => inPoly(pts, x + ux * c[0] + vx * c[1], z + uz * c[0] + vz * c[1]))) continue;
-        const h = vxH(Math.round(x * 3), Math.round(z * 3), 5); if (h < 0.3) continue;
+        const _ftLot = !!(W.__fullTraffic || /[?&]fullTraffic=1/i.test((W.location && W.location.search) || ''));
+        if (!_ftLot && out.length >= 6) continue;
+        const h = vxH(Math.round(x * 3), Math.round(z * 3), 5); if (h < (_ftLot ? 0.3 : 0.90)) continue;
         const dir = vxH(Math.round(x * 3), Math.round(z * 3), 6) < 0.5 ? 1 : -1;
         out.push({ x, z, ry: -Math.atan2(vz * dir, vx * dir), col: PAL[(vxH(Math.round(x * 3), Math.round(z * 3), 7) * PAL.length) | 0] });
       } }
@@ -133503,7 +133518,7 @@ diffuseColor.rgb *= tx;`);
   function place(G, px, pz, RR) {
     if (!E6S || E6W !== G._roads.ways) e6build(G);
     E6MOVED = 0; E6SKIP = 0; E6MV.clear();
-    const out = [], ways = WAYS;
+    const out = [], ways = WAYS; let mzCarCount = 0;
     for (let wi = 0; wi < ways.length; wi++) {
       const w = ways[wi], bb = w.bb; if (!bb || bb[0] > px + RR || bb[2] < px - RR || bb[1] > pz + RR || bb[3] < pz - RR) continue;
       const rk = Math.round(w.rk), hw = w.hw; if (rk < 1 || hw < 2.4 || hw > 12) continue;   // motorways / slip roads: nothing
@@ -133516,11 +133531,14 @@ diffuseColor.rgb *= tx;`);
         const ux = (bx - ax) / L, uz = (bz - az) / L, nx = -uz, nz = ux;   // left normal
         const mx = (ax + bx) / 2 - px, mz = (az + bz) / 2 - pz; if (mx * mx + mz * mz > (RR + L / 2) * (RR + L / 2)) { s0 += L; continue; }
         const walk = (step, fn) => { for (let s = Math.ceil(s0 / step) * step; s < s0 + L; s += step) { const t = s - s0; fn(Math.round(s / step), ax + ux * t, az + uz * t); } };
-        // parked cars
+        // parked cars (low density default for mobile FPS; off-switch ?fullTraffic=1)
+        const _ftMz = !!(W.__fullTraffic || /[?&]fullTraffic=1/i.test((W.location && W.location.search) || ''));
+        const _mzCarCap = _ftMz ? 9999 : 6;
         if (hw >= 2.75) walk(6.2, (slot, cx, cz) => {
           for (const side of [1, -1]) {
+            if (!_ftMz && mzCarCount >= _mzCarCap) return;
             if (side < 0 && hw < 3.6) continue;                  // narrow streets: one side only
-            const h = hsh(wi, slot, side + 3); if (h > (major ? 0.42 : 0.5)) continue;
+            const h = hsh(wi, slot, side + 3); if (h > (_ftMz ? (major ? 0.42 : 0.5) : (major ? 0.055 : 0.065))) continue;
             let nm = CARPICK[(hsh(wi, slot, side + 9) * CARPICK.length) | 0];
             if (major && hsh(wi, slot, 21) < 0.06) nm = 'car_police';
             const cwid = CARW[nm] || 0.95, off = hw - cwid - 0.2;
@@ -133529,7 +133547,7 @@ diffuseColor.rgb *= tx;`);
             if (Math.hypot(x - px, z - pz) > RR || inJunction(x, z, 6)) continue;
             const nr = nearRoad(x, z); if (nr && nr.w !== w && nr.d < nr.w.hw + 0.2) continue;   // sits on a crossing road
             const dir = side;                                    // left side drives along +u, right side along -u
-            out.push([nm, x, z, Math.atan2(ux * dir, uz * dir), 'car']);
+            out.push([nm, x, z, Math.atan2(ux * dir, uz * dir), 'car']); mzCarCount++;
           }
         });
         // pavement props
@@ -133654,15 +133672,25 @@ diffuseColor.rgb *= tx;`);
     const by2 = new Map();
     const by = {}; for (const nm of FILES) by[nm] = 0;
     const lift = 0.2;
+    const propItems = [];
     for (const it of list) {
       if (it[4] === 'car' && TAKEN.has(mzKey(it[1], it[2]))) continue;   // a parked car the player took stays gone
       const im = IM[it[0]]; if (!im) continue; const k = by[it[0]]; if (k >= CAP) continue;
       by2.set(it, k);
       let y = G.heightAt(it[1], it[2]); if (it[4] === 'prop') y += 0.12;
-      E.set(0, it[3], 0); Q.setFromEuler(E); Pv.set(it[1], y + (it[4] === 'car' ? 0.3 : 0.06), it[2]); M4.compose(Pv, Q, S1);
+      E.set(0, it[3], 0); Pv.set(it[1], y + (it[4] === 'car' ? 0.3 : 0.06), it[2]); S1.set(1, 1, 1);
+      if (it[4] === 'prop' && W.__eadPropEditor && W.__eadPropEditor.applyToMzItem) {
+        W.__eadPropEditor.applyToMzItem(it, Pv, E, S1);
+      }
+      Q.setFromEuler(E); M4.compose(Pv, Q, S1);
       im.setMatrixAt(k, M4); by[it[0]] = k + 1;
+      if (it[4] === 'prop') {
+        propItems.push({ nm: it[0], k: k, im: im, origX: it[1], origZ: it[2], origYaw: it[3], x: Pv.x, y: Pv.y, z: Pv.z, yaw: E.y, hidden: S1.x < 0.01 });
+      }
     }
+    S1.set(1, 1, 1);
     for (const nm of FILES) { const im = IM[nm]; im.count = by[nm]; im.instanceMatrix.needsUpdate = true; }
+    MP._propItems = propItems;
     MP.cars = list.filter(it => it[4] === 'car' && !TAKEN.has(mzKey(it[1], it[2]))).map(it => ({ nm: it[0], x: it[1], z: it[2], yaw: it[3], k: by2.get(it) }));
     MP.counts = by; MP.drawn = list.length; MP.builds++; MP.ms = +(performance.now() - t0).toFixed(1);
     lastX = px; lastZ = pz; lastB = performance.now();
@@ -133685,6 +133713,7 @@ diffuseColor.rgb *= tx;`);
   }
   setTimeout(start, 1500);
   MP.place = place;
+  MP.forceRefresh = function () { const G = W.__gta1524; if (G && G.active && typeof P !== 'undefined' && P) { const px = G.inCar && G.car ? G.car.x : P.x, pz = G.inCar && G.car ? G.car.z : P.z; refresh(G, px, pz); } };
 })(window);
 </script>
 <script id="glx-mznpc334">
@@ -137890,5 +137919,786 @@ html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opaci
 })(window);
 /* <<< GLX-CARKEEP341 */
 </script>
+<script id="glx-fullmap351">
+/* GLX-FULLMAP351 (v1.2.351): Full-map Clydebank & Dalmuir landmark + remaining high-rise tower accuracy pass.
+   Exact OSM/LiDAR building footprints from gta-buildings.bin.gz, concave/convex polygon extrusion,
+   procedural Canvas2D architectural textures, MeshLambertMaterial + __mcSkip = 1, zero overlap with
+   EAD1/TFX_CC/HERO_SCAN/castles. Off-switch: ?oldMapLandmarks=1 or window.__oldMapLandmarks = 1. */
+(function (W) {
+  'use strict';
+
+  function fm351Old() {
+    let q = '';
+    try { q = String(location.search || ''); } catch (_) {}
+    return !!(W.__oldMapLandmarks || W.__oldCubes ||
+      /[?&]oldmaplandmarks(=1|=true|&|$)/i.test(q) ||
+      /[?&]oldcubes(=1|=true|&|$)/i.test(q));
+  }
+  function fm351Active() { return !fm351Old(); }
+
+  const SPECS = {
+    // 1. Remaining High-Rise Flats & Estates (15 towers >= 22 m)
+    2437120: { k: 'tower', grp: 'tower', nm: 'Radnor Park Tower East', h: 36.0, pal: 'radnor' },
+    2437122: { k: 'tower', grp: 'tower', nm: 'Radnor Park Tower Centre', h: 35.8, pal: 'radnor' },
+    2199552: { k: 'tower', grp: 'tower', nm: 'Radnor Park Tower West', h: 35.7, pal: 'radnor' },
+    2461696: { k: 'tower', grp: 'tower', nm: 'Drumry Tower West', h: 59.5, pal: 'drumry' },
+    2465792: { k: 'tower', grp: 'tower', nm: 'Drumry Tower East', h: 53.3, pal: 'drumry' },
+    4595714: { k: 'tower', grp: 'tower', nm: 'Whitecrook River Tower West', h: 25.4, pal: 'whitecrook' },
+    4595713: { k: 'tower', grp: 'tower', nm: 'Whitecrook River Tower North', h: 25.4, pal: 'whitecrook' },
+    4595712: { k: 'tower', grp: 'tower', nm: 'Whitecrook River Tower East', h: 25.4, pal: 'whitecrook' },
+    3887116: { k: 'tower', grp: 'tower', nm: 'Clydebank East Tower 1', h: 25.4, pal: 'clydeEast' },
+    3649540: { k: 'tower', grp: 'tower', nm: 'Clydebank East Tower 2', h: 25.4, pal: 'clydeEast' },
+    3887117: { k: 'tower', grp: 'tower', nm: 'Clydebank East Tower 3', h: 25.4, pal: 'clydeEast' },
+    3887118: { k: 'tower', grp: 'tower', nm: 'Clydebank East Tower 4', h: 25.4, pal: 'clydeEast' },
+    1974272: { k: 'tower', grp: 'tower', nm: 'Parkhall High Flats', h: 24.0, pal: 'radnor' },
+    1187843: { k: 'tower', grp: 'tower', nm: 'Mountblow West Flats', h: 22.9, pal: 'whitecrook' },
+    4825089: { k: 'tower', grp: 'tower', nm: 'Yoker Riverside Flats', h: 22.3, pal: 'clydeEast' },
+
+    // 2. Clyde Shopping Centre (4 footprints)
+    3141634: { k: 'mall', grp: 'complex', nm: 'Clyde Shopping Centre Main Mall', h: 10.5, skyl: 1 },
+    3375104: { k: 'mall', grp: 'complex', nm: 'Clyde Shopping Centre South Wing', h: 11.2, skyl: 1 },
+    3145728: { k: 'mall', grp: 'complex', nm: 'Clyde Shopping Centre East Retail', h: 9.5, skyl: 0 },
+    3375113: { k: 'mall', grp: 'complex', nm: 'Sylvania Way South Entrance', h: 9.0, skyl: 0 },
+
+    // 3. Clydebank Town Hall & Municipal Annex (2 footprints)
+    3612672: { k: 'townhall', grp: 'complex', nm: 'Clydebank Town Hall', h: 15.0, clock: 1 },
+    3612679: { k: 'townhall', grp: 'complex', nm: 'Clydebank Town Hall Annex', h: 14.0, clock: 0 },
+
+    // 4. Clydebank Leisure Centre (Queens Quay)
+    4087809: { k: 'leisure', grp: 'complex', nm: 'Clydebank Leisure Centre', h: 11.5 },
+
+    // 5. West College Scotland — Clydebank Campus (Queens Quay)
+    4087808: { k: 'college', grp: 'complex', nm: 'West College Scotland Clydebank', h: 16.5 },
+
+    // 6. Golden Jubilee National Hospital (4 footprints)
+    2879488: { k: 'hospital', grp: 'complex', nm: 'Golden Jubilee Hospital Main', h: 16.0, heli: 1 },
+    2879489: { k: 'hospital', grp: 'complex', nm: 'Golden Jubilee West Clinical Wing', h: 13.5, heli: 0 },
+    2883636: { k: 'hospital', grp: 'complex', nm: 'Golden Jubilee East Wing', h: 13.5, heli: 0 },
+    2879494: { k: 'hospital', grp: 'complex', nm: 'Golden Jubilee South Wing', h: 15.0, heli: 0 },
+
+    // 7. Dalmuir, Clydebank, and Singer Train Stations (+ Singer open shelter via tileExtra)
+    2404371: { k: 'station', grp: 'complex', nm: 'Dalmuir Station Building', h: 6.5 },
+    3612691: { k: 'station', grp: 'complex', nm: 'Clydebank Station Building', h: 6.2 },
+    3612690: { k: 'station', grp: 'complex', nm: 'Clydebank Station Shelter', h: 4.0 },
+    2899972: { k: 'mainstreet', grp: 'mainstreet', nm: 'Singer Station Frontage Block', h: 13.5, stone: 'red', shop: '#16345c' },
+
+    // 8. Kilbowie Road & Dumbarton Road Main Street Tenement & Shopfront Blocks (25 footprints)
+    3137538: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd North Block', h: 13.5, stone: 'red', shop: '#1b3556' },
+    3612680: { k: 'mainstreet', grp: 'mainstreet', nm: 'Chalmers St Corner Tenement', h: 13.8, stone: 'blond', shop: '#1d4a36' },
+    3375129: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd West Tenement', h: 13.5, stone: 'red', shop: '#5a1e24' },
+    3379201: { k: 'mainstreet', grp: 'mainstreet', nm: 'Sylvania Way Civic Corner', h: 14.2, stone: 'blond', shop: '#242b33' },
+    3612675: { k: 'mainstreet', grp: 'mainstreet', nm: 'Dumbarton Rd West Terrace', h: 13.5, stone: 'red', shop: '#1e3c5a' },
+    3616771: { k: 'mainstreet', grp: 'mainstreet', nm: 'Dumbarton Rd Town Hall Terrace', h: 13.8, stone: 'blond', shop: '#2a333d' },
+    3612681: { k: 'mainstreet', grp: 'mainstreet', nm: 'Dumbarton Rd South Block', h: 13.5, stone: 'red', shop: '#1f4938' },
+    3375116: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Mid Block A', h: 13.5, stone: 'blond', shop: '#5c2228' },
+    3375114: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Station Parade', h: 13.5, stone: 'red', shop: '#193554' },
+    3612678: { k: 'mainstreet', grp: 'mainstreet', nm: 'Dumbarton Rd Central Block', h: 13.5, stone: 'blond', shop: '#2b343e' },
+    3612687: { k: 'mainstreet', grp: 'mainstreet', nm: 'Dumbarton Rd South Parade', h: 13.5, stone: 'red', shop: '#1c4635' },
+    3616770: { k: 'mainstreet', grp: 'mainstreet', nm: 'Dumbarton Rd East Terrace', h: 13.5, stone: 'blond', shop: '#582026' },
+    3375108: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd West Parade A', h: 13.5, stone: 'red', shop: '#203b58' },
+    3612676: { k: 'mainstreet', grp: 'mainstreet', nm: 'Chalmers St East Tenement', h: 13.5, stone: 'blond', shop: '#28313a' },
+    3375112: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd West Parade B', h: 13.5, stone: 'red', shop: '#1e4838' },
+    3375120: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Upper Block A', h: 13.5, stone: 'blond', shop: '#5a2126' },
+    3375106: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd West Corner', h: 13.5, stone: 'red', shop: '#1b3656' },
+    3612673: { k: 'mainstreet', grp: 'mainstreet', nm: 'Dumbarton Rd Arcade Block', h: 13.5, stone: 'blond', shop: '#262f38' },
+    3379200: { k: 'mainstreet', grp: 'mainstreet', nm: 'Chalmers St North Block', h: 13.5, stone: 'red', shop: '#1c4534' },
+    3612683: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Junction Block', h: 13.5, stone: 'blond', shop: '#5c2228' },
+    3375115: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Mid Block B', h: 13.5, stone: 'red', shop: '#1e3a58' },
+    3375121: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Upper Block B', h: 13.5, stone: 'blond', shop: '#2a323c' },
+    3375128: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Mid Block C', h: 13.5, stone: 'red', shop: '#1f4938' },
+    3137541: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd North West Block', h: 13.5, stone: 'blond', shop: '#582026' },
+    3375122: { k: 'mainstreet', grp: 'mainstreet', nm: 'Kilbowie Rd Upper West Block', h: 13.5, stone: 'red', shop: '#1c3856' }
+  };
+
+  const ST = {
+    marked: new Set(),
+    builtTowers: new Set(),
+    builtComplexes: new Set(),
+    builtMainSt: new Set(),
+    builtAll: new Set(),
+    singerBuilt: false,
+    texCache: {},
+    matCache: {}
+  };
+
+  function fm351Mark(arr) {
+    if (!arr || !arr.length) return;
+    for (let i = 0; i < arr.length; i++) {
+      const b = arr[i];
+      if (!b || b.ead1) continue;
+      const sp = SPECS[b.id];
+      if (sp) {
+        b.fm351 = sp;
+        ST.marked.add(b.id);
+      }
+    }
+  }
+
+  function mkMat(key, tex, color, extra) {
+    if (ST.matCache[key]) return ST.matCache[key];
+    const opts = Object.assign({ color: color != null ? color : 0xffffff }, extra || {});
+    if (tex) opts.map = tex;
+    const m = new THREE.MeshLambertMaterial(opts);
+    m.__mcSkip = 1;
+    ST.matCache[key] = m;
+    return m;
+  }
+
+  function mkTex(key, w, h, drawFn) {
+    if (ST.texCache[key]) return ST.texCache[key];
+    const cv = document.createElement('canvas');
+    cv.width = w; cv.height = h;
+    const c = cv.getContext('2d');
+    drawFn(c, w, h);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    ST.texCache[key] = t;
+    return t;
+  }
+
+  const TOWER_PALS = {
+    radnor:     { wall: '#e4dfd3', seam: '#c8c1b2', plinth: '#5b392c', accent: '#b85a32', spandrel: '#d4cab8', glass: '#263646' },
+    drumry:     { wall: '#d6dade', seam: '#b4bcc2', plinth: '#34393f', accent: '#3e5368', spandrel: '#c2c8ce', glass: '#223344' },
+    whitecrook: { wall: '#e8e5dc', seam: '#ccc7ba', plinth: '#663c2d', accent: '#a8643a', spandrel: '#d6cfc0', glass: '#293a4a' },
+    clydeEast:  { wall: '#dcdad2', seam: '#bebbb2', plinth: '#3c4046', accent: '#546472', spandrel: '#c8c6be', glass: '#243546' }
+  };
+
+  function getTowerMat(palKey, isAccent) {
+    const k = 'tw_' + palKey + (isAccent ? '_acc' : '_main');
+    const pal = TOWER_PALS[palKey] || TOWER_PALS.radnor;
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      c.fillStyle = isAccent ? pal.accent : pal.wall;
+      c.fillRect(0, 0, W, H);
+      c.strokeStyle = isAccent ? 'rgba(0,0,0,0.16)' : pal.seam;
+      c.lineWidth = 2;
+      for (let y = 0; y < H; y += 64) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      for (let x = 0; x < W; x += 64) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let row = 0; row < 2; row++) {
+        const y0 = row * 128;
+        c.fillStyle = isAccent ? 'rgba(255,255,255,0.14)' : pal.spandrel;
+        c.fillRect(0, y0 + 96, W, 24);
+        for (let col = 0; col < 2; col++) {
+          const x0 = col * 128 + 18, ww = 92, wh = 66, wy = y0 + 22;
+          c.fillStyle = '#1a232c';
+          c.fillRect(x0 - 3, wy - 3, ww + 6, wh + 6);
+          c.fillStyle = pal.glass;
+          c.fillRect(x0, wy, ww, wh);
+          c.fillStyle = 'rgba(155,190,218,0.22)';
+          c.fillRect(x0 + 3, wy + 3, ww - 6, wh * 0.42);
+          c.strokeStyle = '#eef0f2';
+          c.lineWidth = 4;
+          c.strokeRect(x0, wy, ww, wh);
+          c.beginPath();
+          c.moveTo(x0 + ww * 0.5, wy); c.lineTo(x0 + ww * 0.5, wy + wh);
+          c.moveTo(x0, wy + wh * 0.35); c.lineTo(x0 + ww, wy + wh * 0.35);
+          c.stroke();
+        }
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getBrickPlinthMat(hex) {
+    const k = 'plinth_' + hex;
+    const tex = mkTex(k, 128, 128, (c, W, H) => {
+      c.fillStyle = hex;
+      c.fillRect(0, 0, W, H);
+      c.strokeStyle = 'rgba(220,215,205,0.22)';
+      c.lineWidth = 1.5;
+      for (let r = 0; r < 16; r++) {
+        const y = r * 8;
+        c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+        const off = (r % 2) * 12;
+        for (let x = off; x < W; x += 24) {
+          c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + 8); c.stroke();
+        }
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getMallMat(isGround) {
+    const k = isGround ? 'mall_gf' : 'mall_up';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      if (isGround) {
+        c.fillStyle = '#d4d8dc';
+        c.fillRect(0, 0, W, H);
+        c.fillStyle = '#262d35';
+        c.fillRect(0, 0, W, 62);
+        c.fillStyle = '#3c6e9c';
+        c.fillRect(18, 16, W - 36, 30);
+        c.fillStyle = '#dce6ef';
+        c.fillRect(28, 26, W * 0.45, 10);
+        for (let i = 0; i < 2; i++) {
+          const x = 14 + i * 124;
+          c.fillStyle = '#1f3344';
+          c.fillRect(x, 72, 104, 158);
+          c.fillStyle = 'rgba(170,205,230,0.24)';
+          c.fillRect(x + 4, 76, 96, 56);
+          c.strokeStyle = '#9aa4ae';
+          c.lineWidth = 4;
+          c.strokeRect(x, 72, 104, 158);
+        }
+        c.fillStyle = '#3a4046';
+        c.fillRect(0, 232, W, 24);
+      } else {
+        c.fillStyle = '#c4cbd2';
+        c.fillRect(0, 0, W, H);
+        c.fillStyle = '#303842';
+        c.fillRect(0, 0, W, 28);
+        for (let x = 0; x < W; x += 16) {
+          c.fillStyle = (x % 32 === 0) ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)';
+          c.fillRect(x, 28, 8, H - 28);
+        }
+        c.strokeStyle = '#8b959e';
+        c.lineWidth = 2;
+        for (let y = 64; y < H; y += 64) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getTownHallMat() {
+    const k = 'townhall_wall';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      c.fillStyle = '#a8644c';
+      c.fillRect(0, 0, W, H);
+      c.strokeStyle = 'rgba(65,35,25,0.28)';
+      c.lineWidth = 2;
+      for (let r = 0; r < 12; r++) {
+        const y = r * (H / 12);
+        c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+        const off = (r % 2) * 32;
+        for (let x = off; x < W; x += 64) { c.beginPath(); c.moveTo(x, y); c.lineTo(x, y + H / 12); c.stroke(); }
+      }
+      c.fillStyle = '#cbb390';
+      c.fillRect(0, 0, W, 16);
+      c.fillRect(0, 126, W, 12);
+      for (let row = 0; row < 2; row++) {
+        const y0 = row * 128 + 26;
+        for (let col = 0; col < 2; col++) {
+          const cx = col * 128 + 64, ww = 54, wh = 82;
+          c.fillStyle = '#cbb390';
+          c.fillRect(cx - ww / 2 - 6, y0 + 10, ww + 12, wh - 6);
+          c.beginPath(); c.arc(cx, y0 + 14, ww / 2 + 6, Math.PI, 0); c.fill();
+          c.fillStyle = '#1f2e3c';
+          c.fillRect(cx - ww / 2, y0 + 14, ww, wh - 16);
+          c.beginPath(); c.arc(cx, y0 + 14, ww / 2, Math.PI, 0); c.fill();
+          c.strokeStyle = '#dfd2bc';
+          c.lineWidth = 3;
+          c.beginPath();
+          c.moveTo(cx, y0); c.lineTo(cx, y0 + wh - 2);
+          c.moveTo(cx - ww / 2, y0 + 44); c.lineTo(cx + ww / 2, y0 + 44);
+          c.stroke();
+        }
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getClockFaceMat() {
+    const k = 'townhall_clock';
+    const tex = mkTex(k, 128, 128, (c, W, H) => {
+      c.fillStyle = '#9a5842';
+      c.fillRect(0, 0, W, H);
+      c.fillStyle = '#cbb390';
+      c.beginPath(); c.arc(64, 64, 52, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#f4f0e4';
+      c.beginPath(); c.arc(64, 64, 44, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = '#1e2228';
+      c.lineWidth = 3;
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        c.beginPath();
+        c.moveTo(64 + Math.cos(a) * 33, 64 + Math.sin(a) * 33);
+        c.lineTo(64 + Math.cos(a) * 41, 64 + Math.sin(a) * 41);
+        c.stroke();
+      }
+      c.lineWidth = 4;
+      c.beginPath(); c.moveTo(64, 64); c.lineTo(64, 32); c.stroke();
+      c.beginPath(); c.moveTo(64, 64); c.lineTo(88, 64); c.stroke();
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getLeisureMat() {
+    const k = 'leisure_wall';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      c.fillStyle = '#2d353e';
+      c.fillRect(0, 0, W, 64);
+      c.fillStyle = '#b6c0c8';
+      c.fillRect(0, 64, W, 24);
+      c.fillStyle = '#27465e';
+      c.fillRect(0, 88, W, 152);
+      c.fillStyle = 'rgba(175,215,240,0.26)';
+      c.fillRect(0, 92, W, 60);
+      c.strokeStyle = '#1e252c';
+      c.lineWidth = 4;
+      for (let x = 0; x <= W; x += 42.66) { c.beginPath(); c.moveTo(x, 88); c.lineTo(x, 240); c.stroke(); }
+      c.beginPath(); c.moveTo(0, 164); c.lineTo(W, 164); c.stroke();
+      c.fillStyle = '#384048';
+      c.fillRect(0, 240, W, 16);
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getCollegeMat() {
+    const k = 'college_wall';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      c.fillStyle = '#dad4c8';
+      c.fillRect(0, 0, W, H);
+      for (let row = 0; row < 2; row++) {
+        const y0 = row * 128;
+        c.fillStyle = '#c8c3b8';
+        c.fillRect(0, y0, W, 42);
+        c.fillStyle = '#233b50';
+        c.fillRect(0, y0 + 42, W, 74);
+        c.fillStyle = 'rgba(165,205,232,0.24)';
+        c.fillRect(0, y0 + 45, W, 28);
+        c.fillStyle = '#adb7c0';
+        c.fillRect(0, y0 + 38, W, 6);
+        c.strokeStyle = '#202830';
+        c.lineWidth = 3;
+        for (let x = 0; x <= W; x += 32) { c.beginPath(); c.moveTo(x, y0 + 42); c.lineTo(x, y0 + 116); c.stroke(); }
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getHospitalMat() {
+    const k = 'hospital_wall';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      c.fillStyle = '#e4e8ec';
+      c.fillRect(0, 0, W, H);
+      for (let row = 0; row < 2; row++) {
+        const y0 = row * 128;
+        c.strokeStyle = '#c4ccd4';
+        c.lineWidth = 2;
+        for (let x = 0; x < W; x += 64) { c.beginPath(); c.moveTo(x, y0); c.lineTo(x, y0 + 128); c.stroke(); }
+        c.fillStyle = '#3c74a8';
+        c.fillRect(0, y0 + 32, W, 6);
+        c.fillStyle = '#243c52';
+        c.fillRect(0, y0 + 40, W, 62);
+        c.fillStyle = 'rgba(170,210,238,0.28)';
+        c.fillRect(0, y0 + 43, W, 24);
+        c.strokeStyle = '#dce2e8';
+        c.lineWidth = 3;
+        for (let x = 0; x <= W; x += 42.66) { c.beginPath(); c.moveTo(x, y0 + 40); c.lineTo(x, y0 + 102); c.stroke(); }
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getHelipadMat() {
+    const k = 'hospital_heli';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      c.fillStyle = '#3c4248';
+      c.fillRect(0, 0, W, H);
+      c.strokeStyle = '#e8c438';
+      c.lineWidth = 10;
+      c.beginPath(); c.arc(128, 128, 96, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = '#f2f4f6';
+      c.fillRect(84, 68, 22, 120);
+      c.fillRect(150, 68, 22, 120);
+      c.fillRect(84, 117, 88, 22);
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getStationMat() {
+    const k = 'station_wall';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      c.fillStyle = '#183660';
+      c.fillRect(0, 0, W, 56);
+      c.fillStyle = '#e8eef4';
+      c.fillRect(0, 44, W, 8);
+      c.fillStyle = '#d4dae0';
+      c.fillRect(0, 56, W, 130);
+      for (let i = 0; i < 3; i++) {
+        const x = 12 + i * 82;
+        c.fillStyle = '#22384c';
+        c.fillRect(x, 68, 68, 108);
+        c.fillStyle = 'rgba(170,208,236,0.26)';
+        c.fillRect(x + 3, 71, 62, 42);
+        c.strokeStyle = '#8b96a0';
+        c.lineWidth = 3;
+        c.strokeRect(x, 68, 68, 108);
+      }
+      c.fillStyle = '#623b2e';
+      c.fillRect(0, 186, W, 70);
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function getMainStMat(stone, shopHex) {
+    const k = 'ms_' + stone + '_' + (shopHex || 'up');
+    const isRed = stone === 'red';
+    const tex = mkTex(k, 256, 256, (c, W, H) => {
+      if (shopHex) {
+        c.fillStyle = isRed ? '#9e5c46' : '#cfc09e';
+        c.fillRect(0, 0, W, H);
+        c.fillStyle = shopHex;
+        c.fillRect(0, 12, W, 58);
+        c.fillStyle = 'rgba(255,255,255,0.82)';
+        c.fillRect(28, 32, W - 56, 16);
+        c.fillStyle = '#1d2f3e';
+        c.fillRect(14, 78, 152, 144);
+        c.fillStyle = 'rgba(170,208,232,0.22)';
+        c.fillRect(18, 82, 144, 52);
+        c.fillStyle = '#28323c';
+        c.fillRect(180, 78, 62, 168);
+        c.strokeStyle = '#dce0e4';
+        c.lineWidth = 3;
+        c.strokeRect(14, 78, 152, 144);
+        c.strokeRect(180, 78, 62, 168);
+        c.fillStyle = '#363b40';
+        c.fillRect(0, 226, W, 30);
+      } else {
+        c.fillStyle = isRed ? '#9e5c46' : '#cfc09e';
+        c.fillRect(0, 0, W, H);
+        c.strokeStyle = isRed ? 'rgba(65,30,20,0.24)' : 'rgba(90,78,56,0.22)';
+        c.lineWidth = 1.5;
+        for (let r = 0; r < 12; r++) {
+          const y = r * (H / 12);
+          c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+        }
+        c.fillStyle = isRed ? '#b27058' : '#dcd0b4';
+        c.fillRect(0, 124, W, 8);
+        for (let row = 0; row < 2; row++) {
+          const y0 = row * 128 + 20;
+          for (let col = 0; col < 2; col++) {
+            const x0 = col * 128 + 30, ww = 68, wh = 82;
+            c.fillStyle = isRed ? '#b8765e' : '#e0d5bc';
+            c.fillRect(x0 - 6, y0 - 8, ww + 12, 9);
+            c.fillRect(x0 - 6, y0 + wh, ww + 12, 8);
+            c.fillStyle = '#1d2b38';
+            c.fillRect(x0, y0, ww, wh);
+            c.fillStyle = 'rgba(155,190,218,0.20)';
+            c.fillRect(x0 + 3, y0 + 3, ww - 6, wh * 0.44);
+            c.strokeStyle = '#eceee8';
+            c.lineWidth = 3.5;
+            c.strokeRect(x0, y0, ww, wh);
+            c.beginPath();
+            c.moveTo(x0, y0 + wh * 0.5); c.lineTo(x0 + ww, y0 + wh * 0.5);
+            c.moveTo(x0 + ww * 0.5, y0); c.lineTo(x0 + ww * 0.5, y0 + wh);
+            c.stroke();
+          }
+        }
+      }
+    });
+    return mkMat(k, tex, 0xffffff);
+  }
+
+  function ringPts(ring) {
+    const pts = [];
+    const n = ring.length / 2;
+    for (let i = 0; i < n; i++) {
+      const x = ring[i * 2], z = ring[i * 2 + 1];
+      if (pts.length && Math.hypot(x - pts[pts.length - 1][0], z - pts[pts.length - 1][1]) < 0.15) continue;
+      pts.push([x, z]);
+    }
+    if (pts.length > 2 && Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 0.15) pts.pop();
+    let sa = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      sa += a[0] * b[1] - b[0] * a[1];
+    }
+    if (sa < 0) pts.reverse();
+    return pts;
+  }
+
+  function polyStats(pts) {
+    let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, cx = 0, cz = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const x = pts[i][0], z = pts[i][1];
+      if (x < mnx) mnx = x; if (x > mxx) mxx = x;
+      if (z < mnz) mnz = z; if (z > mxz) mxz = z;
+      cx += x; cz += z;
+    }
+    cx /= pts.length; cz /= pts.length;
+    return { mnx, mxx, mnz, mxz, cx, cz, wx: mxx - mnx, wz: mxz - mnz };
+  }
+
+  function makeWallsMesh(pts, y0, y1, mat, uScale, vScale, edgeFilter) {
+    const pos = [], nor = [], uv = [];
+    const h = y1 - y0;
+    if (h <= 0.05) return null;
+    for (let i = 0; i < pts.length; i++) {
+      if (edgeFilter && !edgeFilter(i, pts)) continue;
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz);
+      if (L < 0.15) continue;
+      const nx = dz / L, nz = -dx / L;
+      const u1 = L / uScale, v1 = h / vScale;
+      pos.push(a[0], y0, a[1], a[0], y1, a[1], b[0], y1, b[1], a[0], y0, a[1], b[0], y1, b[1], b[0], y0, b[1]);
+      for (let t = 0; t < 6; t++) nor.push(nx, 0, nz);
+      uv.push(0, 0, 0, v1, u1, v1, 0, 0, u1, v1, u1, 0);
+    }
+    if (!pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(g, mat);
+    m.name = 'fm351_wall';
+    return m;
+  }
+
+  function makeFlatRoofMesh(pts, y, mat) {
+    const sh = new THREE.Shape();
+    sh.moveTo(pts[0][0], -pts[0][1]);
+    for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], -pts[i][1]);
+    sh.closePath();
+    const g = new THREE.ShapeGeometry(sh);
+    g.rotateX(-Math.PI / 2);
+    g.translate(0, y, 0);
+    const m = new THREE.Mesh(g, mat);
+    m.name = 'fm351_roof';
+    return m;
+  }
+
+  function makeBox(w, h, d, mat, x, y, z, ry) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    m.position.set(x, y, z);
+    if (ry) m.rotation.y = ry;
+    m.name = 'fm351_box';
+    return m;
+  }
+
+  function makePitchedRoof(pts, st, yEave, ridgeH, mat) {
+    const pos = [], nor = [], uv = [];
+    const rx = st.cx, rz = st.cz, ry = yEave + ridgeH;
+    const alongX = st.wx >= st.wz;
+    const rHalf = Math.min(alongX ? st.wx : st.wz, Math.max(st.wx, st.wz)) * 0.28;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i], b = pts[(i + 1) % pts.length];
+      const mx = (a[0] + b[0]) * 0.5, mz = (a[1] + b[1]) * 0.5;
+      const pTop = alongX
+        ? [Math.max(rx - rHalf, Math.min(rx + rHalf, mx)), ry, rz]
+        : [rx, ry, Math.max(rz - rHalf, Math.min(rz + rHalf, mz))];
+      const e1x = b[0] - a[0], e1y = 0, e1z = b[1] - a[1];
+      const e2x = pTop[0] - a[0], e2y = pTop[1] - yEave, e2z = pTop[2] - a[1];
+      let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      nx /= nl; ny /= nl; nz /= nl;
+      pos.push(a[0], yEave, a[1], b[0], yEave, b[1], pTop[0], pTop[1], pTop[2]);
+      for (let t = 0; t < 3; t++) nor.push(nx, ny, nz);
+      uv.push(0, 0, 1, 0, 0.5, 1);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(g, mat);
+    m.name = 'fm351_pitched';
+    return m;
+  }
+
+  function addParapet(grp, pts, yRoof, h, mat) {
+    const m = makeWallsMesh(pts, yRoof, yRoof + h, mat, 4, 2);
+    if (m) grp.add(m);
+  }
+
+  function fm351BuildOne(b, dest, heightAt) {
+    const sp = b.fm351;
+    if (!sp || !b.rings || !b.rings.length || b.rings[0].length < 6) return;
+    const pts = ringPts(b.rings[0]);
+    if (pts.length < 3) return;
+    const st = polyStats(pts);
+
+    let gyMin = 1e9, gySum = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const y = heightAt(pts[i][0], pts[i][1]);
+      if (y < gyMin) gyMin = y;
+      gySum += y;
+    }
+    const gyBase = gySum / pts.length;
+    const y0 = gyMin - 0.8;
+    const H = sp.h || Math.max(8, b.h || 10);
+    const yTop = gyBase + H;
+
+    const grp = new THREE.Group();
+    grp.name = 'FM351_' + b.id;
+    grp.userData.fm351 = sp.nm;
+
+    const matRoofDark = mkMat('roof_dark', null, 0x2c3238, { side: THREE.DoubleSide });
+    const matRoofSlate = mkMat('roof_slate', null, 0x283038, { side: THREE.DoubleSide });
+    const matRoofMetal = mkMat('roof_metal', null, 0x505a64, { side: THREE.DoubleSide });
+    const matTrim = mkMat('trim_stone', null, 0xd0c6b4);
+    const matDarkTrim = mkMat('trim_dark', null, 0x2d343c);
+    const matGlass = mkMat('glass_skylight', null, 0x5d88a8, { side: THREE.DoubleSide });
+
+    if (sp.k === 'tower') {
+      const pal = TOWER_PALS[sp.pal] || TOWER_PALS.radnor;
+      const yPlinth = gyBase + 3.2;
+      const wPlinth = makeWallsMesh(pts, y0, yPlinth, getBrickPlinthMat(pal.plinth), 4, 3.2);
+      if (wPlinth) grp.add(wPlinth);
+      const wMain = makeWallsMesh(pts, yPlinth, yTop, getTowerMat(sp.pal, false), 6, 6, (i) => i % 3 !== 1);
+      const wAcc = makeWallsMesh(pts, yPlinth, yTop, getTowerMat(sp.pal, true), 6, 6, (i) => i % 3 === 1);
+      if (wMain) grp.add(wMain);
+      if (wAcc) grp.add(wAcc);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofDark));
+      addParapet(grp, pts, yTop, 0.9, matTrim);
+      const lw = Math.min(8, st.wx * 0.36), ld = Math.min(8, st.wz * 0.36);
+      grp.add(makeBox(lw, 3.2, ld, mkMat('lift_rm', null, 0xb8bec4), st.cx, yTop + 1.6, st.cz));
+      ST.builtTowers.add(b.id);
+    } else if (sp.k === 'mall') {
+      const yGf = gyBase + 4.5;
+      const wGf = makeWallsMesh(pts, y0, yGf, getMallMat(true), 8, 4.5);
+      const wUp = makeWallsMesh(pts, yGf, yTop, getMallMat(false), 8, 6);
+      if (wGf) grp.add(wGf);
+      if (wUp) grp.add(wUp);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofDark));
+      addParapet(grp, pts, yTop, 0.85, matDarkTrim);
+      if (sp.skyl) {
+        const alongX = st.wx >= st.wz;
+        const skL = (alongX ? st.wx : st.wz) * 0.55;
+        const skW = Math.min(10, (alongX ? st.wz : st.wx) * 0.16);
+        grp.add(makeBox(alongX ? skL : skW, 2.2, alongX ? skW : skL, matGlass, st.cx, yTop + 1.1, st.cz));
+        grp.add(makeBox(alongX ? skL + 0.6 : skW + 0.6, 0.35, alongX ? skW + 0.6 : skL + 0.6, matDarkTrim, st.cx, yTop + 2.25, st.cz));
+        grp.add(makeBox(8, 1.8, 6, matRoofMetal, st.cx + (alongX ? -skL * 0.28 : skW), yTop + 0.9, st.cz + (alongX ? skW : -skL * 0.28)));
+        grp.add(makeBox(7, 1.6, 5, matRoofMetal, st.cx + (alongX ? skL * 0.25 : -skW), yTop + 0.8, st.cz + (alongX ? -skW : skL * 0.25)));
+      }
+      ST.builtComplexes.add(b.id);
+    } else if (sp.k === 'townhall') {
+      const yBase = gyBase + 3.2;
+      const wBase = makeWallsMesh(pts, y0, yBase, getBrickPlinthMat('#7c4636'), 4, 3.2);
+      const wUp = makeWallsMesh(pts, yBase, yTop, getTownHallMat(), 6, 6);
+      if (wBase) grp.add(wBase);
+      if (wUp) grp.add(wUp);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofSlate));
+      if (pts.length <= 8) { grp.add(makePitchedRoof(pts, st, yTop, 3.2, matRoofSlate)); } else { addParapet(grp, pts, yTop, 0.85, matTrim); }
+      addParapet(grp, pts, yTop, 0.6, matTrim);
+      if (sp.clock) {
+        const matRedStone = mkMat('th_redstone', null, 0xa25e46);
+        const matCopper = mkMat('th_copper', null, 0x4c7c6c);
+        const tx = st.cx, tz = st.cz;
+        grp.add(makeBox(5.6, 8.5, 5.6, matRedStone, tx, yTop + 4.25, tz));
+        grp.add(makeBox(6.2, 0.7, 6.2, matTrim, tx, yTop + 8.6, tz));
+        grp.add(makeBox(5.0, 4.4, 5.0, getClockFaceMat(), tx, yTop + 11.0, tz));
+        grp.add(makeBox(5.6, 0.6, 5.6, matTrim, tx, yTop + 13.4, tz));
+        grp.add(makeBox(3.6, 2.4, 3.6, matTrim, tx, yTop + 14.8, tz));
+        const dome = new THREE.Mesh(new THREE.ConeGeometry(2.4, 3.8, 8), matCopper);
+        dome.position.set(tx, yTop + 17.8, tz);
+        dome.name = 'fm351_cupola';
+        grp.add(dome);
+      }
+      ST.builtComplexes.add(b.id);
+    } else if (sp.k === 'leisure') {
+      const wAll = makeWallsMesh(pts, y0, yTop, getLeisureMat(), 9, H);
+      if (wAll) grp.add(wAll);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofMetal));
+      addParapet(grp, pts, yTop, 0.9, matDarkTrim);
+      grp.add(makeBox(st.wx * 0.48, 2.0, st.wz * 0.35, matGlass, st.cx, yTop + 1.0, st.cz));
+      grp.add(makeBox(st.wx * 0.50, 0.35, st.wz * 0.37, matDarkTrim, st.cx, yTop + 2.1, st.cz));
+      ST.builtComplexes.add(b.id);
+    } else if (sp.k === 'college') {
+      const yPlinth = gyBase + 3.8;
+      const wPlinth = makeWallsMesh(pts, y0, yPlinth, getLeisureMat(), 8, 4.2);
+      const wUp = makeWallsMesh(pts, yPlinth, yTop, getCollegeMat(), 8, 6.4);
+      if (wPlinth) grp.add(wPlinth);
+      if (wUp) grp.add(wUp);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofDark));
+      addParapet(grp, pts, yTop, 0.85, matTrim);
+      grp.add(makeBox(st.wx * 0.25, 2.4, st.wz * 0.2, matRoofMetal, st.cx, yTop + 1.2, st.cz));
+      ST.builtComplexes.add(b.id);
+    } else if (sp.k === 'hospital') {
+      const wAll = makeWallsMesh(pts, y0, yTop, getHospitalMat(), 9, 6.5);
+      if (wAll) grp.add(wAll);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofDark));
+      addParapet(grp, pts, yTop, 0.8, mkMat('hosp_parapet', null, 0xd8dfe6));
+      if (sp.heli) {
+        grp.add(makeBox(14, 0.6, 14, getHelipadMat(), st.cx - st.wx * 0.14, yTop + 0.35, st.cz));
+        grp.add(makeBox(18, 2.2, 8, matGlass, st.cx + st.wx * 0.12, yTop + 1.1, st.cz + st.wz * 0.08));
+        grp.add(makeBox(10, 2.0, 7, matRoofMetal, st.cx, yTop + 1.0, st.cz - st.wz * 0.18));
+      }
+      ST.builtComplexes.add(b.id);
+    } else if (sp.k === 'station') {
+      const wAll = makeWallsMesh(pts, y0, yTop, getStationMat(), 6, H);
+      if (wAll) grp.add(wAll);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofMetal));
+      grp.add(makeBox(st.wx + 2.4, 0.55, st.wz + 2.4, mkMat('scotrail_navy', null, 0x183660), st.cx, yTop + 0.1, st.cz));
+      ST.builtComplexes.add(b.id);
+    } else if (sp.k === 'mainstreet') {
+      const yGf = gyBase + 3.6;
+      const wGf = makeWallsMesh(pts, y0, yGf, getMainStMat(sp.stone, sp.shop || '#1b3556'), 5.5, 3.6);
+      const wUp = makeWallsMesh(pts, yGf, yTop, getMainStMat(sp.stone, null), 5.5, 6.2);
+      if (wGf) grp.add(wGf);
+      if (wUp) grp.add(wUp);
+      grp.add(makeFlatRoofMesh(pts, yTop, matRoofSlate));
+      if (pts.length <= 6) { grp.add(makePitchedRoof(pts, st, yTop, 2.6, matRoofSlate)); } else { addParapet(grp, pts, yTop, 0.7, matTrim); }
+      const matChim = mkMat('chim_' + sp.stone, null, sp.stone === 'red' ? 0x8e4e3c : 0xbca886);
+      grp.add(makeBox(1.1, 2.2, 0.9, matChim, st.cx - st.wx * 0.18, yTop + 2.6, st.cz));
+      grp.add(makeBox(1.1, 2.2, 0.9, matChim, st.cx + st.wx * 0.18, yTop + 2.6, st.cz));
+      ST.builtMainSt.add(b.id);
+    }
+
+    dest.add(grp);
+    ST.builtAll.add(b.id);
+  }
+
+  function fm351TileExtra(tx, tz, dest, heightAt) {
+    if (tx !== 12 || tz !== 12) return;
+    const x = 3196, z = 3269, gy = heightAt(x, z);
+    const grp = new THREE.Group();
+    grp.name = 'FM351_SingerStation';
+    const matNavy = mkMat('scotrail_navy', null, 0x183660);
+    const matSteel = mkMat('scotrail_steel', null, 0x8e98a2);
+    const matGlass = mkMat('glass_skylight', null, 0x5d88a8, { side: THREE.DoubleSide });
+    grp.add(makeBox(18, 0.35, 3.6, matSteel, x, gy + 3.4, z, 0.18));
+    grp.add(makeBox(18.2, 0.45, 0.25, matNavy, x, gy + 3.45, z + 1.8, 0.18));
+    grp.add(makeBox(18.2, 0.45, 0.25, matNavy, x, gy + 3.45, z - 1.8, 0.18));
+    for (const dx of [-7.5, -2.5, 2.5, 7.5]) {
+      grp.add(makeBox(0.22, 3.4, 0.22, matSteel, x + dx, gy + 1.7, z));
+    }
+    grp.add(makeBox(6.0, 2.4, 1.8, matGlass, x, gy + 1.2, z - 0.6, 0.18));
+    dest.add(grp);
+    ST.singerBuilt = true;
+  }
+
+  function fm351Stats() {
+    let mcBad = 0, fmMeshes = 0;
+    try {
+      if (typeof scene !== 'undefined' && scene) {
+        scene.traverse(o => {
+          if (!o || !o.isMesh) return;
+          let p = o, isFm = false;
+          while (p) { if (p.name && String(p.name).startsWith('FM351_')) { isFm = true; break; } p = p.parent; }
+          if (!isFm) return;
+          fmMeshes++;
+          const m = o.material;
+          if (!m || !m.isMeshLambertMaterial || m.__mcSkip !== 1) mcBad++;
+        });
+      }
+    } catch (_) {}
+    return {
+      enabled: fm351Active(),
+      registeredCount: Object.keys(SPECS).length,
+      towersBuilt: ST.builtTowers.size,
+      complexesBuilt: ST.builtComplexes.size + (ST.singerBuilt ? 1 : 0),
+      mainStreetBuilt: ST.builtMainSt.size,
+      totalBuilt: ST.builtAll.size + (ST.singerBuilt ? 1 : 0),
+      skippedOldIds: ST.marked.size,
+      fmMeshes,
+      meshesWithMcShader: mcBad,
+      oldCubeCount: W.__eadOldCubeCount || 0
+    };
+  }
+
+  W.__fm351Active = fm351Active;
+  W.__fm351Mark = fm351Mark;
+  W.__fm351BuildOne = fm351BuildOne;
+  W.__fm351TileExtra = fm351TileExtra;
+  W.__eadFullMapStats = fm351Stats;
+  W.__fm351Specs = SPECS;
+})(window);
+</script>
 <script src="world/clydebank-props.js"></script>
+<script src="world/landmarks-accuracy.js"></script>
+<script src="world/prop-editor.js" charset="utf-8"></script>
 </html>
