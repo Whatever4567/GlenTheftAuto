@@ -14114,7 +14114,7 @@ function saveSet() { try { localStorage.setItem('glen_set', JSON.stringify(SET))
 window.__distAAon = function () { try { if (window.__noDistAA) return false; return !/[?&]nodistaa(=1|=true)?(&|$)/.test(location.search || ''); } catch (_) { return true; } };
 window.__distAA = {version: 'GLX-DISTAA273', on: window.__distAAon() ? 1 : 0, fsrSamples: 0, err: null};
 window.__distAAaniso = function () { try { const mx = renderer.capabilities.getMaxAnisotropy() || 1, low = !!((typeof touchMode !== 'undefined' && touchMode) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent || '')); return Math.max(1, Math.min(mx, low ? 4 : 8)); } catch (_) { return 4; } };
-const GAME_VERSION = '1.2.352';
+const GAME_VERSION = '1.2.353';
 const PERF = !!SET.perf;   // Performance mode (read once at boot; toggling reloads)
 if (PERF) TEXSIZE = 256;   // GLX-C30: Performance mode keeps smaller tiles
 
@@ -14650,7 +14650,7 @@ function placeDecor() {
     .replace(b, 'RE_Direct( directLight, geometry, material, reflectedLight );\n\t\t}\n\t}\n\t#pragma unroll_loop_end\n#endif\n#if ( NUM_SPOT_LIGHTS > 0 )'); window.__lightSkip = 1; })();
 const canvas = $('c');
 const __daaMobile = !!(touchMode || /Android|iPhone|iPad|Mobile/i.test((typeof navigator!=='undefined'&&navigator.userAgent)||''));   // GLX-DISTAA273
-const renderer = new THREE.WebGLRenderer({canvas, antialias: (HIGH && !PERF && !__daaMobile) || (window.__distAAon() && !PERF && !__daaMobile), powerPreference: 'high-performance'});   // GLX-DISTAA273: desktop/laptop canvases get MSAA when not in Performance mode (phones get it on the FSR render target instead)
+const renderer = new THREE.WebGLRenderer({canvas, antialias: (HIGH && !PERF && !__daaMobile) || (window.__distAAon() && !PERF && !__daaMobile) || (!window.__oldGtaVis353 && !/[?&]oldGtaVis353=1\b/.test(location.search) && !PERF), powerPreference: 'high-performance'});   // GLX-DISTAA273: desktop/laptop canvases get MSAA when not in Performance mode (phones get it on the FSR render target instead)
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 const DPR = window.devicePixelRatio || 1;
 /* 1.2.44: __weakBoot1242 removed — 4K UHD matches 1.2.41 on all devices */
@@ -65843,6 +65843,7 @@ try {
 <script>
 /* PATCH NOTES - newest first. With every version bump, add an entry at the TOP: {v:'v0.9.xx', d:'YYYY-MM-DD', notes:['...', '...']} */
 window.PATCH_NOTES = [
+{"v":"v1.2.353","d":"2026-12-22","notes":["GlenTheftAuto: fixed blurry pixelation on phones by turning on native edge smoothing and full sharp screen resolution instead of dropping down to low-res mode (?oldGtaVis353=1).","GlenTheftAuto: fixed the distorted character look — restored normal proportions, closed the waist gap, added proper full-length black suit sleeves, and tidied the collar and tie."]},
 {"v":"v1.2.352","d":"2026-12-21","notes":["GlenTheftAuto: rebuilt Clyde Shopping Centre with its curved glass roof over Sylvania Way, the Swan Bridge canopy over the canal, and shops moved into their real spots on both sides of the canal.","GlenTheftAuto: rebuilt 2,667 buildings across west Dumbarton Road, Mountblow, Parkhall, Faifley, Duntocher and Hardgate with pitched roofs, chimneys and sash windows, plus deeper natural Scottish green grass.","GlenTheftAuto: added 137 real Scottish street props across Clydebank centre and the outer districts — SPT bus shelters, red post boxes, council bins, benches and zebra crossings."]},
 {"v":"v1.2.351","d":"2026-12-21","notes":["GlenTheftAuto: finished the rest of Clydebank and Dalmuir with accurate 3D landmarks and high-rises in their real spots — Clydebank Town Hall with its clock tower, Clyde Shopping Centre, Golden Jubilee Hospital, Leisure Centre, West College Scotland, train stations, Kilbowie Road and Dumbarton Road blocks, plus Radnor Park, Drumry, Whitecrook, Clydebank East, Parkhall, Mountblow and Yoker towers.","GlenTheftAuto: moved the Titan Crane onto its real Queens Quay spot and removed the leftover slab next to it.","GlenTheftAuto: fixed 89 building shapes, heights, modern shells and pitched roofs across all 11 Clydebank and Dalmuir districts, plus smoother traffic levels and the Y-key prop mover."]},
 {"v":"v1.2.350","d":"2026-12-21","notes":["GlenTheftAuto: Dalmuir Court towers now match the real photo, with the burnt-orange strip on the inner-corner flank beside the stair glazing, and Clyde Court blocks get the silver-grey panels, dark base and balcony columns (?oldTowers=1 restores the previous towers).","GlenTheftAuto: whole-town smooth 3D Scottish buildings across all of Clydebank and Dalmuir, replacing all old cubed buildings with pitched slate roofs, 3D parallax interior windows, ground-contact shading, and zero old-texture overlap (?oldcubes=1 / ?noGtaRealism=1).","GlenTheftAuto: district accuracy fixes — removed the phantom slab tower beside the Titan Crane, updated Dalmuir Court towers to 16 storeys, gave Clyde Shopping Centre modern cladding, and pitched Mountblow roofs.","GlenTheftAuto: full crew polish — realistic Scottish lighting and road/grass shading, smooth street props, crisp sky and phone HUD/minimap, smoother character grounding and car entry animations, street audio beds, and phone frame-rate tuning."]},
@@ -68762,6 +68763,17 @@ html body #pause .panel > div:not(#z9){color:#9fd2ff!important}html body .keys b
       set: function (v) { Object.defineProperty(T, 'GLTFLoader', {configurable: true, enumerable: true, writable: true, value: v}); try { patch(v); } catch (e) { U.err = String(e).slice(0, 200); } }});
   } catch (e) { U.err = String(e && e.stack || e).slice(0, 240); }
 })(typeof window !== 'undefined' ? window : this);
+</script>
+<script id="glx-gtavis353-early">
+/* GLX-GTAVIS353-EARLY (v1.2.353): Use the clean normal-proportioned base character in GlenTheftAuto
+   instead of the bulky Highland warrior model. Off: ?oldGtaVis353=1 or window.__oldGtaVis353 = 1 or ?buffPlayer=1. */
+(function (W) {
+  try {
+    var qs = String(W.location && W.location.search || '');
+    if (W.__oldGtaVis353 || /[?&]oldGtaVis353=1\b/i.test(qs) || /[?&]buffPlayer=1\b/i.test(qs)) return;
+    if (W.__noBuffPlayer === undefined) W.__noBuffPlayer = true;
+  } catch (_) {}
+})(window);
 </script>
 <script id="glx-buffplayer">
 /* GLX-BUFFPLAYER (v1.2.286, Modelz + Grook): the buff kilted Highlander player (assets/models/scottish-buff-v1, v3.1).
@@ -139953,6 +139965,282 @@ html.hud331 body.gta1524 #gtaHud.hud331show{opacity:1!important;transition:opaci
   W.__od352Add = od352Add;
   W.__od352Flush = od352Flush;
   W.__eadOuter352Stats = od352Stats;
+})(window);
+</script>
+<script id="glx-gtavis353">
+/* GLX-GTAVIS353 (v1.2.353):
+   1) Razor-sharp phone & desktop visuals: clamps renderer pixelRatio up to min(devicePixelRatio, 2.0)
+      so legacy low-end phone throttlers (perf1286 / LiteDisp1469) never crush resolution down to 0.8x-1.25x,
+      paired with native WebGL MSAA and crisp texture anisotropy (zero copyFramebufferToTexture black-screen risk).
+   2) Clean GTA suit character polish: closes the waist gap on the base character, adds fitted full-length
+      black suit sleeves from elbow to wrist (keeping hands natural skin), and replaces the oversized white
+      chest block with a sleek tailored collar and slim tie.
+   Off-switch: ?oldGtaVis353=1 or window.__oldGtaVis353 = 1 (restores v1.2.352 behavior completely). */
+(function (W) {
+  'use strict';
+  var qs = '';
+  try { qs = String(W.location && W.location.search || ''); } catch (_) {}
+  var off = !!(W.__oldGtaVis353 || /[?&]oldGtaVis353=1\b/i.test(qs));
+  var U = W.__gtaVis353 = {
+    v: '1.2.353',
+    on: !off,
+    targetPR: 1,
+    appliedPR: 0,
+    anisoFixed: 0,
+    suitFixed: 0,
+    sleeves: 0,
+    waist: 0,
+    collar: 0,
+    err: null
+  };
+  if (off) return;
+
+  function isOffNow() { return !!W.__oldGtaVis353; }
+
+  var prHooked = false;
+  var anisoDone = false;
+
+  function computeTargetPR() {
+    var dpr = Math.max(1, Number(W.devicePixelRatio) || 1);
+    return Math.min(dpr, 2.0);
+  }
+
+  function raiseThrottlers(pr) {
+    try {
+      var p1286 = W.__perf1286;
+      if (p1286 && typeof p1286 === 'object') {
+        if (typeof p1286.prMax === 'number' && p1286.prMax < pr) p1286.prMax = pr;
+        if (typeof p1286.prMin === 'number' && p1286.prMin < pr) p1286.prMin = pr;
+      }
+      var ld = W.__liteDisp1469;
+      if (ld && ld.liteDisp && typeof ld.liteDisp.prCap === 'number' && ld.liteDisp.prCap < pr) {
+        ld.liteDisp.prCap = pr;
+      }
+    } catch (_) {}
+  }
+
+  function enforceSharpPR() {
+    if (isOffNow() || typeof renderer === 'undefined' || !renderer || !renderer.setPixelRatio) return;
+    try {
+      var pr = computeTargetPR();
+      U.targetPR = pr;
+      raiseThrottlers(pr);
+      if (!prHooked) {
+        var origSetPR = renderer.setPixelRatio;
+        renderer.setPixelRatio = function (v) {
+          var want = isOffNow() ? v : Math.max(Number(v) || 1, computeTargetPR());
+          return origSetPR.call(this, want);
+        };
+        prHooked = true;
+      }
+      if (Math.abs(renderer.getPixelRatio() - pr) > 0.02 || renderer.getPixelRatio() < pr - 0.01) {
+        renderer.setPixelRatio(pr);
+        if (typeof resize === 'function') {
+          try { resize(); } catch (_) {}
+        } else {
+          renderer.setSize(W.innerWidth, W.innerHeight, false);
+        }
+      }
+      U.appliedPR = +renderer.getPixelRatio().toFixed(2);
+    } catch (e) {
+      if (!U.err) U.err = 'pr:' + String(e).slice(0, 120);
+    }
+  }
+
+  function upgradeAnisotropy() {
+    if (anisoDone || isOffNow() || typeof renderer === 'undefined' || !renderer || typeof scene === 'undefined' || !scene || typeof THREE === 'undefined') return;
+    try {
+      var G = W.__gta1524;
+      if (!G || !G.active) return;
+      var maxA = Math.min(4, (renderer.capabilities && renderer.capabilities.getMaxAnisotropy) ? renderer.capabilities.getMaxAnisotropy() : 1);
+      if (maxA <= 1) { anisoDone = true; return; }
+      var fixed = 0;
+      scene.traverse(function (o) {
+        if (!o || !o.isMesh || !o.material) return;
+        var ms = Array.isArray(o.material) ? o.material : [o.material];
+        for (var i = 0; i < ms.length; i++) {
+          var m = ms[i];
+          if (!m || !m.map) continue;
+          if (m.map.magFilter === THREE.NearestFilter) continue;
+          if ((m.map.anisotropy || 1) < maxA) {
+            m.map.anisotropy = maxA;
+            m.map.needsUpdate = true;
+            fixed++;
+          }
+        }
+      });
+      U.anisoFixed = fixed;
+      if (fixed > 0) anisoDone = true;
+    } catch (e) {
+      if (!U.err) U.err = 'aniso:' + String(e).slice(0, 120);
+    }
+  }
+
+  function findBone(root, re) {
+    var found = null;
+    root.traverse(function (o) {
+      if (!found && o && o.isBone && re.test(o.name || '')) found = o;
+    });
+    return found;
+  }
+
+  function polishCharacter(m) {
+    if (!m || !m.userData || !m.userData._gtaSuit || typeof THREE === 'undefined') return;
+    if (m.userData._gtaVis353Done) return;
+    try {
+      m.updateMatrixWorld(true);
+      var jacketMat = new THREE.MeshLambertMaterial({ color: 0x0e0e12 });
+      jacketMat.__mcSkip = 1;
+      jacketMat.userData = { _gtaSuitMat: 1 };
+      var trouserMat = new THREE.MeshLambertMaterial({ color: 0x0c0c10 });
+      trouserMat.__mcSkip = 1;
+      trouserMat.userData = { _gtaSuitMat: 1 };
+      var shirtMat = new THREE.MeshLambertMaterial({ color: 0xf0f0ee });
+      shirtMat.__mcSkip = 1;
+      shirtMat.userData = { _gtaSuitMat: 1 };
+      var tieMat = new THREE.MeshLambertMaterial({ color: 0x121218 });
+      tieMat.__mcSkip = 1;
+      tieMat.userData = { _gtaSuitMat: 1 };
+
+      // 2a. Close the waist/hip gap cleanly on pelvis bone
+      var pel = findBone(m, /^pelvis$|^hips$/i);
+      if (pel && !m.userData._gta353Waist) {
+        var waist = new THREE.Mesh(new THREE.CylinderGeometry(0.138, 0.152, 0.26, 18, 1, false), trouserMat);
+        waist.name = 'gta353Waistband';
+        waist.userData._gtaSuitPart = 1;
+        waist.userData._gtaSuitMat = 1;
+        waist.__mcSkip = 1;
+        waist.scale.set(1.0, 1.0, 0.72);
+        pel.add(waist);
+        m.updateMatrixWorld(true);
+        var mw = new THREE.Vector3();
+        m.getWorldPosition(mw);
+        var target = new THREE.Vector3(mw.x, mw.y + 0.96, mw.z);
+        pel.worldToLocal(target);
+        waist.position.copy(target);
+        var pq = new THREE.Quaternion(), mq = new THREE.Quaternion();
+        pel.getWorldQuaternion(pq);
+        m.getWorldQuaternion(mq);
+        waist.quaternion.copy(pq.invert().multiply(mq));
+        m.userData._gta353Waist = waist;
+        U.waist++;
+      }
+
+      // 2b. Full-length fitted black suit sleeves along forearm.L & forearm.R (leaving hands skin)
+      var sides = ['L', 'R'];
+      var sleeveCount = 0;
+      for (var s = 0; s < sides.length; s++) {
+        var sd = sides[s];
+        var fore = findBone(m, new RegExp('^forearm[._]?' + sd + '$', 'i'));
+        var hand = findBone(m, new RegExp('^hand[._]?' + sd + '$', 'i'));
+        if (fore && hand) {
+          var dir = hand.position.clone();
+          var len = dir.length();
+          if (len > 0.08 && len < 0.6) {
+            var slvLen = len * 1.12;
+            var geo = new THREE.CylinderGeometry(0.043, 0.058, slvLen, 14, 1, false);
+            var slv = new THREE.Mesh(geo, jacketMat);
+            slv.name = 'gta353Sleeve_' + sd;
+            slv.userData._gtaSuitPart = 1;
+            slv.userData._gtaSuitMat = 1;
+            slv.__mcSkip = 1;
+            var unitDir = dir.clone().normalize();
+            slv.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), unitDir);
+            slv.position.copy(unitDir).multiplyScalar(len * 0.36);
+            fore.add(slv);
+
+            var cap = new THREE.Mesh(new THREE.SphereGeometry(0.060, 12, 10), jacketMat);
+            cap.name = 'gta353ElbowCap_' + sd;
+            cap.userData._gtaSuitPart = 1;
+            cap.userData._gtaSuitMat = 1;
+            cap.__mcSkip = 1;
+            cap.position.copy(unitDir).multiplyScalar(-len * 0.12);
+            fore.add(cap);
+            sleeveCount++;
+          }
+        }
+      }
+      U.sleeves = sleeveCount;
+
+      // 2c. Tidy collar & tie (hide chunky legacy white square bib without deleting)
+      var kit = m.userData._gtaSuitKit;
+      if (kit && !kit.userData._gta353Collar) {
+        kit.userData._gta353Collar = 1;
+        kit.userData._gta353Old = [];
+        for (var k = 0; k < kit.children.length; k++) {
+          kit.children[k].visible = false;
+          kit.children[k].scale.set(0.0001, 0.0001, 0.0001);
+          kit.userData._gta353Old.push(kit.children[k]);
+        }
+        var addPart = function (geo, mat, nm, x, y, z) {
+          var o = new THREE.Mesh(geo, mat);
+          o.name = nm;
+          o.position.set(x, y, z);
+          o.userData._gtaSuitPart = 1;
+          o.userData._gtaSuitMat = 1;
+          o.__mcSkip = 1;
+          kit.add(o);
+          return o;
+        };
+        var band = addPart(new THREE.TorusGeometry(0.062, 0.009, 6, 18, Math.PI * 1.65), shirtMat, 'gta353CollarBand', 0, -0.025, 0.015);
+        band.rotation.set(Math.PI / 2 + 0.15, 0, Math.PI * 0.175);
+        addPart(new THREE.BoxGeometry(0.055, 0.10, 0.018), shirtMat, 'gta353ShirtV', 0, -0.095, 0.072);
+        addPart(new THREE.BoxGeometry(0.022, 0.022, 0.016), tieMat, 'gta353TieKnot', 0, -0.065, 0.082);
+        addPart(new THREE.BoxGeometry(0.018, 0.16, 0.010), tieMat, 'gta353TieBlade', 0, -0.155, 0.084);
+        U.collar = 1;
+      }
+
+      m.userData._gtaVis353Done = 1;
+      U.suitFixed++;
+    } catch (e) {
+      if (!U.err) U.err = 'char:' + String(e).slice(0, 140);
+    }
+  }
+
+  var renderHooked = false;
+  function tickRender() {
+    if (isOffNow()) return;
+    try {
+      var G = W.__gta1524;
+      if (!G || !G.active) return;
+      var m = (typeof worldModel !== 'undefined') ? worldModel : null;
+      if (m && m.userData && m.userData._gtaSuit) {
+        if (!m.userData._gtaVis353Done) polishCharacter(m);
+        if (m.userData._gta353Waist) m.userData._gta353Waist.visible = true;
+        var kit = m.userData._gtaSuitKit;
+        if (kit && kit.userData && kit.userData._gta353Old) {
+          var oldArr = kit.userData._gta353Old;
+          for (var i = 0; i < oldArr.length; i++) {
+            if (oldArr[i].visible) oldArr[i].visible = false;
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  function install() {
+    enforceSharpPR();
+    upgradeAnisotropy();
+    if (!renderHooked && typeof renderer !== 'undefined' && renderer && renderer.render) {
+      try {
+        var prev = renderer.render;
+        var wrapped = function () { tickRender(); return prev.apply(this, arguments); };
+        try { Object.keys(prev).forEach(function (k) { wrapped[k] = prev[k]; }); } catch (_) {}
+        renderer.render = wrapped;
+        renderHooked = true;
+      } catch (e) {
+        if (!U.err) U.err = 'hook:' + String(e).slice(0, 120);
+      }
+    }
+  }
+
+  W.addEventListener('resize', function () { setTimeout(enforceSharpPR, 50); });
+  var ticks = 0;
+  var iv = setInterval(function () {
+    install();
+    if (++ticks >= 24 && prHooked && renderHooked && anisoDone) clearInterval(iv);
+  }, 500);
+  install();
 })(window);
 </script>
 </html>
